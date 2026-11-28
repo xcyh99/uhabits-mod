@@ -11,6 +11,7 @@ import org.isoron.uhabits.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Weather widget: cached-first rendering with an asynchronous forecast refresh.
@@ -56,7 +57,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_weather_line_test)
         val widgetWidthDp = getWidgetWidthDp(options)
-        applyResponsiveLineScale(context, views, widgetWidthDp)
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
         val clickIntent = PendingIntent.getActivity(
@@ -80,7 +80,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(iconIds[i], "·")
                 views.setTextViewText(tempIds[i], "--°/--°")
             }
-            clearChartText(views)
+            clearChartImage(context, views, widgetWidthDp)
             return views
         }
 
@@ -107,51 +107,33 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        // A chart is valid only with seven real forecast days: seven nodes, six intervals.
+        // One bitmap contains both curves and uses one shared temperature range.
         if (days.size == 7) {
-            val highChart = WeatherLineGeometry.calculate(
-                temperatures = days.map { it.high },
-                width = widgetWidthDp * 6f / 7f,
-                height = CHART_ROW_HEIGHT_DP,
-                leftInset = widgetWidthDp / 14f
+            val density = context.resources.displayMetrics.density
+            val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
+            val heightPx = (CHART_ROW_HEIGHT_DP * density).roundToInt().coerceAtLeast(1)
+            val bitmap = WeatherLineBitmapRenderer.render(
+                highs = days.map { it.high },
+                lows = days.map { it.low },
+                widthPx = widthPx,
+                heightPx = heightPx,
+                density = density
             )
-            val lowChart = WeatherLineGeometry.calculate(
-                temperatures = days.map { it.low },
-                width = widgetWidthDp * 6f / 7f,
-                height = CHART_ROW_HEIGHT_DP,
-                leftInset = widgetWidthDp / 14f
-            )
-            applyChartText(context, views, R.id.weather_high_line, highChart, widgetWidthDp)
-            applyChartText(context, views, R.id.weather_low_line, lowChart, widgetWidthDp)
+            views.setImageViewBitmap(R.id.weather_temperature_chart, bitmap)
         } else {
-            clearChartText(views)
+            clearChartImage(context, views, widgetWidthDp)
         }
         return views
     }
 
-    /**
-     * Renders a complete six-interval curve into one TextView. The renderer
-     * uses one 56-character Braille raster line. Each glyph carries a 2x4 dot
-     * cell, and the seven day nodes remain centered over their forecast columns.
-     */
-    private fun applyChartText(
-        context: Context,
-        views: RemoteViews,
-        viewId: Int,
-        chart: WeatherLineGeometry.Chart,
-        widgetWidthDp: Int
-    ) {
-        views.setTextViewText(viewId, WeatherLineTextRenderer.render(chart))
-        val metrics = context.resources.displayMetrics
-        val fontScale = metrics.scaledDensity / metrics.density
-        val cellWidthDp = LINE_TEXT_SIZE_SP * fontScale * MONOSPACE_WIDTH_FACTOR
-        val scaleX = widgetWidthDp / (WeatherLineTextRenderer.COLUMN_COUNT * cellWidthDp)
-        views.setFloat(viewId, "setTextScaleX", scaleX.coerceAtLeast(0.1f))
-    }
-
-    private fun clearChartText(views: RemoteViews) {
-        views.setTextViewText(R.id.weather_high_line, "")
-        views.setTextViewText(R.id.weather_low_line, "")
+    private fun clearChartImage(context: Context, views: RemoteViews, widgetWidthDp: Int) {
+        val density = context.resources.displayMetrics.density
+        val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
+        val heightPx = (CHART_ROW_HEIGHT_DP * density).roundToInt().coerceAtLeast(1)
+        views.setImageViewBitmap(
+            R.id.weather_temperature_chart,
+            WeatherLineBitmapRenderer.empty(widthPx, heightPx)
+        )
     }
 
     private fun getWidgetWidthDp(options: Bundle): Int {
@@ -164,19 +146,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun applyResponsiveLineScale(context: Context, views: RemoteViews, widgetWidthDp: Int) {
-        val metrics = context.resources.displayMetrics
-        val fontScale = metrics.scaledDensity / metrics.density
-        val cellWidthDp = LINE_TEXT_SIZE_SP * fontScale * MONOSPACE_WIDTH_FACTOR
-        val scaleX = widgetWidthDp / (WeatherLineTextRenderer.COLUMN_COUNT * cellWidthDp)
-        views.setFloat(R.id.weather_high_line, "setTextScaleX", scaleX.coerceAtLeast(0.1f))
-        views.setFloat(R.id.weather_low_line, "setTextScaleX", scaleX.coerceAtLeast(0.1f))
-    }
-
     companion object {
-        private const val CHART_ROW_HEIGHT_DP = 27f
-        private const val LINE_TEXT_SIZE_SP = 22f
-        private const val MONOSPACE_WIDTH_FACTOR = 0.6f
+        private const val CHART_ROW_HEIGHT_DP = 54f
 
         private val dayIds = intArrayOf(
             R.id.weather_day_0, R.id.weather_day_1, R.id.weather_day_2,
