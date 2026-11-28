@@ -20,13 +20,15 @@ import kotlin.math.min
 internal object WeatherLineBitmapRenderer {
     private const val HIGH_COLOR = 0xFFF6B65D.toInt()
     private const val LOW_COLOR = 0xFF78BCEB.toInt()
+    private const val DEFAULT_CURVE_GAIN = 1.45f
 
     fun render(
         highs: List<Int>,
         lows: List<Int>,
         widthPx: Int,
         heightPx: Int,
-        density: Float
+        density: Float,
+        curveGain: Float = DEFAULT_CURVE_GAIN
     ): Bitmap {
         require(highs.size == 7 && lows.size == 7) {
             "Weather chart requires seven high and seven low temperatures"
@@ -57,7 +59,11 @@ internal object WeatherLineBitmapRenderer {
                 val x = width * (index + 0.5f) / 7f
                 val normalized = if (range == 0f) 0.5f
                 else (maxTemperature - temperature).toFloat() / range
-                val y = plot.top + normalized * plot.height()
+                // Apply the user's amplitude setting around the chart's vertical center.
+                // Clamp only the resulting display coordinate; temperature values stay unchanged.
+                val adjusted = (0.5f + (normalized - 0.5f) * curveGain.coerceAtLeast(0.8f))
+                    .coerceIn(0f, 1f)
+                val y = plot.top + adjusted * plot.height()
                 PointF(x, y)
             }
 
@@ -118,7 +124,40 @@ internal object WeatherLineBitmapRenderer {
         val metrics = textPaint.fontMetrics
         val gap = 2.5f * density
         val collisionPadding = 1.5f * density
-        val placedLabels = mutableListOf<RectF>()
+
+        data class Label(
+            val point: PointF,
+            val text: String,
+            val color: Int,
+            val preferAbove: Boolean
+        )
+        data class Candidate(val baseline: Float, val rect: RectF, val above: Boolean)
+
+        val labels = mutableListOf<Label>()
+        for (index in 0 until 7) {
+            labels += Label(highPoints[index], "${highs[index]}°", HIGH_COLOR, true)
+            labels += Label(lowPoints[index], "${lows[index]}°", LOW_COLOR, false)
+        }
+
+        fun makeCandidate(label: Label, above: Boolean): Candidate {
+            textPaint.textSize = 9f * density
+            val textWidth = textPaint.measureText(label.text)
+            val baseline = if (above) {
+                label.point.y - gap - metrics.descent
+            } else {
+                label.point.y + gap - metrics.ascent
+            }
+            return Candidate(
+                baseline,
+                RectF(
+                    label.point.x - textWidth / 2f,
+                    baseline + metrics.ascent,
+                    label.point.x + textWidth / 2f,
+                    baseline + metrics.descent
+                ),
+                above
+            )
+        }
 
         fun lineCrossesLabel(points: List<PointF>, rect: RectF): Boolean {
             val expandedTop = rect.top - collisionPadding - strokeWidth / 2f
@@ -129,9 +168,8 @@ internal object WeatherLineBitmapRenderer {
                 val left = max(rect.left - collisionPadding, a.x)
                 val right = min(rect.right + collisionPadding, b.x)
                 if (left > right) continue
-                // Sample the line segment across the label's horizontal span.
-                for (sample in 0..8) {
-                    val x = left + (right - left) * sample / 8f
+                for (sample in 0..12) {
+                    val x = left + (right - left) * sample / 12f
                     val fraction = if (b.x == a.x) 0f else (x - a.x) / (b.x - a.x)
                     val y = a.y + (b.y - a.y) * fraction
                     if (y in expandedTop..expandedBottom) return true
@@ -140,62 +178,54 @@ internal object WeatherLineBitmapRenderer {
             return false
         }
 
-        fun makeCandidate(point: PointF, label: String, above: Boolean): Pair<Float, RectF> {
-            val textWidth = textPaint.measureText(label)
-            val left = point.x - textWidth / 2f
-            val right = point.x + textWidth / 2f
-            val baseline = if (above) {
-                point.y - gap - metrics.descent
-            } else {
-                point.y + gap - metrics.ascent
+        fun score(index: Int, candidate: Candidate, current: List<Candidate>): Float {
+            val rect = candidate.rect
+            var result = 0f
+            // Strongly discourage clipping beyond the bitmap.
+            val overflow = max(0f, -rect.left) + max(0f, rect.right - width) +
+                max(0f, -rect.top) + max(0f, rect.bottom - height)
+            result += overflow * 1000f
+            // Both curves are obstacles for every label, regardless of label color.
+            if (lineCrossesLabel(highPoints, rect) || lineCrossesLabel(lowPoints, rect)) {
+                result += 10000f
             }
-            val rect = RectF(left, baseline + metrics.ascent, right, baseline + metrics.descent)
-            return baseline to rect
-        }
-
-        fun placeLabel(
-            point: PointF,
-            label: String,
-            color: Int,
-            preferAbove: Boolean
-        ) {
-            textPaint.color = color
-            val preferred = makeCandidate(point, label, preferAbove)
-            val alternate = makeCandidate(point, label, !preferAbove)
-
-            fun fits(candidate: Pair<Float, RectF>): Boolean {
-                val rect = candidate.second
-                if (rect.left < 0f || rect.right > width.toFloat() ||
-                    rect.top < 0f || rect.bottom > height.toFloat()
-                ) return false
-                if (lineCrossesLabel(highPoints, rect) || lineCrossesLabel(lowPoints, rect)) return false
-                return placedLabels.none { previous ->
-                    RectF.intersects(
-                        RectF(
-                            rect.left - collisionPadding,
-                            rect.top - collisionPadding,
-                            rect.right + collisionPadding,
-                            rect.bottom + collisionPadding
-                        ),
-                        previous
-                    )
+            // Compare against every other label, including labels of the opposite color.
+            current.forEachIndexed { otherIndex, other ->
+                if (otherIndex == index) return@forEachIndexed
+                val expanded = RectF(
+                    rect.left - collisionPadding,
+                    rect.top - collisionPadding,
+                    rect.right + collisionPadding,
+                    rect.bottom + collisionPadding
+                )
+                if (RectF.intersects(expanded, other.rect)) {
+                    val overlapWidth = min(expanded.right, other.rect.right) -
+                        max(expanded.left, other.rect.left)
+                    val overlapHeight = min(expanded.bottom, other.rect.bottom) -
+                        max(expanded.top, other.rect.top)
+                    result += 5000f + max(0f, overlapWidth) * max(0f, overlapHeight) * 100f
                 }
             }
-
-            val selected = when {
-                fits(preferred) -> preferred
-                fits(alternate) -> alternate
-                else -> preferred
-            }
-            canvas.drawText(label, point.x, selected.first, textPaint)
-            placedLabels.add(RectF(selected.second))
+            if (candidate.above != labels[index].preferAbove) result += 0.25f
+            return result
         }
 
-        for (index in 0 until 7) {
-            // High: above first, then below if the upper side has no room.
-            placeLabel(highPoints[index], "${highs[index]}°", HIGH_COLOR, preferAbove = true)
-            // Low: below first, then above if the lower side has no room.
-            placeLabel(lowPoints[index], "${lows[index]}°", LOW_COLOR, preferAbove = false)
+        // Start with the preferred side, then repeatedly optimize every label against
+        // all 13 others. Blue and orange labels use exactly the same two-sided logic.
+        val selected = labels.map { makeCandidate(it, it.preferAbove) }.toMutableList()
+        repeat(6) {
+            labels.indices.forEach { index ->
+                val above = makeCandidate(labels[index], true)
+                val below = makeCandidate(labels[index], false)
+                val aboveScore = score(index, above, selected)
+                val belowScore = score(index, below, selected)
+                selected[index] = if (aboveScore < belowScore) above else below
+            }
+        }
+
+        labels.forEachIndexed { index, label ->
+            textPaint.color = label.color
+            canvas.drawText(label.text, label.point.x, selected[index].baseline, textPaint)
         }
     }
 
