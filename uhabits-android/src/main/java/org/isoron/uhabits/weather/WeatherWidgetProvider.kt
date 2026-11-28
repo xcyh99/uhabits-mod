@@ -16,9 +16,8 @@ import kotlin.math.roundToInt
 /**
  * Weather widget: cached-first rendering with an asynchronous forecast refresh.
  *
- * Each temperature curve is rendered as one monospace TEXT block. The six
- * intervals are rasterized into adjacent character cells inside that single
- * TextView, avoiding independent segment-view boundaries.
+ * The high and low curves are drawn together into one bitmap and delivered
+ * through an ImageView in RemoteViews, keeping the widget host-compatible.
  */
 class WeatherWidgetProvider : AppWidgetProvider() {
 
