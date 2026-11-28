@@ -42,6 +42,7 @@ on:
       - feature/weather-responsive-line-test
       - weather-line-stable-2026-11-28
       - weather-line-single-space-experiment
+      - weather-line-canvas-path-experiment
   pull_request:
     branches:
       - dev
