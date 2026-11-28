@@ -43,6 +43,7 @@ on:
       - weather-line-stable-2026-11-28
       - weather-line-single-space-experiment
       - weather-line-canvas-path-experiment
+      - weather-line-100b8-label-gain-fix
   pull_request:
     branches:
       - dev
