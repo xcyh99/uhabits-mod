@@ -140,7 +140,6 @@ internal object WeatherLineBitmapRenderer {
         }
 
         fun makeCandidate(label: Label, above: Boolean): Candidate {
-            textPaint.textSize = 9f * density
             val textWidth = textPaint.measureText(label.text)
             val baseline = if (above) {
                 label.point.y - gap - metrics.descent
@@ -159,73 +158,103 @@ internal object WeatherLineBitmapRenderer {
             )
         }
 
+        // Exact segment/rectangle vertical-range test. Since each curve's x
+        // coordinates increase monotonically, its y range over the intersecting
+        // x interval is sufficient to detect a crossing without coarse sampling.
         fun lineCrossesLabel(points: List<PointF>, rect: RectF): Boolean {
-            val expandedTop = rect.top - collisionPadding - strokeWidth / 2f
-            val expandedBottom = rect.bottom + collisionPadding + strokeWidth / 2f
+            val top = rect.top - collisionPadding - strokeWidth / 2f
+            val bottom = rect.bottom + collisionPadding + strokeWidth / 2f
+            val left = rect.left - collisionPadding
+            val right = rect.right + collisionPadding
             for (segment in 0 until points.lastIndex) {
                 val a = points[segment]
                 val b = points[segment + 1]
-                val left = max(rect.left - collisionPadding, a.x)
-                val right = min(rect.right + collisionPadding, b.x)
-                if (left > right) continue
-                for (sample in 0..12) {
-                    val x = left + (right - left) * sample / 12f
-                    val fraction = if (b.x == a.x) 0f else (x - a.x) / (b.x - a.x)
-                    val y = a.y + (b.y - a.y) * fraction
-                    if (y in expandedTop..expandedBottom) return true
-                }
+                val x1 = max(left, a.x)
+                val x2 = min(right, b.x)
+                if (x1 > x2 || b.x == a.x) continue
+                val t1 = (x1 - a.x) / (b.x - a.x)
+                val t2 = (x2 - a.x) / (b.x - a.x)
+                val y1 = a.y + (b.y - a.y) * t1
+                val y2 = a.y + (b.y - a.y) * t2
+                val lineTop = min(y1, y2) - strokeWidth / 2f
+                val lineBottom = max(y1, y2) + strokeWidth / 2f
+                if (lineBottom >= top && lineTop <= bottom) return true
             }
             return false
         }
 
-        fun score(index: Int, candidate: Candidate, current: List<Candidate>): Float {
-            val rect = candidate.rect
-            var result = 0f
-            // Strongly discourage clipping beyond the bitmap.
-            val overflow = max(0f, -rect.left) + max(0f, rect.right - width) +
-                max(0f, -rect.top) + max(0f, rect.bottom - height)
-            result += overflow * 1000f
-            // Both curves are obstacles for every label, regardless of label color.
-            if (lineCrossesLabel(highPoints, rect) || lineCrossesLabel(lowPoints, rect)) {
-                result += 10000f
-            }
-            // Compare against every other label, including labels of the opposite color.
-            current.forEachIndexed { otherIndex, other ->
-                if (otherIndex == index) return@forEachIndexed
-                val expanded = RectF(
-                    rect.left - collisionPadding,
-                    rect.top - collisionPadding,
-                    rect.right + collisionPadding,
-                    rect.bottom + collisionPadding
-                )
-                if (RectF.intersects(expanded, other.rect)) {
-                    val overlapWidth = min(expanded.right, other.rect.right) -
-                        max(expanded.left, other.rect.left)
-                    val overlapHeight = min(expanded.bottom, other.rect.bottom) -
-                        max(expanded.top, other.rect.top)
-                    result += 5000f + max(0f, overlapWidth) * max(0f, overlapHeight) * 100f
-                }
-            }
-            if (candidate.above != labels[index].preferAbove) result += 0.25f
-            return result
+        // Build both possible positions for every label first. The final choice
+        // is made globally, not greedily, so an early orange label cannot reserve
+        // a bad position that forces a later blue label into a collision.
+        val candidates = labels.map { label ->
+            listOf(makeCandidate(label, true), makeCandidate(label, false))
         }
 
-        // Start with the preferred side, then repeatedly optimize every label against
-        // all 13 others. Blue and orange labels use exactly the same two-sided logic.
-        val selected = labels.map { makeCandidate(it, it.preferAbove) }.toMutableList()
-        repeat(6) {
-            labels.indices.forEach { index ->
-                val above = makeCandidate(labels[index], true)
-                val below = makeCandidate(labels[index], false)
-                val aboveScore = score(index, above, selected)
-                val belowScore = score(index, below, selected)
-                selected[index] = if (aboveScore < belowScore) above else below
+        val unaryCosts = candidates.mapIndexed { index, pair ->
+            pair.map { candidate ->
+                val rect = candidate.rect
+                val overflow = max(0f, -rect.left) + max(0f, rect.right - width) +
+                    max(0f, -rect.top) + max(0f, rect.bottom - height)
+                var cost = overflow * 1000f
+                if (lineCrossesLabel(highPoints, rect)) cost += 10000f
+                if (lineCrossesLabel(lowPoints, rect)) cost += 10000f
+                if (candidate.above != labels[index].preferAbove) cost += 0.2f
+                cost
+            }
+        }
+
+        val pairCosts = Array(labels.size) { Array(labels.size) { Array(2) { FloatArray(2) } } }
+        for (i in labels.indices) {
+            for (j in i + 1 until labels.size) {
+                for (sideI in 0..1) {
+                    for (sideJ in 0..1) {
+                        val a = candidates[i][sideI].rect
+                        val b = candidates[j][sideJ].rect
+                        val expandedA = RectF(
+                            a.left - collisionPadding,
+                            a.top - collisionPadding,
+                            a.right + collisionPadding,
+                            a.bottom + collisionPadding
+                        )
+                        if (RectF.intersects(expandedA, b)) {
+                            val overlapWidth = min(expandedA.right, b.right) -
+                                max(expandedA.left, b.left)
+                            val overlapHeight = min(expandedA.bottom, b.bottom) -
+                                max(expandedA.top, b.top)
+                            pairCosts[i][j][sideI][sideJ] =
+                                5000f + max(0f, overlapWidth) * max(0f, overlapHeight) * 100f
+                        }
+                    }
+                }
+            }
+        }
+
+        // There are only 14 labels, so evaluating all 2^14 side assignments is
+        // inexpensive and guarantees the lowest-cost overall arrangement.
+        var bestMask = 0
+        var bestCost = Float.POSITIVE_INFINITY
+        val combinations = 1 shl labels.size
+        for (mask in 0 until combinations) {
+            var cost = 0f
+            for (i in labels.indices) {
+                val sideI = (mask shr i) and 1
+                cost += unaryCosts[i][sideI]
+                for (j in i + 1 until labels.size) {
+                    val sideJ = (mask shr j) and 1
+                    cost += pairCosts[i][j][sideI][sideJ]
+                }
+                if (cost >= bestCost) break
+            }
+            if (cost < bestCost) {
+                bestCost = cost
+                bestMask = mask
             }
         }
 
         labels.forEachIndexed { index, label ->
+            val side = (bestMask shr index) and 1
             textPaint.color = label.color
-            canvas.drawText(label.text, label.point.x, selected[index].baseline, textPaint)
+            canvas.drawText(label.text, label.point.x, candidates[index][side].baseline, textPaint)
         }
     }
 
