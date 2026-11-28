@@ -451,7 +451,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout
+        <LinearLayout
         android:id="@+id/weather_line_test_area"
         android:layout_width="match_parent"
         android:layout_height="58dp"
@@ -459,32 +459,11 @@
         android:paddingTop="2dp"
         android:paddingBottom="2dp">
 
-        <TextView
-            android:id="@+id/weather_high_line"
+        <ImageView
+            android:id="@+id/weather_temperature_chart"
             android:layout_width="match_parent"
-            android:layout_height="27dp"
-            android:gravity="center_vertical|start"
-            android:includeFontPadding="false"
-            android:fontFamily="monospace"
-            android:lineSpacingExtra="-0.4dp"
-            android:maxLines="7"
-            android:text=""
-            android:textColor="#F6B65D"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/weather_low_line"
-            android:layout_width="match_parent"
-            android:layout_height="27dp"
-            android:gravity="center_vertical|start"
-            android:includeFontPadding="false"
-            android:fontFamily="monospace"
-            android:lineSpacingExtra="-0.4dp"
-            android:maxLines="7"
-            android:text=""
-            android:textColor="#78BCEB"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:layout_height="match_parent"
+            android:contentDescription="七天天气高低温折线图"
+            android:scaleType="fitXY" />
     </LinearLayout>
 </LinearLayout>
