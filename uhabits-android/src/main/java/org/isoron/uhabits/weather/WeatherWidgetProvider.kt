@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.RemoteViews
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.util.TypedValue
 import org.isoron.uhabits.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -77,7 +80,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             for (i in 0..6) {
                 views.setTextViewText(dayIds[i], "--")
                 views.setTextViewText(iconIds[i], "·")
-                views.setTextViewText(tempIds[i], "--°/--°")
+                setDailyTemperature(views, tempIds[i], "--/--", widgetWidthDp)
             }
             clearChartImage(context, views, widgetWidthDp)
             return views
@@ -102,7 +105,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             } else {
                 views.setTextViewText(dayIds[i], WeatherRepository.dayLabel(day.date, i))
                 views.setTextViewText(iconIds[i], WeatherRepository.weatherIcon(day.code))
-                views.setTextViewText(tempIds[i], "${day.high}°/${day.low}°")
+                setDailyTemperature(views, tempIds[i], "${day.high}/${day.low}", widgetWidthDp)
             }
         }
 
@@ -130,6 +133,31 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             clearChartImage(context, views, widgetWidthDp)
         }
         return views
+    }
+
+    /**
+     * Keep each day's high/low temperature on one line. Start at the designed
+     * 9sp size and shrink only as much as this column's actual text width needs.
+     */
+    private fun setDailyTemperature(
+        views: RemoteViews,
+        viewId: Int,
+        text: String,
+        widgetWidthDp: Int
+    ) {
+        views.setTextViewText(viewId, text)
+        val density = android.content.res.Resources.getSystem().displayMetrics.density
+        val availableWidthPx = (widgetWidthDp / 7f - 2f).coerceAtLeast(1f) * density
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textSize = 9f * density
+        }
+        val measuredWidth = paint.measureText(text)
+        val scale = if (measuredWidth > availableWidthPx && measuredWidth > 0f) {
+            availableWidthPx / measuredWidth
+        } else 1f
+        val textSizeSp = (9f * scale).coerceIn(6f, 9f)
+        views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, textSizeSp)
     }
 
     private fun clearChartImage(context: Context, views: RemoteViews, widgetWidthDp: Int) {
