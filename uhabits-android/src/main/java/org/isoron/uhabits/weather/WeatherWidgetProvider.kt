@@ -111,12 +111,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val density = context.resources.displayMetrics.density
             val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
             val heightPx = (CHART_ROW_HEIGHT_DP * density).roundToInt().coerceAtLeast(1)
+            val curveGain = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(context)
+                .getFloat(
+                    WeatherWidgetSettingsActivity.PREF_CURVE_GAIN,
+                    WeatherWidgetSettingsActivity.DEFAULT_CURVE_GAIN
+                )
             val bitmap = WeatherLineBitmapRenderer.render(
                 highs = days.map { it.high },
                 lows = days.map { it.low },
                 widthPx = widthPx,
                 heightPx = heightPx,
-                density = density
+                density = density,
+                curveGain = curveGain
             )
             views.setImageViewBitmap(R.id.weather_temperature_chart, bitmap)
         } else {
