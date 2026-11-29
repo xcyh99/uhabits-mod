@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.text.Spannable
 import android.text.SpannableStringBuilder
@@ -61,12 +62,32 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         snapshot: WeatherSnapshot?
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_weather_line_test)
+
         val widgetWidthDp = getWidgetWidthDp(options)
+        val backgroundPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        if (backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
+            backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA)) {
+            val baseColor = backgroundPrefs.getInt(
+                WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR, Color.rgb(34, 41, 53)
+            )
+            val alphaPercent = backgroundPrefs.getInt(
+                WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA,
+                WeatherWidgetSettingsActivity.DEFAULT_BACKGROUND_ALPHA
+            ).coerceIn(0, 100)
+            val widgetColor = Color.argb(
+                (alphaPercent * 255 / 100),
+                Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)
+            )
+            views.setInt(R.id.weather_widget_root, "setBackgroundColor", widgetColor)
+            // The header's original translucent overlay would tint the selected color.
+            views.setInt(R.id.weather_header, "setBackgroundColor", Color.TRANSPARENT)
+        }
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
+            .putExtra(WeatherDetailActivity.EXTRA_FROM_WIDGET, true)
         // Always return to the weather home page, even if the detail activity
         // is already alive with a previously selected day.
-        openDetails.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        openDetails.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
         val clickIntent = PendingIntent.getActivity(
             context,
             7001,
