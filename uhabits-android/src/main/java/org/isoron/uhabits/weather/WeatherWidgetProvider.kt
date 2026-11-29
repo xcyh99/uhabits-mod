@@ -342,18 +342,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
         ).coerceIn(24, 300)
         val cityLineHeightDp = (headerHeightDp / 3f).roundToInt().coerceAtLeast(1)
-        val descFontSizeSp = widgetPrefs.getInt(
-            WeatherWidgetSettingsActivity.PREF_DESC_FONT_SIZE,
-            WeatherWidgetSettingsActivity.DEFAULT_DESC_FONT_SIZE
-        ).coerceIn(6, 30).toFloat()
-        val tempFontSizeSp = widgetPrefs.getInt(
-            WeatherWidgetSettingsActivity.PREF_TEMP_FONT_SIZE,
-            WeatherWidgetSettingsActivity.DEFAULT_TEMP_FONT_SIZE
-        ).coerceIn(6, 30).toFloat()
-        val metricFontSizeSp = widgetPrefs.getInt(
-            WeatherWidgetSettingsActivity.PREF_METRIC_FONT_SIZE,
-            WeatherWidgetSettingsActivity.DEFAULT_METRIC_FONT_SIZE
-        ).coerceIn(6, 30).toFloat()
+        val descFontSizeSp = WeatherWidgetSettingsActivity.DEFAULT_DESC_FONT_SIZE.toFloat()
+        val tempFontSizeSp = WeatherWidgetSettingsActivity.DEFAULT_TEMP_FONT_SIZE.toFloat()
+        val metricFontSizeSp = WeatherWidgetSettingsActivity.DEFAULT_METRIC_FONT_SIZE.toFloat()
         fun applyMetricDisplay(
             areaId: Int,
             labelId: Int,
