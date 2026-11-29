@@ -6,7 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Bundle
 import android.text.Spannable
 import android.text.SpannableStringBuilder
@@ -14,6 +18,7 @@ import android.text.TextPaint
 import android.text.style.RelativeSizeSpan
 import android.text.style.SuperscriptSpan
 import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import org.isoron.uhabits.R
 import java.text.SimpleDateFormat
@@ -268,7 +273,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.weather_wind_value, selectedDay?.let { "${it.wind} km/h" } ?: "--")
         views.setTextViewText(R.id.weather_rain_value, selectedDay?.let { "${it.rain}%" } ?: "--%")
 
-        applyDaySelection(views, days, selectedDate)
+        applyDaySelection(views, days, selectedDate, widgetPrefs, widgetWidthDp, context.resources.displayMetrics.density)
         for (i in 0..6) {
             val day = days.getOrNull(i)
             if (day == null) {
@@ -346,20 +351,80 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         return views
     }
 
-    private fun applyDaySelection(views: RemoteViews, days: List<WeatherDay>, selectedDate: String?) {
+    private fun applyDaySelection(
+        views: RemoteViews,
+        days: List<WeatherDay>,
+        selectedDate: String?,
+        prefs: android.content.SharedPreferences,
+        widgetWidthDp: Int,
+        density: Float
+    ) {
         val today = WeatherRepository.todayDate()
+        val firstDayIsToday = days.firstOrNull()?.date == today
+        val showTodayBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_TODAY_BORDER, true) &&
+            !(prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_HIDE_TODAY_BORDER_WHEN_FIRST, true) &&
+                firstDayIsToday)
+        val borderBitmap = if (showTodayBorder) {
+            createTodayBorderBitmap(
+                widgetWidthDp, density,
+                prefs.getFloat(
+                    WeatherWidgetSettingsActivity.PREF_TODAY_BORDER_WIDTH,
+                    WeatherWidgetSettingsActivity.DEFAULT_TODAY_BORDER_WIDTH
+                ),
+                prefs.getInt(
+                    WeatherWidgetSettingsActivity.PREF_TODAY_BORDER_COLOR,
+                    WeatherWidgetSettingsActivity.DEFAULT_TODAY_BORDER_COLOR
+                )
+            )
+        } else null
+
         todayCellIds.forEachIndexed { index, viewId ->
             val date = days.getOrNull(index)?.date
+            val overlayId = todayBorderOverlayIds[index]
             when {
-                date == today -> views.setInt(
-                    viewId, "setBackgroundResource", R.drawable.weather_today_border
-                )
-                date != null && date == selectedDate -> views.setInt(
-                    viewId, "setBackgroundResource", R.drawable.weather_selected_day_border
-                )
-                else -> views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                date == today && borderBitmap != null -> {
+                    views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                    views.setImageViewBitmap(overlayId, borderBitmap)
+                    views.setViewVisibility(overlayId, View.VISIBLE)
+                }
+                date == today -> {
+                    views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                    views.setViewVisibility(overlayId, View.GONE)
+                }
+                date != null && date == selectedDate -> {
+                    views.setViewVisibility(overlayId, View.GONE)
+                    views.setInt(viewId, "setBackgroundResource", R.drawable.weather_selected_day_border)
+                }
+                else -> {
+                    views.setViewVisibility(overlayId, View.GONE)
+                    views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                }
             }
         }
+    }
+
+    private fun createTodayBorderBitmap(
+        widgetWidthDp: Int,
+        density: Float,
+        borderWidthDp: Float,
+        color: Int
+    ): Bitmap {
+        val widthPx = (widgetWidthDp / 7f * density).roundToInt().coerceAtLeast(1)
+        val heightPx = (57f * density).roundToInt().coerceAtLeast(1)
+        val strokePx = (borderWidthDp.coerceIn(0.5f, 5f) * density).coerceAtLeast(1f)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            this.color = color
+        }
+        val halfStroke = strokePx / 2f
+        canvas.drawRoundRect(
+            RectF(halfStroke, halfStroke, widthPx - halfStroke, heightPx - halfStroke),
+            3f * density, 3f * density, paint
+        )
+        return bitmap
     }
 
     private fun applyRowBorders(
@@ -629,6 +694,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_day_cell_0, R.id.weather_day_cell_1, R.id.weather_day_cell_2,
             R.id.weather_day_cell_3, R.id.weather_day_cell_4, R.id.weather_day_cell_5,
             R.id.weather_day_cell_6
+        )
+        private val todayBorderOverlayIds = intArrayOf(
+            R.id.weather_today_border_overlay_0, R.id.weather_today_border_overlay_1,
+            R.id.weather_today_border_overlay_2, R.id.weather_today_border_overlay_3,
+            R.id.weather_today_border_overlay_4, R.id.weather_today_border_overlay_5,
+            R.id.weather_today_border_overlay_6
         )
         private val dayIds = intArrayOf(
             R.id.weather_day_0, R.id.weather_day_1, R.id.weather_day_2,
