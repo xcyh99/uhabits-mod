@@ -602,14 +602,7 @@
         android:paddingEnd="2dp"
         android:paddingTop="2dp"
         android:paddingBottom="2dp">
-        <LinearLayout
-            android:id="@+id/weather_hourly_cells"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-        <TextView
+                <TextView
             android:id="@+id/weather_hourly_previous"
             android:layout_width="20dp"
             android:layout_height="match_parent"
@@ -621,6 +614,14 @@
             android:textSize="18sp"
             android:includeFontPadding="false"
             android:contentDescription="查看更早的逐小时天气" />
+<LinearLayout
+            android:id="@+id/weather_hourly_cells"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+        
 
             <LinearLayout
                 android:id="@+id/weather_hour_cell_0"
@@ -902,7 +903,19 @@
                     android:textColor="#FFFFFF"
                     android:textSize="9sp" />
             </LinearLayout>
-        </LinearLayout>
+        </LinearLayout>        <TextView
+            android:id="@+id/weather_hourly_next_first"
+            android:layout_width="20dp"
+            android:layout_height="match_parent"
+            android:minHeight="22dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:text="›"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:includeFontPadding="false"
+            android:contentDescription="查看更晚的逐小时天气" />
+
             <TextView
             android:id="@+id/weather_hourly_next_first"
             android:layout_width="20dp"
@@ -927,14 +940,7 @@
         android:paddingEnd="2dp"
         android:paddingTop="2dp"
         android:paddingBottom="2dp">
-        <LinearLayout
-            android:id="@+id/weather_hourly_continuation_cells"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-        <TextView
+                <TextView
             android:id="@+id/weather_hourly_previous_second"
             android:layout_width="20dp"
             android:layout_height="match_parent"
@@ -946,6 +952,14 @@
             android:textSize="18sp"
             android:includeFontPadding="false"
             android:contentDescription="查看更早的逐小时天气" />
+<LinearLayout
+            android:id="@+id/weather_hourly_continuation_cells"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+        
 
             <LinearLayout
                 android:id="@+id/weather_hour_cont_cell_0"
@@ -1227,7 +1241,19 @@
                     android:textColor="#FFFFFF"
                     android:textSize="9sp" />
             </LinearLayout>
-        </LinearLayout>
+        </LinearLayout>        <TextView
+            android:id="@+id/weather_hourly_next"
+            android:layout_width="20dp"
+            android:layout_height="match_parent"
+            android:minHeight="22dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:text="›"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:includeFontPadding="false"
+            android:contentDescription="查看更晚的逐小时天气" />
+
             <TextView
             android:id="@+id/weather_hourly_next"
             android:layout_width="20dp"
