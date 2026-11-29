@@ -97,14 +97,14 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="4.0"
+            android:layout_weight="5.2"
             android:gravity="center"
             android:orientation="horizontal">
             <TextView
                 android:id="@+id/weather_current_desc"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:includeFontPadding="false"
@@ -117,7 +117,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:maxLines="2"
-                android:layout_weight="1.25"
+                android:layout_weight="1.0"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:text="--°"
@@ -135,7 +135,7 @@
             android:id="@+id/weather_detail_info"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="2.8"
+            android:layout_weight="2.0"
             android:gravity="center"
             android:orientation="horizontal">
             <LinearLayout
@@ -145,7 +145,7 @@
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="湿度" android:textColor="#D7DFEA" android:textSize="8sp" />
-                <TextView android:id="@+id/weather_humidity_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="--%" android:textColor="#FFFFFF" android:textSize="10sp" />
+                <TextView android:id="@+id/weather_humidity_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="--%" android:textColor="#FFFFFF" android:textSize="12sp" />
             </LinearLayout>
             <TextView android:layout_width="1dp" android:layout_height="26dp" android:background="#667D91A8" />
             <LinearLayout
@@ -155,7 +155,7 @@
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="风速" android:textColor="#D7DFEA" android:textSize="8sp" />
-                <TextView android:id="@+id/weather_wind_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="--" android:textColor="#FFFFFF" android:textSize="10sp" />
+                <TextView android:id="@+id/weather_wind_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="--" android:textColor="#FFFFFF" android:textSize="12sp" />
             </LinearLayout>
             <TextView android:layout_width="1dp" android:layout_height="26dp" android:background="#667D91A8" />
             <LinearLayout
@@ -165,7 +165,7 @@
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="降水" android:textColor="#D7DFEA" android:textSize="8sp" />
-                <TextView android:id="@+id/weather_rain_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="--%" android:textColor="#FFFFFF" android:textSize="10sp" />
+                <TextView android:id="@+id/weather_rain_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:text="--%" android:textColor="#FFFFFF" android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
