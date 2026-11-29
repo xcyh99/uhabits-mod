@@ -429,35 +429,66 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         val selectedWeatherText = selectedDay?.let { WeatherRepository.weatherText(it.code) } ?: "天气"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
-        // Keep the weather description at its full 22sp size whenever it fits.
-        // The description gets its actual share of the summary row: the summary
-        // area has weight 4.2, split between description (1) and temperature (1.25).
-        // Shrink only when measuring the real text shows that it exceeds that width.
+        // The description can use the full summary area up to the temperature text.
+        // Preserve the description size first; reduce temperature moderately before
+        // reducing the description, and reserve the measured temperature width so
+        // the two labels never overlap.
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 4.2f / 8f
-        val descriptionWidthPx = summaryAreaWidthDp / 2.25f * density
+        val summaryAreaWidthPx = summaryAreaWidthDp * density
+        val gapPx = 4f * density
+        val temperatureText = selectedDay?.let { "${it.high}°/${it.low}°" } ?: "--°"
+
         val descriptionPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 22f * scaledDensity
             typeface = Typeface.DEFAULT_BOLD
         }
-        val descriptionTextWidthPx = descriptionPaint.measureText(selectedWeatherText)
-        val descriptionSizeSp = if (descriptionTextWidthPx <= descriptionWidthPx) {
-            22f
-        } else {
-            (22f * descriptionWidthPx / descriptionTextWidthPx).coerceAtLeast(8f)
+        val temperaturePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 16f * scaledDensity
         }
+        val descriptionTextWidthPx = descriptionPaint.measureText(selectedWeatherText)
+        val temperatureTextWidthAt16 = temperaturePaint.measureText(temperatureText) + 2f * density
+
+        var temperatureSizeSp = 16f
+        var temperatureTextWidthPx = temperatureTextWidthAt16
+        var descriptionSizeSp = 22f
+        val combinedWidthAtDefault = descriptionTextWidthPx + temperatureTextWidthPx + gapPx
+
+        if (combinedWidthAtDefault > summaryAreaWidthPx) {
+            // First use a modest temperature reduction, keeping it comfortably readable.
+            temperatureSizeSp = (
+                16f * (summaryAreaWidthPx - descriptionTextWidthPx - gapPx)
+                    .coerceAtLeast(0f) / temperatureTextWidthAt16
+                ).coerceIn(12f, 16f)
+            temperatureTextWidthPx = temperatureTextWidthAt16 * temperatureSizeSp / 16f
+        }
+
+        val descriptionAvailableWidthPx =
+            (summaryAreaWidthPx - temperatureTextWidthPx - gapPx).coerceAtLeast(0f)
+        if (descriptionTextWidthPx > descriptionAvailableWidthPx) {
+            descriptionSizeSp = (
+                22f * descriptionAvailableWidthPx / descriptionTextWidthPx
+                ).coerceIn(8f, 22f)
+        }
+
         views.setTextViewTextSize(
             R.id.weather_current_desc,
             TypedValue.COMPLEX_UNIT_SP,
             descriptionSizeSp
         )
+        views.setViewPadding(
+            R.id.weather_current_desc,
+            0,
+            0,
+            (temperatureTextWidthPx + gapPx).roundToInt(),
+            0
+        )
         views.setTextViewTextSize(
             R.id.weather_current_temp,
             TypedValue.COMPLEX_UNIT_SP,
-            16f
+            temperatureSizeSp
         )
-        val temperatureText = selectedDay?.let { "${it.high}°/${it.low}°" } ?: "--°"
         views.setTextViewText(R.id.weather_current_temp, styleDegreeMarks(temperatureText))
         val humidityText = noonHumidity?.let { "${it}%" } ?: "--%"
         val humidityStyled = SpannableStringBuilder(humidityText).apply {
