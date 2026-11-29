@@ -29,7 +29,9 @@ import kotlin.math.roundToInt
 class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val cached = WeatherRepository.load(context)
+        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val cached = WeatherRepository.load(context, readHistory)
         ids.forEach { id ->
             manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), cached))
         }
@@ -52,7 +54,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ) {
         manager.updateAppWidget(
             appWidgetId,
-            createWeatherViews(context, newOptions, WeatherRepository.load(context))
+            createWeatherViews(
+                context,
+                newOptions,
+                WeatherRepository.load(
+                    context,
+                    androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                        .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+                )
+            )
         )
     }
 
