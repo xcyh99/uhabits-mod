@@ -407,7 +407,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         // The second header region opens the weather main page.
-        views.setOnClickPendingIntent(R.id.weather_summary_area, clickIntent)
+        views.setOnClickPendingIntent(R.id.weather_current_desc, clickIntent)
 
         // The fourth-priority metadata region refreshes weather immediately.
         val refreshIntent = Intent(context, WeatherWidgetProvider::class.java)
