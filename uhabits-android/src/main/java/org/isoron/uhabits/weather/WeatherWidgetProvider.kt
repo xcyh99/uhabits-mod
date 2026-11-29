@@ -424,7 +424,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val tempId = context.resources.getIdentifier("weather_desc_${index}", "id", context.packageName)
                 if (dayId != 0) views.setTextViewTextSize(dayId, TypedValue.COMPLEX_UNIT_SP, (dayLabelHeightDp * 0.72f).coerceIn(6f, 10f))
                 if (iconId != 0) views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, (dayIconHeightDp * 0.76f).coerceIn(8f, 20f))
-                if (tempId != 0) views.setTextViewTextSize(tempId, TypedValue.COMPLEX_UNIT_SP, (dayTempHeightDp * 0.72f).coerceIn(6f, 9f))
+                // Temperature text size is fitted separately by setDailyTemperatures().
             }
         }
         for (index in 0..6) {
