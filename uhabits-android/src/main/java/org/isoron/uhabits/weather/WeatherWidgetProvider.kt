@@ -1,5 +1,6 @@
 package org.isoron.uhabits.weather
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -36,17 +37,85 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action != ACTION_SELECT_DAY) return
-        val selectedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
-        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-            .edit().putString(PREF_SELECTED_DATE, selectedDate).apply()
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        when (intent.action) {
+            ACTION_SELECT_DAY -> {
+                val selectedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
+                val editor = prefs.edit().putString(PREF_SELECTED_DATE, selectedDate)
+                if (selectedDate == WeatherRepository.todayDate()) {
+                    editor.remove(PREF_SELECTED_AT).apply()
+                    cancelAutoReset(context)
+                } else {
+                    editor.putLong(PREF_SELECTED_AT, System.currentTimeMillis()).apply()
+                    scheduleAutoReset(context)
+                }
+                updateWeatherWidgets(context)
+            }
+            ACTION_AUTO_RESET_DAY, Intent.ACTION_USER_PRESENT, Intent.ACTION_BOOT_COMPLETED -> {
+                resetSelectedDay(context)
+                updateWeatherWidgets(context)
+            }
+            ACTION_REFRESH_WEATHER -> {
+                WeatherRepository.fetch(context, force = true) {
+                    updateWeatherWidgets(context, it)
+                }
+            }
+            else -> return
+        }
+    }
+
+    private fun updateWeatherWidgets(context: Context, supplied: WeatherSnapshot? = null) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
         val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
-        val snapshot = WeatherRepository.load(context, readHistory)
+        val snapshot = supplied ?: WeatherRepository.load(context, readHistory)
         ids.forEach { id ->
             manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot))
+        }
+    }
+
+    private fun resetSelectedDay(context: Context) {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
+            .remove(PREF_SELECTED_AT)
+            .apply()
+        cancelAutoReset(context)
+    }
+
+    private fun autoResetPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, AUTO_RESET_REQUEST_CODE,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_RESET_DAY),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun cancelAutoReset(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.cancel(autoResetPendingIntent(context))
+    }
+
+    private fun scheduleAutoReset(context: Context) {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val minutes = prefs.getInt(WeatherWidgetSettingsActivity.PREF_AUTO_RESET_MINUTES, 5)
+        cancelAutoReset(context)
+        if (minutes <= 0) return
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            System.currentTimeMillis() + minutes * 60_000L,
+            autoResetPendingIntent(context)
+        )
+    }
+
+    private fun normalizeSelectedDate(context: Context) {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val selected = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
+        val selectedAt = prefs.getLong(PREF_SELECTED_AT, 0L)
+        val minutes = prefs.getInt(WeatherWidgetSettingsActivity.PREF_AUTO_RESET_MINUTES, 5)
+        if (selected != WeatherRepository.todayDate() && minutes > 0 && selectedAt > 0L &&
+            System.currentTimeMillis() - selectedAt >= minutes * 60_000L) {
+            resetSelectedDay(context)
         }
     }
 
@@ -93,6 +162,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         options: Bundle,
         snapshot: WeatherSnapshot?
     ): RemoteViews {
+        normalizeSelectedDate(context)
         val views = RemoteViews(context.packageName, R.layout.widget_weather_line_test)
 
         val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
@@ -200,19 +270,27 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             openDetails,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        // The complete widget (except the city label, which has its own
-        // PendingIntent below) opens the weather main/detail page.
-        views.setOnClickPendingIntent(R.id.weather_widget_root, clickIntent)
+        // The second header region opens the weather main page.
+        views.setOnClickPendingIntent(R.id.weather_summary_area, clickIntent)
 
-        // Tapping only the city name opens the component settings.
-        val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
-        val settingsIntent = PendingIntent.getActivity(
-            context,
-            7002,
-            openSettings,
+        // The first header region refreshes weather immediately.
+        val refreshIntent = Intent(context, WeatherWidgetProvider::class.java)
+            .setAction(ACTION_REFRESH_WEATHER)
+        val refreshPendingIntent = PendingIntent.getBroadcast(
+            context, 7002, refreshIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.weather_city, settingsIntent)
+        views.setOnClickPendingIntent(R.id.weather_city_area, refreshPendingIntent)
+
+        // The three right-hand data regions open component settings.
+        val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
+        val settingsIntent = PendingIntent.getActivity(
+            context, 7003, openSettings,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setOnClickPendingIntent(R.id.weather_humidity_area, settingsIntent)
+        views.setOnClickPendingIntent(R.id.weather_wind_area, settingsIntent)
+        views.setOnClickPendingIntent(R.id.weather_rain_area, settingsIntent)
 
         if (snapshot == null || snapshot.days.isEmpty()) {
             views.setTextViewText(R.id.weather_city, "天气")
@@ -268,13 +346,26 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             TypedValue.COMPLEX_UNIT_SP,
             16f
         )
-        views.setTextViewText(
-            R.id.weather_current_temp,
-            selectedDay?.let { "${it.high}°/${it.low}°" } ?: "--°"
-        )
+        val temperatureText = selectedDay?.let { "${it.high}°/${it.low}°" } ?: "--°"
+        val temperatureStyled = SpannableStringBuilder(temperatureText).apply {
+            Regex("°").findAll(temperatureText).forEach {
+                setSpan(RelativeSizeSpan(0.5f), it.range.first, it.range.last + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        views.setTextViewText(R.id.weather_current_temp, temperatureStyled)
         views.setTextViewText(R.id.weather_humidity_value, noonHumidity?.let { "${it}%" } ?: "--%")
-        views.setTextViewText(R.id.weather_wind_value, selectedDay?.let { "${it.wind} km/h" } ?: "--")
-        views.setTextViewText(R.id.weather_rain_value, selectedDay?.let { "${it.rain}%" } ?: "--%")
+        val windText = selectedDay?.let { "${it.wind} km/h" } ?: "--"
+        val windStyled = SpannableStringBuilder(windText).apply {
+            val unitStart = windText.indexOf(" km/h")
+            if (unitStart >= 0) setSpan(RelativeSizeSpan(0.5f), unitStart, windText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        views.setTextViewText(R.id.weather_wind_value, windStyled)
+        val rainText = selectedDay?.let { "${it.rain}%" } ?: "--%"
+        val rainStyled = SpannableStringBuilder(rainText).apply {
+            val unitStart = rainText.indexOf('%')
+            if (unitStart >= 0) setSpan(RelativeSizeSpan(0.5f), unitStart, rainText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        views.setTextViewText(R.id.weather_rain_value, rainStyled)
 
         applyDaySelection(views, days, selectedDate, widgetPrefs, widgetWidthDp, context.resources.displayMetrics.density)
         for (i in 0..6) {
@@ -685,8 +776,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_SELECT_DAY = "org.isoron.habits.action.SELECT_WEATHER_DAY"
+        private const val ACTION_AUTO_RESET_DAY = "org.isoron.habits.action.AUTO_RESET_WEATHER_DAY"
+        private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"
         private const val EXTRA_SELECTED_DATE = "weather_selected_date"
         private const val PREF_SELECTED_DATE = "weather_widget_selected_date"
+        private const val PREF_SELECTED_AT = "weather_widget_selected_at"
+        private const val AUTO_RESET_REQUEST_CODE = 7201
         private const val DEFAULT_WIDGET_HEIGHT_DP = 161
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 32
