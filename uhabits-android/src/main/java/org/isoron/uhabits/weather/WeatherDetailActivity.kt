@@ -57,6 +57,22 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // A widget tap always means "open the weather home", not restore the
+        // previously selected forecast day from an older visit.
+        selectedDate = null
+        snapshot = WeatherRepository.load(this)
+        render()
+        WeatherRepository.fetch(this, force = true) { fresh ->
+            runOnUiThread {
+                if (fresh != null) snapshot = fresh
+                render()
+            }
+        }
+    }
+
     private fun label(text: String, size: Float = 14f, bold: Boolean = false, color: Int = primaryText): TextView =
         TextView(this).apply {
             this.text = text
