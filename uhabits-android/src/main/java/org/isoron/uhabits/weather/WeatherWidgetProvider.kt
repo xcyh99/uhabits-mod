@@ -485,11 +485,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_current_temp, "--°")
             views.setTextViewTextSize(
                 R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP,
-                (headerHeightDp * 0.62f).coerceIn(8f, 22f)
+                (headerHeightDp * 0.78f).coerceIn(8f, 26f)
             )
             views.setTextViewTextSize(
                 R.id.weather_current_temp, TypedValue.COMPLEX_UNIT_SP,
-                (headerHeightDp * 0.58f).coerceIn(8f, 16f)
+                (headerHeightDp * 0.70f).coerceIn(8f, 20f)
             )
             views.setTextViewText(R.id.weather_humidity_value, "--")
             views.setTextViewText(R.id.weather_wind_value, "--")
