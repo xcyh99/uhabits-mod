@@ -40,7 +40,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         when (intent.action) {
             ACTION_SELECT_DAY -> {
-                val selectedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
+                val tappedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
+                val currentSelectedDate = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
+                // Tapping the already-selected non-today date toggles the selection off.
+                // Returning to today clears the green selection marker and restores today's data.
+                val selectedDate = if (
+                    tappedDate != WeatherRepository.todayDate() && tappedDate == currentSelectedDate
+                ) {
+                    WeatherRepository.todayDate()
+                } else {
+                    tappedDate
+                }
                 val editor = prefs.edit().putString(PREF_SELECTED_DATE, selectedDate)
                 if (selectedDate == WeatherRepository.todayDate()) {
                     editor.remove(PREF_SELECTED_AT).apply()
@@ -364,13 +374,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             16f
         )
         val temperatureText = selectedDay?.let { "${it.high}°/${it.low}°" } ?: "--°"
-        val temperatureStyled = SpannableStringBuilder(temperatureText).apply {
-            Regex("°").findAll(temperatureText).forEach {
-                setSpan(RelativeSizeSpan(0.5f), it.range.first, it.range.last + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
+        // Keep the temperature and degree marks at their original size.
+        views.setTextViewText(R.id.weather_current_temp, temperatureText)
+        val humidityText = noonHumidity?.let { "${it}%" } ?: "--%"
+        val humidityStyled = SpannableStringBuilder(humidityText).apply {
+            val unitStart = humidityText.indexOf('%')
+            if (unitStart >= 0) setSpan(RelativeSizeSpan(0.5f), unitStart, humidityText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        views.setTextViewText(R.id.weather_current_temp, temperatureStyled)
-        views.setTextViewText(R.id.weather_humidity_value, noonHumidity?.let { "${it}%" } ?: "--%")
+        views.setTextViewText(R.id.weather_humidity_value, humidityStyled)
         val windText = selectedDay?.let { "${it.wind} km/h" } ?: "--"
         val windStyled = SpannableStringBuilder(windText).apply {
             val unitStart = windText.indexOf(" km/h")
