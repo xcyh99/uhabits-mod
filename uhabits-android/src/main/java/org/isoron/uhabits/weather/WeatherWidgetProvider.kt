@@ -85,8 +85,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 prefs.edit().putInt(PREF_HOURLY_OFFSET, next).apply()
                 updateWeatherWidgets(context)
             }
+            ACTION_UPDATE_STALE_COLOR -> {
+                updateWeatherWidgets(context)
+            }
             ACTION_REFRESH_WEATHER -> {
                 WeatherRepository.fetch(context, force = true) {
+                    // The repository snapshot keeps its previous fetchedAt when refresh fails,
+                    // so a failed request cannot clear the stale warning.
                     updateWeatherWidgets(context, it)
                 }
             }
@@ -103,6 +108,24 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         ids.forEach { id ->
             manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot))
         }
+    }
+
+    private fun staleColorPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            STALE_COLOR_REQUEST_CODE,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_UPDATE_STALE_COLOR),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun scheduleStaleColorUpdate(context: Context, fetchedAt: Long, thresholdHours: Int) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pendingIntent = staleColorPendingIntent(context)
+        alarmManager.cancel(pendingIntent)
+        if (fetchedAt <= 0L) return
+        val triggerAt = fetchedAt + thresholdHours.coerceIn(1, 24) * 60L * 60L * 1000L
+        if (triggerAt <= System.currentTimeMillis()) return
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
     }
 
     private fun resetSelectedDay(context: Context) {
@@ -210,6 +233,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val widgetWidthDp = getWidgetWidthDp(options)
+        val staleHours = widgetPrefs.getInt(
+            WeatherWidgetSettingsActivity.PREF_STALE_HOURS,
+            WeatherWidgetSettingsActivity.DEFAULT_STALE_HOURS
+        ).coerceIn(1, 24)
         val backgroundPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         if (backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
             backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA)) {
@@ -324,6 +351,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         views.setOnClickPendingIntent(R.id.weather_city_area, refreshPendingIntent)
+        views.setOnClickPendingIntent(R.id.weather_refresh_icon, refreshPendingIntent)
 
         // The three right-hand data regions open component settings.
         val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
@@ -336,8 +364,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.weather_rain_area, settingsIntent)
 
         if (snapshot == null || snapshot.days.isEmpty()) {
+            scheduleStaleColorUpdate(context, 0L, staleHours)
             views.setTextViewText(R.id.weather_city, "天气")
             views.setTextViewText(R.id.weather_updated, "正在获取预报")
+            views.setTextColor(R.id.weather_updated, STALE_TEXT_COLOR)
+            views.setTextColor(R.id.weather_refresh_icon, STALE_TEXT_COLOR)
             views.setTextViewText(R.id.weather_current_desc, "…")
             views.setTextViewText(R.id.weather_current_temp, "--°")
             views.setTextViewText(R.id.weather_humidity_value, "--%")
@@ -356,6 +387,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         views.setTextViewText(R.id.weather_city, snapshot.city)
+        val now = System.currentTimeMillis()
+        val staleAfterMillis = staleHours * 60L * 60L * 1000L
+        val isStale = snapshot.fetchedAt <= 0L || now - snapshot.fetchedAt >= staleAfterMillis
+        val statusColor = if (isStale) STALE_TEXT_COLOR else Color.WHITE
+        views.setTextColor(R.id.weather_updated, statusColor)
+        views.setTextColor(R.id.weather_refresh_icon, statusColor)
+        scheduleStaleColorUpdate(context, snapshot.fetchedAt, staleHours)
         val updated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snapshot.fetchedAt))
         views.setTextViewText(R.id.weather_updated, "更新于 $updated")
         // The forecast row and the temperature chart keep the same seven-day slice.
@@ -925,6 +963,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val ACTION_SELECT_DAY = "org.isoron.habits.action.SELECT_WEATHER_DAY"
         private const val ACTION_AUTO_RESET_DAY = "org.isoron.habits.action.AUTO_RESET_WEATHER_DAY"
         private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"
+        private const val ACTION_UPDATE_STALE_COLOR = "org.isoron.habits.action.UPDATE_WEATHER_STALE_COLOR"
+        private const val STALE_COLOR_REQUEST_CODE = 7202
+        private const val STALE_TEXT_COLOR = 0xFFFF5555.toInt()
         private const val ACTION_RESCHEDULE_AUTO_RESET = "org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET"
         private const val EXTRA_SELECTED_DATE = "weather_selected_date"
         private const val EXTRA_HOURLY_SHIFT = "weather_hourly_shift"
