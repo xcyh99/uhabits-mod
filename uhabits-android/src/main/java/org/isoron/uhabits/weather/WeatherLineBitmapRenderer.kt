@@ -28,7 +28,8 @@ internal object WeatherLineBitmapRenderer {
         widthPx: Int,
         heightPx: Int,
         density: Float,
-        curveGain: Float = DEFAULT_CURVE_GAIN
+        curveGain: Float = DEFAULT_CURVE_GAIN,
+        showPlotBounds: Boolean = false
     ): Bitmap {
         require(highs.size == 7 && lows.size == 7) {
             "Weather chart requires seven high and seven low temperatures"
@@ -89,6 +90,26 @@ internal object WeatherLineBitmapRenderer {
         // Draw the curves first. Label placement must never alter these paths.
         drawCurve(highPoints, HIGH_COLOR)
         drawCurve(lowPoints, LOW_COLOR)
+
+        // Optional diagnostic boundary: stroke is drawn inward so the plot's
+        // geometry and curve coordinates remain exactly unchanged.
+        if (showPlotBounds) {
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = density.coerceAtLeast(1f)
+            }
+            val halfStroke = borderPaint.strokeWidth / 2f
+            canvas.drawRect(
+                RectF(
+                    plot.left + halfStroke,
+                    plot.top + halfStroke,
+                    plot.right - halfStroke,
+                    plot.bottom - halfStroke
+                ),
+                borderPaint
+            )
+        }
 
         drawTemperatureLabels(
             canvas = canvas,
