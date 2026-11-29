@@ -365,11 +365,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     private fun clearChartImage(context: Context, views: RemoteViews, widgetWidthDp: Int, options: Bundle) {
         val density = context.resources.displayMetrics.density
         val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
-        val heightPx = getChartHeightPx(options, density)
-        views.setImageViewBitmap(
-            R.id.weather_temperature_chart,
-            WeatherLineBitmapRenderer.empty(widthPx, heightPx)
-        )
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val heightPx = getChartHeightPx(options, density, prefs)
+        val empty = WeatherLineBitmapRenderer.empty(widthPx, heightPx)
+        views.setImageViewBitmap(R.id.weather_temperature_chart, empty)
+        views.setImageViewBitmap(R.id.weather_temperature_chart_fixed, empty)
     }
 
     private fun getWidgetWidthDp(options: Bundle): Int {
