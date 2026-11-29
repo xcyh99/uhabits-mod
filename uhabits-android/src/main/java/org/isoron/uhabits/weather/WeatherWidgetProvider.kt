@@ -432,7 +432,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Keep the weather description at its preferred size for as long as possible.
         // The temperature stays anchored to the right edge; first shrink it horizontally,
         // then stack high/low on two lines, and only then shrink the description.
-        val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 4.2f / 8f
         val summaryAreaWidthPx = summaryAreaWidthDp * density
