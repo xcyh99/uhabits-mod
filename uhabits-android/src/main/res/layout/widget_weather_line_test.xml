@@ -183,6 +183,7 @@
         android:orientation="horizontal">
 
         <LinearLayout
+            android:id="@+id/weather_day_cell_0"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -222,6 +223,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/weather_day_cell_1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -261,6 +263,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/weather_day_cell_2"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -300,6 +303,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/weather_day_cell_3"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -339,6 +343,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/weather_day_cell_4"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -378,6 +383,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/weather_day_cell_5"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -417,6 +423,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/weather_day_cell_6"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
