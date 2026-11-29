@@ -192,8 +192,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical">
+                    android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_0"
                 android:layout_width="match_parent"
@@ -246,8 +245,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical">
+                    android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_1"
                 android:layout_width="match_parent"
@@ -300,8 +298,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical">
+                    android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_2"
                 android:layout_width="match_parent"
@@ -354,8 +351,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical">
+                    android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_3"
                 android:layout_width="match_parent"
@@ -408,8 +404,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical">
+                    android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_4"
                 android:layout_width="match_parent"
@@ -462,8 +457,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical">
+                    android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_5"
                 android:layout_width="match_parent"
@@ -516,8 +510,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical">
+                    android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_6"
                 android:layout_width="match_parent"
