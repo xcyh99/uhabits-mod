@@ -395,6 +395,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val dayIconHeightDp = (forecastHeightDp * 0.46f).roundToInt().coerceAtLeast(1)
         val dayTempHeightDp = (forecastHeightDp - dayLabelHeightDp - dayIconHeightDp).coerceAtLeast(1)
         views.setViewPadding(R.id.weather_day_desc_row, 0, 0, 0, 0)
+        fun fitForecastTextSizes() {
+            for (index in 0..6) {
+                val dayId = context.resources.getIdentifier("weather_day_${index}", "id", context.packageName)
+                val iconId = context.resources.getIdentifier("weather_icon_${index}", "id", context.packageName)
+                val tempId = context.resources.getIdentifier("weather_desc_${index}", "id", context.packageName)
+                if (dayId != 0) views.setTextViewTextSize(dayId, TypedValue.COMPLEX_UNIT_SP, (dayLabelHeightDp * 0.72f).coerceIn(6f, 10f))
+                if (iconId != 0) views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, (dayIconHeightDp * 0.76f).coerceIn(8f, 20f))
+                if (tempId != 0) views.setTextViewTextSize(tempId, TypedValue.COMPLEX_UNIT_SP, (dayTempHeightDp * 0.72f).coerceIn(6f, 9f))
+            }
+        }
         for (index in 0..6) {
             val dayId = context.resources.getIdentifier("weather_day_${index}", "id", context.packageName)
             val iconId = context.resources.getIdentifier("weather_icon_${index}", "id", context.packageName)
@@ -402,9 +412,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             setTextHeight(dayId, dayLabelHeightDp)
             setTextHeight(iconId, dayIconHeightDp)
             setTextHeight(tempId, dayTempHeightDp)
-            if (dayId != 0) views.setTextViewTextSize(dayId, TypedValue.COMPLEX_UNIT_SP, (dayLabelHeightDp * 0.72f).coerceIn(6f, 10f))
-            if (iconId != 0) views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, (dayIconHeightDp * 0.76f).coerceIn(8f, 20f))
-            if (tempId != 0) views.setTextViewTextSize(tempId, TypedValue.COMPLEX_UNIT_SP, (dayTempHeightDp * 0.72f).coerceIn(6f, 9f))
         }
 
         setHourlyRowHeight(
@@ -466,6 +473,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
+            fitForecastTextSizes()
             applyDaySelection(
                 views, emptyList(), null, widgetPrefs, widgetWidthDp,
                 context.resources.displayMetrics.density
@@ -668,6 +676,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             days.getOrNull(index)?.let { it.high to it.low }
         }
         setDailyTemperatures(views, temperaturePairs, widgetWidthDp)
+        fitForecastTextSizes()
         setHourlyForecast(
             context, views, snapshot.hours, selectedDay?.date ?: WeatherRepository.todayDate(),
             widgetWidthDp, showHourly, showHourlyContinuation
