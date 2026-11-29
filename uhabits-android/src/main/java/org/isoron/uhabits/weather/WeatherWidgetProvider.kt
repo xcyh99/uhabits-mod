@@ -350,6 +350,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // The chart remains the special case: it fills remaining space in auto mode.
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
+        setTextHeight(R.id.weather_header_divider_temperature, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
         val updatedLineHeightDp = (headerHeightDp - cityLineHeightDp - 1).coerceAtLeast(1)
         setTextHeight(R.id.weather_city, cityLineHeightDp)
