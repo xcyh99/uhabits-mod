@@ -516,7 +516,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         views.setOnClickPendingIntent(R.id.weather_humidity_area, settingsIntent)
-        views.setOnClickPendingIntent(R.id.weather_wind_area, settingsIntent)
         views.setOnClickPendingIntent(R.id.weather_rain_area, settingsIntent)
 
         if (snapshot == null || snapshot.days.isEmpty()) {
@@ -538,7 +537,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 (headerHeightDp * 0.70f).coerceIn(8f, 20f)
             )
             applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿度", "湿", "--", metricCellWidthPx)
-            applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风速", "风", "--", metricCellWidthPx)
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降水", "降", "--", metricCellWidthPx)
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             fitForecastTextSizes()
@@ -759,10 +757,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         applyMetricDisplay(
             R.id.weather_humidity_label, R.id.weather_humidity_value,
             "湿度", "湿", noonHumidity?.toString() ?: "--", metricCellWidthPx
-        )
-        applyMetricDisplay(
-            R.id.weather_wind_label, R.id.weather_wind_value,
-            "风速", "风", selectedDay?.wind?.toString() ?: "--", metricCellWidthPx
         )
         applyMetricDisplay(
             R.id.weather_rain_label, R.id.weather_rain_value,
