@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.TextPaint
 import android.text.style.RelativeSizeSpan
@@ -187,7 +188,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             if (widestSingle <= columnWidthPx) {
                 DAILY_TEMPERATURE_BASE_SP
             } else {
-                (DAILY_TEMPERATURE_BASE_SP * columnWidthPx / widestSingle / density)
+                (DAILY_TEMPERATURE_BASE_SP * columnWidthPx / widestSingle)
                     .coerceIn(DAILY_TEMPERATURE_MIN_SP, DAILY_TEMPERATURE_BASE_SP)
             }
         }
@@ -220,7 +221,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             RelativeSizeSpan(DEGREE_SIGN_SCALE),
             degreeStart,
             target.length,
-            SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         )
         target.setSpan(
             SuperscriptSpan(),
