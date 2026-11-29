@@ -268,27 +268,40 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         val density = context.resources.displayMetrics.density
-        fun applyRowHeight(
-            viewId: Int,
-            key: String,
-            defaultDp: Int,
-            leftDp: Int = 0,
-            topDp: Int = 0,
-            rightDp: Int = 0,
-            bottomDp: Int = 0
+        fun setTextHeight(viewId: Int, heightDp: Int) {
+            if (viewId == 0) return
+            val heightPx = (heightDp.coerceAtLeast(1) * density).roundToInt()
+            views.setInt(viewId, "setHeight", heightPx)
+        }
+        fun setHourlyRowHeight(
+            rowId: Int,
+            previousId: Int,
+            nextId: Int,
+            prefix: String,
+            heightKey: String,
+            defaultHeight: Int
         ) {
-            // RemoteViews on Android 10 has no public layout-height action.
-            // A standard LinearLayout's measured height responds to its padding,
-            // so apply the requested height delta without custom/hidden APIs.
-            val requestedDp = widgetPrefs.getInt(key, defaultDp).coerceIn(24, 300)
-            val deltaPx = ((requestedDp - defaultDp) * density).roundToInt()
-            views.setViewPadding(
-                viewId,
-                (leftDp * density).roundToInt(),
-                (topDp * density).roundToInt(),
-                (rightDp * density).roundToInt(),
-                (bottomDp * density).roundToInt() + deltaPx
-            )
+            val rowHeightDp = widgetPrefs.getInt(heightKey, defaultHeight).coerceIn(24, 300)
+            val timeHeightDp = (rowHeightDp * 0.25f).roundToInt().coerceAtLeast(1)
+            val iconHeightDp = (rowHeightDp * 0.45f).roundToInt().coerceAtLeast(1)
+            val tempHeightDp = (rowHeightDp - timeHeightDp - iconHeightDp).coerceAtLeast(1)
+            views.setViewPadding(rowId, (4f * density).roundToInt(), 0, (4f * density).roundToInt(), 0)
+            setTextHeight(previousId, rowHeightDp)
+            setTextHeight(nextId, rowHeightDp)
+            views.setTextViewTextSize(previousId, TypedValue.COMPLEX_UNIT_SP, (rowHeightDp * 0.34f).coerceIn(9f, 18f))
+            views.setTextViewTextSize(nextId, TypedValue.COMPLEX_UNIT_SP, (rowHeightDp * 0.34f).coerceIn(9f, 18f))
+            for (index in 0..7) {
+                val timeId = context.resources.getIdentifier("${prefix}time_${index}", "id", context.packageName)
+                val iconId = context.resources.getIdentifier("${prefix}icon_${index}", "id", context.packageName)
+                val tempId = context.resources.getIdentifier("${prefix}temp_${index}", "id", context.packageName)
+                if (timeId == 0 || iconId == 0 || tempId == 0) continue
+                setTextHeight(timeId, timeHeightDp)
+                setTextHeight(iconId, iconHeightDp)
+                setTextHeight(tempId, tempHeightDp)
+                views.setTextViewTextSize(timeId, TypedValue.COMPLEX_UNIT_SP, (timeHeightDp * 0.72f).coerceIn(6f, 8f))
+                views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, (iconHeightDp * 0.76f).coerceIn(8f, 17f))
+                views.setTextViewTextSize(tempId, TypedValue.COMPLEX_UNIT_SP, (tempHeightDp * 0.72f).coerceIn(6f, 9f))
+            }
         }
         val showHeader = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER, true)
         val showForecast = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST, true)
@@ -311,33 +324,39 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_line_test_area_fixed, if (showChart && !chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_remaining_space, if (showChart && chartAuto) android.view.View.GONE else android.view.View.VISIBLE)
 
-        // Apply row-height deltas using the standard RemoteViews padding action.
-        // This keeps the layout composed entirely of Android-supported view classes.
-        applyRowHeight(
-            R.id.weather_header, WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
-            WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT, leftDp = 5, topDp = 1,
-            rightDp = 5, bottomDp = 1
-        )
-        applyRowHeight(
-            R.id.weather_day_desc_row, WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT,
+        // Rows 1, 2, 4 and 5 are built to the configured height.
+        // The chart remains the special case: it fills remaining space in auto mode.
+        val headerHeightDp = widgetPrefs.getInt(
+            WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
+        ).coerceIn(24, 300)
+        views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
+        setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
+        setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
+
+        val forecastHeightDp = widgetPrefs.getInt(
+            WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT,
             WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT
-        )
-        if (!chartAuto) {
-            applyRowHeight(
-                R.id.weather_line_test_area_fixed, WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT,
-                WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT, topDp = 2, bottomDp = 2
-            )
+        ).coerceIn(24, 300)
+        val dayLabelHeightDp = (forecastHeightDp * 0.26f).roundToInt().coerceAtLeast(1)
+        val dayIconHeightDp = (forecastHeightDp * 0.46f).roundToInt().coerceAtLeast(1)
+        val dayTempHeightDp = (forecastHeightDp - dayLabelHeightDp - dayIconHeightDp).coerceAtLeast(1)
+        views.setViewPadding(R.id.weather_day_desc_row, 0, 0, 0, 0)
+        for (index in 0..6) {
+            setTextHeight(context.resources.getIdentifier("weather_day_${index}", "id", context.packageName), dayLabelHeightDp)
+            setTextHeight(context.resources.getIdentifier("weather_icon_${index}", "id", context.packageName), dayIconHeightDp)
+            setTextHeight(context.resources.getIdentifier("weather_desc_${index}", "id", context.packageName), dayTempHeightDp)
         }
-        applyRowHeight(
-            R.id.weather_hourly_row, WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT,
-            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT, leftDp = 4, topDp = 2,
-            rightDp = 4, bottomDp = 2
+
+        setHourlyRowHeight(
+            R.id.weather_hourly_row, R.id.weather_hourly_previous, R.id.weather_hourly_next_first,
+            "weather_hour_", WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT
         )
-        applyRowHeight(
-            R.id.weather_hourly_continuation_row,
-            WeatherWidgetSettingsActivity.PREF_HOURLY_CONTINUATION_HEIGHT,
-            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_CONTINUATION_HEIGHT,
-            leftDp = 4, topDp = 2, rightDp = 4, bottomDp = 2
+        setHourlyRowHeight(
+            R.id.weather_hourly_continuation_row, R.id.weather_hourly_previous_second, R.id.weather_hourly_next,
+            "weather_hour_cont_", WeatherWidgetSettingsActivity.PREF_HOURLY_CONTINUATION_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_CONTINUATION_HEIGHT
         )
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
