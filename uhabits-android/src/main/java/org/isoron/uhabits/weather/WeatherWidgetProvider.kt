@@ -616,9 +616,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             ) + 4f
         } else 0f
         val metricsReservedWidthDp = if (showRightMetrics) {
-            listOf("湿" to humidityText, "降" to rainText, "风" to windText).sumOf { (label, value) ->
+            listOf("湿" to humidityText, "降" to rainText, "风" to windText).map { (label, value) ->
                 maxOf(measuredWidthDp(label, 8f), measuredWidthDp(value, metricFontSizeSp)) + 4f
-            } + 2f
+            }.sum() + 2f
         } else 0f
         val temperatureReservedWidthDp = maxOf(
             measuredWidthDp("$highText°", tempFontSizeSp, true),
