@@ -315,7 +315,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         val headerContentWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f)
         val showRightMetrics = headerContentWidthDp * 1.6f / 8.6f >= 48f
-        val headerWeightTotal = if (showRightMetrics) 8.6f else 7.0f
+        val headerWeightTotal = if (showRightMetrics) 8.6f else 5.2f
         views.setViewVisibility(
             R.id.weather_detail_info,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
@@ -333,11 +333,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         fun applyLeftHeaderPriority(cityText: String, updatedText: String) {
             val leftWidthPx = headerContentWidthDp * 1.8f / headerWeightTotal * density
             val scaledDensity = context.resources.displayMetrics.scaledDensity
-            // City is ordinary third-priority metadata, not a protected item.
+            // City is fourth-priority metadata, not a protected item.
             // At narrow widths it yields completely instead of reserving space.
-            val showCity = leftWidthPx >= 44f * density
+            val showCity = showRightMetrics && leftWidthPx >= 44f * density
             views.setViewVisibility(
                 R.id.weather_city_line,
+                if (showCity) android.view.View.VISIBLE else android.view.View.GONE
+            )
+            views.setViewVisibility(
+                R.id.weather_header_divider_left,
                 if (showCity) android.view.View.VISIBLE else android.view.View.GONE
             )
             views.setViewVisibility(
@@ -453,7 +457,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // The second header region opens the weather main page.
         views.setOnClickPendingIntent(R.id.weather_summary_area, clickIntent)
 
-        // The first header region refreshes weather immediately.
+        // The fourth-priority metadata region refreshes weather immediately.
         val refreshIntent = Intent(context, WeatherWidgetProvider::class.java)
             .setAction(ACTION_REFRESH_WEATHER)
         val refreshPendingIntent = PendingIntent.getBroadcast(
@@ -463,7 +467,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.weather_city_area, refreshPendingIntent)
         views.setOnClickPendingIntent(R.id.weather_refresh_icon, refreshPendingIntent)
 
-        // The three right-hand data regions open component settings.
+        // The three third-priority metric regions open component settings.
         val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
         val settingsIntent = PendingIntent.getActivity(
             context, 7003, openSettings,
@@ -662,7 +666,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_current_temp,
             styleDegreeMarks(displayedTemperatureText)
         )
-        // All fourth-priority metric units are intentionally omitted so the
+        // All third-priority metric units are intentionally omitted so the
         // available cell height and width are used by the numeric values.
         val metricValueSize = (headerHeightDp * 0.42f).coerceIn(12f, 18f)
         views.setTextViewText(R.id.weather_humidity_value, noonHumidity?.toString() ?: "--")
