@@ -178,7 +178,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         rowBorderCard.addView(TextView(this).apply {
-            text = "分别控制第一行天气概况、第二行七天预报的白色细边框；与第三行折线绘图区边界互不影响。"
+            text = "三行白色细边框集中设置，分别独立开关；第三行边框沿折线区域外围显示，不改变折线位置。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
@@ -203,39 +203,14 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }
         }
         rowBorderCard.addView(forecastBorderSwitch)
-        root.addView(rowBorderCard, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
-        })
-
-        val boundaryCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = GradientDrawable().apply {
-                setColor(cardColor)
-                cornerRadius = dp(13).toFloat()
-                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
-            }
-        }
-        boundaryCard.addView(TextView(this).apply {
-            text = "折线绘图区边界"
-            textSize = 16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
-        })
-        boundaryCard.addView(TextView(this).apply {
-            text = "第三行折线绘图区的白色细边框。与第一行、第二行的白边分别独立控制，不会改变折线位置或绘图区大小。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(0, dp(5), 0, dp(8))
-        })
-        val boundarySwitch = Switch(this).apply {
-            text = "显示白色边界"
+        val plotBorderSwitch = Switch(this).apply {
+            text = "第三行：折线区域白边"
             setTextColor(primary)
             isChecked = store.getBoolean(PREF_SHOW_PLOT_BOUNDS, false)
             setOnCheckedChangeListener { _, checked -> savePlotBounds(checked) }
         }
-        boundaryCard.addView(boundarySwitch)
-        root.addView(boundaryCard, LinearLayout.LayoutParams(-1, -2).apply {
+        rowBorderCard.addView(plotBorderSwitch)
+        root.addView(rowBorderCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
 
