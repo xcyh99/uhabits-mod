@@ -314,10 +314,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         val headerContentWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f)
-        // Third-priority weather metrics must be preserved before any fourth-priority metadata.
-        // Metadata is treated as one group: city, refresh icon and update label have no individual exceptions.
-        // The first and third header units share the same 1.6 weight; the summary
-        // unit receives the remaining 5.4 weight.
+        // Third-priority weather metrics (humidity, precipitation and wind) are preserved
+        // before fourth-priority metadata. Metadata remains one group with no exceptions.
+        // The first and third header units share equal width; the summary gets the remainder.
         val showRightMetrics = headerContentWidthDp * 1.6f / 7.0f >= 48f
         val showLeftMetadata = showRightMetrics && headerContentWidthDp * 1.6f / 8.6f >= 44f
         val headerWeightTotal = when {
@@ -363,7 +362,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             )
 
             val scaledDensity = context.resources.displayMetrics.scaledDensity
-            val baseSizeSp = (headerHeightDp * 0.42f).coerceIn(12f, 18f)
+            val baseSizeSp = (headerHeightDp * 0.42f).coerceIn(12f, 18f) * 0.9f
             val horizontalPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = baseSizeSp * scaledDensity
             }
@@ -517,6 +516,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
         views.setOnClickPendingIntent(R.id.weather_humidity_area, settingsIntent)
         views.setOnClickPendingIntent(R.id.weather_rain_area, settingsIntent)
+        views.setOnClickPendingIntent(R.id.weather_wind_area, settingsIntent)
 
         if (snapshot == null || snapshot.days.isEmpty()) {
             scheduleStaleColorUpdate(context, 0L, staleHours)
@@ -536,8 +536,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 R.id.weather_current_temp, TypedValue.COMPLEX_UNIT_SP,
                 (headerHeightDp * 0.70f).coerceIn(8f, 20f)
             )
-            applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿度", "湿", "--", metricCellWidthPx)
-            applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降水", "降", "--", metricCellWidthPx)
+            applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "湿", "--", metricCellWidthPx)
+            applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "降", "--", metricCellWidthPx)
+            applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "风", "--", metricCellWidthPx)
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             fitForecastTextSizes()
             applyDaySelection(
@@ -580,6 +581,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val noonHumidity = selectedHours.minByOrNull { hour ->
             kotlin.math.abs(hour.time.substringAfter('T').take(2).toIntOrNull()?.minus(12) ?: 24)
         }?.humidity
+        val noonWind = selectedHours.minByOrNull { hour ->
+            kotlin.math.abs(hour.time.substringAfter('T').take(2).toIntOrNull()?.minus(12) ?: 24)
+        }?.wind
 
         val selectedWeatherText = selectedDay?.let { WeatherRepository.weatherText(it.code) } ?: "天气"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
@@ -723,7 +727,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         } else {
             horizontalTemperatureWidth
         }
-        val descriptionTemperatureGapPx = 6f * density
+        // Fifth priority: compress the description/temperature gap before content.
+        val descriptionTemperatureGapPx = 1f * density
         val descriptionShiftLeftPx = (
             summaryAreaWidthPx / 2f + descriptionRenderedWidthPx / 2f -
                 (summaryAreaWidthPx - temperatureOccupiedWidthPx - descriptionTemperatureGapPx)
@@ -752,15 +757,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             descriptionLeftPaddingPx, 0, descriptionRightPaddingPx, 0
         )
 
-        // All third-priority metric units are intentionally omitted so the
-        // available cell height and width are used by the numeric values.
+        // Third-priority metric titles are always one character, in fixed order:
+        // humidity, precipitation, wind. Their numeric text is slightly smaller.
         applyMetricDisplay(
             R.id.weather_humidity_label, R.id.weather_humidity_value,
-            "湿度", "湿", noonHumidity?.toString() ?: "--", metricCellWidthPx
+            "湿", "湿", noonHumidity?.toString() ?: "--", metricCellWidthPx
         )
         applyMetricDisplay(
             R.id.weather_rain_label, R.id.weather_rain_value,
-            "降水", "降", selectedDay?.rain?.toString() ?: "--", metricCellWidthPx
+            "降", "降", selectedDay?.rain?.toString() ?: "--", metricCellWidthPx
+        )
+        applyMetricDisplay(
+            R.id.weather_wind_label, R.id.weather_wind_value,
+            "风", "风", noonWind?.toString() ?: "--", metricCellWidthPx
         )
 
         applyDaySelection(views, days, selectedDate, widgetPrefs, widgetWidthDp, context.resources.displayMetrics.density)
