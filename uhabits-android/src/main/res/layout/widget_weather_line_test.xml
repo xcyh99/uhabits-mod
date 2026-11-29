@@ -474,4 +474,324 @@
             android:contentDescription="七天天气高低温折线图"
             android:scaleType="fitXY" />
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/weather_line_test_area_fixed"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <ImageView
+            android:id="@+id/weather_temperature_chart_fixed"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="七天天气高低温折线图"
+            android:scaleType="fitXY" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/weather_hourly_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <LinearLayout
+            android:id="@+id/weather_hourly_cells"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_4"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_4"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_4"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_5"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_6"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_6"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_6"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_6"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/weather_hour_cell_7"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/weather_hour_time_7"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--时"
+                    android:textColor="#D7DFEA"
+                    android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/weather_hour_icon_7"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="☀"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/weather_hour_temp_7"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="--°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+    <View
+        android:id="@+id/weather_remaining_space"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 </LinearLayout>
