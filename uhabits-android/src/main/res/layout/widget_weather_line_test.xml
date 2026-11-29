@@ -182,13 +182,18 @@
         android:gravity="center"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_day_cell_0"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical">            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_0"
                 android:layout_width="match_parent"
@@ -220,15 +225,29 @@
                 android:text="22°/13°"
                 android:textColor="#E8EDF5"
                 android:textSize="9sp" />
-        </LinearLayout>
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/weather_today_border_overlay_0"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_day_cell_1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical">            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_1"
                 android:layout_width="match_parent"
@@ -260,15 +279,29 @@
                 android:text="20°/12°"
                 android:textColor="#E8EDF5"
                 android:textSize="9sp" />
-        </LinearLayout>
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/weather_today_border_overlay_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_day_cell_2"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical">            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_2"
                 android:layout_width="match_parent"
@@ -300,15 +333,29 @@
                 android:text="18°/11°"
                 android:textColor="#E8EDF5"
                 android:textSize="9sp" />
-        </LinearLayout>
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/weather_today_border_overlay_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_day_cell_3"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical">            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_3"
                 android:layout_width="match_parent"
@@ -340,15 +387,29 @@
                 android:text="21°/12°"
                 android:textColor="#E8EDF5"
                 android:textSize="9sp" />
-        </LinearLayout>
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/weather_today_border_overlay_3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_day_cell_4"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical">            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_4"
                 android:layout_width="match_parent"
@@ -380,15 +441,29 @@
                 android:text="23°/14°"
                 android:textColor="#E8EDF5"
                 android:textSize="9sp" />
-        </LinearLayout>
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/weather_today_border_overlay_4"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_day_cell_5"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical">            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_5"
                 android:layout_width="match_parent"
@@ -420,15 +495,29 @@
                 android:text="19°/10°"
                 android:textColor="#E8EDF5"
                 android:textSize="9sp" />
-        </LinearLayout>
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/weather_today_border_overlay_5"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_day_cell_6"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical">            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_day_6"
                 android:layout_width="match_parent"
@@ -460,7 +549,16 @@
                 android:text="22°/13°"
                 android:textColor="#E8EDF5"
                 android:textSize="9sp" />
-        </LinearLayout>
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/weather_today_border_overlay_6"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
     </LinearLayout>
 
         <LinearLayout
