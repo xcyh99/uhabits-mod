@@ -66,6 +66,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
         views.setOnClickPendingIntent(R.id.weather_widget_root, clickIntent)
 
+        // The city label is a dedicated settings entry; all other widget
+        // areas continue opening the weather detail page through the root.
+        val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
+        val settingsIntent = PendingIntent.getActivity(
+            context,
+            7002,
+            openSettings,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setOnClickPendingIntent(R.id.weather_city, settingsIntent)
+
         if (snapshot == null || snapshot.days.isEmpty()) {
             views.setTextViewText(R.id.weather_city, "天气")
             views.setTextViewText(R.id.weather_updated, "正在获取预报")
