@@ -55,6 +55,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 resetSelectedDay(context)
                 updateWeatherWidgets(context)
             }
+            ACTION_RESCHEDULE_AUTO_RESET -> {
+                scheduleAutoReset(context)
+                updateWeatherWidgets(context)
+            }
             ACTION_REFRESH_WEATHER -> {
                 WeatherRepository.fetch(context, force = true) {
                     updateWeatherWidgets(context, it)
@@ -98,12 +102,20 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     private fun scheduleAutoReset(context: Context) {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val minutes = prefs.getInt(WeatherWidgetSettingsActivity.PREF_AUTO_RESET_MINUTES, 5)
+        val selected = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
+        val selectedAt = prefs.getLong(PREF_SELECTED_AT, 0L)
         cancelAutoReset(context)
-        if (minutes <= 0) return
+        if (minutes <= 0 || selected == WeatherRepository.todayDate() || selectedAt <= 0L) return
+        val triggerAt = selectedAt + minutes * 60_000L
+        if (triggerAt <= System.currentTimeMillis()) {
+            resetSelectedDay(context)
+            updateWeatherWidgets(context)
+            return
+        }
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            System.currentTimeMillis() + minutes * 60_000L,
+            triggerAt,
             autoResetPendingIntent(context)
         )
     }
@@ -778,6 +790,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val ACTION_SELECT_DAY = "org.isoron.habits.action.SELECT_WEATHER_DAY"
         private const val ACTION_AUTO_RESET_DAY = "org.isoron.habits.action.AUTO_RESET_WEATHER_DAY"
         private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"
+        private const val ACTION_RESCHEDULE_AUTO_RESET = "org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET"
         private const val EXTRA_SELECTED_DATE = "weather_selected_date"
         private const val PREF_SELECTED_DATE = "weather_widget_selected_date"
         private const val PREF_SELECTED_AT = "weather_widget_selected_at"
