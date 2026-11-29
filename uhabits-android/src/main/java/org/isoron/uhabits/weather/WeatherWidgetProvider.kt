@@ -226,7 +226,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         } else if (hasCustomBackground) {
             views.setInt(R.id.weather_header, "setBackgroundColor", Color.TRANSPARENT)
         } else {
-            views.setInt(R.id.weather_header, "setBackgroundColor", Color.rgb(47, 72, 100))
+            views.setInt(R.id.weather_header, "setBackgroundColor", Color.argb(0x33, 47, 72, 100))
         }
 
         val forecastBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)
