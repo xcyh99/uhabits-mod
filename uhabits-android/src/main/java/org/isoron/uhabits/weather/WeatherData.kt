@@ -52,8 +52,11 @@ object WeatherRepository {
     private const val DEFAULT_LAT = 31.8206
     private const val DEFAULT_LON = 117.2272
 
-    fun load(context: Context): WeatherSnapshot? {
+    fun load(context: Context, expectedHistoryMode: Boolean? = null): WeatherSnapshot? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (expectedHistoryMode != null &&
+            prefs.getBoolean(HISTORY_CACHE_KEY, false) != expectedHistoryMode
+        ) return null
         val raw = prefs.getString(CACHE_KEY, null) ?: return null
         return runCatching {
             parse(JSONObject(raw), prefs.getString("city", DEFAULT_CITY) ?: DEFAULT_CITY,
