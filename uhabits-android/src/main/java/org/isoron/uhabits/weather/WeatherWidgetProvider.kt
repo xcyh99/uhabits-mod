@@ -386,11 +386,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
-        val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
-        val updatedLineHeightDp = (headerHeightDp - cityLineHeightDp - 1).coerceAtLeast(1)
+        // Keep the city and update time in a compact two-line block with no gap.
+        val cityLineHeightDp = (headerHeightDp * 0.55f).roundToInt().coerceAtLeast(1)
+        val updatedLineHeightDp = (headerHeightDp - cityLineHeightDp).coerceAtLeast(1)
         setTextHeight(R.id.weather_city, cityLineHeightDp)
         setTextHeight(R.id.weather_refresh_icon, cityLineHeightDp)
         setTextHeight(R.id.weather_updated, updatedLineHeightDp)
+        // The stacked km /h unit occupies exactly the same total height as its number.
+        val windValueHeightDp = (headerHeightDp * 0.55f).roundToInt().coerceAtLeast(1)
+        setTextHeight(R.id.weather_wind_value_row, windValueHeightDp)
 
         val forecastHeightDp = widgetPrefs.getInt(
             WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT,
@@ -484,6 +488,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             )
             views.setTextViewText(R.id.weather_humidity_value, "--%")
             views.setTextViewText(R.id.weather_wind_value, "--")
+            views.setViewVisibility(R.id.weather_wind_unit, View.GONE)
             views.setTextViewText(R.id.weather_rain_value, "--%")
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             fitForecastTextSizes()
@@ -642,23 +647,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         views.setTextViewText(R.id.weather_humidity_value, humidityStyled)
         val windNumber = selectedDay?.wind?.toString() ?: "--"
-        val windStyled = SpannableStringBuilder(windNumber)
-        if (selectedDay != null) {
-            windStyled.append(" km")
-            val kmStart = windStyled.length - 2
-            windStyled.setSpan(
-                RelativeSizeSpan(0.36f), kmStart, windStyled.length,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            windStyled.append("\n")
-            val perHourStart = windStyled.length
-            windStyled.append("/h")
-            windStyled.setSpan(
-                RelativeSizeSpan(0.36f), perHourStart, windStyled.length,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        views.setTextViewText(R.id.weather_wind_value, windStyled)
+        views.setTextViewText(R.id.weather_wind_value, windNumber)
+        views.setViewVisibility(
+            R.id.weather_wind_unit,
+            if (selectedDay != null) View.VISIBLE else View.GONE
+        )
         val rainText = selectedDay?.let { "${it.rain}%" } ?: "--%"
         val rainStyled = SpannableStringBuilder(rainText).apply {
             val unitStart = rainText.indexOf('%')
