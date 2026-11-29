@@ -98,19 +98,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_line_test_area, if (showChart && chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_line_test_area_fixed, if (showChart && !chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_remaining_space, if (showChart && chartAuto) android.view.View.GONE else android.view.View.VISIBLE)
-        if (showHeader) views.setInt(R.id.weather_header, "setMinimumHeight",
-            rowHeight(WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT))
-        if (showForecast) views.setInt(R.id.weather_day_desc_row, "setMinimumHeight",
-            rowHeight(WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT))
-        if (showHourly) views.setInt(R.id.weather_hourly_row, "setMinimumHeight",
-            rowHeight(WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT))
-        val customChartHeightDp = widgetPrefs.getInt(
-            WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT
-        ).coerceIn(24, 300)
-        if (showChart && !chartAuto) {
-            views.setInt(R.id.weather_line_test_area_fixed, "setMinimumHeight",
-                (customChartHeightDp * density).roundToInt().coerceAtLeast(1))
-        }
+        // Do not invoke View.setMinimumHeight through RemoteViews.setInt.
+        // It is not a supported RemoteViews action on Android 10 launchers and
+        // can make the widget fail to load. Row heights remain at their XML
+        // intrinsic sizes until a host-compatible sizing implementation is added.
         if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)) {
             views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
         }
