@@ -84,17 +84,45 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.weather_header, "setBackgroundColor", Color.TRANSPARENT)
         }
 
+        val density = context.resources.displayMetrics.density
+        fun rowHeight(key: String, fallback: Int): Int =
+            (widgetPrefs.getInt(key, fallback) * density).roundToInt().coerceAtLeast(1)
+        val showHeader = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER, true)
+        val showForecast = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST, true)
+        val showChart = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_CHART, true)
+        val showHourly = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY, true)
+        val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
+        views.setViewVisibility(R.id.weather_header, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setViewVisibility(R.id.weather_day_desc_row, if (showForecast) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setViewVisibility(R.id.weather_hourly_row, if (showHourly) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setViewVisibility(R.id.weather_line_test_area, if (showChart && chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setViewVisibility(R.id.weather_line_test_area_fixed, if (showChart && !chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setViewVisibility(R.id.weather_remaining_space, if (showChart && chartAuto) android.view.View.GONE else android.view.View.VISIBLE)
+        if (showHeader) views.setInt(R.id.weather_header, "setMinimumHeight",
+            rowHeight(WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT))
+        if (showForecast) views.setInt(R.id.weather_day_desc_row, "setMinimumHeight",
+            rowHeight(WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT))
+        if (showHourly) views.setInt(R.id.weather_hourly_row, "setMinimumHeight",
+            rowHeight(WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT))
+        val customChartHeightDp = widgetPrefs.getInt(
+            WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT
+        ).coerceIn(24, 300)
+        if (showChart && !chartAuto) {
+            views.setInt(R.id.weather_line_test_area_fixed, "setMinimumHeight",
+                (customChartHeightDp * density).roundToInt().coerceAtLeast(1))
+        }
         if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)) {
             views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
         }
         if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)) {
             views.setInt(R.id.weather_day_desc_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
         }
-        // The third border belongs to the complete chart row, not the inset plot
-        // rectangle inside the bitmap. This makes its top and bottom align with
-        // the forecast row and the widget's outer bottom edge respectively.
         if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_PLOT_BOUNDS, false)) {
             views.setInt(R.id.weather_line_test_area, "setBackgroundResource", R.drawable.weather_widget_row_border)
+            views.setInt(R.id.weather_line_test_area_fixed, "setBackgroundResource", R.drawable.weather_widget_row_border)
+        }
+        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_BORDER, false)) {
+            views.setInt(R.id.weather_hourly_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
         }
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
@@ -131,6 +159,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
+            setHourlyForecast(views, emptyList(), widgetWidthDp)
             clearChartImage(context, views, widgetWidthDp, options)
             return views
         }
@@ -165,12 +194,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             days.getOrNull(index)?.let { it.high to it.low }
         }
         setDailyTemperatures(views, temperaturePairs, widgetWidthDp)
+        setHourlyForecast(views, snapshot.hours, widgetWidthDp)
 
         // One bitmap contains both curves and uses one shared temperature range.
         if (days.size == 7) {
             val density = context.resources.displayMetrics.density
             val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
-            val heightPx = getChartHeightPx(options, density)
+            val heightPx = getChartHeightPx(options, density, widgetPrefs)
             val curveGain = androidx.preference.PreferenceManager
                 .getDefaultSharedPreferences(context)
                 .getFloat(
@@ -195,10 +225,39 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 showPlotBounds = false
             )
             views.setImageViewBitmap(R.id.weather_temperature_chart, bitmap)
+            views.setImageViewBitmap(R.id.weather_temperature_chart_fixed, bitmap)
         } else {
             clearChartImage(context, views, widgetWidthDp, options)
         }
         return views
+    }
+
+    private fun setHourlyForecast(
+        views: RemoteViews,
+        hours: List<WeatherHour>,
+        widgetWidthDp: Int
+    ) {
+        val count = ((widgetWidthDp - HOURLY_HORIZONTAL_PADDING_DP) / HOURLY_CELL_MIN_WIDTH_DP)
+            .coerceIn(HOURLY_MIN_COUNT, HOURLY_MAX_COUNT)
+        val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        }
+        val now = Date()
+        val upcoming = hours.mapNotNull { hour ->
+            val parsed = runCatching { formatter.parse(hour.time) }.getOrNull()
+            if (parsed != null && parsed.time >= now.time - 30L * 60L * 1000L) parsed to hour else null
+        }.take(count)
+        for (index in 0 until HOURLY_MAX_COUNT) {
+            if (index >= count || index >= upcoming.size) {
+                views.setViewVisibility(hourlyCellIds[index], android.view.View.GONE)
+                continue
+            }
+            val hour = upcoming[index].second
+            views.setViewVisibility(hourlyCellIds[index], android.view.View.VISIBLE)
+            views.setTextViewText(hourlyTimeIds[index], hour.time.substringAfter('T').take(2) + "时")
+            views.setTextViewText(hourlyIconIds[index], WeatherRepository.weatherIcon(hour.code))
+            views.setTextViewText(hourlyTempIds[index], "${hour.temperature}°")
+        }
     }
 
     /**
@@ -279,12 +338,27 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
     }
 
-    private fun getChartHeightPx(options: Bundle, density: Float): Int {
-        val widgetHeightDp = getWidgetHeightDp(options)
-        // The header and seven-day forecast row use fixed heights. The chart
-        // consumes all remaining vertical space, matching the weighted layout.
-        val chartHeightDp = (widgetHeightDp - FIXED_CONTENT_HEIGHT_DP - CHART_VERTICAL_PADDING_DP)
-            .coerceAtLeast(CHART_MIN_HEIGHT_DP)
+    private fun getChartHeightPx(
+        options: Bundle,
+        density: Float,
+        prefs: android.content.SharedPreferences
+    ): Int {
+        val chartAuto = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
+        val chartHeightDp = if (!chartAuto) {
+            prefs.getInt(
+                WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT,
+                WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT
+            ).coerceIn(24, 300)
+        } else {
+            val total = getWidgetHeightDp(options)
+            val header = if (prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER, true))
+                prefs.getInt(WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT) else 0
+            val forecast = if (prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST, true))
+                prefs.getInt(WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT) else 0
+            val hourly = if (prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY, true))
+                prefs.getInt(WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT) else 0
+            (total - header - forecast - hourly - CHART_VERTICAL_PADDING_DP).coerceAtLeast(CHART_MIN_HEIGHT_DP)
+        }
         return (chartHeightDp * density).roundToInt().coerceAtLeast(1)
     }
 
@@ -320,13 +394,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val DEFAULT_WIDGET_HEIGHT_DP = 161
-        private const val FIXED_CONTENT_HEIGHT_DP = 103
         private const val CHART_VERTICAL_PADDING_DP = 4
-        private const val CHART_MIN_HEIGHT_DP = 54
+        private const val CHART_MIN_HEIGHT_DP = 32
         private const val DAILY_TEMPERATURE_BASE_SP = 9f
         private const val DAILY_TEMPERATURE_TWO_LINE_SP = 6.5f
         private const val DAILY_TEMPERATURE_MIN_SP = 5.5f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
+        private const val HOURLY_HORIZONTAL_PADDING_DP = 12
+        private const val HOURLY_CELL_MIN_WIDTH_DP = 42
+        private const val HOURLY_MIN_COUNT = 3
+        private const val HOURLY_MAX_COUNT = 8
         private const val DEGREE_SIGN_SCALE = 0.62f
 
         private val dayIds = intArrayOf(
@@ -343,6 +420,26 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_desc_0, R.id.weather_desc_1, R.id.weather_desc_2,
             R.id.weather_desc_3, R.id.weather_desc_4, R.id.weather_desc_5,
             R.id.weather_desc_6
+        )
+        private val hourlyCellIds = intArrayOf(
+            R.id.weather_hour_cell_0, R.id.weather_hour_cell_1, R.id.weather_hour_cell_2,
+            R.id.weather_hour_cell_3, R.id.weather_hour_cell_4, R.id.weather_hour_cell_5,
+            R.id.weather_hour_cell_6, R.id.weather_hour_cell_7
+        )
+        private val hourlyTimeIds = intArrayOf(
+            R.id.weather_hour_time_0, R.id.weather_hour_time_1, R.id.weather_hour_time_2,
+            R.id.weather_hour_time_3, R.id.weather_hour_time_4, R.id.weather_hour_time_5,
+            R.id.weather_hour_time_6, R.id.weather_hour_time_7
+        )
+        private val hourlyIconIds = intArrayOf(
+            R.id.weather_hour_icon_0, R.id.weather_hour_icon_1, R.id.weather_hour_icon_2,
+            R.id.weather_hour_icon_3, R.id.weather_hour_icon_4, R.id.weather_hour_icon_5,
+            R.id.weather_hour_icon_6, R.id.weather_hour_icon_7
+        )
+        private val hourlyTempIds = intArrayOf(
+            R.id.weather_hour_temp_0, R.id.weather_hour_temp_1, R.id.weather_hour_temp_2,
+            R.id.weather_hour_temp_3, R.id.weather_hour_temp_4, R.id.weather_hour_temp_5,
+            R.id.weather_hour_temp_6, R.id.weather_hour_temp_7
         )
     }
 }
