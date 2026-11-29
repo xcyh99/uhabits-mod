@@ -44,6 +44,7 @@ object WeatherRepository {
     private const val PREFS = "weather_data_v1"
     private const val CACHE_KEY = "forecast_json"
     private const val FETCHED_KEY = "fetched_at"
+    private const val HISTORY_CACHE_KEY = "history_cache_enabled"
     private const val CACHE_TTL = 30 * 60 * 1000L
 
     // Initial city can be changed later from the weather page.
@@ -64,8 +65,15 @@ object WeatherRepository {
         val appContext = context.applicationContext
         Thread {
             val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+            val includeHistory = widgetPrefs.getBoolean(
+                WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false
+            )
             val cached = load(appContext)
-            if (!force && cached != null && System.currentTimeMillis() - cached.fetchedAt < CACHE_TTL) {
+            val cacheMatchesMode = prefs.getBoolean(HISTORY_CACHE_KEY, false) == includeHistory
+            if (!force && cached != null && cacheMatchesMode &&
+                System.currentTimeMillis() - cached.fetchedAt < CACHE_TTL
+            ) {
                 callback(cached)
                 return@Thread
             }
@@ -76,7 +84,8 @@ object WeatherRepository {
                 "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                 "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
-                "&forecast_days=7&timezone=Asia%2FShanghai"
+                "&forecast_days=7" + (if (includeHistory) "&past_days=7" else "") +
+                "&timezone=Asia%2FShanghai"
             val connection = (URL("https://api.open-meteo.com/v1/forecast?$query").openConnection() as HttpURLConnection)
             try {
                 connection.connectTimeout = 12000
@@ -86,10 +95,13 @@ object WeatherRepository {
                 val json = JSONObject(body)
                 val now = System.currentTimeMillis()
                 prefs.edit().putString(CACHE_KEY, json.toString())
-                    .putLong(FETCHED_KEY, now).putString("city", city).apply()
+                    .putLong(FETCHED_KEY, now)
+                    .putString("city", city)
+                    .putBoolean(HISTORY_CACHE_KEY, includeHistory)
+                    .apply()
                 callback(parse(json, city, now))
             } catch (_: Exception) {
-                callback(cached)
+                callback(if (cacheMatchesMode) cached else null)
             } finally {
                 connection.disconnect()
             }
@@ -134,6 +146,24 @@ object WeatherRepository {
         )
     }
 
+    fun todayDate(): String = dateOffset(0)
+
+    private fun dateOffset(offset: Int): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(
+        Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) }.time
+    )
+
+    /** Returns the same seven-day window used by both the widget forecast row and its chart. */
+    fun displayDays(
+        snapshot: WeatherSnapshot,
+        readHistory: Boolean,
+        startDaysAgo: Int
+    ): List<WeatherDay> {
+        val todayIndex = snapshot.days.indexOfFirst { it.date == todayDate() }
+        if (todayIndex < 0) return snapshot.days.take(7)
+        val offset = if (readHistory) startDaysAgo.coerceIn(1, 7) else 0
+        return snapshot.days.drop((todayIndex - offset).coerceAtLeast(0)).take(7)
+    }
+
     fun weatherText(code: Int): String = when (code) {
         0 -> "晴"
         1 -> "大致晴朗"
@@ -169,8 +199,10 @@ object WeatherRepository {
         compact: Boolean = true,
         useWeekdayLabels: Boolean = false
     ): String {
-        if (index == 0) return if (compact) "今" else "今天"
-        if (index == 1) return if (compact) "明" else "明天"
+        val today = todayDate()
+        if (date == today) return if (compact) "今" else "今天"
+        if (date == dateOffset(1)) return if (compact) "明" else "明天"
+        if (date == dateOffset(-1)) return if (compact) "昨" else "昨天"
         if (useWeekdayLabels) {
             return runCatching {
                 val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).parse(date)
@@ -185,7 +217,7 @@ object WeatherRepository {
             val month = parts[1].toInt()
             val day = parts[2].toInt()
             if (compact) day.toString() else "$month/$day"
-        }.getOrDefault(date)
+        }.getOrDefault(if (index == 0) date else date)
     }
 
     fun dayHours(snapshot: WeatherSnapshot, date: String): List<WeatherHour> =
