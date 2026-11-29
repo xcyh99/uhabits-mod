@@ -430,8 +430,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             16f
         )
         val temperatureText = selectedDay?.let { "${it.high}°/${it.low}°" } ?: "--°"
-        // Keep the temperature and degree marks at their original size.
-        views.setTextViewText(R.id.weather_current_temp, temperatureText)
+        views.setTextViewText(R.id.weather_current_temp, styleDegreeMarks(temperatureText))
         val humidityText = noonHumidity?.let { "${it}%" } ?: "--%"
         val humidityStyled = SpannableStringBuilder(humidityText).apply {
             val unitStart = humidityText.indexOf('%')
@@ -770,7 +769,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 } else {
                     views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
                     views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
-                    views.setTextViewText(tempIds[index], "${hour.temperature}°")
+                    views.setTextViewText(tempIds[index], styleDegreeMarks("${hour.temperature}°"))
                 }
             }
         }
@@ -879,6 +878,28 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 TypedValue.COMPLEX_UNIT_SP,
                 textSizeSp
             )
+        }
+    }
+
+    private fun styleDegreeMarks(value: String): SpannableStringBuilder {
+        return SpannableStringBuilder(value).apply {
+            var degreeStart = indexOf("°")
+            while (degreeStart >= 0) {
+                val degreeEnd = degreeStart + 1
+                setSpan(
+                    RelativeSizeSpan(DEGREE_SIGN_SCALE),
+                    degreeStart,
+                    degreeEnd,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                setSpan(
+                    SuperscriptSpan(),
+                    degreeStart,
+                    degreeEnd,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                degreeStart = indexOf("°", degreeEnd)
+            }
         }
     }
 
