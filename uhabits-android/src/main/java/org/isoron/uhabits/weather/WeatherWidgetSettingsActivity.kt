@@ -35,6 +35,12 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_USE_WEEKDAY_LABELS = "weather_widget_use_weekday_labels"
         const val PREF_BACKGROUND_COLOR = "weather_widget_background_color"
         const val PREF_BACKGROUND_ALPHA = "weather_widget_background_alpha"
+        const val PREF_SHOW_TODAY_BORDER = "weather_widget_show_today_border"
+        const val PREF_HIDE_TODAY_BORDER_WHEN_FIRST = "weather_widget_hide_today_border_when_first"
+        const val PREF_TODAY_BORDER_COLOR = "weather_widget_today_border_color"
+        const val PREF_TODAY_BORDER_WIDTH = "weather_widget_today_border_width"
+        const val DEFAULT_TODAY_BORDER_COLOR = 0xFFFF4D4D.toInt()
+        const val DEFAULT_TODAY_BORDER_WIDTH = 1.5f
         const val PREF_SHOW_HEADER = "weather_widget_show_header"
         const val PREF_SHOW_FORECAST = "weather_widget_show_forecast"
         const val PREF_SHOW_CHART = "weather_widget_show_chart"
@@ -484,6 +490,139 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         }
         weekdayCard.addView(weekdaySwitch)
         root.addView(weekdayCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
+
+
+        val todayBorderCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        todayBorderCard.addView(TextView(this).apply {
+            text = "今天边框"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        todayBorderCard.addView(TextView(this).apply {
+            text = "只调整今天日期格的边框，不改变背景和其他日期的绿色选中标记。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        todayBorderCard.addView(Switch(this).apply {
+            text = "显示今天边框"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_SHOW_TODAY_BORDER, true)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_SHOW_TODAY_BORDER, checked).apply()
+                refreshWeatherWidgets()
+            }
+        })
+        todayBorderCard.addView(Switch(this).apply {
+            text = "首日为今天时隐藏边框"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_HIDE_TODAY_BORDER_WHEN_FIRST, true)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_HIDE_TODAY_BORDER_WHEN_FIRST, checked).apply()
+                refreshWeatherWidgets()
+            }
+        })
+        val todayBorderColor = store.getInt(PREF_TODAY_BORDER_COLOR, DEFAULT_TODAY_BORDER_COLOR)
+        val todayBorderColorPreview = TextView(this).apply {
+            text = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and todayBorderColor)
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(2), todayBorderColor)
+            }
+            contentDescription = "点击选择今天边框颜色"
+            isClickable = true
+            isFocusable = true
+        }
+        todayBorderCard.addView(TextView(this).apply {
+            text = "边框颜色"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(8), 0, dp(5))
+        })
+        todayBorderCard.addView(todayBorderColorPreview, LinearLayout.LayoutParams(-1, dp(40)))
+        todayBorderColorPreview.setOnClickListener {
+            ColorPickerDialog().apply {
+                setInitialColor(store.getInt(PREF_TODAY_BORDER_COLOR, DEFAULT_TODAY_BORDER_COLOR))
+                setDialogTitle("选择今天边框颜色")
+                setListener { picked ->
+                    store.edit().putInt(PREF_TODAY_BORDER_COLOR, picked.argb).apply()
+                    todayBorderColorPreview.text = String.format(
+                        java.util.Locale.US, "#%06X", 0xFFFFFF and picked.argb
+                    )
+                    todayBorderColorPreview.background = GradientDrawable().apply {
+                        setColor(cardColor)
+                        cornerRadius = dp(8).toFloat()
+                        setStroke(dp(2), picked.argb)
+                    }
+                    refreshWeatherWidgets()
+                }
+            }.show(supportFragmentManager, "weather_today_border_color_picker")
+        }
+        val todayBorderWidthLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(10), 0, 0)
+        }
+        todayBorderCard.addView(todayBorderWidthLabel)
+        val todayBorderWidthSeek = SeekBar(this).apply {
+            max = 45
+            progress = (((store.getFloat(PREF_TODAY_BORDER_WIDTH, DEFAULT_TODAY_BORDER_WIDTH)
+                .coerceIn(0.5f, 5.0f) - 0.5f) * 10f).toInt()).coerceIn(0, 45)
+        }
+        fun updateTodayBorderWidthLabel(progress: Int) {
+            val width = 0.5f + progress.coerceIn(0, 45) / 10f
+            todayBorderWidthLabel.text = String.format(java.util.Locale.CHINA, "边框粗细：%.1f dp", width)
+        }
+        updateTodayBorderWidthLabel(todayBorderWidthSeek.progress)
+        todayBorderCard.addView(todayBorderWidthSeek)
+        todayBorderWidthSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateTodayBorderWidthLabel(progress)
+                if (fromUser) {
+                    store.edit().putFloat(PREF_TODAY_BORDER_WIDTH, 0.5f + progress / 10f).apply()
+                    refreshWeatherWidgets()
+                }
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+        todayBorderCard.addView(Button(this).apply {
+            text = "恢复默认颜色和粗细"
+            setOnClickListener {
+                store.edit()
+                    .putInt(PREF_TODAY_BORDER_COLOR, DEFAULT_TODAY_BORDER_COLOR)
+                    .putFloat(PREF_TODAY_BORDER_WIDTH, DEFAULT_TODAY_BORDER_WIDTH)
+                    .apply()
+                todayBorderColorPreview.text = String.format(
+                    java.util.Locale.US, "#%06X", 0xFFFFFF and DEFAULT_TODAY_BORDER_COLOR
+                )
+                todayBorderColorPreview.background = GradientDrawable().apply {
+                    setColor(cardColor)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(2), DEFAULT_TODAY_BORDER_COLOR)
+                }
+                todayBorderWidthSeek.progress = 10
+                updateTodayBorderWidthLabel(10)
+                refreshWeatherWidgets()
+            }
+        })
+        root.addView(todayBorderCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
 
