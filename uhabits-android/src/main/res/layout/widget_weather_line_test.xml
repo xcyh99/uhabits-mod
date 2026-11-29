@@ -102,7 +102,7 @@
                 android:includeFontPadding="false"
                 android:text="--°"
                 android:textColor="#FFFFFF"
-                android:textSize="18sp" />
+                android:textSize="16sp" />
         </LinearLayout>
 
         <TextView
