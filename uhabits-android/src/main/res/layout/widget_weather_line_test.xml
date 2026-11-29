@@ -92,7 +92,7 @@
             android:id="@+id/weather_current_temp_area"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="0.5875"
+            android:layout_weight="0.675625"
             android:gravity="center"
             android:orientation="vertical">
             <TextView
@@ -105,7 +105,8 @@
                 android:maxLines="1"
                 android:text="--°"
                 android:textColor="#FFFFA34A"
-                android:textSize="16sp" />
+                android:textSize="16sp"
+                android:textStyle="bold" />
             <TextView
                 android:id="@+id/weather_current_low"
                 android:layout_width="match_parent"
@@ -116,7 +117,8 @@
                 android:maxLines="1"
                 android:text="--°"
                 android:textColor="#FF65A9FF"
-                android:textSize="16sp" />
+                android:textSize="16sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
@@ -129,7 +131,7 @@
             android:id="@+id/weather_detail_info"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1.6"
+            android:layout_weight="0.8"
             android:gravity="center"
             android:orientation="vertical">
             <LinearLayout
@@ -192,6 +194,7 @@
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/weather_wind_area"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
