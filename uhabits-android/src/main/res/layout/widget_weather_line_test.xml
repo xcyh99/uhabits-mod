@@ -149,38 +149,6 @@
                 android:layout_height="wrap_content"
                 android:background="#667D91A8" />
             <LinearLayout
-                android:id="@+id/weather_wind_area"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="match_parent"
-                android:paddingStart="1dp"
-                android:paddingEnd="1dp"
-                android:gravity="center"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/weather_wind_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="风速"
-                    android:textColor="#D7DFEA"
-                    android:textSize="8sp" />
-                <TextView
-                    android:id="@+id/weather_wind_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="--"
-                    android:textColor="#FFFFFF"
-                    android:textSize="18sp" />
-            </LinearLayout>
-            <TextView
-                android:layout_width="1dp"
-                android:layout_height="wrap_content"
-                android:background="#667D91A8" />
-            <LinearLayout
                 android:id="@+id/weather_rain_area"
                 android:layout_width="0dp"
                 android:layout_weight="1"
