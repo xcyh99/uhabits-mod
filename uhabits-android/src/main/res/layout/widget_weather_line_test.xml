@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:background="#E9222935">
 
-    <LinearLayout
+    <org.isoron.uhabits.weather.WeatherWidgetRowLayout
         android:id="@+id/weather_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -177,7 +177,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout
+    <org.isoron.uhabits.weather.WeatherWidgetRowLayout
         android:id="@+id/weather_day_desc_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -458,7 +458,7 @@
         </LinearLayout>
     </LinearLayout>
 
-        <LinearLayout
+        <org.isoron.uhabits.weather.WeatherWidgetRowLayout
         android:id="@+id/weather_line_test_area"
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -475,7 +475,7 @@
             android:scaleType="fitXY" />
     </LinearLayout>
 
-    <LinearLayout
+    <org.isoron.uhabits.weather.WeatherWidgetRowLayout
         android:id="@+id/weather_line_test_area_fixed"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -491,7 +491,7 @@
             android:scaleType="fitXY" />
     </LinearLayout>
 
-    <LinearLayout
+    <org.isoron.uhabits.weather.WeatherWidgetRowLayout
         android:id="@+id/weather_hourly_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -98,8 +98,18 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_line_test_area, if (showChart && chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_line_test_area_fixed, if (showChart && !chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_remaining_space, if (showChart && chartAuto) android.view.View.GONE else android.view.View.VISIBLE)
-        // Android 10 RemoteViews does not support View.setMinimumHeight.
-        // Keep row heights at their XML sizes until a supported implementation exists.
+
+        // Apply real row heights through @RemotableViewMethod on our custom rows.
+        views.setInt(R.id.weather_header, "setWidgetRowHeight",
+            rowHeight(WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT))
+        views.setInt(R.id.weather_day_desc_row, "setWidgetRowHeight",
+            rowHeight(WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT))
+        if (!chartAuto) {
+            views.setInt(R.id.weather_line_test_area_fixed, "setWidgetRowHeight",
+                rowHeight(WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT))
+        }
+        views.setInt(R.id.weather_hourly_row, "setWidgetRowHeight",
+            rowHeight(WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT))
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
             .putExtra(WeatherDetailActivity.EXTRA_FROM_WIDGET, true)

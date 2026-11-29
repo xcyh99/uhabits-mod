@@ -271,7 +271,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         rowLayoutCard.addView(TextView(this).apply {
-            text = "关闭某一行后，该行不占空间；重新开启会恢复原设置。行高单位为 dp。第三行可自动占用剩余空间，也可固定高度。"
+            text = "关闭某一行后，该行不占空间；重新开启会恢复原设置。行高单位为 dp，每行可单独应用或恢复默认。第三行可自动占用剩余空间，也可固定高度。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
@@ -320,6 +320,18 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                         store.edit().putInt(key, value).apply()
                         refreshWeatherWidgets()
                     }
+                }
+            }, LinearLayout.LayoutParams(-2, dp(44)).apply {
+                rightMargin = dp(4)
+            })
+            line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
+                text = "恢复默认"
+                textSize = 11f
+                setOnClickListener {
+                    store.edit().putInt(key, defaultValue).apply()
+                    edit.setText(defaultValue.toString())
+                    edit.error = null
+                    refreshWeatherWidgets()
                 }
             }, LinearLayout.LayoutParams(-2, dp(44)))
             rowLayoutCard.addView(line)
