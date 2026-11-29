@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
@@ -23,6 +24,7 @@ import org.isoron.uhabits.activities.AndroidThemeSwitcher
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_CURVE_GAIN = "weather_widget_curve_gain"
+        const val PREF_SHOW_PLOT_BOUNDS = "weather_widget_show_plot_bounds"
         const val DEFAULT_CURVE_GAIN = 1.45f
         const val MIN_GAIN = 0.8f
         const val SLIDER_MAX_GAIN = 1000.0f
@@ -153,6 +155,38 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             bottomMargin = dp(12)
         })
 
+        val boundaryCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        boundaryCard.addView(TextView(this).apply {
+            text = "折线绘图区边界"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        boundaryCard.addView(TextView(this).apply {
+            text = "开启后用白色细边框标出折线绘图区范围，便于观察四周留白；不会改变折线位置或绘图区大小。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        val boundarySwitch = Switch(this).apply {
+            text = "显示白色边界"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_SHOW_PLOT_BOUNDS, false)
+            setOnCheckedChangeListener { _, checked -> savePlotBounds(checked) }
+        }
+        boundaryCard.addView(boundarySwitch)
+        root.addView(boundaryCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
         val reset = Button(this).apply {
             text = "恢复默认幅度"
             setOnClickListener {
@@ -213,6 +247,15 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
 
     private fun saveGain(gain: Float) {
         store.edit().putFloat(PREF_CURVE_GAIN, gain.coerceAtLeast(MIN_GAIN)).apply()
+        refreshWeatherWidgets()
+    }
+
+    private fun savePlotBounds(enabled: Boolean) {
+        store.edit().putBoolean(PREF_SHOW_PLOT_BOUNDS, enabled).apply()
+        refreshWeatherWidgets()
+    }
+
+    private fun refreshWeatherWidgets() {
         val manager = AppWidgetManager.getInstance(this)
         val ids = manager.getAppWidgetIds(ComponentName(this, WeatherWidgetProvider::class.java))
         if (ids.isNotEmpty()) {
