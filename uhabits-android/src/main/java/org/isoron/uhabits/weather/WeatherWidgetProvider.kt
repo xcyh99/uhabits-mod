@@ -507,7 +507,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             temperatureSizeSp
         )
         val displayedTemperatureText = if (useStackedTemperature) {
-            "$highText°\\n$lowText°"
+            "$highText°\n$lowText°"
         } else {
             horizontalTemperatureText
         }
