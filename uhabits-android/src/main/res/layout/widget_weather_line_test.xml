@@ -789,9 +789,11 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-    <View
+    <TextView
         android:id="@+id/weather_remaining_space"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:includeFontPadding="false"
+        android:text="" />
 </LinearLayout>
