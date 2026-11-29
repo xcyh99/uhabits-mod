@@ -6,6 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.TextPaint
+import android.text.style.RelativeSizeSpan
+import android.text.style.SuperscriptSpan
+import android.util.TypedValue
 import android.widget.RemoteViews
 import org.isoron.uhabits.R
 import java.text.SimpleDateFormat
@@ -64,10 +69,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             openDetails,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // The complete widget (except the city label, which has its own
+        // PendingIntent below) opens the weather main/detail page.
         views.setOnClickPendingIntent(R.id.weather_widget_root, clickIntent)
 
-        // The city label is a dedicated settings entry; all other widget
-        // areas continue opening the weather detail page through the root.
+        // Tapping only the city name opens the component settings.
         val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
         val settingsIntent = PendingIntent.getActivity(
             context,
@@ -85,11 +91,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_humidity_value, "--%")
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
-            for (i in 0..6) {
-                views.setTextViewText(dayIds[i], "--")
-                views.setTextViewText(iconIds[i], "·")
-                setDailyTemperature(views, tempIds[i], "--\n--")
-            }
+            setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             clearChartImage(context, views, widgetWidthDp, options)
             return views
         }
@@ -109,13 +111,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             if (day == null) {
                 views.setTextViewText(dayIds[i], "--")
                 views.setTextViewText(iconIds[i], "·")
-                setDailyTemperature(views, tempIds[i], "--\n--")
             } else {
                 views.setTextViewText(dayIds[i], WeatherRepository.dayLabel(day.date, i))
                 views.setTextViewText(iconIds[i], WeatherRepository.weatherIcon(day.code))
-                setDailyTemperature(views, tempIds[i], "${day.high}\n${day.low}")
             }
         }
+
+        // Use one shared layout decision for all seven forecast columns:
+        // one line when every pair fits; otherwise two lines; if even one
+        // two-line value is too wide, shrink all seven columns by the same amount.
+        val temperaturePairs = (0..6).map { index ->
+            days.getOrNull(index)?.let { it.high to it.low }
+        }
+        setDailyTemperatures(views, temperaturePairs, widgetWidthDp)
 
         // One bitmap contains both curves and uses one shared temperature range.
         if (days.size == 7) {
@@ -148,13 +156,78 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * Keep each day's high/low temperature on one line. Start at the designed
-     * 9sp size and shrink only as much as this column's actual text width needs.
+     * All seven columns share the same line count and font size. The degree
+     * sign is superscripted and reduced so it consumes less horizontal space.
      */
-    private fun setDailyTemperature(views: RemoteViews, viewId: Int, text: String) {
-        // Keep the designed 9sp font size. High and low values occupy two
-        // explicit lines instead of shrinking or being separated by a slash.
-        views.setTextViewText(viewId, text)
+    private fun setDailyTemperatures(
+        views: RemoteViews,
+        pairs: List<Pair<Int, Int>?>,
+        widgetWidthDp: Int
+    ) {
+        val values = pairs.map { pair ->
+            (pair?.first?.toString() ?: "--") to (pair?.second?.toString() ?: "--")
+        }
+        val density = android.content.res.Resources.getSystem().displayMetrics.density
+        val scaledDensity = android.content.res.Resources.getSystem().displayMetrics.scaledDensity
+        val columnWidthPx = ((widgetWidthDp - DAILY_ROW_HORIZONTAL_PADDING_DP) / 7f *
+            density).coerceAtLeast(1f)
+        val measurePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+            textSize = DAILY_TEMPERATURE_BASE_SP * scaledDensity
+        }
+
+        val widestPair = values.maxOf { (high, low) -> measurePaint.measureText("$high°/$low°") }
+        val oneLine = widestPair <= columnWidthPx
+
+        val textSizeSp = if (oneLine) {
+            DAILY_TEMPERATURE_BASE_SP
+        } else {
+            val widestSingle = values.maxOf { (high, low) ->
+                maxOf(measurePaint.measureText("$high°"), measurePaint.measureText("$low°"))
+            }
+            if (widestSingle <= columnWidthPx) {
+                DAILY_TEMPERATURE_BASE_SP
+            } else {
+                (DAILY_TEMPERATURE_BASE_SP * columnWidthPx / widestSingle / density)
+                    .coerceIn(DAILY_TEMPERATURE_MIN_SP, DAILY_TEMPERATURE_BASE_SP)
+            }
+        }
+
+        for (index in 0..6) {
+            val (high, low) = values[index]
+            val text = SpannableStringBuilder()
+            appendTemperature(text, high)
+            if (oneLine) {
+                text.append("/")
+                appendTemperature(text, low)
+            } else {
+                text.append("\n")
+                appendTemperature(text, low)
+            }
+            views.setTextViewText(tempIds[index], text)
+            views.setTextViewTextSize(
+                tempIds[index],
+                TypedValue.COMPLEX_UNIT_SP,
+                textSizeSp
+            )
+        }
+    }
+
+    private fun appendTemperature(target: SpannableStringBuilder, value: String) {
+        target.append(value)
+        val degreeStart = target.length
+        target.append("°")
+        target.setSpan(
+            RelativeSizeSpan(DEGREE_SIGN_SCALE),
+            degreeStart,
+            target.length,
+            SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        target.setSpan(
+            SuperscriptSpan(),
+            degreeStart,
+            target.length,
+            SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
     }
 
     private fun getChartHeightPx(options: Bundle, density: Float): Int {
@@ -201,19 +274,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val FIXED_CONTENT_HEIGHT_DP = 103
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 54
+        private const val DAILY_TEMPERATURE_BASE_SP = 9f
+        private const val DAILY_TEMPERATURE_MIN_SP = 6f
+        private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
+        private const val DEGREE_SIGN_SCALE = 0.62f
 
         private val dayIds = intArrayOf(
             R.id.weather_day_0, R.id.weather_day_1, R.id.weather_day_2,
-            R.id.weather_day_3, R.id.weather_day_4, R.id.weather_day_5, R.id.weather_day_6
+            R.id.weather_day_3, R.id.weather_day_4, R.id.weather_day_5,
+            R.id.weather_day_6
         )
         private val iconIds = intArrayOf(
             R.id.weather_icon_0, R.id.weather_icon_1, R.id.weather_icon_2,
-            R.id.weather_icon_3, R.id.weather_icon_4, R.id.weather_icon_5, R.id.weather_icon_6
+            R.id.weather_icon_3, R.id.weather_icon_4, R.id.weather_icon_5,
+            R.id.weather_icon_6
         )
         private val tempIds = intArrayOf(
             R.id.weather_desc_0, R.id.weather_desc_1, R.id.weather_desc_2,
-            R.id.weather_desc_3, R.id.weather_desc_4, R.id.weather_desc_5, R.id.weather_desc_6
+            R.id.weather_desc_3, R.id.weather_desc_4, R.id.weather_desc_5,
+            R.id.weather_desc_6
         )
-
     }
 }
