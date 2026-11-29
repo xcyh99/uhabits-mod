@@ -146,7 +146,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         visibleDays.forEachIndexed { index, day ->
             val item = card().apply {
                 gravity = Gravity.CENTER
-                addView(label(WeatherRepository.dayLabel(day.date, index), 11f, true))
+                addView(label(WeatherRepository.dayLabel(day.date), 11f, true))
                 addView(label(WeatherRepository.weatherIcon(day.code), 21f).apply { setPadding(0, dp(4), 0, dp(4)) })
                 addView(label("${day.high}°", 13f, true, highTemperatureColor))
                 addView(label("${day.low}°", 12f, false, lowTemperatureColor))
