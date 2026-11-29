@@ -90,6 +90,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)) {
             views.setInt(R.id.weather_day_desc_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
         }
+        // The third border belongs to the complete chart row, not the inset plot
+        // rectangle inside the bitmap. This makes its top and bottom align with
+        // the forecast row and the widget's outer bottom edge respectively.
+        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_PLOT_BOUNDS, false)) {
+            views.setInt(R.id.weather_line_test_area, "setBackgroundResource", R.drawable.weather_widget_row_border)
+        }
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
             .putExtra(WeatherDetailActivity.EXTRA_FROM_WIDGET, true)
@@ -181,7 +187,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 heightPx = heightPx,
                 density = density,
                 curveGain = curveGain,
-                showPlotBounds = showPlotBounds
+                // The white boundary is now drawn around the full chart row
+                // by RemoteViews, not inside this bitmap.
+                showPlotBounds = false
             )
             views.setImageViewBitmap(R.id.weather_temperature_chart, bitmap)
         } else {
