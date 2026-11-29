@@ -269,6 +269,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         val density = context.resources.displayMetrics.density
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
         fun setTextHeight(viewId: Int, heightDp: Int) {
             if (viewId == 0) return
             val heightPx = (heightDp.coerceAtLeast(1) * density).roundToInt()
@@ -354,7 +355,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             value: String,
             cellWidthPx: Float
         ) {
-            val scaledDensity = context.resources.displayMetrics.scaledDensity
             val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = 8f * scaledDensity
             }
@@ -382,14 +382,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         // Each metric cell gets a measured content width, then that width is held
         // as its minimum/maximum text width instead of sharing one-third of the row.
+        fun measuredHeaderTextWidthPx(text: String, sizeSp: Float): Float {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sizeSp * scaledDensity }
+            return paint.measureText(text)
+        }
         fun metricCellWidthPx(value: String): Float {
             val labelWidth = measuredHeaderTextWidthPx("湿", 8f)
             val valueWidth = measuredHeaderTextWidthPx(value, metricFontSizeSp)
             return maxOf(labelWidth, valueWidth) + 4f * density
-        }
-        fun measuredHeaderTextWidthPx(text: String, sizeSp: Float): Float {
-            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sizeSp * scaledDensity }
-            return paint.measureText(text)
         }
 
 
