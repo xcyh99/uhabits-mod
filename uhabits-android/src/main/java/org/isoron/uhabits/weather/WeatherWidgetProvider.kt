@@ -655,29 +655,34 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // supplies at least one hourly record for tomorrow. The final boundary
         // is the last real record within that allowed range.
         val timeline: List<WeatherHour?> = if (today) {
-            val startTime = now.time - 30L * 60L * 1000L
-            val todayDate = WeatherRepository.todayDate()
             val shanghaiZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
-            val tomorrowCalendar = java.util.Calendar.getInstance(shanghaiZone).apply {
+            val shanghaiCalendar = java.util.Calendar.getInstance(shanghaiZone).apply {
                 time = now
-                add(java.util.Calendar.DAY_OF_YEAR, 1)
             }
-            val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-                timeZone = shanghaiZone
-            }
-            val tomorrowDate = dateFormatter.format(tomorrowCalendar.time)
-            val tomorrowEnd = runCatching {
-                formatter.parse("$tomorrowDate'T'23:00")?.time
-            }.getOrNull() ?: Long.MIN_VALUE
+            // Start at the current Shanghai clock hour, not "now minus 30 minutes".
+            // This avoids dropping the entire current-day forecast when the device
+            // clock/time-zone and the API's Shanghai-local hourly labels differ.
+            shanghaiCalendar.set(java.util.Calendar.MINUTE, 0)
+            shanghaiCalendar.set(java.util.Calendar.SECOND, 0)
+            shanghaiCalendar.set(java.util.Calendar.MILLISECOND, 0)
+            val currentHourStart = shanghaiCalendar.timeInMillis
+            val todayStart = shanghaiCalendar.clone() as java.util.Calendar
+            todayStart.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            val tomorrowCalendar = shanghaiCalendar.clone() as java.util.Calendar
+            tomorrowCalendar.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            val tomorrowStart = tomorrowCalendar.timeInMillis
+            tomorrowCalendar.set(java.util.Calendar.HOUR_OF_DAY, 23)
+            tomorrowCalendar.set(java.util.Calendar.MINUTE, 0)
+            val tomorrowEnd = tomorrowCalendar.timeInMillis
 
-            val todayRecords = dateHours.filter { (time, hour) ->
-                time.time >= startTime && hour.time.startsWith(todayDate)
+            val todayRecords = dateHours.filter { (time, _) ->
+                time.time >= currentHourStart && time.time < tomorrowStart
             }
-            val tomorrowRecords = dateHours.filter { (time, hour) ->
-                hour.time.startsWith(tomorrowDate) && time.time <= tomorrowEnd
+            val tomorrowRecords = dateHours.filter { (time, _) ->
+                time.time >= tomorrowStart && time.time <= tomorrowEnd
             }
             val allowedRecords = if (tomorrowRecords.isNotEmpty()) {
-                (todayRecords + tomorrowRecords).filter { it.first.time <= tomorrowEnd }
+                todayRecords + tomorrowRecords
             } else {
                 todayRecords
             }
