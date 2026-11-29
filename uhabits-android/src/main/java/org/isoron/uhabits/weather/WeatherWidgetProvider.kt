@@ -63,6 +63,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_weather_line_test)
 
+        val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)) {
+            views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
+        }
+        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)) {
+            views.setInt(R.id.weather_day_desc_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
+        }
+
         val widgetWidthDp = getWidgetWidthDp(options)
         val backgroundPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         if (backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
