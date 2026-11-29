@@ -1002,9 +1002,54 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(iconIds[index], "")
                     views.setTextViewText(tempIds[index], "")
                 } else {
-                    views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
+                    val timeTextWithUnit = hour.time.substringAfter('T').take(2) + "时"
+                    val temperatureTextWithUnit = "${hour.temperature}°"
+                    val density = context.resources.displayMetrics.density
+                    val scaledDensity = context.resources.displayMetrics.scaledDensity
+                    val visibleCellWidthPx = (
+                        (widgetWidthDp - HOURLY_HORIZONTAL_PADDING_DP -
+                            HOURLY_ARROW_WIDTH_DP * arrowSlots) / count.toFloat() * density
+                        ).coerceAtLeast(1f)
+                    val timePaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+                    val tempPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+
+                    // Fourth/fifth rows: remove 时 first, then reduce the font,
+                    // and remove the temperature degree mark only as the final
+                    // character-saving step.
+                    var timeText = timeTextWithUnit
+                    var timeSizeSp = 8f
+                    timePaint.textSize = timeSizeSp * scaledDensity
+                    if (timePaint.measureText(timeText) > visibleCellWidthPx) {
+                        timeText = timeText.removeSuffix("时")
+                    }
+                    timePaint.textSize = timeSizeSp * scaledDensity
+                    if (timePaint.measureText(timeText) > visibleCellWidthPx) {
+                        timeSizeSp = (timeSizeSp * visibleCellWidthPx /
+                            timePaint.measureText(timeText)).coerceAtLeast(5f)
+                    }
+
+                    var temperatureText = temperatureTextWithUnit
+                    var tempSizeSp = 9f
+                    tempPaint.textSize = tempSizeSp * scaledDensity
+                    if (tempPaint.measureText(temperatureText) > visibleCellWidthPx) {
+                        tempSizeSp = (tempSizeSp * visibleCellWidthPx /
+                            tempPaint.measureText(temperatureText)).coerceAtLeast(5f)
+                    }
+                    tempPaint.textSize = tempSizeSp * scaledDensity
+                    if (tempPaint.measureText(temperatureText) > visibleCellWidthPx) {
+                        temperatureText = temperatureText.removeSuffix("°")
+                        val widthWithoutDegree = tempPaint.measureText(temperatureText)
+                        if (widthWithoutDegree > visibleCellWidthPx) {
+                            tempSizeSp = (tempSizeSp * visibleCellWidthPx /
+                                widthWithoutDegree).coerceAtLeast(4.5f)
+                        }
+                    }
+
+                    views.setTextViewText(timeIds[index], timeText)
+                    views.setTextViewTextSize(timeIds[index], TypedValue.COMPLEX_UNIT_SP, timeSizeSp)
                     views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
-                    views.setTextViewText(tempIds[index], styleDegreeMarks("${hour.temperature}°"))
+                    views.setTextViewText(tempIds[index], styleDegreeMarks(temperatureText))
+                    views.setTextViewTextSize(tempIds[index], TypedValue.COMPLEX_UNIT_SP, tempSizeSp)
                 }
             }
         }
@@ -1057,8 +1102,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * All seven columns share the same line count and font size. The degree
-     * sign is superscripted and reduced so it consumes less horizontal space.
+     * Fit the seven-day high/low labels in stages:
+     * keep the compact one-line form when it fits; otherwise stack the values,
+     * then shrink the digits only as needed, and remove degree marks last.
+     * All seven columns keep one shared size and line arrangement.
      */
     private fun setDailyTemperatures(
         views: RemoteViews,
@@ -1072,40 +1119,60 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val scaledDensity = android.content.res.Resources.getSystem().displayMetrics.scaledDensity
         val columnWidthPx = ((widgetWidthDp - DAILY_ROW_HORIZONTAL_PADDING_DP) / 7f *
             density).coerceAtLeast(1f)
-        val measurePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-            textSize = DAILY_TEMPERATURE_BASE_SP * scaledDensity
+        fun paintAt(sizeSp: Float) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = sizeSp * scaledDensity
         }
 
-        val widestPair = values.maxOf { (high, low) -> measurePaint.measureText("$high°/$low°") }
-        val oneLine = widestPair <= columnWidthPx
+        val basePaint = paintAt(DAILY_TEMPERATURE_BASE_SP)
+        val oneLine = values.maxOf { (high, low) ->
+            basePaint.measureText("$high°/$low°")
+        } <= columnWidthPx
 
-        val textSizeSp = if (oneLine) {
-            DAILY_TEMPERATURE_BASE_SP
+        var includeDegree = true
+        val textSizeSp: Float
+        if (oneLine) {
+            textSizeSp = DAILY_TEMPERATURE_BASE_SP
         } else {
-            // Two lines must occupy about the same visual height as one normal line.
-            // Start smaller even when each number fits horizontally, then shrink
-            // the shared size further only when a column is exceptionally narrow.
-            val widestSingle = values.maxOf { (high, low) ->
-                maxOf(measurePaint.measureText("$high°"), measurePaint.measureText("$low°"))
+            // Stage 1: stack high and low. Keep the original digit size if each
+            // line fits; only then enter the font-reduction stage.
+            val widestWithDegree = values.maxOf { (high, low) ->
+                maxOf(basePaint.measureText("$high°"), basePaint.measureText("$low°"))
             }
-            if (widestSingle <= columnWidthPx) {
-                DAILY_TEMPERATURE_TWO_LINE_SP
+            if (widestWithDegree <= columnWidthPx) {
+                textSizeSp = DAILY_TEMPERATURE_BASE_SP
             } else {
-                (DAILY_TEMPERATURE_TWO_LINE_SP * columnWidthPx / widestSingle)
-                    .coerceIn(DAILY_TEMPERATURE_MIN_SP, DAILY_TEMPERATURE_TWO_LINE_SP)
+                // Stage 2: reduce the numeric font while retaining the degree mark.
+                val fitWithDegree = DAILY_TEMPERATURE_BASE_SP *
+                    columnWidthPx / widestWithDegree
+                if (fitWithDegree >= DAILY_TEMPERATURE_MIN_SP) {
+                    textSizeSp = fitWithDegree.coerceAtMost(DAILY_TEMPERATURE_BASE_SP)
+                } else {
+                    // Stage 3: only after reaching the readable minimum, remove °.
+                    includeDegree = false
+                    val noDegreePaint = paintAt(DAILY_TEMPERATURE_MIN_SP)
+                    val widestDigits = values.maxOf { (high, low) ->
+                        maxOf(noDegreePaint.measureText(high), noDegreePaint.measureText(low))
+                    }
+                    textSizeSp = if (widestDigits <= columnWidthPx) {
+                        DAILY_TEMPERATURE_MIN_SP
+                    } else {
+                        (DAILY_TEMPERATURE_MIN_SP * columnWidthPx / widestDigits)
+                            .coerceAtLeast(4.5f)
+                    }
+                }
             }
         }
 
         for (index in 0..6) {
             val (high, low) = values[index]
             val text = SpannableStringBuilder()
-            appendTemperature(text, high)
+            appendTemperature(text, high, includeDegree)
             if (oneLine) {
                 text.append("/")
-                appendTemperature(text, low)
+                appendTemperature(text, low, includeDegree)
             } else {
                 text.append("\n")
-                appendTemperature(text, low)
+                appendTemperature(text, low, includeDegree)
             }
             views.setTextViewText(tempIds[index], text)
             views.setTextViewTextSize(
@@ -1138,8 +1205,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun appendTemperature(target: SpannableStringBuilder, value: String) {
+    private fun appendTemperature(
+        target: SpannableStringBuilder,
+        value: String,
+        includeDegree: Boolean = true
+    ) {
         target.append(value)
+        if (!includeDegree) return
         val degreeStart = target.length
         target.append("°")
         target.setSpan(
