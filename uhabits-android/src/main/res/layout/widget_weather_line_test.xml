@@ -454,7 +454,8 @@
         <LinearLayout
         android:id="@+id/weather_line_test_area"
         android:layout_width="match_parent"
-        android:layout_height="58dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
         android:paddingTop="2dp"
         android:paddingBottom="2dp">
