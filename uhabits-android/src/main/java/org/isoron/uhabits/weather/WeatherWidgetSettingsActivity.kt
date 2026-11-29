@@ -57,6 +57,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_READ_HISTORY = "weather_widget_read_history"
         const val PREF_HISTORY_START_DAYS = "weather_widget_history_start_days"
         const val PREF_AUTO_RESET_MINUTES = "weather_widget_auto_reset_minutes"
+        const val PREF_STALE_HOURS = "weather_widget_stale_hours"
+        const val DEFAULT_STALE_HOURS = 3
         const val DEFAULT_HEADER_HEIGHT = 36
         const val DEFAULT_FORECAST_HEIGHT = 58
         const val DEFAULT_CHART_HEIGHT = 80
@@ -100,10 +102,56 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), dp(8), dp(2), dp(8))
         })
         root.addView(TextView(this).apply {
-            text = "调整桌面天气组件的曲线表现。修改后会自动应用到已添加的天气组件。"
+            text = "调整桌面天气组件的显示与提醒参数。修改后会自动应用到已添加的天气组件。"
             textSize = 13f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(16))
+        })
+
+        val freshnessCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        freshnessCard.addView(TextView(this).apply {
+            text = "更新时间变色提醒"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        freshnessCard.addView(TextView(this).apply {
+            text = "天气数据超过设定时长未成功更新，更新时间和刷新图标同时变红；正常状态保持白色。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        val staleHourValues = (1..24).toList()
+        val staleHourSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherWidgetSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                staleHourValues.map { "$it 小时" }
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            val current = store.getInt(PREF_STALE_HOURS, DEFAULT_STALE_HOURS).coerceIn(1, 24)
+            setSelection(current - 1, false)
+        }
+        freshnessCard.addView(staleHourSpinner, LinearLayout.LayoutParams(-1, dp(44)))
+        staleHourSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val hours = staleHourValues[position]
+                if (store.getInt(PREF_STALE_HOURS, DEFAULT_STALE_HOURS) != hours) {
+                    store.edit().putInt(PREF_STALE_HOURS, hours).apply()
+                    refreshWeatherWidgets()
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        root.addView(freshnessCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
         })
 
         val card = LinearLayout(this).apply {
