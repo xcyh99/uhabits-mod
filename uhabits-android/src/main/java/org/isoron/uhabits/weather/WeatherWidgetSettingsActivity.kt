@@ -24,6 +24,8 @@ import org.isoron.uhabits.activities.AndroidThemeSwitcher
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_CURVE_GAIN = "weather_widget_curve_gain"
+        const val PREF_SHOW_HEADER_BORDER = "weather_widget_show_header_border"
+        const val PREF_SHOW_FORECAST_BORDER = "weather_widget_show_forecast_border"
         const val PREF_SHOW_PLOT_BOUNDS = "weather_widget_show_plot_bounds"
         const val PREF_USE_WEEKDAY_LABELS = "weather_widget_use_weekday_labels"
         const val PREF_BACKGROUND_COLOR = "weather_widget_background_color"
@@ -159,6 +161,52 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             bottomMargin = dp(12)
         })
 
+
+        val rowBorderCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        rowBorderCard.addView(TextView(this).apply {
+            text = "天气区域白边"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        rowBorderCard.addView(TextView(this).apply {
+            text = "分别控制第一行天气概况、第二行七天预报的白色细边框；与第三行折线绘图区边界互不影响。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        val headerBorderSwitch = Switch(this).apply {
+            text = "第一行：天气概况白边"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_SHOW_HEADER_BORDER, false)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_SHOW_HEADER_BORDER, checked).apply()
+                refreshWeatherWidgets()
+            }
+        }
+        rowBorderCard.addView(headerBorderSwitch)
+        val forecastBorderSwitch = Switch(this).apply {
+            text = "第二行：七天预报白边"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_SHOW_FORECAST_BORDER, false)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_SHOW_FORECAST_BORDER, checked).apply()
+                refreshWeatherWidgets()
+            }
+        }
+        rowBorderCard.addView(forecastBorderSwitch)
+        root.addView(rowBorderCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
         val boundaryCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -175,7 +223,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         boundaryCard.addView(TextView(this).apply {
-            text = "开启后用白色细边框标出折线绘图区范围，便于观察四周留白；不会改变折线位置或绘图区大小。"
+            text = "第三行折线绘图区的白色细边框。与第一行、第二行的白边分别独立控制，不会改变折线位置或绘图区大小。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
