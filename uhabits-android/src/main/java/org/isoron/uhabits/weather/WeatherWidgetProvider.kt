@@ -3,6 +3,7 @@ package org.isoron.uhabits.weather
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -27,6 +28,22 @@ import kotlin.math.roundToInt
  * through an ImageView in RemoteViews, keeping the widget host-compatible.
  */
 class WeatherWidgetProvider : AppWidgetProvider() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action != ACTION_SELECT_DAY) return
+        val selectedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .edit().putString(PREF_SELECTED_DATE, selectedDate).apply()
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
+        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val snapshot = WeatherRepository.load(context, readHistory)
+        ids.forEach { id ->
+            manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot))
+        }
+    }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
@@ -212,12 +229,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.weather_city, snapshot.city)
         val updated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snapshot.fetchedAt))
         views.setTextViewText(R.id.weather_updated, "更新于 $updated")
-        val currentWeatherText = WeatherRepository.weatherText(snapshot.currentCode)
-        views.setTextViewText(R.id.weather_current_desc, currentWeatherText)
+        // The forecast row and the temperature chart keep the same seven-day slice.
+        // Only the selected-day detail rows follow the user's tap.
+        val days = WeatherRepository.displayDays(snapshot, readHistory, historyStartDays)
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val selectedDate = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
+        val selectedDay = days.firstOrNull { it.date == selectedDate }
+            ?: days.firstOrNull { it.date == WeatherRepository.todayDate() }
+            ?: days.firstOrNull()
+        val selectedHours = selectedDay?.let { WeatherRepository.dayHours(snapshot, it.date) }.orEmpty()
+        val noonHumidity = selectedHours.minByOrNull { hour ->
+            kotlin.math.abs(hour.time.substringAfter('T').take(2).toIntOrNull()?.minus(12) ?: 24)
+        }?.humidity
+
+        val selectedWeatherText = selectedDay?.let { WeatherRepository.weatherText(it.code) } ?: "天气"
+        views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
         val descriptionSizeSp = when {
-            currentWeatherText.length <= 1 -> 22f
-            currentWeatherText.length == 2 -> 18f
-            currentWeatherText.length == 3 -> 15f
+            selectedWeatherText.length <= 1 -> 22f
+            selectedWeatherText.length == 2 -> 18f
+            selectedWeatherText.length == 3 -> 15f
             else -> 12f
         }
         views.setTextViewTextSize(
@@ -230,16 +260,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             TypedValue.COMPLEX_UNIT_SP,
             16f
         )
-        views.setTextViewText(R.id.weather_current_temp, "${snapshot.currentTemperature}°")
-        views.setTextViewText(R.id.weather_humidity_value, "${snapshot.humidity}%")
-        views.setTextViewText(R.id.weather_wind_value, "${snapshot.wind} km/h")
-        val today = WeatherRepository.todayDate()
-        val todayForecast = snapshot.days.firstOrNull { it.date == today } ?: snapshot.days.first()
-        views.setTextViewText(R.id.weather_rain_value, "${todayForecast.rain}%")
+        views.setTextViewText(
+            R.id.weather_current_temp,
+            selectedDay?.let { "${it.high}°/${it.low}°" } ?: "--°"
+        )
+        views.setTextViewText(R.id.weather_humidity_value, noonHumidity?.let { "${it}%" } ?: "--%")
+        views.setTextViewText(R.id.weather_wind_value, selectedDay?.let { "${it.wind} km/h" } ?: "--")
+        views.setTextViewText(R.id.weather_rain_value, selectedDay?.let { "${it.rain}%" } ?: "--%")
 
-        // The forecast row and both temperature curves always share this exact seven-day slice.
-        val days = WeatherRepository.displayDays(snapshot, readHistory, historyStartDays)
-        applyTodayBorder(views, days)
+        applyDaySelection(views, days, selectedDate)
         for (i in 0..6) {
             val day = days.getOrNull(i)
             if (day == null) {
@@ -250,6 +279,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     .getBoolean(WeatherWidgetSettingsActivity.PREF_USE_WEEKDAY_LABELS, false)
                 views.setTextViewText(dayIds[i], WeatherRepository.dayLabel(day.date, useWeekdayLabels = useWeekdayLabels))
                 views.setTextViewText(iconIds[i], WeatherRepository.weatherIcon(day.code))
+                val selectDayIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
+                    action = ACTION_SELECT_DAY
+                    putExtra(EXTRA_SELECTED_DATE, day.date)
+                }
+                val selectDayPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    7100 + i,
+                    selectDayIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(todayCellIds[i], selectDayPendingIntent)
             }
         }
 
@@ -260,7 +300,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             days.getOrNull(index)?.let { it.high to it.low }
         }
         setDailyTemperatures(views, temperaturePairs, widgetWidthDp)
-        setHourlyForecast(views, snapshot.hours, widgetWidthDp, showHourly, showHourlyContinuation)
+        setHourlyForecast(
+            views, snapshot.hours, selectedDay?.date ?: WeatherRepository.todayDate(),
+            widgetWidthDp, showHourly, showHourlyContinuation
+        )
 
         // One bitmap contains both curves and uses one shared temperature range.
         if (days.size == 7) {
@@ -303,13 +346,18 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         return views
     }
 
-    private fun applyTodayBorder(views: RemoteViews, days: List<WeatherDay>) {
+    private fun applyDaySelection(views: RemoteViews, days: List<WeatherDay>, selectedDate: String?) {
         val today = WeatherRepository.todayDate()
         todayCellIds.forEachIndexed { index, viewId ->
-            if (days.getOrNull(index)?.date == today) {
-                views.setInt(viewId, "setBackgroundResource", R.drawable.weather_today_border)
-            } else {
-                views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+            val date = days.getOrNull(index)?.date
+            when {
+                date == today -> views.setInt(
+                    viewId, "setBackgroundResource", R.drawable.weather_today_border
+                )
+                date != null && date == selectedDate -> views.setInt(
+                    viewId, "setBackgroundResource", R.drawable.weather_selected_day_border
+                )
+                else -> views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
             }
         }
     }
@@ -360,6 +408,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     private fun setHourlyForecast(
         views: RemoteViews,
         hours: List<WeatherHour>,
+        selectedDate: String,
         widgetWidthDp: Int,
         showFirstRow: Boolean,
         showSecondRow: Boolean
@@ -371,9 +420,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         val now = Date()
         val visibleRows = if (showFirstRow && showSecondRow) 2 else 1
-        val upcoming = hours.mapNotNull { hour ->
-            val parsed = runCatching { formatter.parse(hour.time) }.getOrNull()
-            if (parsed != null && parsed.time >= now.time - 30L * 60L * 1000L) parsed to hour else null
+        val selectedDayHours = hours.filter { it.time.startsWith(selectedDate) }
+        val availableHours = if (selectedDate == WeatherRepository.todayDate()) {
+            selectedDayHours.filter { hour ->
+                val parsed = runCatching { formatter.parse(hour.time) }.getOrNull()
+                parsed != null && parsed.time >= now.time - 30L * 60L * 1000L
+            }
+        } else {
+            selectedDayHours
+        }
+        val upcoming = availableHours.mapNotNull { hour ->
+            runCatching { formatter.parse(hour.time) }.getOrNull()?.let { it to hour }
         }.take(count * visibleRows)
 
         fun fillRow(
@@ -552,6 +609,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val ACTION_SELECT_DAY = "org.isoron.habits.action.SELECT_WEATHER_DAY"
+        private const val EXTRA_SELECTED_DATE = "weather_selected_date"
+        private const val PREF_SELECTED_DATE = "weather_widget_selected_date"
         private const val DEFAULT_WIDGET_HEIGHT_DP = 161
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 32
