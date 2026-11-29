@@ -4,6 +4,10 @@ import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 data class WeatherDay(
     val date: String,
@@ -159,9 +163,23 @@ object WeatherRepository {
         else -> "🌡"
     }
 
-    fun dayLabel(date: String, index: Int, compact: Boolean = true): String {
+    fun dayLabel(
+        date: String,
+        index: Int,
+        compact: Boolean = true,
+        useWeekdayLabels: Boolean = false
+    ): String {
         if (index == 0) return if (compact) "今" else "今天"
         if (index == 1) return if (compact) "明" else "明天"
+        if (useWeekdayLabels) {
+            return runCatching {
+                val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).parse(date)
+                    ?: return@runCatching date
+                val weekday = Calendar.getInstance().apply { time = parsed }
+                    .get(Calendar.DAY_OF_WEEK)
+                arrayOf("日", "一", "二", "三", "四", "五", "六")[weekday - Calendar.SUNDAY]
+            }.getOrDefault(date)
+        }
         return runCatching {
             val parts = date.split("-")
             val month = parts[1].toInt()
