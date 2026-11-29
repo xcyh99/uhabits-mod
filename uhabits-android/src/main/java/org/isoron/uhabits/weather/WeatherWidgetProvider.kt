@@ -433,7 +433,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // more width to this summary block; temperature yields first. The description
         // may wrap to two lines and shrink only as a last resort within fixed row height.
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-        val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 5.2f / 8.4f
+        val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 5.2f / 8.6f
         val summaryAreaWidthPx = summaryAreaWidthDp * density
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
