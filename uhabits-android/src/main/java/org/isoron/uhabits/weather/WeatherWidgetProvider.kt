@@ -314,8 +314,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         val headerContentWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f)
-        val showRightMetrics = headerContentWidthDp * 2f / 8.6f >= 48f
-        val headerWeightTotal = if (showRightMetrics) 8.6f else 6.6f
+        val showRightMetrics = headerContentWidthDp * 1.6f / 8.6f >= 48f
+        val headerWeightTotal = 8.6f
         views.setViewVisibility(
             R.id.weather_detail_info,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
@@ -325,7 +325,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
         )
         fun applyLeftHeaderPriority(cityText: String, updatedText: String) {
-            val leftWidthPx = headerContentWidthDp * 1.4f / headerWeightTotal * density
+            val leftWidthPx = headerContentWidthDp * 1.8f / headerWeightTotal * density
             val cityPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = 10f * context.resources.displayMetrics.scaledDensity
                 typeface = Typeface.DEFAULT_BOLD
@@ -635,31 +635,47 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_current_temp,
             styleDegreeMarks(displayedTemperatureText)
         )
-        val humidityText = noonHumidity?.let { "${it}%" } ?: "--%"
+        // The fourth-priority metrics give up units before their numeric values.
+        // Measure each equal-width metric cell so units disappear only when they
+        // would consume space needed to keep the values readable.
+        val detailAreaWidthPx = headerContentWidthDp * 1.6f / headerWeightTotal * density
+        val metricCellWidthPx = ((detailAreaWidthPx - 4f * density) / 3f).coerceAtLeast(1f)
+        val metricUnitPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 10f * scaledDensity * 0.36f
+        }
+        val humidityNumber = noonHumidity?.toString() ?: "--"
+        val humidityUnitFits = metricUnitPaint.measureText("%") +
+            TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f * scaledDensity }.measureText(humidityNumber) <= metricCellWidthPx
+        val humidityText = if (humidityUnitFits) "${humidityNumber}%" else humidityNumber
         val humidityStyled = SpannableStringBuilder(humidityText).apply {
             val unitStart = humidityText.indexOf('%')
             if (unitStart >= 0) setSpan(RelativeSizeSpan(0.36f), unitStart, humidityText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         views.setTextViewText(R.id.weather_humidity_value, humidityStyled)
+
         val windNumber = selectedDay?.wind?.toString() ?: "--"
+        val windNumberPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 9f * scaledDensity
+        }
+        val windUnitPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 9f * scaledDensity
+        }
+        val windUnitFits = maxOf(windUnitPaint.measureText("km"), windUnitPaint.measureText("/h")) +
+            windNumberPaint.measureText(windNumber) <= metricCellWidthPx
         val windStyled = SpannableStringBuilder(windNumber)
-        if (selectedDay != null) {
-            windStyled.append(" km")
-            val kmStart = windStyled.length - 2
-            windStyled.setSpan(
-                RelativeSizeSpan(0.36f), kmStart, windStyled.length,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            windStyled.append("\n")
-            val perHourStart = windStyled.length
-            windStyled.append("/h")
-            windStyled.setSpan(
-                RelativeSizeSpan(0.36f), perHourStart, windStyled.length,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
+        if (selectedDay != null && windUnitFits) {
+            // Keep km and /h at the same text height as the wind number.
+            windStyled.append(" km\n/h")
         }
         views.setTextViewText(R.id.weather_wind_value, windStyled)
-        val rainText = selectedDay?.let { "${it.rain}%" } ?: "--%"
+
+        val rainNumber = selectedDay?.rain?.toString() ?: "--"
+        val rainNumberPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 10f * scaledDensity
+        }
+        val rainUnitFits = metricUnitPaint.measureText("%") +
+            rainNumberPaint.measureText(rainNumber) <= metricCellWidthPx
+        val rainText = if (rainUnitFits) "${rainNumber}%" else rainNumber
         val rainStyled = SpannableStringBuilder(rainText).apply {
             val unitStart = rainText.indexOf('%')
             if (unitStart >= 0) setSpan(RelativeSizeSpan(0.36f), unitStart, rainText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
