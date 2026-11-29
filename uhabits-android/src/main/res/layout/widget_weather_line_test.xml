@@ -486,7 +486,7 @@
         <ImageView
             android:id="@+id/weather_temperature_chart_fixed"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:contentDescription="七天天气高低温折线图"
             android:scaleType="fitXY" />
     </LinearLayout>
