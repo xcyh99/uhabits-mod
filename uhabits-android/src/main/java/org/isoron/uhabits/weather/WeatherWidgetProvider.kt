@@ -64,6 +64,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val widgetWidthDp = getWidgetWidthDp(options)
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
+        // Always return to the weather home page, even if the detail activity
+        // is already alive with a previously selected day.
+        openDetails.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val clickIntent = PendingIntent.getActivity(
             context,
             7001,
@@ -184,14 +187,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val textSizeSp = if (oneLine) {
             DAILY_TEMPERATURE_BASE_SP
         } else {
+            // Two lines must occupy about the same visual height as one normal line.
+            // Start smaller even when each number fits horizontally, then shrink
+            // the shared size further only when a column is exceptionally narrow.
             val widestSingle = values.maxOf { (high, low) ->
                 maxOf(measurePaint.measureText("$high°"), measurePaint.measureText("$low°"))
             }
             if (widestSingle <= columnWidthPx) {
-                DAILY_TEMPERATURE_BASE_SP
+                DAILY_TEMPERATURE_TWO_LINE_SP
             } else {
-                (DAILY_TEMPERATURE_BASE_SP * columnWidthPx / widestSingle)
-                    .coerceIn(DAILY_TEMPERATURE_MIN_SP, DAILY_TEMPERATURE_BASE_SP)
+                (DAILY_TEMPERATURE_TWO_LINE_SP * columnWidthPx / widestSingle)
+                    .coerceIn(DAILY_TEMPERATURE_MIN_SP, DAILY_TEMPERATURE_TWO_LINE_SP)
             }
         }
 
@@ -278,7 +284,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 54
         private const val DAILY_TEMPERATURE_BASE_SP = 9f
-        private const val DAILY_TEMPERATURE_MIN_SP = 6f
+        private const val DAILY_TEMPERATURE_TWO_LINE_SP = 6.5f
+        private const val DAILY_TEMPERATURE_MIN_SP = 5.5f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
         private const val DEGREE_SIGN_SCALE = 0.62f
 
