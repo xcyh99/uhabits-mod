@@ -72,7 +72,7 @@
         <TextView
             android:id="@+id/weather_header_divider_left"
             android:layout_width="1dp"
-            android:layout_height="26dp"
+            android:layout_height="wrap_content"
             android:background="#667D91A8" />
 
         <LinearLayout
@@ -110,7 +110,7 @@
         <TextView
             android:id="@+id/weather_header_divider_right"
             android:layout_width="1dp"
-            android:layout_height="26dp"
+            android:layout_height="wrap_content"
             android:background="#667D91A8" />
 
         <LinearLayout
@@ -149,7 +149,7 @@
             </LinearLayout>
             <TextView
                 android:layout_width="1dp"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:background="#667D91A8" />
             <LinearLayout
                 android:id="@+id/weather_wind_area"
@@ -180,7 +180,7 @@
             </LinearLayout>
             <TextView
                 android:layout_width="1dp"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:background="#667D91A8" />
             <LinearLayout
                 android:id="@+id/weather_rain_area"
@@ -233,7 +233,7 @@
             <TextView
                 android:id="@+id/weather_day_0"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -243,7 +243,7 @@
             <TextView
                 android:id="@+id/weather_icon_0"
                 android:layout_width="match_parent"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -253,7 +253,7 @@
             <TextView
                 android:id="@+id/weather_desc_0"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingMultiplier="0.85"
@@ -286,7 +286,7 @@
             <TextView
                 android:id="@+id/weather_day_1"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -296,7 +296,7 @@
             <TextView
                 android:id="@+id/weather_icon_1"
                 android:layout_width="match_parent"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -306,7 +306,7 @@
             <TextView
                 android:id="@+id/weather_desc_1"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingMultiplier="0.85"
@@ -339,7 +339,7 @@
             <TextView
                 android:id="@+id/weather_day_2"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -349,7 +349,7 @@
             <TextView
                 android:id="@+id/weather_icon_2"
                 android:layout_width="match_parent"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -359,7 +359,7 @@
             <TextView
                 android:id="@+id/weather_desc_2"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingMultiplier="0.85"
@@ -392,7 +392,7 @@
             <TextView
                 android:id="@+id/weather_day_3"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -402,7 +402,7 @@
             <TextView
                 android:id="@+id/weather_icon_3"
                 android:layout_width="match_parent"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -412,7 +412,7 @@
             <TextView
                 android:id="@+id/weather_desc_3"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingMultiplier="0.85"
@@ -445,7 +445,7 @@
             <TextView
                 android:id="@+id/weather_day_4"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -455,7 +455,7 @@
             <TextView
                 android:id="@+id/weather_icon_4"
                 android:layout_width="match_parent"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -465,7 +465,7 @@
             <TextView
                 android:id="@+id/weather_desc_4"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingMultiplier="0.85"
@@ -498,7 +498,7 @@
             <TextView
                 android:id="@+id/weather_day_5"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -508,7 +508,7 @@
             <TextView
                 android:id="@+id/weather_icon_5"
                 android:layout_width="match_parent"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -518,7 +518,7 @@
             <TextView
                 android:id="@+id/weather_desc_5"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingMultiplier="0.85"
@@ -551,7 +551,7 @@
             <TextView
                 android:id="@+id/weather_day_6"
                 android:layout_width="match_parent"
-                android:layout_height="15dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -561,7 +561,7 @@
             <TextView
                 android:id="@+id/weather_icon_6"
                 android:layout_width="match_parent"
-                android:layout_height="26dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -571,7 +571,7 @@
             <TextView
                 android:id="@+id/weather_desc_6"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="wrap_content"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingMultiplier="0.85"
@@ -637,7 +637,7 @@
                 <TextView
             android:id="@+id/weather_hourly_previous"
             android:layout_width="20dp"
-            android:layout_height="24dp"
+            android:layout_height="wrap_content"
             android:minHeight="22dp"
             android:gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
@@ -938,7 +938,7 @@
         </LinearLayout>        <TextView
             android:id="@+id/weather_hourly_next_first"
             android:layout_width="20dp"
-            android:layout_height="24dp"
+            android:layout_height="wrap_content"
             android:minHeight="22dp"
             android:gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
@@ -964,7 +964,7 @@
                 <TextView
             android:id="@+id/weather_hourly_previous_second"
             android:layout_width="20dp"
-            android:layout_height="24dp"
+            android:layout_height="wrap_content"
             android:minHeight="22dp"
             android:gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
@@ -1265,7 +1265,7 @@
         </LinearLayout>        <TextView
             android:id="@+id/weather_hourly_next"
             android:layout_width="20dp"
-            android:layout_height="24dp"
+            android:layout_height="wrap_content"
             android:minHeight="22dp"
             android:gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
