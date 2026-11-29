@@ -92,7 +92,7 @@
                 android:maxLines="2"
                 android:text="晴"
                 android:textColor="#FFFFFF"
-                android:textSize="22sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/weather_current_temp"
@@ -104,7 +104,7 @@
                 android:maxLines="2"
                 android:text="--°"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="20sp" />
         </LinearLayout>
 
         <TextView
@@ -143,9 +143,9 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:includeFontPadding="false"
-                    android:text="--%"
+                    android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="10sp" />
+                    android:textSize="18sp" />
             </LinearLayout>
             <TextView
                 android:layout_width="1dp"
@@ -176,7 +176,7 @@
                     android:includeFontPadding="false"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="9sp" />
+                    android:textSize="18sp" />
             </LinearLayout>
             <TextView
                 android:layout_width="1dp"
@@ -207,7 +207,7 @@
                     android:includeFontPadding="false"
                     android:text="--%"
                     android:textColor="#FFFFFF"
-                    android:textSize="9sp" />
+                    android:textSize="18sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
