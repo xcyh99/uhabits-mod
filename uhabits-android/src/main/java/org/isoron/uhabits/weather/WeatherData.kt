@@ -148,8 +148,11 @@ object WeatherRepository {
 
     fun todayDate(): String = dateOffset(0)
 
-    private fun dateOffset(offset: Int): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(
-        Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) }.time
+    private fun dateOffset(offset: Int): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+    }.format(
+        Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
+            .apply { add(Calendar.DAY_OF_YEAR, offset) }.time
     )
 
     /** Returns the same seven-day window used by both the widget forecast row and its chart. */
@@ -195,7 +198,6 @@ object WeatherRepository {
 
     fun dayLabel(
         date: String,
-        index: Int,
         compact: Boolean = true,
         useWeekdayLabels: Boolean = false
     ): String {
@@ -207,8 +209,8 @@ object WeatherRepository {
             return runCatching {
                 val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).parse(date)
                     ?: return@runCatching date
-                val weekday = Calendar.getInstance().apply { time = parsed }
-                    .get(Calendar.DAY_OF_WEEK)
+                val weekday = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
+                    .apply { time = parsed }.get(Calendar.DAY_OF_WEEK)
                 arrayOf("日", "一", "二", "三", "四", "五", "六")[weekday - Calendar.SUNDAY]
             }.getOrDefault(date)
         }
@@ -217,7 +219,7 @@ object WeatherRepository {
             val month = parts[1].toInt()
             val day = parts[2].toInt()
             if (compact) day.toString() else "$month/$day"
-        }.getOrDefault(if (index == 0) date else date)
+        }.getOrDefault(date)
     }
 
     fun dayHours(snapshot: WeatherSnapshot, date: String): List<WeatherHour> =
