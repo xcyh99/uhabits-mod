@@ -137,9 +137,13 @@ class WeatherDetailActivity : AppCompatActivity() {
             30f, true
         ).apply { setPadding(0, dp(8), 0, dp(2)) })
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
-        section("未来 7 天")
+        val weatherPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
+        val visibleDays = WeatherRepository.displayDays(data, readHistory, historyStartDays)
+        section(if (readHistory) "七天天气" else "未来 7 天")
         val dayStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        data.days.take(7).forEachIndexed { index, day ->
+        visibleDays.forEachIndexed { index, day ->
             val item = card().apply {
                 gravity = Gravity.CENTER
                 addView(label(WeatherRepository.dayLabel(day.date, index), 11f, true))
@@ -162,7 +166,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             isHorizontalScrollBarEnabled = false
             addView(dayStrip)
         })
-        val day = data.days.firstOrNull { it.date == selectedDate } ?: data.days.first()
+        val day = visibleDays.firstOrNull { it.date == selectedDate }
+            ?: visibleDays.firstOrNull()
+            ?: data.days.first()
         selectedDate = day.date
         section("${day.date} · ${WeatherRepository.weatherText(day.code)}")
         val details = card()
