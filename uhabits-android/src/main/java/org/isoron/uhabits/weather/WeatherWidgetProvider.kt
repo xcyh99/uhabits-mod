@@ -704,6 +704,38 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_current_temp,
             styleDegreeMarks(displayedTemperatureText)
         )
+
+        // The description is centered on the entire first row (the summary block
+        // is centered because the left and right header units have equal weights).
+        // Keep the temperature at the right edge; when the two measured text bounds
+        // would collide, shift the centered description left by the required amount.
+        val descriptionRenderedWidthPx = minOf(
+            descriptionTextWidthPx * descriptionSizeSp / 26f,
+            descriptionAvailableWidthPx
+        )
+        val temperatureOccupiedWidthPx = if (descriptionNeedsFullSummary) {
+            0f
+        } else if (useStackedTemperature) {
+            val occupiedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = temperatureSizeSp * scaledDensity
+            }
+            val highLine = if (omitTemperatureDegrees) highText else "$highText°"
+            val lowLine = if (omitTemperatureDegrees) lowText else "$lowText°"
+            maxOf(occupiedPaint.measureText(highLine), occupiedPaint.measureText(lowLine))
+        } else {
+            horizontalTemperatureWidth
+        }
+        val descriptionTemperatureGapPx = 6f * density
+        val descriptionShiftLeftPx = (
+            summaryAreaWidthPx / 2f + descriptionRenderedWidthPx / 2f -
+                (summaryAreaWidthPx - temperatureOccupiedWidthPx - descriptionTemperatureGapPx)
+            ).coerceAtLeast(0f)
+        val descriptionRightPaddingPx = (descriptionShiftLeftPx * 2f).roundToInt()
+        views.setViewPadding(
+            R.id.weather_current_desc,
+            0, 0, descriptionRightPaddingPx, 0
+        )
+
         // All third-priority metric units are intentionally omitted so the
         // available cell height and width are used by the numeric values.
         applyMetricDisplay(
