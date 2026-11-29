@@ -425,8 +425,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             )
         }
         historyStartRow.addView(historySpinner, LinearLayout.LayoutParams(dp(142), dp(44)))
-        historyStartRow.visibility = if (store.getBoolean(PREF_READ_HISTORY, false)) View.VISIBLE else View.GONE
-        historyCard.addView(historyStartRow)
         historyCard.addView(Switch(this).apply {
             text = "读取历史天气"
             setTextColor(primary)
@@ -437,6 +435,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 refreshWeatherWidgets()
             }
         })
+        historyStartRow.visibility = if (store.getBoolean(PREF_READ_HISTORY, false)) View.VISIBLE else View.GONE
+        historyCard.addView(historyStartRow)
         historySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val daysAgo = position + 1
