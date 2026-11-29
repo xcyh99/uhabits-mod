@@ -70,6 +70,7 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/weather_header_divider_left"
             android:layout_width="1dp"
             android:layout_height="26dp"
             android:background="#667D91A8" />
@@ -107,6 +108,7 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/weather_header_divider_right"
             android:layout_width="1dp"
             android:layout_height="26dp"
             android:background="#667D91A8" />
@@ -143,7 +145,7 @@
                     android:includeFontPadding="false"
                     android:text="--%"
                     android:textColor="#FFFFFF"
-                    android:textSize="9sp" />
+                    android:textSize="10sp" />
             </LinearLayout>
             <TextView
                 android:layout_width="1dp"
