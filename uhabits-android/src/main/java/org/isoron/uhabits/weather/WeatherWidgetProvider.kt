@@ -7,9 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.RemoteViews
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.util.TypedValue
 import org.isoron.uhabits.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,9 +77,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             for (i in 0..6) {
                 views.setTextViewText(dayIds[i], "--")
                 views.setTextViewText(iconIds[i], "·")
-                setDailyTemperature(views, tempIds[i], "--/--", widgetWidthDp)
+                setDailyTemperature(views, tempIds[i], "--\n--")
             }
-            clearChartImage(context, views, widgetWidthDp)
+            clearChartImage(context, views, widgetWidthDp, options)
             return views
         }
 
@@ -101,11 +98,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             if (day == null) {
                 views.setTextViewText(dayIds[i], "--")
                 views.setTextViewText(iconIds[i], "·")
-                views.setTextViewText(tempIds[i], "--°/--°")
+                setDailyTemperature(views, tempIds[i], "--\n--")
             } else {
                 views.setTextViewText(dayIds[i], WeatherRepository.dayLabel(day.date, i))
                 views.setTextViewText(iconIds[i], WeatherRepository.weatherIcon(day.code))
-                setDailyTemperature(views, tempIds[i], "${day.high}/${day.low}", widgetWidthDp)
+                setDailyTemperature(views, tempIds[i], "${day.high}\n${day.low}")
             }
         }
 
@@ -113,7 +110,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         if (days.size == 7) {
             val density = context.resources.displayMetrics.density
             val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
-            val heightPx = (CHART_ROW_HEIGHT_DP * density).roundToInt().coerceAtLeast(1)
+            val heightPx = getChartHeightPx(options, density)
             val curveGain = androidx.preference.PreferenceManager
                 .getDefaultSharedPreferences(context)
                 .getFloat(
@@ -130,7 +127,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             )
             views.setImageViewBitmap(R.id.weather_temperature_chart, bitmap)
         } else {
-            clearChartImage(context, views, widgetWidthDp)
+            clearChartImage(context, views, widgetWidthDp, options)
         }
         return views
     }
@@ -139,31 +136,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
      * Keep each day's high/low temperature on one line. Start at the designed
      * 9sp size and shrink only as much as this column's actual text width needs.
      */
-    private fun setDailyTemperature(
-        views: RemoteViews,
-        viewId: Int,
-        text: String,
-        widgetWidthDp: Int
-    ) {
+    private fun setDailyTemperature(views: RemoteViews, viewId: Int, text: String) {
+        // Keep the designed 9sp font size. High and low values occupy two
+        // explicit lines instead of shrinking or being separated by a slash.
         views.setTextViewText(viewId, text)
-        val density = android.content.res.Resources.getSystem().displayMetrics.density
-        val availableWidthPx = (widgetWidthDp / 7f - 2f).coerceAtLeast(1f) * density
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            textSize = 9f * density
-        }
-        val measuredWidth = paint.measureText(text)
-        val scale = if (measuredWidth > availableWidthPx && measuredWidth > 0f) {
-            availableWidthPx / measuredWidth
-        } else 1f
-        val textSizeSp = (9f * scale).coerceIn(6f, 9f)
-        views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, textSizeSp)
     }
 
-    private fun clearChartImage(context: Context, views: RemoteViews, widgetWidthDp: Int) {
+    private fun getChartHeightPx(options: Bundle, density: Float): Int {
+        val widgetHeightDp = getWidgetHeightDp(options)
+        // The header and seven-day forecast row use fixed heights. The chart
+        // consumes all remaining vertical space, matching the weighted layout.
+        val chartHeightDp = (widgetHeightDp - FIXED_CONTENT_HEIGHT_DP - CHART_VERTICAL_PADDING_DP)
+            .coerceAtLeast(CHART_MIN_HEIGHT_DP)
+        return (chartHeightDp * density).roundToInt().coerceAtLeast(1)
+    }
+
+    private fun clearChartImage(context: Context, views: RemoteViews, widgetWidthDp: Int, options: Bundle) {
         val density = context.resources.displayMetrics.density
         val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
-        val heightPx = (CHART_ROW_HEIGHT_DP * density).roundToInt().coerceAtLeast(1)
+        val heightPx = getChartHeightPx(options, density)
         views.setImageViewBitmap(
             R.id.weather_temperature_chart,
             WeatherLineBitmapRenderer.empty(widthPx, heightPx)
@@ -180,8 +171,21 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    private fun getWidgetHeightDp(options: Bundle): Int {
+        val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        val maxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        return when {
+            maxHeight > 0 -> maxHeight
+            minHeight > 0 -> minHeight
+            else -> DEFAULT_WIDGET_HEIGHT_DP
+        }
+    }
+
     companion object {
-        private const val CHART_ROW_HEIGHT_DP = 54f
+        private const val DEFAULT_WIDGET_HEIGHT_DP = 161
+        private const val FIXED_CONTENT_HEIGHT_DP = 103
+        private const val CHART_VERTICAL_PADDING_DP = 4
+        private const val CHART_MIN_HEIGHT_DP = 54
 
         private val dayIds = intArrayOf(
             R.id.weather_day_0, R.id.weather_day_1, R.id.weather_day_2,
