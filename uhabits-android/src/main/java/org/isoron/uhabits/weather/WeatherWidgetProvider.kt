@@ -98,23 +98,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_line_test_area, if (showChart && chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_line_test_area_fixed, if (showChart && !chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_remaining_space, if (showChart && chartAuto) android.view.View.GONE else android.view.View.VISIBLE)
-        // Do not invoke View.setMinimumHeight through RemoteViews.setInt.
-        // It is not a supported RemoteViews action on Android 10 launchers and
-        // can make the widget fail to load. Row heights remain at their XML
-        // intrinsic sizes until a host-compatible sizing implementation is added.
-        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)) {
-            views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
-        }
-        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)) {
-            views.setInt(R.id.weather_day_desc_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
-        }
-        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_PLOT_BOUNDS, false)) {
-            views.setInt(R.id.weather_line_test_area, "setBackgroundResource", R.drawable.weather_widget_row_border)
-            views.setInt(R.id.weather_line_test_area_fixed, "setBackgroundResource", R.drawable.weather_widget_row_border)
-        }
-        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_BORDER, false)) {
-            views.setInt(R.id.weather_hourly_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
-        }
+        // Android 10 RemoteViews does not support View.setMinimumHeight.
+        // Keep row heights at their XML sizes until a supported implementation exists.
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
             .putExtra(WeatherDetailActivity.EXTRA_FROM_WIDGET, true)
@@ -152,6 +137,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             setHourlyForecast(views, emptyList(), widgetWidthDp)
             clearChartImage(context, views, widgetWidthDp, options)
+            applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
+                backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA))
             return views
         }
 
@@ -220,7 +207,47 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         } else {
             clearChartImage(context, views, widgetWidthDp, options)
         }
+        // Apply all row borders after content and image actions. This keeps
+        // the four independent switches as the final background operations
+        // in the RemoteViews action list on Android 10 launchers.
+        applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
+            backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA))
         return views
+    }
+
+    private fun applyRowBorders(
+        views: RemoteViews,
+        prefs: android.content.SharedPreferences,
+        hasCustomBackground: Boolean
+    ) {
+        val headerBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)
+        if (headerBorder) {
+            views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
+        } else if (hasCustomBackground) {
+            views.setInt(R.id.weather_header, "setBackgroundColor", Color.TRANSPARENT)
+        } else {
+            views.setInt(R.id.weather_header, "setBackgroundColor", Color.rgb(47, 72, 100))
+        }
+
+        val forecastBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)
+        views.setInt(
+            R.id.weather_day_desc_row,
+            if (forecastBorder) "setBackgroundResource" else "setBackgroundColor",
+            if (forecastBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
+        )
+
+        val chartBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_PLOT_BOUNDS, false)
+        val chartBackgroundMethod = if (chartBorder) "setBackgroundResource" else "setBackgroundColor"
+        val chartBackgroundValue = if (chartBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
+        views.setInt(R.id.weather_line_test_area, chartBackgroundMethod, chartBackgroundValue)
+        views.setInt(R.id.weather_line_test_area_fixed, chartBackgroundMethod, chartBackgroundValue)
+
+        val hourlyBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_BORDER, false)
+        views.setInt(
+            R.id.weather_hourly_row,
+            if (hourlyBorder) "setBackgroundResource" else "setBackgroundColor",
+            if (hourlyBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
+        )
     }
 
     private fun setHourlyForecast(
