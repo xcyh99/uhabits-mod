@@ -315,7 +315,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         val headerContentWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f)
         val showRightMetrics = headerContentWidthDp * 1.6f / 8.6f >= 48f
-        val headerWeightTotal = 8.6f
+        val headerWeightTotal = if (showRightMetrics) 8.6f else 7.0f
         views.setViewVisibility(
             R.id.weather_detail_info,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
