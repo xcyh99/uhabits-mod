@@ -46,6 +46,7 @@ on:
       - weather-101-integrated
       - weather-101b2-day-marker-style
       - weather-101b2-header-spacing
+      - weather-101-priority-layout
   pull_request:
     branches:
       - dev
