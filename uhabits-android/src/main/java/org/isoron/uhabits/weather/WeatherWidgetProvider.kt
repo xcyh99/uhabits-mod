@@ -498,7 +498,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val startTime = if (selectedDate == WeatherRepository.todayDate()) {
                 now.time - 30L * 60L * 1000L
             } else {
-                runCatching { formatter.parse("$selectedDateT00:00") }.getOrNull()?.time
+                runCatching { formatter.parse("${selectedDate}T00:00") }.getOrNull()?.time
                     ?: Long.MIN_VALUE
             }
             hours.mapNotNull { hour ->
