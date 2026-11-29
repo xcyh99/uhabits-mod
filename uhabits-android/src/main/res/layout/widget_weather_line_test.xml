@@ -75,18 +75,15 @@
             android:layout_height="wrap_content"
             android:background="#667D91A8" />
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/weather_summary_area"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="5.4"
-            android:gravity="center"
-            android:orientation="horizontal">
+            android:layout_weight="5.4">
             <TextView
                 android:id="@+id/weather_current_desc"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_weight="1.3"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="2"
@@ -96,16 +93,15 @@
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/weather_current_temp"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:gravity="end|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="2"
                 android:text="--°"
                 android:textColor="#FFFFFF"
                 android:textSize="20sp" />
-        </LinearLayout>
+        </FrameLayout>
 
         <TextView
             android:id="@+id/weather_header_divider_right"
