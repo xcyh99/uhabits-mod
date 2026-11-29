@@ -233,6 +233,32 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
     }
 
+    /**
+     * The weather description keeps a small horizontal safety inset when space allows.
+     * On narrower widgets, only this inset is reduced, down to zero; the text size,
+     * unit weights, alignment, and neighboring regions remain unchanged.
+     */
+    private fun applyDescriptionInset(
+        context: Context,
+        views: RemoteViews,
+        widgetWidthDp: Int,
+        description: String
+    ) {
+        val density = context.resources.displayMetrics.density
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+        val contentWidthDp = (widgetWidthDp - 13f).coerceAtLeast(1f)
+        val totalWeight = 1.6f + 4.8125f + 0.675625f + 0.8f
+        val descriptionWidthDp = contentWidthDp * 4.8125f / totalWeight
+        val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+            textSize = 26f * scaledDensity
+        }
+        val textWidthDp = paint.measureText(description) / density
+        val horizontalInsetDp = ((descriptionWidthDp - textWidthDp) / 2f)
+            .coerceIn(0f, 4f)
+        val insetPx = (horizontalInsetDp * density).roundToInt()
+        views.setViewPadding(R.id.weather_current_desc, insetPx, 0, insetPx, 0)
+    }
+
     private fun createWeatherViews(
         context: Context,
         options: Bundle,
@@ -438,6 +464,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.weather_updated, refreshColor)
             views.setTextColor(R.id.weather_refresh_icon, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
+            applyDescriptionInset(context, views, widgetWidthDp, "…")
             views.setTextViewText(R.id.weather_current_high, "--°")
             views.setTextViewText(R.id.weather_current_low, "--°")
             applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "--")
@@ -493,6 +520,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
+        applyDescriptionInset(context, views, widgetWidthDp, selectedWeatherText)
         views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("$highText°"))
         views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("$lowText°"))
 
