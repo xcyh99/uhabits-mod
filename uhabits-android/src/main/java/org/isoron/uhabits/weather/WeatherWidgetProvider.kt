@@ -51,7 +51,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 } else {
                     tappedDate
                 }
-                val editor = prefs.edit().putString(PREF_SELECTED_DATE, selectedDate)
+                val editor = prefs.edit()
+                    .putString(PREF_SELECTED_DATE, selectedDate)
+                    .putInt(PREF_HOURLY_OFFSET, 0)
                 if (selectedDate == WeatherRepository.todayDate()) {
                     editor.remove(PREF_SELECTED_AT).apply()
                     cancelAutoReset(context)
@@ -67,6 +69,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
             ACTION_RESCHEDULE_AUTO_RESET -> {
                 scheduleAutoReset(context)
+                updateWeatherWidgets(context)
+            }
+            ACTION_SHIFT_HOURLY_WINDOW -> {
+                val delta = intent.getIntExtra(EXTRA_HOURLY_SHIFT, 0)
+                val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                val next = (prefs.getInt(PREF_HOURLY_OFFSET, 0) + delta).coerceAtLeast(0)
+                prefs.edit().putInt(PREF_HOURLY_OFFSET, next).apply()
                 updateWeatherWidgets(context)
             }
             ACTION_REFRESH_WEATHER -> {
@@ -428,7 +437,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         setDailyTemperatures(views, temperaturePairs, widgetWidthDp)
         setHourlyForecast(
-            views, snapshot.hours, selectedDay?.date ?: WeatherRepository.todayDate(),
+            context, views, snapshot.hours, selectedDay?.date ?: WeatherRepository.todayDate(),
             widgetWidthDp, showHourly, showHourlyContinuation
         )
 
@@ -593,6 +602,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     private fun setHourlyForecast(
+        context: Context,
         views: RemoteViews,
         hours: List<WeatherHour>,
         selectedDate: String,
@@ -602,30 +612,34 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ) {
         val count = ((widgetWidthDp - HOURLY_HORIZONTAL_PADDING_DP) / HOURLY_CELL_MIN_WIDTH_DP)
             .coerceIn(HOURLY_MIN_COUNT, HOURLY_MAX_COUNT)
+        val visibleRows = if (showFirstRow && showSecondRow) 2 else 1
+        val pageSize = count * visibleRows
+        val today = selectedDate == WeatherRepository.todayDate()
         val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).apply {
             timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
         }
         val now = Date()
-        val visibleRows = if (showFirstRow && showSecondRow) 2 else 1
-        val selectedDayHours = hours.filter { it.time.startsWith(selectedDate) }
-        // Do not borrow another date's forecast when the selected historical
-        // date has no hourly records. Otherwise, continue chronologically across
-        // midnight so the remaining cells can be filled by the following day.
-        val upcoming = if (selectedDayHours.isEmpty()) {
-            emptyList()
+        val dateHours = hours.mapNotNull { hour ->
+            runCatching { formatter.parse(hour.time) }.getOrNull()?.let { it to hour }
+        }.sortedBy { it.first.time }
+
+        // Historical/future dates expose only their own real 00:00–23:00 records.
+        // Today keeps the established live-forward stream, including tomorrow
+        // where the provider supplies it.
+        val timeline = if (today) {
+            val startTime = now.time - 30L * 60L * 1000L
+            dateHours.filter { (time, _) -> time.time >= startTime }
         } else {
-            val startTime = if (selectedDate == WeatherRepository.todayDate()) {
-                now.time - 30L * 60L * 1000L
-            } else {
-                runCatching { formatter.parse("${selectedDate}T00:00") }.getOrNull()?.time
-                    ?: Long.MIN_VALUE
-            }
-            hours.mapNotNull { hour ->
-                runCatching { formatter.parse(hour.time) }.getOrNull()?.let { it to hour }
-            }.filter { (time, _) -> time.time >= startTime }
-                .sortedBy { it.first.time }
-                .take(count * visibleRows)
+            dateHours.filter { (_, hour) -> hour.time.startsWith(selectedDate) }
+                .take(24)
         }
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val maxOffset = if (today) 0 else (timeline.size - pageSize).coerceAtLeast(0)
+        val offset = if (today) 0 else prefs.getInt(PREF_HOURLY_OFFSET, 0).coerceIn(0, maxOffset)
+        if (!today && offset != prefs.getInt(PREF_HOURLY_OFFSET, 0)) {
+            prefs.edit().putInt(PREF_HOURLY_OFFSET, offset).apply()
+        }
+        val visible = if (today) timeline.take(pageSize) else timeline.drop(offset).take(pageSize)
 
         fun fillRow(
             cellIds: IntArray,
@@ -637,11 +651,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         ) {
             for (index in 0 until HOURLY_MAX_COUNT) {
                 val dataIndex = startIndex + index
-                if (!rowVisible || index >= count || dataIndex >= upcoming.size) {
+                if (!rowVisible || index >= count || dataIndex >= visible.size) {
                     views.setViewVisibility(cellIds[index], android.view.View.GONE)
                     continue
                 }
-                val hour = upcoming[dataIndex].second
+                val hour = visible[dataIndex].second
                 views.setViewVisibility(cellIds[index], android.view.View.VISIBLE)
                 views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
                 views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
@@ -650,8 +664,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         fillRow(hourlyCellIds, hourlyTimeIds, hourlyIconIds, hourlyTempIds, showFirstRow, 0)
-        // If row four is hidden, row five takes the first segment.
-        // If both are visible, row five continues immediately after row four.
         val secondStart = if (showFirstRow) count else 0
         fillRow(
             hourlyContinuationCellIds,
@@ -661,6 +673,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             showSecondRow,
             secondStart
         )
+
+        // RemoteViews widgets cannot receive custom swipe gestures. These compact
+        // previous/next controls page the shared two-row timeline without a service.
+        val canNavigate = !today && maxOffset > 0
+        views.setViewVisibility(R.id.weather_hourly_previous, if (canNavigate && offset > 0) View.VISIBLE else View.INVISIBLE)
+        views.setViewVisibility(R.id.weather_hourly_next, if (canNavigate && offset < maxOffset) View.VISIBLE else View.INVISIBLE)
+        fun bindShift(viewId: Int, delta: Int, requestCode: Int) {
+            val intent = Intent(context, WeatherWidgetProvider::class.java).apply {
+                action = ACTION_SHIFT_HOURLY_WINDOW
+                putExtra(EXTRA_HOURLY_SHIFT, delta)
+            }
+            val pending = PendingIntent.getBroadcast(
+                context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(viewId, pending)
+        }
+        bindShift(R.id.weather_hourly_previous, -1, 7301)
+        bindShift(R.id.weather_hourly_next, 1, 7302)
     }
 
     /**
@@ -808,6 +839,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"
         private const val ACTION_RESCHEDULE_AUTO_RESET = "org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET"
         private const val EXTRA_SELECTED_DATE = "weather_selected_date"
+        private const val EXTRA_HOURLY_SHIFT = "weather_hourly_shift"
+        private const val PREF_HOURLY_OFFSET = "weather_widget_hourly_offset"
+        private const val ACTION_SHIFT_HOURLY_WINDOW = "org.isoron.habits.action.SHIFT_WEATHER_HOURLY_WINDOW"
         private const val PREF_SELECTED_DATE = "weather_widget_selected_date"
         private const val PREF_SELECTED_AT = "weather_widget_selected_at"
         private const val AUTO_RESET_REQUEST_CODE = 7201
