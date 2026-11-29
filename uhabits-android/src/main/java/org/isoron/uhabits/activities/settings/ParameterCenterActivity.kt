@@ -59,8 +59,12 @@ class ParameterCenterActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    startActivity(Intent(this@ParameterCenterActivity, SettingsActivity::class.java)
-                        .putExtra("open_preference_key", key))
+                    if (key == "weatherForecast") {
+                        startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
+                    } else {
+                        startActivity(Intent(this@ParameterCenterActivity, SettingsActivity::class.java)
+                            .putExtra("open_preference_key", key))
+                    }
                 }
             }
             val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -90,6 +94,7 @@ class ParameterCenterActivity : AppCompatActivity() {
         item("白色数字权重", "调整历史组件与标记组件的白色数字显示权重", "whiteTextWeightTargets")
         item("白边参数", "设置 APP 与桌面组件的白边阈值和宽度", "whiteOutline")
         item("启动首页设置", "选择每次打开 APP 时首先显示的页面", "startupPage")
+        item("天气预报", "查看实时天气、未来预报与历史天气", "weatherForecast")
 
         setContentView(ScrollView(this).apply {
             isFillViewport = true
