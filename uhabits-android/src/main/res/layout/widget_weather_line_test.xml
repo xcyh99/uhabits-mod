@@ -54,7 +54,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="2.2"
+            android:layout_weight="3.0"
             android:gravity="center"
             android:orientation="horizontal">
             <TextView
@@ -66,7 +66,7 @@
                 android:includeFontPadding="false"
                 android:text="晴"
                 android:textColor="#FFFFFF"
-                android:textSize="26sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/weather_current_temp"
@@ -77,7 +77,7 @@
                 android:includeFontPadding="false"
                 android:text="--°"
                 android:textColor="#FFFFFF"
-                android:textSize="26sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -90,7 +90,7 @@
             android:id="@+id/weather_detail_info"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="4.1"
+            android:layout_weight="3.3"
             android:gravity="center"
             android:orientation="horizontal">
             <LinearLayout
