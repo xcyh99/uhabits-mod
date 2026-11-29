@@ -223,7 +223,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
-            applyDaySelection(views, emptyList(), null)
+            applyDaySelection(
+                views, emptyList(), null, widgetPrefs, widgetWidthDp,
+                context.resources.displayMetrics.density
+            )
             setHourlyForecast(views, emptyList(), WeatherRepository.todayDate(), widgetWidthDp, showHourly, showHourlyContinuation)
             clearChartImage(context, views, widgetWidthDp, options)
             applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
@@ -486,17 +489,24 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val now = Date()
         val visibleRows = if (showFirstRow && showSecondRow) 2 else 1
         val selectedDayHours = hours.filter { it.time.startsWith(selectedDate) }
-        val availableHours = if (selectedDate == WeatherRepository.todayDate()) {
-            selectedDayHours.filter { hour ->
-                val parsed = runCatching { formatter.parse(hour.time) }.getOrNull()
-                parsed != null && parsed.time >= now.time - 30L * 60L * 1000L
-            }
+        // Do not borrow another date's forecast when the selected historical
+        // date has no hourly records. Otherwise, continue chronologically across
+        // midnight so the remaining cells can be filled by the following day.
+        val upcoming = if (selectedDayHours.isEmpty()) {
+            emptyList()
         } else {
-            selectedDayHours
+            val startTime = if (selectedDate == WeatherRepository.todayDate()) {
+                now.time - 30L * 60L * 1000L
+            } else {
+                runCatching { formatter.parse("$selectedDateT00:00") }.getOrNull()?.time
+                    ?: Long.MIN_VALUE
+            }
+            hours.mapNotNull { hour ->
+                runCatching { formatter.parse(hour.time) }.getOrNull()?.let { it to hour }
+            }.filter { (time, _) -> time.time >= startTime }
+                .sortedBy { it.first.time }
+                .take(count * visibleRows)
         }
-        val upcoming = availableHours.mapNotNull { hour ->
-            runCatching { formatter.parse(hour.time) }.getOrNull()?.let { it to hour }
-        }.take(count * visibleRows)
 
         fun fillRow(
             cellIds: IntArray,
