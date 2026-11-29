@@ -22,7 +22,7 @@
             android:id="@+id/weather_city_area"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.8"
+            android:layout_weight="1.6"
             android:gravity="center_vertical"
             android:orientation="vertical">
             <LinearLayout
@@ -79,7 +79,7 @@
             android:id="@+id/weather_summary_area"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="5.2"
+            android:layout_weight="5.4"
             android:gravity="center"
             android:orientation="horizontal">
             <TextView
@@ -99,7 +99,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:gravity="end|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="2"
                 android:text="--°"
@@ -130,6 +130,7 @@
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView
+                    android:id="@+id/weather_humidity_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -161,6 +162,7 @@
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView
+                    android:id="@+id/weather_wind_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -192,6 +194,7 @@
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView
+                    android:id="@+id/weather_rain_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
