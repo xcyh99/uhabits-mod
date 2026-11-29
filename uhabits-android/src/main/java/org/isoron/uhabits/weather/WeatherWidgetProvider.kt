@@ -677,6 +677,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // RemoteViews widgets cannot receive custom swipe gestures. These compact
         // previous/next controls page the shared two-row timeline without a service.
         val canNavigate = !today && maxOffset > 0
+        views.setViewVisibility(R.id.weather_hourly_navigation, if (canNavigate) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.weather_hourly_previous, if (canNavigate && offset > 0) View.VISIBLE else View.INVISIBLE)
         views.setViewVisibility(R.id.weather_hourly_next, if (canNavigate && offset < maxOffset) View.VISIBLE else View.INVISIBLE)
         fun bindShift(viewId: Int, delta: Int, requestCode: Int) {
