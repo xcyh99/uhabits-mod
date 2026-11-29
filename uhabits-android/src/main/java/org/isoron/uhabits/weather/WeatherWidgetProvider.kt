@@ -380,9 +380,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setInt(valueId, "setMaxLines", 1)
             views.setInt(areaId, "setGravity", android.view.Gravity.CENTER)
         }
-        // Per-cell width is a fitting ceiling only; each metric container remains content-sized.
-        // measures to its own label/value content in the horizontal layout.
-        val metricCellWidthPx = (headerContentWidthDp * density / 3f).coerceAtLeast(1f)
+        // Each metric cell gets a measured content width, then that width is held
+        // as its minimum/maximum text width instead of sharing one-third of the row.
+        fun metricCellWidthPx(value: String): Float {
+            val labelWidth = measuredHeaderTextWidthPx("湿", 8f)
+            val valueWidth = measuredHeaderTextWidthPx(value, metricFontSizeSp)
+            return maxOf(labelWidth, valueWidth) + 4f * density
+        }
+        fun measuredHeaderTextWidthPx(text: String, sizeSp: Float): Float {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sizeSp * scaledDensity }
+            return paint.measureText(text)
+        }
 
 
         fun applyLeftHeaderPriority(cityText: String, updatedText: String, ageText: String) {
@@ -521,9 +529,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 R.id.weather_current_temp, TypedValue.COMPLEX_UNIT_SP,
                 minOf(tempFontSizeSp, (headerHeightDp * 0.36f).coerceIn(8f, 30f))
             )
-            applyMetricDisplay(R.id.weather_humidity_area, R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "湿", "--", metricCellWidthPx)
-            applyMetricDisplay(R.id.weather_rain_area, R.id.weather_rain_label, R.id.weather_rain_value, "降", "降", "--", metricCellWidthPx)
-            applyMetricDisplay(R.id.weather_wind_area, R.id.weather_wind_label, R.id.weather_wind_value, "风", "风", "--", metricCellWidthPx)
+            val placeholderCellWidthPx = metricCellWidthPx("--")
+            applyMetricDisplay(R.id.weather_humidity_area, R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "湿", "--", placeholderCellWidthPx)
+            applyMetricDisplay(R.id.weather_rain_area, R.id.weather_rain_label, R.id.weather_rain_value, "降", "降", "--", placeholderCellWidthPx)
+            applyMetricDisplay(R.id.weather_wind_area, R.id.weather_wind_label, R.id.weather_wind_value, "风", "风", "--", placeholderCellWidthPx)
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             fitForecastTextSizes()
             applyDaySelection(
@@ -606,15 +615,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 measuredWidthDp(ageLabel, 6f)
             ) + 4f
         } else 0f
+        val humidityCellWidthPx = metricCellWidthPx(humidityText)
+        val rainCellWidthPx = metricCellWidthPx(rainText)
+        val windCellWidthPx = metricCellWidthPx(windText)
         val metricsReservedWidthDp = if (showRightMetrics) {
-            listOf("湿" to humidityText, "降" to rainText, "风" to windText).map { (label, value) ->
-                maxOf(measuredWidthDp(label, 8f), measuredWidthDp(value, metricFontSizeSp)) + 4f
-            }.sum() + 2f
+            (humidityCellWidthPx + rainCellWidthPx + windCellWidthPx) / density + 2f
         } else 0f
-        val temperatureReservedWidthDp = maxOf(
+        val temperatureTextWidthPx = maxOf(
             measuredWidthDp("$highText°", tempFontSizeSp, true),
             measuredWidthDp("$lowText°", tempFontSizeSp, true)
-        ) + 2f
+        ) * density
+        val temperatureReservedWidthDp = temperatureTextWidthPx / density + 2f
         val dividerReservedWidthDp =
             (if (showLeftMetadata) 1f else 0f) + 1f + (if (showRightMetrics) 1f else 0f)
         val summaryAreaWidthDp = (
@@ -622,6 +633,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 temperatureReservedWidthDp - dividerReservedWidthDp
             ).coerceAtLeast(1f)
         val summaryAreaWidthPx = summaryAreaWidthDp * density
+
+        // Lock each content-sized region to the width measured from its own
+        // contents for this RemoteViews render. The description alone receives
+        // the remaining flexible width.
+        if (showLeftMetadata) {
+            val leftWidthPx = (leftReservedWidthDp * density).roundToInt().coerceAtLeast(1)
+            views.setInt(R.id.weather_city_area, "setMinimumWidth", leftWidthPx)
+            views.setInt(R.id.weather_city, "setMaxWidth", leftWidthPx)
+            views.setInt(R.id.weather_updated, "setMaxWidth", leftWidthPx)
+            views.setInt(R.id.weather_age, "setMaxWidth", leftWidthPx)
+        }
+        val temperatureWidthPx = (temperatureReservedWidthDp * density).roundToInt().coerceAtLeast(1)
+        views.setInt(R.id.weather_temperature_area, "setMinimumWidth", temperatureWidthPx)
+        views.setInt(R.id.weather_current_temp, "setMaxWidth", temperatureWidthPx)
+        if (showRightMetrics) {
+            val metricsWidthPx = (metricsReservedWidthDp * density).roundToInt().coerceAtLeast(1)
+            views.setInt(R.id.weather_detail_info, "setMinimumWidth", metricsWidthPx)
+        }
+
         val temperatureSizeSp = minOf(tempFontSizeSp, (headerHeightDp * 0.46f).coerceIn(8f, 30f))
         views.setViewVisibility(R.id.weather_current_temp, android.view.View.VISIBLE)
         views.setTextViewText(
@@ -677,15 +707,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
         applyMetricDisplay(
             R.id.weather_humidity_area, R.id.weather_humidity_label, R.id.weather_humidity_value,
-            "湿", "湿", humidityText, metricCellWidthPx
+            "湿", "湿", humidityText, humidityCellWidthPx
         )
         applyMetricDisplay(
             R.id.weather_rain_area, R.id.weather_rain_label, R.id.weather_rain_value,
-            "降", "降", rainText, metricCellWidthPx
+            "降", "降", rainText, rainCellWidthPx
         )
         applyMetricDisplay(
             R.id.weather_wind_area, R.id.weather_wind_label, R.id.weather_wind_value,
-            "风", "风", windText, metricCellWidthPx
+            "风", "风", windText, windCellWidthPx
         )
 
         applyDaySelection(views, days, selectedDate, widgetPrefs, widgetWidthDp, context.resources.displayMetrics.density)
