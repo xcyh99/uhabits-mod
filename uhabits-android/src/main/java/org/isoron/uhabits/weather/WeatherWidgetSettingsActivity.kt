@@ -26,6 +26,9 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_CURVE_GAIN = "weather_widget_curve_gain"
         const val PREF_SHOW_PLOT_BOUNDS = "weather_widget_show_plot_bounds"
         const val PREF_USE_WEEKDAY_LABELS = "weather_widget_use_weekday_labels"
+        const val PREF_BACKGROUND_COLOR = "weather_widget_background_color"
+        const val PREF_BACKGROUND_ALPHA = "weather_widget_background_alpha"
+        const val DEFAULT_BACKGROUND_ALPHA = 91
         const val DEFAULT_CURVE_GAIN = 1.45f
         const val MIN_GAIN = 0.8f
         const val SLIDER_MAX_GAIN = 1000.0f
@@ -220,6 +223,128 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         }
         weekdayCard.addView(weekdaySwitch)
         root.addView(weekdayCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
+
+        val backgroundCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        backgroundCard.addView(TextView(this).apply {
+            text = "背景外观"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        backgroundCard.addView(TextView(this).apply {
+            text = "自定义桌面天气组件底色。颜色支持输入任意十六进制色值，透明度可单独调节；修改后自动刷新。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(10))
+        })
+        val defaultWidgetColor = Color.rgb(34, 41, 53)
+        val initialWidgetColor = store.getInt(PREF_BACKGROUND_COLOR, defaultWidgetColor)
+        val colorPreview = TextView(this).apply {
+            text = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and initialWidgetColor)
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, dp(10), 0)
+            background = GradientDrawable().apply {
+                setColor(initialWidgetColor)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+            }
+        }
+        backgroundCard.addView(colorPreview, LinearLayout.LayoutParams(-1, dp(42)).apply {
+            bottomMargin = dp(8)
+        })
+        val colorInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            setSingleLine(true)
+            textSize = 14f
+            setTextColor(primary)
+            hint = "#RRGGBB，例如 #334455"
+            setText(String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and initialWidgetColor))
+            setSelectAllOnFocus(true)
+        }
+        val colorRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(colorInput, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                rightMargin = dp(8)
+            })
+            addView(Button(this@WeatherWidgetSettingsActivity).apply {
+                text = "应用颜色"
+                setOnClickListener {
+                    val raw = colorInput.text.toString().trim().removePrefix("#")
+                    val parsed = raw.toLongOrNull(16)
+                    if (parsed == null || raw.length != 6) {
+                        colorInput.error = "请输入有效的六位颜色值，例如 #334455"
+                    } else {
+                        val color = Color.rgb(
+                            ((parsed shr 16) and 0xFF).toInt(),
+                            ((parsed shr 8) and 0xFF).toInt(),
+                            (parsed and 0xFF).toInt()
+                        )
+                        store.edit().putInt(PREF_BACKGROUND_COLOR, color).apply()
+                        colorPreview.text = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and color)
+                        colorPreview.background = GradientDrawable().apply {
+                            setColor(color)
+                            cornerRadius = dp(8).toFloat()
+                            setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                        }
+                        refreshWeatherWidgets()
+                    }
+                }
+            }, LinearLayout.LayoutParams(-2, dp(48)))
+        }
+        backgroundCard.addView(colorRow)
+        val alphaLabel = TextView(this).apply {
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        }
+        backgroundCard.addView(alphaLabel)
+        val alphaSeek = SeekBar(this).apply {
+            max = 100
+            progress = store.getInt(PREF_BACKGROUND_ALPHA, DEFAULT_BACKGROUND_ALPHA).coerceIn(0, 100)
+        }
+        backgroundCard.addView(alphaSeek)
+        alphaLabel.text = "背景透明度：${alphaSeek.progress}%"
+        alphaSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                alphaLabel.text = "背景透明度：${progress}%"
+                if (fromUser) {
+                    store.edit().putInt(PREF_BACKGROUND_ALPHA, progress).apply()
+                    refreshWeatherWidgets()
+                }
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+        backgroundCard.addView(Button(this).apply {
+            text = "恢复默认背景"
+            setOnClickListener {
+                store.edit().remove(PREF_BACKGROUND_COLOR).remove(PREF_BACKGROUND_ALPHA).apply()
+                colorInput.setText(String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and defaultWidgetColor))
+                colorPreview.text = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and defaultWidgetColor)
+                colorPreview.background = GradientDrawable().apply {
+                    setColor(defaultWidgetColor)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                }
+                alphaSeek.progress = DEFAULT_BACKGROUND_ALPHA
+                refreshWeatherWidgets()
+            }
+        })
+        root.addView(backgroundCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
 
