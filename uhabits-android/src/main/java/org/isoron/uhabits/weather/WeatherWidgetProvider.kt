@@ -314,8 +314,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         val headerContentWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f)
-        val showRightMetrics = headerContentWidthDp * 2f / 8.6f >= 48f
-        val headerWeightTotal = if (showRightMetrics) 8.6f else 6.6f
+        val showRightMetrics = headerContentWidthDp * 1.6f / 8.6f >= 48f
+        val headerWeightTotal = if (showRightMetrics) 8.6f else 7.0f
         views.setViewVisibility(
             R.id.weather_detail_info,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
@@ -353,18 +353,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 updatedText.startsWith("正在获取") -> "获取中"
                 else -> updatedText.substringBefore("（")
             }
-            val textToShow = when {
-                updatePaint.measureText(updatedText) <= leftWidthPx -> updatedText
-                updatePaint.measureText(compactUpdated) <= leftWidthPx -> compactUpdated
-                else -> null
-            }
-            if (textToShow == null) {
-                views.setViewVisibility(R.id.weather_updated, android.view.View.GONE)
+            // Keep the update time as the second item in the left-side priority
+            // group. The refresh glyph is removed before the time is hidden.
+            val textToShow = if (updatePaint.measureText(updatedText) <= leftWidthPx) {
+                updatedText
             } else {
-                views.setViewVisibility(R.id.weather_updated, android.view.View.VISIBLE)
-                views.setTextViewText(R.id.weather_updated, textToShow)
-                views.setInt(R.id.weather_updated, "setMaxWidth", leftWidthPx.roundToInt().coerceAtLeast(1))
+                compactUpdated
             }
+            views.setViewVisibility(R.id.weather_updated, android.view.View.VISIBLE)
+            views.setTextViewText(R.id.weather_updated, textToShow)
+            views.setTextViewTextSize(R.id.weather_updated, TypedValue.COMPLEX_UNIT_SP, 8f)
+            views.setInt(R.id.weather_updated, "setMaxWidth", leftWidthPx.roundToInt().coerceAtLeast(1))
         }
         views.setViewVisibility(R.id.weather_header, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_day_desc_row, if (showForecast) android.view.View.VISIBLE else android.view.View.GONE)
@@ -534,7 +533,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // more width to this summary block; temperature yields first. The description
         // may wrap to two lines and shrink only as a last resort within fixed row height.
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-        val summaryAreaWidthDp = headerContentWidthDp * 5.2f / headerWeightTotal
+        val summaryAreaWidthDp = headerContentWidthDp * 5.6f / headerWeightTotal
         val summaryAreaWidthPx = summaryAreaWidthDp * density
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
@@ -638,7 +637,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val humidityText = noonHumidity?.let { "${it}%" } ?: "--%"
         val humidityStyled = SpannableStringBuilder(humidityText).apply {
             val unitStart = humidityText.indexOf('%')
-            if (unitStart >= 0) setSpan(RelativeSizeSpan(0.36f), unitStart, humidityText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (unitStart >= 0) setSpan(RelativeSizeSpan(1f / 3f), unitStart, humidityText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         views.setTextViewText(R.id.weather_humidity_value, humidityStyled)
         val windNumber = selectedDay?.wind?.toString() ?: "--"
@@ -647,14 +646,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             windStyled.append(" km")
             val kmStart = windStyled.length - 2
             windStyled.setSpan(
-                RelativeSizeSpan(0.36f), kmStart, windStyled.length,
+                RelativeSizeSpan(1f / 3f), kmStart, windStyled.length,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
             )
             windStyled.append("\n")
             val perHourStart = windStyled.length
             windStyled.append("/h")
             windStyled.setSpan(
-                RelativeSizeSpan(0.36f), perHourStart, windStyled.length,
+                RelativeSizeSpan(1f / 3f), perHourStart, windStyled.length,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
@@ -662,7 +661,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val rainText = selectedDay?.let { "${it.rain}%" } ?: "--%"
         val rainStyled = SpannableStringBuilder(rainText).apply {
             val unitStart = rainText.indexOf('%')
-            if (unitStart >= 0) setSpan(RelativeSizeSpan(0.36f), unitStart, rainText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (unitStart >= 0) setSpan(RelativeSizeSpan(1f / 3f), unitStart, rainText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         views.setTextViewText(R.id.weather_rain_value, rainStyled)
 
