@@ -593,8 +593,8 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
         android:paddingTop="2dp"
         android:paddingBottom="2dp">
         <LinearLayout
@@ -892,8 +892,8 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center_vertical"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
         android:paddingTop="2dp"
         android:paddingBottom="2dp">
         <LinearLayout
