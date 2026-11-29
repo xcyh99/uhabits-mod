@@ -428,11 +428,23 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         val selectedWeatherText = selectedDay?.let { WeatherRepository.weatherText(it.code) } ?: "天气"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
-        val descriptionSizeSp = when {
-            selectedWeatherText.length <= 1 -> 22f
-            selectedWeatherText.length == 2 -> 18f
-            selectedWeatherText.length == 3 -> 15f
-            else -> 12f
+        // Keep the weather description at its full 22sp size whenever it fits.
+        // The description gets its actual share of the summary row: the summary
+        // area has weight 4.2, split between description (1) and temperature (1.25).
+        // Shrink only when measuring the real text shows that it exceeds that width.
+        val density = context.resources.displayMetrics.density
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+        val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 4.2f / 8f
+        val descriptionWidthPx = summaryAreaWidthDp / 2.25f * density
+        val descriptionPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 22f * scaledDensity
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val descriptionTextWidthPx = descriptionPaint.measureText(selectedWeatherText)
+        val descriptionSizeSp = if (descriptionTextWidthPx <= descriptionWidthPx) {
+            22f
+        } else {
+            (22f * descriptionWidthPx / descriptionTextWidthPx).coerceAtLeast(8f)
         }
         views.setTextViewTextSize(
             R.id.weather_current_desc,
