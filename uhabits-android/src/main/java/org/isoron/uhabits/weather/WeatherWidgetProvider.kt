@@ -694,8 +694,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val DAILY_TEMPERATURE_TWO_LINE_SP = 6.5f
         private const val DAILY_TEMPERATURE_MIN_SP = 5.5f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
-        private const val HOURLY_HORIZONTAL_PADDING_DP = 12
-        private const val HOURLY_CELL_MIN_WIDTH_DP = 42
+        private const val HOURLY_HORIZONTAL_PADDING_DP = 8
+        private const val HOURLY_CELL_MIN_WIDTH_DP = 34
         private const val HOURLY_MIN_COUNT = 3
         private const val HOURLY_MAX_COUNT = 8
         private const val DEGREE_SIGN_SCALE = 0.62f
