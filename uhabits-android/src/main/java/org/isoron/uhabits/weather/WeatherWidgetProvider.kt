@@ -368,7 +368,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 textSize = baseSizeSp * scaledDensity
             }
             val stacked = horizontalPaint.measureText(value) > cellWidthPx
-            val displayValue = if (stacked) value.toList().joinToString("\\n") else value
+            val displayValue = if (stacked) value.toList().joinToString("\n") else value
             var valueSizeSp = baseSizeSp
             if (stacked) {
                 while (valueSizeSp > 8f) {
