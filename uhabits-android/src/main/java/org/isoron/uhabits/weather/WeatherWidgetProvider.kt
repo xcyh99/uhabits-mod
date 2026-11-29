@@ -314,8 +314,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         val headerContentWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f)
-        val showRightMetrics = headerContentWidthDp * 1.6f / 8.6f >= 48f
-        val headerWeightTotal = if (showRightMetrics) 8.6f else 5.2f
+        // Third-priority weather metrics must be preserved before any fourth-priority metadata.
+        // Metadata is treated as one group: city, refresh icon and update label have no individual exceptions.
+        val showRightMetrics = headerContentWidthDp * 1.6f / 6.8f >= 48f
+        val showLeftMetadata = showRightMetrics && headerContentWidthDp * 1.8f / 8.6f >= 44f
+        val headerWeightTotal = when {
+            showLeftMetadata -> 8.6f
+            showRightMetrics -> 6.8f
+            else -> 5.2f
+        }
         views.setViewVisibility(
             R.id.weather_detail_info,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
@@ -324,6 +331,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_header_divider_right,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
         )
+        views.setViewVisibility(
+            R.id.weather_city_area,
+            if (showLeftMetadata) android.view.View.VISIBLE else android.view.View.GONE
+        )
+        views.setViewVisibility(
+            R.id.weather_header_divider_left,
+            if (showLeftMetadata) android.view.View.VISIBLE else android.view.View.GONE
+        )
         val headerHeightDp = widgetPrefs.getInt(
             WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
             WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
@@ -331,35 +346,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
 
         fun applyLeftHeaderPriority(cityText: String, updatedText: String) {
+            if (!showLeftMetadata) return
             val leftWidthPx = headerContentWidthDp * 1.8f / headerWeightTotal * density
             val scaledDensity = context.resources.displayMetrics.scaledDensity
-            // City is fourth-priority metadata, not a protected item.
-            // At narrow widths it yields completely instead of reserving space.
-            val showCity = showRightMetrics && leftWidthPx >= 44f * density
-            views.setViewVisibility(
-                R.id.weather_city_line,
-                if (showCity) android.view.View.VISIBLE else android.view.View.GONE
+            // All fourth-priority metadata remains in the same group; no item is protected.
+            views.setViewVisibility(R.id.weather_city_line, android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.weather_refresh_icon, android.view.View.VISIBLE)
+            views.setTextViewText(R.id.weather_city, cityText)
+            views.setInt(
+                R.id.weather_city, "setMaxWidth",
+                (leftWidthPx - 24f * density).coerceAtLeast(1f).roundToInt()
             )
-            views.setViewVisibility(
-                R.id.weather_header_divider_left,
-                if (showCity) android.view.View.VISIBLE else android.view.View.GONE
-            )
-            views.setViewVisibility(
-                R.id.weather_refresh_icon,
-                if (showCity && leftWidthPx >= 62f * density) android.view.View.VISIBLE else android.view.View.GONE
-            )
-            if (showCity) {
-                views.setInt(
-                    R.id.weather_city, "setMaxWidth",
-                    (leftWidthPx - if (leftWidthPx >= 62f * density) 24f * density else 0f)
-                        .coerceAtLeast(1f).roundToInt()
-                )
-                setTextHeight(R.id.weather_updated, (headerHeightDp - cityLineHeightDp - 1).coerceAtLeast(1))
-            } else {
-                setTextHeight(R.id.weather_updated, headerHeightDp)
-            }
+            setTextHeight(R.id.weather_updated, (headerHeightDp - cityLineHeightDp - 1).coerceAtLeast(1))
 
-            // Use the available update-label width before shortening its wording.
             var updateSizeSp = 8f
             val updatePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = updateSizeSp * scaledDensity
