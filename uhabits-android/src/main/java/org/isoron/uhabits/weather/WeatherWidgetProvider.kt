@@ -980,13 +980,31 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             .apply()
         val visible = timeline.drop(offset).take(pageSize)
 
+        fun rowBaseSizes(heightKey: String, defaultHeight: Int): Pair<Float, Float> {
+            val rowHeightDp = prefs.getInt(heightKey, defaultHeight).coerceIn(24, 300)
+            val timeHeightDp = (rowHeightDp * 0.25f).roundToInt().coerceAtLeast(1)
+            val iconHeightDp = (rowHeightDp * 0.45f).roundToInt().coerceAtLeast(1)
+            val tempHeightDp = (rowHeightDp - timeHeightDp - iconHeightDp).coerceAtLeast(1)
+            return (timeHeightDp * 0.72f).coerceIn(6f, 8f) to
+                (tempHeightDp * 0.72f).coerceIn(6f, 9f)
+        }
+        val firstRowBaseSizes = rowBaseSizes(
+            WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT
+        )
+        val secondRowBaseSizes = rowBaseSizes(
+            WeatherWidgetSettingsActivity.PREF_HOURLY_CONTINUATION_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_CONTINUATION_HEIGHT
+        )
+
         fun fillRow(
             cellIds: IntArray,
             timeIds: IntArray,
             iconIds: IntArray,
             tempIds: IntArray,
             rowVisible: Boolean,
-            startIndex: Int
+            startIndex: Int,
+            baseSizes: Pair<Float, Float>
         ) {
             for (index in 0 until HOURLY_MAX_COUNT) {
                 val dataIndex = startIndex + index
@@ -1017,7 +1035,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     // and remove the temperature degree mark only as the final
                     // character-saving step.
                     var timeText = timeTextWithUnit
-                    var timeSizeSp = 8f
+                    var timeSizeSp = baseSizes.first
                     timePaint.textSize = timeSizeSp * scaledDensity
                     if (timePaint.measureText(timeText) > visibleCellWidthPx) {
                         timeText = timeText.removeSuffix("时")
@@ -1029,7 +1047,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     }
 
                     var temperatureText = temperatureTextWithUnit
-                    var tempSizeSp = 9f
+                    var tempSizeSp = baseSizes.second
                     tempPaint.textSize = tempSizeSp * scaledDensity
                     if (tempPaint.measureText(temperatureText) > visibleCellWidthPx) {
                         tempSizeSp = (tempSizeSp * visibleCellWidthPx /
@@ -1054,7 +1072,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        fillRow(hourlyCellIds, hourlyTimeIds, hourlyIconIds, hourlyTempIds, showFirstRow, 0)
+        fillRow(
+            hourlyCellIds, hourlyTimeIds, hourlyIconIds, hourlyTempIds,
+            showFirstRow, 0, firstRowBaseSizes
+        )
         val secondStart = if (showFirstRow) count else 0
         fillRow(
             hourlyContinuationCellIds,
@@ -1062,7 +1083,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             hourlyContinuationIconIds,
             hourlyContinuationTempIds,
             showSecondRow,
-            secondStart
+            secondStart,
+            secondRowBaseSizes
         )
 
         // Keep controls inside the hourly rows. With two rows, previous is at
