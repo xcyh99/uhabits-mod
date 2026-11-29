@@ -33,7 +33,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val DEFAULT_BACKGROUND_ALPHA = 91
         const val DEFAULT_CURVE_GAIN = 1.45f
         const val MIN_GAIN = 0.8f
-        const val SLIDER_MAX_GAIN = 1000.0f
+        const val SLIDER_MAX_GAIN = 10.0f
         private const val STEPS = 100
     }
 
@@ -119,7 +119,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setSingleLine(true)
             textSize = 14f
             setTextColor(primary)
-            hint = "输入倍数，如 3.5"
+            hint = "输入倍数，如 3.5（最大 10）"
             setText(String.format(java.util.Locale.US, "%.2f", store.getFloat(PREF_CURVE_GAIN, DEFAULT_CURVE_GAIN)))
             setSelectAllOnFocus(true)
         }
@@ -131,8 +131,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setOnClickListener {
                 val typed = gainInput?.text?.toString()?.trim()?.toDoubleOrNull()
                 if (typed == null || !typed.isFinite() || typed < MIN_GAIN.toDouble() ||
-                    typed > Float.MAX_VALUE.toDouble()) {
-                    gainInput?.error = "请输入不小于 0.8 的有效正数"
+                    typed > SLIDER_MAX_GAIN.toDouble()) {
+                    gainInput?.error = "请输入 0.8～10 之间的数值"
                 } else {
                     val gain = typed.toFloat()
                     seek.progress = gainToProgress(gain)
@@ -143,6 +143,23 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-2, dp(48)))
         card.addView(inputRow)
+        card.addView(Button(this).apply {
+            text = "恢复默认幅度"
+            setOnClickListener {
+                seek.progress = gainToProgress(DEFAULT_CURVE_GAIN)
+                valueLabel?.text = String.format(java.util.Locale.CHINA, "%.2f 倍", DEFAULT_CURVE_GAIN)
+                gainInput?.setText(String.format(java.util.Locale.US, "%.2f", DEFAULT_CURVE_GAIN))
+                saveGain(DEFAULT_CURVE_GAIN)
+            }
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply {
+            topMargin = dp(8)
+        })
+        card.addView(TextView(this).apply {
+            text = "默认值：1.45 倍，可调范围：0.8～10 倍。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(6), 0, 0)
+        })
         card.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(TextView(this@WeatherWidgetSettingsActivity).apply {
@@ -151,7 +168,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 setTextColor(secondary)
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(this@WeatherWidgetSettingsActivity).apply {
-                text = "起伏更明显"
+                text = "最大 10 倍"
                 textSize = 11f
                 gravity = Gravity.END
                 setTextColor(secondary)
@@ -266,7 +283,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         backgroundCard.addView(TextView(this).apply {
-            text = "自定义桌面天气组件底色。颜色支持输入任意十六进制色值，透明度可单独调节；修改后自动刷新。"
+            text = "可直接点选常用颜色，也可输入十六进制色值；透明度可单独调节，修改后自动刷新。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(10))
@@ -297,6 +314,55 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setText(String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and initialWidgetColor))
             setSelectAllOnFocus(true)
         }
+        fun applyWidgetColor(color: Int) {
+            store.edit().putInt(PREF_BACKGROUND_COLOR, color).apply()
+            val hex = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and color)
+            colorPreview.text = hex
+            colorPreview.background = GradientDrawable().apply {
+                setColor(color)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+            }
+            colorInput.setText(hex)
+            refreshWeatherWidgets()
+        }
+        backgroundCard.addView(TextView(this).apply {
+            text = "快速选色"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(0, dp(2), 0, dp(6))
+        })
+        val paletteColors = intArrayOf(
+            Color.rgb(34, 41, 53), Color.BLACK, Color.DKGRAY, Color.GRAY, Color.WHITE,
+            Color.rgb(76, 110, 145), Color.rgb(52, 101, 164), Color.rgb(41, 128, 185), Color.rgb(26, 188, 156), Color.rgb(46, 204, 113),
+            Color.rgb(241, 196, 15), Color.rgb(230, 126, 34), Color.rgb(211, 84, 0), Color.rgb(231, 76, 60), Color.rgb(192, 57, 43),
+            Color.rgb(155, 89, 182), Color.rgb(142, 68, 173), Color.rgb(233, 30, 99), Color.rgb(121, 85, 72), Color.rgb(96, 125, 139)
+        )
+        paletteColors.toList().chunked(5).forEach { colorRowValues ->
+            val paletteRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            colorRowValues.forEach { swatchColor ->
+                val swatch = TextView(this).apply {
+                    contentDescription = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and swatchColor)
+                    background = GradientDrawable().apply {
+                        setColor(swatchColor)
+                        cornerRadius = dp(7).toFloat()
+                        setStroke(dp(1), if (swatchColor == Color.WHITE) Color.GRAY else
+                            if (dark) Color.rgb(115, 120, 130) else Color.rgb(220, 223, 228))
+                    }
+                    setOnClickListener { applyWidgetColor(swatchColor) }
+                }
+                paletteRow.addView(swatch, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
+                    leftMargin = dp(3)
+                    rightMargin = dp(3)
+                    topMargin = dp(3)
+                    bottomMargin = dp(3)
+                })
+            }
+            backgroundCard.addView(paletteRow)
+        }
         val colorRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -316,14 +382,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                             ((parsed shr 8) and 0xFF).toInt(),
                             (parsed and 0xFF).toInt()
                         )
-                        store.edit().putInt(PREF_BACKGROUND_COLOR, color).apply()
-                        colorPreview.text = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and color)
-                        colorPreview.background = GradientDrawable().apply {
-                            setColor(color)
-                            cornerRadius = dp(8).toFloat()
-                            setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
-                        }
-                        refreshWeatherWidgets()
+                        applyWidgetColor(color)
                     }
                 }
             }, LinearLayout.LayoutParams(-2, dp(48)))
@@ -371,22 +430,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             bottomMargin = dp(12)
         })
 
-        val reset = Button(this).apply {
-            text = "恢复默认幅度"
-            setOnClickListener {
-                seek.progress = gainToProgress(DEFAULT_CURVE_GAIN)
-                valueLabel?.text = String.format(java.util.Locale.CHINA, "%.2f 倍", DEFAULT_CURVE_GAIN)
-                gainInput?.setText(String.format(java.util.Locale.US, "%.2f", DEFAULT_CURVE_GAIN))
-                saveGain(DEFAULT_CURVE_GAIN)
-            }
-        }
-        root.addView(reset, LinearLayout.LayoutParams(-1, -2))
-        root.addView(TextView(this).apply {
-            text = "默认值：1.45 倍。滑块采用对数刻度，便于调节 0.8～1000 倍；输入框可直接输入更大的有效数值。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(dp(2), dp(10), dp(2), 0)
-        })
 
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -413,7 +456,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
     }
 
     private fun gainToProgress(gain: Float): Int {
-        val safeGain = gain.coerceAtLeast(MIN_GAIN)
+        val safeGain = gain.coerceIn(MIN_GAIN, SLIDER_MAX_GAIN)
         val ratio = kotlin.math.ln(safeGain.toDouble() / MIN_GAIN.toDouble()) /
             kotlin.math.ln(SLIDER_MAX_GAIN.toDouble() / MIN_GAIN.toDouble())
         return (ratio * STEPS).toInt().coerceIn(0, STEPS)
@@ -430,7 +473,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         else String.format(java.util.Locale.CHINA, "%.2f 倍", gain)
 
     private fun saveGain(gain: Float) {
-        store.edit().putFloat(PREF_CURVE_GAIN, gain.coerceAtLeast(MIN_GAIN)).apply()
+        store.edit().putFloat(PREF_CURVE_GAIN, gain.coerceIn(MIN_GAIN, SLIDER_MAX_GAIN)).apply()
         refreshWeatherWidgets()
     }
 
