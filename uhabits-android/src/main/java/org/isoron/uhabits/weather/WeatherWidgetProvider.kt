@@ -320,6 +320,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_detail_info,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
         )
+        views.setViewVisibility(
+            R.id.weather_header_divider_right,
+            if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
+        )
         fun applyLeftHeaderPriority(cityText: String, updatedText: String) {
             val leftWidthPx = headerContentWidthDp * 1.4f / headerWeightTotal * density
             val cityPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1104,10 +1108,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ): Int {
         val chartAuto = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         val chartHeightDp = if (!chartAuto) {
-            prefs.getInt(
+            (prefs.getInt(
                 WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT,
                 WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT
-            ).coerceIn(24, 300)
+            ).coerceIn(24, 300) - CHART_VERTICAL_PADDING_DP).coerceAtLeast(1)
         } else {
             val total = getWidgetHeightDp(options)
             val header = if (prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER, true))
