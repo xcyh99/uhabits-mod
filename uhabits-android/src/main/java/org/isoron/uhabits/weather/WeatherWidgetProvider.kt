@@ -64,13 +64,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, R.layout.widget_weather_line_test)
 
         val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)) {
-            views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
-        }
-        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)) {
-            views.setInt(R.id.weather_day_desc_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
-        }
-
         val widgetWidthDp = getWidgetWidthDp(options)
         val backgroundPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         if (backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
@@ -89,6 +82,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.weather_widget_root, "setBackgroundColor", widgetColor)
             // The header's original translucent overlay would tint the selected color.
             views.setInt(R.id.weather_header, "setBackgroundColor", Color.TRANSPARENT)
+        }
+
+        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)) {
+            views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
+        }
+        if (widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)) {
+            views.setInt(R.id.weather_day_desc_row, "setBackgroundResource", R.drawable.weather_widget_row_border)
         }
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
