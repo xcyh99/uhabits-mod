@@ -346,6 +346,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         ).coerceIn(24, 300)
         val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
         fun applyMetricDisplay(
+            areaId: Int,
             labelId: Int,
             valueId: Int,
             fullLabel: String,
@@ -353,23 +354,35 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             value: String,
             cellWidthPx: Float
         ) {
+            val scaledDensity = context.resources.displayMetrics.scaledDensity
             val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = 8f * context.resources.displayMetrics.scaledDensity
+                textSize = 8f * scaledDensity
             }
             views.setTextViewText(
                 labelId,
                 if (labelPaint.measureText(fullLabel) <= cellWidthPx) fullLabel else shortLabel
             )
+            views.setInt(
+                labelId, "setMaxWidth",
+                cellWidthPx.roundToInt().coerceAtLeast(1)
+            )
 
-            val scaledDensity = context.resources.displayMetrics.scaledDensity
             val baseSizeSp = (headerHeightDp * 0.42f).coerceIn(12f, 18f) * 0.9f
             val horizontalPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = baseSizeSp * scaledDensity
             }
+            // Keep the existing two-row layout whenever the complete value fits.
+            // If it does not, split the digits into two lines beneath the one-line label.
             val stacked = horizontalPaint.measureText(value) > cellWidthPx
             val displayValue = if (stacked) value.toList().joinToString("\n") else value
             var valueSizeSp = baseSizeSp
             if (stacked) {
+                // Three total lines must fit the fixed header height. Tight line spacing
+                // and a top-aligned cell prevent the stacked value from clipping.
+                valueSizeSp = minOf(
+                    valueSizeSp,
+                    maxOf(8f, (headerHeightDp - 12f) / 1.6f)
+                )
                 while (valueSizeSp > 8f) {
                     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                         textSize = valueSizeSp * scaledDensity
@@ -381,6 +394,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
             views.setTextViewText(valueId, displayValue)
             views.setTextViewTextSize(valueId, TypedValue.COMPLEX_UNIT_SP, valueSizeSp)
+            views.setInt(
+                areaId,
+                "setGravity",
+                if (stacked) {
+                    android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+                } else {
+                    android.view.Gravity.CENTER
+                }
+            )
+            views.setInt(
+                valueId, "setMaxWidth",
+                cellWidthPx.roundToInt().coerceAtLeast(1)
+            )
         }
         val metricCellWidthPx = (
             headerContentWidthDp * 1.6f / headerWeightTotal - 4f
@@ -536,9 +562,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 R.id.weather_current_temp, TypedValue.COMPLEX_UNIT_SP,
                 (headerHeightDp * 0.70f).coerceIn(8f, 20f)
             )
-            applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "湿", "--", metricCellWidthPx)
-            applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "降", "--", metricCellWidthPx)
-            applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "风", "--", metricCellWidthPx)
+            applyMetricDisplay(R.id.weather_humidity_area, R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "湿", "--", metricCellWidthPx)
+            applyMetricDisplay(R.id.weather_rain_area, R.id.weather_rain_label, R.id.weather_rain_value, "降", "降", "--", metricCellWidthPx)
+            applyMetricDisplay(R.id.weather_wind_area, R.id.weather_wind_label, R.id.weather_wind_value, "风", "风", "--", metricCellWidthPx)
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             fitForecastTextSizes()
             applyDaySelection(
@@ -760,15 +786,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Third-priority metric titles are always one character, in fixed order:
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
         applyMetricDisplay(
-            R.id.weather_humidity_label, R.id.weather_humidity_value,
+            R.id.weather_humidity_area, R.id.weather_humidity_label, R.id.weather_humidity_value,
             "湿", "湿", noonHumidity?.toString() ?: "--", metricCellWidthPx
         )
         applyMetricDisplay(
-            R.id.weather_rain_label, R.id.weather_rain_value,
+            R.id.weather_rain_area, R.id.weather_rain_label, R.id.weather_rain_value,
             "降", "降", selectedDay?.rain?.toString() ?: "--", metricCellWidthPx
         )
         applyMetricDisplay(
-            R.id.weather_wind_label, R.id.weather_wind_value,
+            R.id.weather_wind_area, R.id.weather_wind_label, R.id.weather_wind_value,
             "风", "风", noonWind?.toString() ?: "--", metricCellWidthPx
         )
 
