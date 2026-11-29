@@ -39,7 +39,9 @@ class WeatherDetailActivity : AppCompatActivity() {
         val pageBackground = StyledResources(this).getColor(R.attr.contrast0)
         darkTheme = androidx.core.graphics.ColorUtils.calculateLuminance(pageBackground) < 0.5
         title = "天气"
-        selectedDate = intent.getStringExtra(EXTRA_DATE)
+        // A cold launch from the desktop widget is always the weather home page.
+        selectedDate = if (intent.getBooleanExtra(EXTRA_FROM_WIDGET, false)) null
+            else intent.getStringExtra(EXTRA_DATE)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(24))
@@ -199,5 +201,6 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_DATE = "weather_selected_date"
+        const val EXTRA_FROM_WIDGET = "weather_opened_from_widget"
     }
 }
