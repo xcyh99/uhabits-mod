@@ -435,7 +435,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 5.2f / 8.4f
         val summaryAreaWidthPx = summaryAreaWidthDp * density
-        val gapPx = 5f * density
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
         val horizontalTemperatureText = "$highText°/$lowText°"
@@ -465,8 +464,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             ).coerceIn(12f, 16f)
         }
 
-        var temperatureTextWidthPx = horizontalTemperatureWidthAt16 * temperatureSizeSp / 16f
-        if (temperatureTextWidthPx > temperatureAvailableWidthPx) {
+        val horizontalTemperatureWidth = horizontalTemperatureWidthAt16 * temperatureSizeSp / 16f
+        if (horizontalTemperatureWidth > temperatureAvailableWidthPx) {
             useStackedTemperature = true
             val stackedBaseSizeSp = 10.5f
             val stackedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -479,7 +478,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             temperatureSizeSp = (
                 stackedBaseSizeSp * temperatureAvailableWidthPx / widestStackedLine
             ).coerceIn(8f, stackedBaseSizeSp)
-            temperatureTextWidthPx = widestStackedLine * temperatureSizeSp / stackedBaseSizeSp
         }
 
         var descriptionSizeSp = 22f
