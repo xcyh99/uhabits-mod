@@ -451,40 +451,41 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val horizontalTemperatureWidthAt16 =
             temperaturePaint.measureText(horizontalTemperatureText) + 2f * density
 
-        var temperatureSizeSp = 16f
-        var temperatureTextWidthPx = horizontalTemperatureWidthAt16
-        var descriptionSizeSp = 22f
-        var useStackedTemperature = false
+        // The two TextViews share the summary block by weight: description 1.3,
+        // temperature 1.0. Keep the description's allocated width independent so
+        // temperature sizing never steals its space.
+        val descriptionAvailableWidthPx = summaryAreaWidthPx * 1.3f / 2.3f
+        val temperatureAvailableWidthPx = summaryAreaWidthPx / 2.3f
 
-        if (descriptionTextWidthPx + temperatureTextWidthPx + gapPx > summaryAreaWidthPx) {
-            // First reduce the horizontal temperature modestly, without making it tiny.
+        var temperatureSizeSp = 16f
+        var useStackedTemperature = false
+        if (horizontalTemperatureWidthAt16 > temperatureAvailableWidthPx) {
             temperatureSizeSp = (
-                16f * (summaryAreaWidthPx - descriptionTextWidthPx - gapPx)
-                    .coerceAtLeast(0f) / horizontalTemperatureWidthAt16
-                ).coerceIn(12f, 16f)
-            temperatureTextWidthPx = horizontalTemperatureWidthAt16 * temperatureSizeSp / 16f
+                16f * temperatureAvailableWidthPx / horizontalTemperatureWidthAt16
+            ).coerceIn(12f, 16f)
         }
 
-        if (descriptionTextWidthPx + temperatureTextWidthPx + gapPx > summaryAreaWidthPx) {
-            // If a smaller horizontal temperature still does not leave enough room,
-            // stack the high and low values. Keep the right edge fixed in the FrameLayout.
+        var temperatureTextWidthPx = horizontalTemperatureWidthAt16 * temperatureSizeSp / 16f
+        if (temperatureTextWidthPx > temperatureAvailableWidthPx) {
             useStackedTemperature = true
-            temperatureSizeSp = 10.5f
+            val stackedBaseSizeSp = 10.5f
             val stackedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = temperatureSizeSp * scaledDensity
+                textSize = stackedBaseSizeSp * scaledDensity
             }
-            temperatureTextWidthPx = maxOf(
+            val widestStackedLine = maxOf(
                 stackedPaint.measureText("$highText°"),
                 stackedPaint.measureText("$lowText°")
-            ) + 2f * density
+            )
+            temperatureSizeSp = (
+                stackedBaseSizeSp * temperatureAvailableWidthPx / widestStackedLine
+            ).coerceIn(8f, stackedBaseSizeSp)
+            temperatureTextWidthPx = widestStackedLine * temperatureSizeSp / stackedBaseSizeSp
         }
 
-        val descriptionAvailableWidthPx =
-            (summaryAreaWidthPx - temperatureTextWidthPx - gapPx).coerceAtLeast(0f)
+        var descriptionSizeSp = 22f
         if (descriptionTextWidthPx > descriptionAvailableWidthPx) {
-            // The description is the last element allowed to shrink.
-            // Let the description wrap to two lines before reducing its size.
-            // Shrink only when even two lines cannot fit in the available width.
+            // Wrap the description to two lines first. Only reduce its font size
+            // when two lines at the current size still exceed its allocated width.
             val twoLineFitRatio = (2f * descriptionAvailableWidthPx / descriptionTextWidthPx)
                 .coerceIn(0f, 1f)
             descriptionSizeSp = (22f * twoLineFitRatio).coerceIn(8f, 22f)
@@ -494,13 +495,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_current_desc,
             TypedValue.COMPLEX_UNIT_SP,
             descriptionSizeSp
-        )
-        views.setViewPadding(
-            R.id.weather_current_desc,
-            0,
-            0,
-            (temperatureTextWidthPx + gapPx).roundToInt(),
-            0
         )
         views.setTextViewTextSize(
             R.id.weather_current_temp,
