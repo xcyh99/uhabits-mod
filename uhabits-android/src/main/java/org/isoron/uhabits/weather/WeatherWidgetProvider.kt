@@ -563,9 +563,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             minimumStackedPaint.measureText("$highText°"),
             minimumStackedPaint.measureText("$lowText°")
         ) + 2f * density
+        val minimumStackedTemperatureWidthWithoutDegree = maxOf(
+            minimumStackedPaint.measureText(highText),
+            minimumStackedPaint.measureText(lowText)
+        ) + 2f * density
         val descriptionNeedsFullSummary =
             descriptionTextWidthPx > preferredDescriptionWidthPx * 2f ||
-                minimumStackedTemperatureWidth > temperatureAvailableWidthPx
+                minimumStackedTemperatureWidthWithoutDegree > temperatureAvailableWidthPx
         views.setViewVisibility(
             R.id.weather_current_temp,
             if (descriptionNeedsFullSummary) android.view.View.GONE else android.view.View.VISIBLE
@@ -578,6 +582,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         var temperatureSizeSp = 16f
         var useStackedTemperature = false
+        var omitTemperatureDegrees = false
         if (horizontalTemperatureWidthAt16 > temperatureAvailableWidthPx) {
             temperatureSizeSp = (
                 16f * temperatureAvailableWidthPx / horizontalTemperatureWidthAt16
@@ -598,6 +603,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             temperatureSizeSp = (
                 stackedBaseSizeSp * temperatureAvailableWidthPx / widestStackedLine
             ).coerceIn(8f, stackedBaseSizeSp)
+            val minimumSizePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 8f * scaledDensity
+            }
+            val degreeLineWidth = maxOf(
+                minimumSizePaint.measureText("$highText°"),
+                minimumSizePaint.measureText("$lowText°")
+            )
+            val numberLineWidth = maxOf(
+                minimumSizePaint.measureText(highText),
+                minimumSizePaint.measureText(lowText)
+            )
+            omitTemperatureDegrees =
+                degreeLineWidth > temperatureAvailableWidthPx && numberLineWidth <= temperatureAvailableWidthPx
         }
 
         var descriptionSizeSp = 22f
@@ -626,10 +644,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             TypedValue.COMPLEX_UNIT_SP,
             temperatureSizeSp
         )
-        val displayedTemperatureText = if (useStackedTemperature) {
-            "$highText°\n$lowText°"
-        } else {
-            horizontalTemperatureText
+        val displayedTemperatureText = when {
+            useStackedTemperature && omitTemperatureDegrees -> "$highText\n$lowText"
+            useStackedTemperature -> "$highText°\n$lowText°"
+            else -> horizontalTemperatureText
         }
         views.setTextViewText(
             R.id.weather_current_temp,
