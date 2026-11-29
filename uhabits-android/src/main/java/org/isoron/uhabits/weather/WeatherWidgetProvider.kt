@@ -555,7 +555,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // temperature 1.0. If the description cannot fit within two lines at its
         // preferred size, temperature yields the entire summary block.
         val preferredDescriptionWidthPx = summaryAreaWidthPx * 1.3f / 2.3f
-        val descriptionNeedsFullSummary = descriptionTextWidthPx > preferredDescriptionWidthPx * 2f
+        val temperatureAvailableWidthPx = summaryAreaWidthPx / 2.3f
+        val minimumStackedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 8f * scaledDensity
+        }
+        val minimumStackedTemperatureWidth = maxOf(
+            minimumStackedPaint.measureText("$highText°"),
+            minimumStackedPaint.measureText("$lowText°")
+        ) + 2f * density
+        val descriptionNeedsFullSummary =
+            descriptionTextWidthPx > preferredDescriptionWidthPx * 2f ||
+                minimumStackedTemperatureWidth > temperatureAvailableWidthPx
         views.setViewVisibility(
             R.id.weather_current_temp,
             if (descriptionNeedsFullSummary) android.view.View.GONE else android.view.View.VISIBLE
@@ -565,7 +575,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         } else {
             preferredDescriptionWidthPx
         }
-        val temperatureAvailableWidthPx = summaryAreaWidthPx / 2.3f
 
         var temperatureSizeSp = 16f
         var useStackedTemperature = false
