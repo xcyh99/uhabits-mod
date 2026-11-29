@@ -114,6 +114,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val showHourlyContinuation = widgetPrefs.getBoolean(
             WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_CONTINUATION, true
         )
+        val readHistory = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         views.setViewVisibility(R.id.weather_header, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_day_desc_row, if (showForecast) android.view.View.VISIBLE else android.view.View.GONE)
@@ -189,6 +191,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
+            applyTodayBorder(views, emptyList())
             setHourlyForecast(views, emptyList(), widgetWidthDp, showHourly, showHourlyContinuation)
             clearChartImage(context, views, widgetWidthDp, options)
             applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
@@ -220,9 +223,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.weather_current_temp, "${snapshot.currentTemperature}°")
         views.setTextViewText(R.id.weather_humidity_value, "${snapshot.humidity}%")
         views.setTextViewText(R.id.weather_wind_value, "${snapshot.wind} km/h")
-        views.setTextViewText(R.id.weather_rain_value, "${snapshot.days.first().rain}%")
+        val today = WeatherRepository.todayDate()
+        val todayForecast = snapshot.days.firstOrNull { it.date == today } ?: snapshot.days.first()
+        views.setTextViewText(R.id.weather_rain_value, "${todayForecast.rain}%")
 
-        val days = snapshot.days.take(7)
+        // The forecast row and both temperature curves always share this exact seven-day slice.
+        val days = WeatherRepository.displayDays(snapshot, readHistory, historyStartDays)
+        applyTodayBorder(views, days)
         for (i in 0..6) {
             val day = days.getOrNull(i)
             if (day == null) {
@@ -284,6 +291,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
             backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA))
         return views
+    }
+
+    private fun applyTodayBorder(views: RemoteViews, days: List<WeatherDay>) {
+        val today = WeatherRepository.todayDate()
+        todayCellIds.forEachIndexed { index, viewId ->
+            if (days.getOrNull(index)?.date == today) {
+                views.setInt(viewId, "setBackgroundResource", R.drawable.weather_today_border)
+            } else {
+                views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+            }
+        }
     }
 
     private fun applyRowBorders(
@@ -537,6 +555,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val HOURLY_MAX_COUNT = 8
         private const val DEGREE_SIGN_SCALE = 0.62f
 
+        private val todayCellIds = intArrayOf(
+            R.id.weather_day_cell_0, R.id.weather_day_cell_1, R.id.weather_day_cell_2,
+            R.id.weather_day_cell_3, R.id.weather_day_cell_4, R.id.weather_day_cell_5,
+            R.id.weather_day_cell_6
+        )
         private val dayIds = intArrayOf(
             R.id.weather_day_0, R.id.weather_day_1, R.id.weather_day_2,
             R.id.weather_day_3, R.id.weather_day_4, R.id.weather_day_5,
