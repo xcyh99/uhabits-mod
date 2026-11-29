@@ -117,13 +117,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     WeatherWidgetSettingsActivity.PREF_CURVE_GAIN,
                     WeatherWidgetSettingsActivity.DEFAULT_CURVE_GAIN
                 )
+            val showPlotBounds = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(context)
+                .getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_PLOT_BOUNDS, false)
             val bitmap = WeatherLineBitmapRenderer.render(
                 highs = days.map { it.high },
                 lows = days.map { it.low },
                 widthPx = widthPx,
                 heightPx = heightPx,
                 density = density,
-                curveGain = curveGain
+                curveGain = curveGain,
+                showPlotBounds = showPlotBounds
             )
             views.setImageViewBitmap(R.id.weather_temperature_chart, bitmap)
         } else {
