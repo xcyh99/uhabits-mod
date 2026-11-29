@@ -386,6 +386,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
+        val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
+        val updatedLineHeightDp = (headerHeightDp - cityLineHeightDp - 1).coerceAtLeast(1)
+        setTextHeight(R.id.weather_city, cityLineHeightDp)
+        setTextHeight(R.id.weather_refresh_icon, cityLineHeightDp)
+        setTextHeight(R.id.weather_updated, updatedLineHeightDp)
 
         val forecastHeightDp = widgetPrefs.getInt(
             WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT,
