@@ -89,24 +89,33 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 updateWeatherWidgets(context)
             }
             ACTION_REFRESH_WEATHER -> {
+                // Give immediate visual feedback before starting the network request.
+                updateWeatherWidgets(context, isRefreshing = true)
                 WeatherRepository.fetch(context, force = true) {
                     // The repository snapshot keeps its previous fetchedAt when refresh fails,
                     // so a failed request cannot clear the stale warning.
-                    updateWeatherWidgets(context, it)
+                    updateWeatherWidgets(context, it, isRefreshing = false)
                 }
             }
             else -> return
         }
     }
 
-    private fun updateWeatherWidgets(context: Context, supplied: WeatherSnapshot? = null) {
+    private fun updateWeatherWidgets(
+        context: Context,
+        supplied: WeatherSnapshot? = null,
+        isRefreshing: Boolean = false
+    ) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
         val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val snapshot = supplied ?: WeatherRepository.load(context, readHistory)
         ids.forEach { id ->
-            manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot))
+            manager.updateAppWidget(
+                id,
+                createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot, isRefreshing)
+            )
         }
     }
 
@@ -226,7 +235,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     private fun createWeatherViews(
         context: Context,
         options: Bundle,
-        snapshot: WeatherSnapshot?
+        snapshot: WeatherSnapshot?,
+        isRefreshing: Boolean = false
     ): RemoteViews {
         normalizeSelectedDate(context)
         val views = RemoteViews(context.packageName, R.layout.widget_weather_line_test)
@@ -367,8 +377,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             scheduleStaleColorUpdate(context, 0L, staleHours)
             views.setTextViewText(R.id.weather_city, "天气")
             views.setTextViewText(R.id.weather_updated, "正在获取预报")
-            views.setTextColor(R.id.weather_updated, STALE_TEXT_COLOR)
-            views.setTextColor(R.id.weather_refresh_icon, STALE_TEXT_COLOR)
+            val refreshColor = if (isRefreshing) REFRESHING_TEXT_COLOR else STALE_TEXT_COLOR
+            views.setTextColor(R.id.weather_updated, refreshColor)
+            views.setTextColor(R.id.weather_refresh_icon, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
             views.setTextViewText(R.id.weather_current_temp, "--°")
             views.setTextViewText(R.id.weather_humidity_value, "--%")
@@ -390,7 +401,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val now = System.currentTimeMillis()
         val staleAfterMillis = staleHours * 60L * 60L * 1000L
         val isStale = snapshot.fetchedAt <= 0L || now - snapshot.fetchedAt >= staleAfterMillis
-        val statusColor = if (isStale) STALE_TEXT_COLOR else Color.WHITE
+        val statusColor = when {
+            isRefreshing -> REFRESHING_TEXT_COLOR
+            isStale -> STALE_TEXT_COLOR
+            else -> Color.WHITE
+        }
         views.setTextColor(R.id.weather_updated, statusColor)
         views.setTextColor(R.id.weather_refresh_icon, statusColor)
         scheduleStaleColorUpdate(context, snapshot.fetchedAt, staleHours)
@@ -1012,6 +1027,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val HOURLY_MIN_COUNT = 3
         private const val HOURLY_MAX_COUNT = 8
         private const val DEGREE_SIGN_SCALE = 0.62f
+        private const val REFRESHING_TEXT_COLOR = 0xFF43D17A.toInt()
 
         private val todayCellIds = intArrayOf(
             R.id.weather_day_cell_0, R.id.weather_day_cell_1, R.id.weather_day_cell_2,
