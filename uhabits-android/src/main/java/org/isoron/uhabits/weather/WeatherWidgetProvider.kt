@@ -730,10 +730,28 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             summaryAreaWidthPx / 2f + descriptionRenderedWidthPx / 2f -
                 (summaryAreaWidthPx - temperatureOccupiedWidthPx - descriptionTemperatureGapPx)
             ).coerceAtLeast(0f)
-        val descriptionRightPaddingPx = (descriptionShiftLeftPx * 2f).roundToInt()
+        // When the left metadata group is hidden but the right metrics remain,
+        // the summary block itself is no longer centered in the header. Compensate
+        // for that offset so the description still targets the full first-row center.
+        val summaryCenterOffsetPx = if (!showLeftMetadata && showRightMetrics) {
+            summaryAreaWidthPx / 2f - headerContentWidthDp * density / 2f
+        } else {
+            0f
+        }
+        val descriptionCenterShiftPx = -summaryCenterOffsetPx - descriptionShiftLeftPx
+        val descriptionLeftPaddingPx = if (descriptionCenterShiftPx > 0f) {
+            (descriptionCenterShiftPx * 2f).roundToInt()
+        } else {
+            0
+        }
+        val descriptionRightPaddingPx = if (descriptionCenterShiftPx < 0f) {
+            (-descriptionCenterShiftPx * 2f).roundToInt()
+        } else {
+            0
+        }
         views.setViewPadding(
             R.id.weather_current_desc,
-            0, 0, descriptionRightPaddingPx, 0
+            descriptionLeftPaddingPx, 0, descriptionRightPaddingPx, 0
         )
 
         // All third-priority metric units are intentionally omitted so the
