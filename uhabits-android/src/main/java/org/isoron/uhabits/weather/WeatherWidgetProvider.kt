@@ -72,9 +72,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 updateWeatherWidgets(context)
             }
             ACTION_SHIFT_HOURLY_WINDOW -> {
-                val delta = intent.getIntExtra(EXTRA_HOURLY_SHIFT, 0)
+                val direction = intent.getIntExtra(EXTRA_HOURLY_SHIFT, 0).coerceIn(-1, 1)
                 val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                val next = (prefs.getInt(PREF_HOURLY_OFFSET, 0) + delta).coerceAtLeast(0)
+                val current = prefs.getInt(PREF_HOURLY_OFFSET, 0).coerceAtLeast(0)
+                val step = prefs.getInt(PREF_HOURLY_PAGE_STEP, 1).coerceAtLeast(1)
+                val maxOffset = prefs.getInt(PREF_HOURLY_MAX_OFFSET, 0).coerceAtLeast(0)
+                val next = when {
+                    direction > 0 -> minOf(((current / step) + 1) * step, maxOffset)
+                    direction < 0 -> (((current - 1).coerceAtLeast(0) / step) * step)
+                    else -> current
+                }
                 prefs.edit().putInt(PREF_HOURLY_OFFSET, next).apply()
                 updateWeatherWidgets(context)
             }
@@ -341,7 +348,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 views, emptyList(), null, widgetPrefs, widgetWidthDp,
                 context.resources.displayMetrics.density
             )
-            setHourlyForecast(views, emptyList(), WeatherRepository.todayDate(), widgetWidthDp, showHourly, showHourlyContinuation)
+            setHourlyForecast(context, views, emptyList(), WeatherRepository.todayDate(), widgetWidthDp, showHourly, showHourlyContinuation)
             clearChartImage(context, views, widgetWidthDp, options)
             applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
                 backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA))
@@ -610,9 +617,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         showFirstRow: Boolean,
         showSecondRow: Boolean
     ) {
-        val count = ((widgetWidthDp - HOURLY_HORIZONTAL_PADDING_DP) / HOURLY_CELL_MIN_WIDTH_DP)
-            .coerceIn(HOURLY_MIN_COUNT, HOURLY_MAX_COUNT)
         val visibleRows = if (showFirstRow && showSecondRow) 2 else 1
+        val arrowSlots = if (visibleRows == 1) 2 else 1
+        val count = ((widgetWidthDp - HOURLY_HORIZONTAL_PADDING_DP -
+            HOURLY_ARROW_WIDTH_DP * arrowSlots) / HOURLY_CELL_MIN_WIDTH_DP)
+            .coerceIn(HOURLY_MIN_COUNT, HOURLY_MAX_COUNT)
         val pageSize = count * visibleRows
         val today = selectedDate == WeatherRepository.todayDate()
         val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).apply {
@@ -623,9 +632,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             runCatching { formatter.parse(hour.time) }.getOrNull()?.let { it to hour }
         }.sortedBy { it.first.time }
 
-        // Historical/future dates expose only their own real 00:00–23:00 records.
-        // Today keeps the established live-forward stream, including tomorrow
-        // where the provider supplies it.
+        // Today starts at the current hour and continues forward. Other dates
+        // expose only their own real 00:00–23:00 records.
         val timeline = if (today) {
             val startTime = now.time - 30L * 60L * 1000L
             dateHours.filter { (time, _) -> time.time >= startTime }
@@ -633,13 +641,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             dateHours.filter { (_, hour) -> hour.time.startsWith(selectedDate) }
                 .take(24)
         }
+
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        val maxOffset = if (today) 0 else (timeline.size - pageSize).coerceAtLeast(0)
-        val offset = if (today) 0 else prefs.getInt(PREF_HOURLY_OFFSET, 0).coerceIn(0, maxOffset)
-        if (!today && offset != prefs.getInt(PREF_HOURLY_OFFSET, 0)) {
-            prefs.edit().putInt(PREF_HOURLY_OFFSET, offset).apply()
-        }
-        val visible = if (today) timeline.take(pageSize) else timeline.drop(offset).take(pageSize)
+        val maxOffset = (timeline.size - pageSize).coerceAtLeast(0)
+        val offset = prefs.getInt(PREF_HOURLY_OFFSET, 0).coerceIn(0, maxOffset)
+        prefs.edit()
+            .putInt(PREF_HOURLY_OFFSET, offset)
+            .putInt(PREF_HOURLY_PAGE_STEP, count)
+            .putInt(PREF_HOURLY_MAX_OFFSET, maxOffset)
+            .apply()
+        val visible = timeline.drop(offset).take(pageSize)
 
         fun fillRow(
             cellIds: IntArray,
@@ -652,11 +663,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             for (index in 0 until HOURLY_MAX_COUNT) {
                 val dataIndex = startIndex + index
                 if (!rowVisible || index >= count || dataIndex >= visible.size) {
-                    views.setViewVisibility(cellIds[index], android.view.View.GONE)
+                    views.setViewVisibility(cellIds[index], View.GONE)
                     continue
                 }
                 val hour = visible[dataIndex].second
-                views.setViewVisibility(cellIds[index], android.view.View.VISIBLE)
+                views.setViewVisibility(cellIds[index], View.VISIBLE)
                 views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
                 views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
                 views.setTextViewText(tempIds[index], "${hour.temperature}°")
@@ -674,16 +685,29 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             secondStart
         )
 
-        // RemoteViews widgets cannot receive custom swipe gestures. These compact
-        // previous/next controls page the shared two-row timeline without a service.
-        val canNavigate = !today && maxOffset > 0
-        views.setViewVisibility(R.id.weather_hourly_navigation, if (canNavigate) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.weather_hourly_previous, if (canNavigate && offset > 0) View.VISIBLE else View.INVISIBLE)
-        views.setViewVisibility(R.id.weather_hourly_next, if (canNavigate && offset < maxOffset) View.VISIBLE else View.INVISIBLE)
-        fun bindShift(viewId: Int, delta: Int, requestCode: Int) {
+        // Keep controls inside the hourly rows. With two rows, previous is at
+        // the first row's left edge and next at the second row's right edge.
+        // With one row, both controls move to that visible row.
+        val firstRowVisible = showFirstRow
+        val secondRowVisible = showSecondRow
+        val showFirstPrevious = firstRowVisible && offset > 0
+        val showFirstNext = firstRowVisible && !secondRowVisible && offset < maxOffset
+        val showSecondPrevious = secondRowVisible && !firstRowVisible && offset > 0
+        val showSecondNext = secondRowVisible && offset < maxOffset
+
+        views.setViewVisibility(R.id.weather_hourly_previous,
+            if (showFirstPrevious) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_hourly_next_first,
+            if (showFirstNext) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_hourly_previous_second,
+            if (showSecondPrevious) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_hourly_next,
+            if (showSecondNext) View.VISIBLE else View.GONE)
+
+        fun bindShift(viewId: Int, direction: Int, requestCode: Int) {
             val intent = Intent(context, WeatherWidgetProvider::class.java).apply {
                 action = ACTION_SHIFT_HOURLY_WINDOW
-                putExtra(EXTRA_HOURLY_SHIFT, delta)
+                putExtra(EXTRA_HOURLY_SHIFT, direction)
             }
             val pending = PendingIntent.getBroadcast(
                 context, requestCode, intent,
@@ -692,7 +716,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(viewId, pending)
         }
         bindShift(R.id.weather_hourly_previous, -1, 7301)
-        bindShift(R.id.weather_hourly_next, 1, 7302)
+        bindShift(R.id.weather_hourly_next_first, 1, 7302)
+        bindShift(R.id.weather_hourly_previous_second, -1, 7303)
+        bindShift(R.id.weather_hourly_next, 1, 7304)
     }
 
     /**
@@ -842,6 +868,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val EXTRA_SELECTED_DATE = "weather_selected_date"
         private const val EXTRA_HOURLY_SHIFT = "weather_hourly_shift"
         private const val PREF_HOURLY_OFFSET = "weather_widget_hourly_offset"
+        private const val PREF_HOURLY_PAGE_STEP = "weather_widget_hourly_page_step"
+        private const val PREF_HOURLY_MAX_OFFSET = "weather_widget_hourly_max_offset"
         private const val ACTION_SHIFT_HOURLY_WINDOW = "org.isoron.habits.action.SHIFT_WEATHER_HOURLY_WINDOW"
         private const val PREF_SELECTED_DATE = "weather_widget_selected_date"
         private const val PREF_SELECTED_AT = "weather_widget_selected_at"
@@ -854,6 +882,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val DAILY_TEMPERATURE_MIN_SP = 5.5f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
         private const val HOURLY_HORIZONTAL_PADDING_DP = 8
+        private const val HOURLY_ARROW_WIDTH_DP = 20
         private const val HOURLY_CELL_MIN_WIDTH_DP = 34
         private const val HOURLY_MIN_COUNT = 3
         private const val HOURLY_MAX_COUNT = 8
