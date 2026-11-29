@@ -19,6 +19,7 @@ import androidx.preference.PreferenceManager
 import kotlin.math.pow
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 
 /** User-adjustable appearance parameters for the weather home-screen widget. */
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
@@ -326,43 +327,25 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             colorInput.setText(hex)
             refreshWeatherWidgets()
         }
+        colorPreview.isClickable = true
+        colorPreview.isFocusable = true
+        colorPreview.contentDescription = "点击打开调色面板"
+        colorPreview.setOnClickListener {
+            val hsvDialog = ColorPickerDialog().apply {
+                setInitialColor(store.getInt(PREF_BACKGROUND_COLOR, defaultWidgetColor))
+                setDialogTitle("选择背景颜色")
+                setListener { picked ->
+                    applyWidgetColor(picked.argb)
+                }
+            }
+            hsvDialog.show(supportFragmentManager, "weather_background_color_picker")
+        }
         backgroundCard.addView(TextView(this).apply {
-            text = "快速选色"
-            textSize = 13f
+            text = "点击上方颜色预览块，打开大面积调色面板；也可输入 HEX 色值。"
+            textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(2), 0, dp(6))
         })
-        val paletteColors = intArrayOf(
-            Color.rgb(34, 41, 53), Color.BLACK, Color.DKGRAY, Color.GRAY, Color.WHITE,
-            Color.rgb(76, 110, 145), Color.rgb(52, 101, 164), Color.rgb(41, 128, 185), Color.rgb(26, 188, 156), Color.rgb(46, 204, 113),
-            Color.rgb(241, 196, 15), Color.rgb(230, 126, 34), Color.rgb(211, 84, 0), Color.rgb(231, 76, 60), Color.rgb(192, 57, 43),
-            Color.rgb(155, 89, 182), Color.rgb(142, 68, 173), Color.rgb(233, 30, 99), Color.rgb(121, 85, 72), Color.rgb(96, 125, 139)
-        )
-        paletteColors.toList().chunked(5).forEach { colorRowValues ->
-            val paletteRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            colorRowValues.forEach { swatchColor ->
-                val swatch = TextView(this).apply {
-                    contentDescription = String.format(java.util.Locale.US, "#%06X", 0xFFFFFF and swatchColor)
-                    background = GradientDrawable().apply {
-                        setColor(swatchColor)
-                        cornerRadius = dp(7).toFloat()
-                        setStroke(dp(1), if (swatchColor == Color.WHITE) Color.GRAY else
-                            if (dark) Color.rgb(115, 120, 130) else Color.rgb(220, 223, 228))
-                    }
-                    setOnClickListener { applyWidgetColor(swatchColor) }
-                }
-                paletteRow.addView(swatch, LinearLayout.LayoutParams(0, dp(32), 1f).apply {
-                    leftMargin = dp(3)
-                    rightMargin = dp(3)
-                    topMargin = dp(3)
-                    bottomMargin = dp(3)
-                })
-            }
-            backgroundCard.addView(paletteRow)
-        }
         val colorRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
