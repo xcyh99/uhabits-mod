@@ -10,7 +10,7 @@
         android:id="@+id/weather_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="32dp"
+        android:minHeight="34dp"
         android:paddingStart="5dp"
         android:paddingEnd="5dp"
         android:paddingTop="1dp"
