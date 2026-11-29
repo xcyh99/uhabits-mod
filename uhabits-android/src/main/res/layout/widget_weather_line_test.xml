@@ -121,8 +121,8 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="match_parent"
-                android:paddingStart="1dp"
-                android:paddingEnd="1dp"
+                android:paddingStart=""0dp""
+                android:paddingEnd=""0dp""
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView
@@ -142,7 +142,9 @@
                     android:includeFontPadding="false"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp" />
+                    android:textSize="18sp" android:lineSpacingMultiplier="0.75"
+                    android:lineSpacingExtra="-1dp"
+                    />
             </LinearLayout>
             <TextView
                 android:layout_width="1dp"
@@ -153,8 +155,8 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="match_parent"
-                android:paddingStart="1dp"
-                android:paddingEnd="1dp"
+                android:paddingStart=""0dp""
+                android:paddingEnd=""0dp""
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView
@@ -174,7 +176,9 @@
                     android:includeFontPadding="false"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp" />
+                    android:textSize="18sp" android:lineSpacingMultiplier="0.75"
+                    android:lineSpacingExtra="-1dp"
+                    />
             </LinearLayout>
             <TextView
                 android:layout_width="1dp"
@@ -185,8 +189,8 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="match_parent"
-                android:paddingStart="1dp"
-                android:paddingEnd="1dp"
+                android:paddingStart=""0dp""
+                android:paddingEnd=""0dp""
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView
@@ -206,7 +210,9 @@
                     android:includeFontPadding="false"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp" />
+                    android:textSize="16sp" android:lineSpacingMultiplier="0.75"
+                    android:lineSpacingExtra="-1dp"
+                    />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
