@@ -632,14 +632,63 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             runCatching { formatter.parse(hour.time) }.getOrNull()?.let { it to hour }
         }.sortedBy { it.first.time }
 
-        // Today starts at the current hour and continues forward. Other dates
-        // expose only their own real 00:00–23:00 records.
-        val timeline = if (today) {
+        // Keep missing hours as empty slots instead of compressing the timeline.
+        // This preserves the real clock sequence and prevents later records from
+        // shifting into an earlier hour's position.
+        fun buildHourlySlots(records: List<Pair<Date, WeatherHour>>): List<WeatherHour?> {
+            if (records.isEmpty()) return emptyList()
+            val sorted = records.sortedBy { it.first.time }
+            val byTime = sorted.associate { it.first.time to it.second }
+            val firstTime = sorted.first().first.time
+            val lastTime = sorted.last().first.time
+            val slots = mutableListOf<WeatherHour?>()
+            var slotTime = firstTime
+            while (slotTime <= lastTime) {
+                slots.add(byTime[slotTime])
+                slotTime += 60L * 60L * 1000L
+            }
+            return slots
+        }
+
+        // For today, allow the real forecast to cross midnight, but never beyond
+        // tomorrow 23:00. Tomorrow becomes reachable only when the API actually
+        // supplies at least one hourly record for tomorrow. The final boundary
+        // is the last real record within that allowed range.
+        val timeline: List<WeatherHour?> = if (today) {
             val startTime = now.time - 30L * 60L * 1000L
-            dateHours.filter { (time, _) -> time.time >= startTime }
+            val todayDate = WeatherRepository.todayDate()
+            val shanghaiZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+            val tomorrowCalendar = java.util.Calendar.getInstance(shanghaiZone).apply {
+                time = now
+                add(java.util.Calendar.DAY_OF_YEAR, 1)
+            }
+            val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                timeZone = shanghaiZone
+            }
+            val tomorrowDate = dateFormatter.format(tomorrowCalendar.time)
+            val tomorrowEnd = runCatching {
+                formatter.parse("$tomorrowDate'T'23:00")?.time
+            }.getOrNull() ?: Long.MIN_VALUE
+
+            val todayRecords = dateHours.filter { (time, _) ->
+                time.time >= startTime && hour.time.startsWith(todayDate)
+            }
+            val tomorrowRecords = dateHours.filter { (time, hour) ->
+                hour.time.startsWith(tomorrowDate) && time.time <= tomorrowEnd
+            }
+            val allowedRecords = if (tomorrowRecords.isNotEmpty()) {
+                (todayRecords + tomorrowRecords).filter { it.first.time <= tomorrowEnd }
+            } else {
+                todayRecords
+            }
+            buildHourlySlots(allowedRecords)
         } else {
-            dateHours.filter { (_, hour) -> hour.time.startsWith(selectedDate) }
-                .take(24)
+            // A selected historical/future date remains confined to its own
+            // actual hourly range; gaps are blank and adjacent dates are excluded.
+            buildHourlySlots(
+                dateHours.filter { (_, hour) -> hour.time.startsWith(selectedDate) }
+                    .take(24)
+            )
         }
 
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
@@ -666,11 +715,18 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(cellIds[index], View.GONE)
                     continue
                 }
-                val hour = visible[dataIndex].second
+                val hour = visible[dataIndex]
                 views.setViewVisibility(cellIds[index], View.VISIBLE)
-                views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
-                views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
-                views.setTextViewText(tempIds[index], "${hour.temperature}°")
+                if (hour == null) {
+                    // Keep the clock slot in place, but leave its content empty.
+                    views.setTextViewText(timeIds[index], "")
+                    views.setTextViewText(iconIds[index], "")
+                    views.setTextViewText(tempIds[index], "")
+                } else {
+                    views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
+                    views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
+                    views.setTextViewText(tempIds[index], "${hour.temperature}°")
+                }
             }
         }
 
