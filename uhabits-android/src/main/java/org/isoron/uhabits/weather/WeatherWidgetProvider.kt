@@ -125,6 +125,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val selected = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
         val selectedAt = prefs.getLong(PREF_SELECTED_AT, 0L)
         val minutes = prefs.getInt(WeatherWidgetSettingsActivity.PREF_AUTO_RESET_MINUTES, 5)
+        if (selected != WeatherRepository.todayDate() && selectedAt <= 0L) {
+            // Migrate a day selection saved by an older build that had no inactivity timestamp.
+            resetSelectedDay(context)
+            return
+        }
         if (selected != WeatherRepository.todayDate() && minutes > 0 && selectedAt > 0L &&
             System.currentTimeMillis() - selectedAt >= minutes * 60_000L) {
             resetSelectedDay(context)
