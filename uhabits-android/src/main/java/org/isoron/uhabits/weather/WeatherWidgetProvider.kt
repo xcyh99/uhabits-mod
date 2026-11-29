@@ -593,7 +593,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // The description occupies only the flexible second region and is centered
         // within that region. Its side padding is the fifth priority: reduce it
         // before allowing any higher-priority content to be squeezed.
-        val scaledDensity = context.resources.displayMetrics.scaledDensity
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
         val humidityText = noonHumidity?.toString() ?: "--"
