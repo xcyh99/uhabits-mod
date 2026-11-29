@@ -395,7 +395,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setTextColor(R.id.weather_refresh_icon, statusColor)
         scheduleStaleColorUpdate(context, snapshot.fetchedAt, staleHours)
         val updated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snapshot.fetchedAt))
-        views.setTextViewText(R.id.weather_updated, "更新于 $updated")
+        val elapsedHours = ((now - snapshot.fetchedAt).coerceAtLeast(0L) / (60L * 60L * 1000L)).toInt()
+        val elapsedLabel = if (elapsedHours < 1) "刚刚" else "${elapsedHours}h前"
+        views.setTextViewText(R.id.weather_updated, "$updated（$elapsedLabel）")
         // The forecast row and the temperature chart keep the same seven-day slice.
         // Only the selected-day detail rows follow the user's tap.
         val days = WeatherRepository.displayDays(snapshot, readHistory, historyStartDays)
