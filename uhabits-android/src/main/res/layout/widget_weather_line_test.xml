@@ -205,7 +205,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:includeFontPadding="false"
-                    android:text="--%"
+                    android:text="--"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp" />
             </LinearLayout>
