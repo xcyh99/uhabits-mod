@@ -469,6 +469,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.weather_refresh_icon, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
             views.setTextViewText(R.id.weather_current_temp, "--°")
+            views.setTextViewTextSize(
+                R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP,
+                (headerHeightDp * 0.62f).coerceIn(8f, 22f)
+            )
+            views.setTextViewTextSize(
+                R.id.weather_current_temp, TypedValue.COMPLEX_UNIT_SP,
+                (headerHeightDp * 0.58f).coerceIn(8f, 16f)
+            )
             views.setTextViewText(R.id.weather_humidity_value, "--%")
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
