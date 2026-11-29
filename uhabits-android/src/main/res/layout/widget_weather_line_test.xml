@@ -64,7 +64,7 @@
                 android:layout_marginTop="1dp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="更新于 --:--"
+                android:text="14:30（2h前）"
                 android:textColor="#FFFFFF"
                 android:textSize="8sp" />
         </LinearLayout>
