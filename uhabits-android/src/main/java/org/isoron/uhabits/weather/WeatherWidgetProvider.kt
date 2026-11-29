@@ -324,6 +324,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_header_divider_right,
             if (showRightMetrics) android.view.View.VISIBLE else android.view.View.GONE
         )
+        val headerHeightDp = widgetPrefs.getInt(
+            WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
+        ).coerceIn(24, 300)
+        val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
+
         fun applyLeftHeaderPriority(cityText: String, updatedText: String) {
             val leftWidthPx = headerContentWidthDp * 1.8f / headerWeightTotal * density
             val scaledDensity = context.resources.displayMetrics.scaledDensity
@@ -387,14 +393,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         // Rows 1, 2, 4 and 5 are built to the configured height.
         // The chart remains the special case: it fills remaining space in auto mode.
-        val headerHeightDp = widgetPrefs.getInt(
-            WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
-            WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
-        ).coerceIn(24, 300)
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
-        val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
         val updatedLineHeightDp = (headerHeightDp - cityLineHeightDp - 1).coerceAtLeast(1)
         setTextHeight(R.id.weather_city, cityLineHeightDp)
         setTextHeight(R.id.weather_refresh_icon, cityLineHeightDp)
