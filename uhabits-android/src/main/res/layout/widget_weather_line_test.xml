@@ -34,7 +34,6 @@
                     android:id="@+id/weather_city"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:maxWidth="56dp"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:text="合肥"
@@ -63,9 +62,19 @@
                 android:layout_marginTop="0dp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="14:30（2h前）"
+                android:text="14:30"
                 android:textColor="#FFFFFF"
-                android:textSize="8sp" />
+                android:textSize="7sp" />
+            <TextView
+                android:id="@+id/weather_age"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:text="5分钟前更新"
+                android:textColor="#FFFFFF"
+                android:textSize="6sp" />
         </LinearLayout>
 
         <TextView
@@ -149,13 +158,14 @@
                     android:id="@+id/weather_humidity_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="--"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
-                    android:lineSpacingMultiplier="0.75"
-                    android:lineSpacingExtra="-1dp"
                     />
             </LinearLayout>
             <TextView
@@ -183,13 +193,14 @@
                     android:id="@+id/weather_rain_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="--"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
-                    android:lineSpacingMultiplier="0.75"
-                    android:lineSpacingExtra="-1dp"
                     />
             </LinearLayout>
             <TextView
@@ -217,13 +228,14 @@
                     android:id="@+id/weather_wind_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:text="--"
                     android:textColor="#FFFFFF"
                     android:textSize="16sp"
-                    android:lineSpacingMultiplier="0.75"
-                    android:lineSpacingExtra="-1dp"
                     />
             </LinearLayout>
         </LinearLayout>
