@@ -199,14 +199,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.weather_city, snapshot.city)
         val updated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snapshot.fetchedAt))
         views.setTextViewText(R.id.weather_updated, "更新于 $updated")
-        val currentWeatherText = WeatherRepository.weatherText(snapshot.currentCode).let {
-            if (it == "晴") "晴天" else it
-        }
+        val currentWeatherText = WeatherRepository.weatherText(snapshot.currentCode)
         views.setTextViewText(R.id.weather_current_desc, currentWeatherText)
         val descriptionSizeSp = when {
-            currentWeatherText.length <= 2 -> 12f
-            currentWeatherText.length == 3 -> 11f
-            else -> 10f
+            currentWeatherText.length <= 1 -> 22f
+            currentWeatherText.length == 2 -> 18f
+            currentWeatherText.length == 3 -> 15f
+            else -> 12f
         }
         views.setTextViewTextSize(
             R.id.weather_current_desc,
@@ -216,7 +215,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setTextViewTextSize(
             R.id.weather_current_temp,
             TypedValue.COMPLEX_UNIT_SP,
-            20f
+            16f
         )
         views.setTextViewText(R.id.weather_current_temp, "${snapshot.currentTemperature}°")
         views.setTextViewText(R.id.weather_humidity_value, "${snapshot.humidity}%")
