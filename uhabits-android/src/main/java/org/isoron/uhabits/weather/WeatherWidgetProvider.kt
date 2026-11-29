@@ -429,11 +429,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         val selectedWeatherText = selectedDay?.let { WeatherRepository.weatherText(it.code) } ?: "天气"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
-        // Keep the weather description at its preferred size for as long as possible.
-        // The temperature stays anchored to the right edge; first shrink it horizontally,
-        // then stack high/low on two lines, and only then shrink the description.
+        // Weather description is the absolute first priority. The header allocates
+        // more width to this summary block; temperature yields first. The description
+        // may wrap to two lines and shrink only as a last resort within fixed row height.
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-        val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 4.0f / 8f
+        val summaryAreaWidthDp = (widgetWidthDp - 12f).coerceAtLeast(1f) * 5.2f / 8.4f
         val summaryAreaWidthPx = summaryAreaWidthDp * density
         val gapPx = 5f * density
         val highText = selectedDay?.high?.toString() ?: "--"
@@ -483,9 +483,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             (summaryAreaWidthPx - temperatureTextWidthPx - gapPx).coerceAtLeast(0f)
         if (descriptionTextWidthPx > descriptionAvailableWidthPx) {
             // The description is the last element allowed to shrink.
-            descriptionSizeSp = (
-                22f * descriptionAvailableWidthPx / descriptionTextWidthPx
-                ).coerceIn(8f, 22f)
+            // Let the description wrap to two lines before reducing its size.
+            // Shrink only when even two lines cannot fit in the available width.
+            val twoLineFitRatio = (2f * descriptionAvailableWidthPx / descriptionTextWidthPx)
+                .coerceIn(0f, 1f)
+            descriptionSizeSp = (22f * twoLineFitRatio).coerceIn(8f, 22f)
         }
 
         views.setTextViewTextSize(
