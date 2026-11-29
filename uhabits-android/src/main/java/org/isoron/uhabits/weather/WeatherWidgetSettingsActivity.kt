@@ -58,9 +58,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_HISTORY_START_DAYS = "weather_widget_history_start_days"
         const val PREF_AUTO_RESET_MINUTES = "weather_widget_auto_reset_minutes"
         const val PREF_STALE_HOURS = "weather_widget_stale_hours"
-        const val PREF_DESC_FONT_SIZE = "weather_widget_desc_font_size"
-        const val PREF_TEMP_FONT_SIZE = "weather_widget_temp_font_size"
-        const val PREF_METRIC_FONT_SIZE = "weather_widget_metric_font_size"
         const val DEFAULT_DESC_FONT_SIZE = 26
         const val DEFAULT_TEMP_FONT_SIZE = 16
         const val DEFAULT_METRIC_FONT_SIZE = 14
@@ -157,63 +154,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         root.addView(freshnessCard, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
-        })
-
-        val fontSizeCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = GradientDrawable().apply {
-                setColor(cardColor)
-                cornerRadius = dp(13).toFloat()
-                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
-            }
-        }
-        fontSizeCard.addView(TextView(this).apply {
-            text = "第一行字号调节"
-            textSize = 16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
-        })
-        fontSizeCard.addView(TextView(this).apply {
-            text = "三个字号独立调整并自动保存。空间不足时，天气文字、温度和指标数字仍会按布局优先级自动缩小以避免截断。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(0, dp(5), 0, dp(8))
-        })
-        fun addFontSizeSlider(titleText: String, key: String, defaultValue: Int) {
-            val label = TextView(this).apply {
-                textSize = 14f
-                setTextColor(primary)
-                setPadding(0, dp(7), 0, 0)
-            }
-            fontSizeCard.addView(label)
-            val seek = SeekBar(this).apply {
-                max = 24
-                progress = (store.getInt(key, defaultValue).coerceIn(6, 30) - 6)
-            }
-            fontSizeCard.addView(seek, LinearLayout.LayoutParams(-1, -2))
-            fun updateLabel(value: Int) {
-                label.text = "$titleText：$value sp"
-            }
-            updateLabel(seek.progress + 6)
-            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val size = progress + 6
-                    updateLabel(size)
-                    if (fromUser) {
-                        store.edit().putInt(key, size).apply()
-                        refreshWeatherWidgets()
-                    }
-                }
-                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-            })
-        }
-        addFontSizeSlider("天气描述文字", PREF_DESC_FONT_SIZE, DEFAULT_DESC_FONT_SIZE)
-        addFontSizeSlider("高低温数字", PREF_TEMP_FONT_SIZE, DEFAULT_TEMP_FONT_SIZE)
-        addFontSizeSlider("湿、降、风数字", PREF_METRIC_FONT_SIZE, DEFAULT_METRIC_FONT_SIZE)
-        root.addView(fontSizeCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
 
