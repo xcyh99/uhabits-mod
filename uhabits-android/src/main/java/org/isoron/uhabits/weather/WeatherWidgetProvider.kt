@@ -559,10 +559,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val minimumStackedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 8f * scaledDensity
         }
-        val minimumStackedTemperatureWidth = maxOf(
-            minimumStackedPaint.measureText("$highText°"),
-            minimumStackedPaint.measureText("$lowText°")
-        ) + 2f * density
         val minimumStackedTemperatureWidthWithoutDegree = maxOf(
             minimumStackedPaint.measureText(highText),
             minimumStackedPaint.measureText(lowText)
