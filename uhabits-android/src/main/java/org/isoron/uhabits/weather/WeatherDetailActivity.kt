@@ -49,7 +49,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
         val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
         setContentView(scroll)
-        snapshot = WeatherRepository.load(this)
+        loadCurrentSnapshot()
         render()
         WeatherRepository.fetch(this, force = true) { fresh ->
             runOnUiThread {
@@ -65,7 +65,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         // A widget tap always means "open the weather home", not restore the
         // previously selected forecast day from an older visit.
         selectedDate = null
-        snapshot = WeatherRepository.load(this)
+        loadCurrentSnapshot()
         render()
         WeatherRepository.fetch(this, force = true) { fresh ->
             runOnUiThread {
@@ -97,6 +97,12 @@ class WeatherDetailActivity : AppCompatActivity() {
             cornerRadius = dp(13).toFloat()
             setStroke(dp(1), cardStroke)
         }
+    }
+
+    private fun loadCurrentSnapshot() {
+        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+            .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        snapshot = WeatherRepository.load(this, readHistory)
     }
 
     private fun render() {
