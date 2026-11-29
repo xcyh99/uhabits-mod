@@ -25,6 +25,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_CURVE_GAIN = "weather_widget_curve_gain"
         const val PREF_SHOW_PLOT_BOUNDS = "weather_widget_show_plot_bounds"
+        const val PREF_USE_WEEKDAY_LABELS = "weather_widget_use_weekday_labels"
         const val DEFAULT_CURVE_GAIN = 1.45f
         const val MIN_GAIN = 0.8f
         const val SLIDER_MAX_GAIN = 1000.0f
@@ -184,6 +185,41 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         }
         boundaryCard.addView(boundarySwitch)
         root.addView(boundaryCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
+        val weekdayCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        weekdayCard.addView(TextView(this).apply {
+            text = "天气日期显示"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        weekdayCard.addView(TextView(this).apply {
+            text = "开启后，七天图标上方依次显示“今、明、一、二、三、四、五”，后面的汉字代表星期几；关闭后恢复日期数字。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        val weekdaySwitch = Switch(this).apply {
+            text = "使用星期显示（今、明、一、二……）"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_USE_WEEKDAY_LABELS, false)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_USE_WEEKDAY_LABELS, checked).apply()
+                refreshWeatherWidgets()
+            }
+        }
+        weekdayCard.addView(weekdaySwitch)
+        root.addView(weekdayCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
 
