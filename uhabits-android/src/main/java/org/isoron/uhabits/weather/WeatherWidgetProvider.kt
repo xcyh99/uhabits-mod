@@ -85,8 +85,28 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         val density = context.resources.displayMetrics.density
-        fun rowHeight(key: String, fallback: Int): Int =
-            (widgetPrefs.getInt(key, fallback) * density).roundToInt().coerceAtLeast(1)
+        fun applyRowHeight(
+            viewId: Int,
+            key: String,
+            defaultDp: Int,
+            leftDp: Int = 0,
+            topDp: Int = 0,
+            rightDp: Int = 0,
+            bottomDp: Int = 0
+        ) {
+            // RemoteViews on Android 10 has no public layout-height action.
+            // A standard LinearLayout's measured height responds to its padding,
+            // so apply the requested height delta without custom/hidden APIs.
+            val requestedDp = widgetPrefs.getInt(key, defaultDp).coerceIn(24, 300)
+            val deltaPx = ((requestedDp - defaultDp) * density).roundToInt()
+            views.setViewPadding(
+                viewId,
+                (leftDp * density).roundToInt(),
+                (topDp * density).roundToInt(),
+                (rightDp * density).roundToInt(),
+                (bottomDp * density).roundToInt() + deltaPx
+            )
+        }
         val showHeader = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER, true)
         val showForecast = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST, true)
         val showChart = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_CHART, true)
@@ -106,22 +126,34 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_line_test_area_fixed, if (showChart && !chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_remaining_space, if (showChart && chartAuto) android.view.View.GONE else android.view.View.VISIBLE)
 
-        // Apply real row heights through @RemotableViewMethod on our custom rows.
-        views.setInt(R.id.weather_header, "setWidgetRowHeight",
-            rowHeight(WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT))
-        views.setInt(R.id.weather_day_desc_row, "setWidgetRowHeight",
-            rowHeight(WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT))
+        // Apply row-height deltas using the standard RemoteViews padding action.
+        // This keeps the layout composed entirely of Android-supported view classes.
+        applyRowHeight(
+            R.id.weather_header, WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT, leftDp = 5, topDp = 1,
+            rightDp = 5, bottomDp = 1
+        )
+        applyRowHeight(
+            R.id.weather_day_desc_row, WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT
+        )
         if (!chartAuto) {
-            views.setInt(R.id.weather_line_test_area_fixed, "setWidgetRowHeight",
-                rowHeight(WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT))
+            applyRowHeight(
+                R.id.weather_line_test_area_fixed, WeatherWidgetSettingsActivity.PREF_CHART_HEIGHT,
+                WeatherWidgetSettingsActivity.DEFAULT_CHART_HEIGHT, topDp = 2, bottomDp = 2
+            )
         }
-        views.setInt(R.id.weather_hourly_row, "setWidgetRowHeight",
-            rowHeight(WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT))
-        views.setInt(R.id.weather_hourly_continuation_row, "setWidgetRowHeight",
-            rowHeight(
-                WeatherWidgetSettingsActivity.PREF_HOURLY_CONTINUATION_HEIGHT,
-                WeatherWidgetSettingsActivity.DEFAULT_HOURLY_CONTINUATION_HEIGHT
-            ))
+        applyRowHeight(
+            R.id.weather_hourly_row, WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT, leftDp = 4, topDp = 2,
+            rightDp = 4, bottomDp = 2
+        )
+        applyRowHeight(
+            R.id.weather_hourly_continuation_row,
+            WeatherWidgetSettingsActivity.PREF_HOURLY_CONTINUATION_HEIGHT,
+            WeatherWidgetSettingsActivity.DEFAULT_HOURLY_CONTINUATION_HEIGHT,
+            leftDp = 4, topDp = 2, rightDp = 4, bottomDp = 2
+        )
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
             .putExtra(WeatherDetailActivity.EXTRA_FROM_WIDGET, true)
