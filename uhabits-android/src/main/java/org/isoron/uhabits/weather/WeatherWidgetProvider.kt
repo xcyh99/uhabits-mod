@@ -176,6 +176,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 .getFloat(
                     WeatherWidgetSettingsActivity.PREF_CURVE_GAIN,
                     WeatherWidgetSettingsActivity.DEFAULT_CURVE_GAIN
+                ).coerceIn(
+                    WeatherWidgetSettingsActivity.MIN_GAIN,
+                    WeatherWidgetSettingsActivity.SLIDER_MAX_GAIN
                 )
             val showPlotBounds = androidx.preference.PreferenceManager
                 .getDefaultSharedPreferences(context)
