@@ -670,7 +670,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 formatter.parse("$tomorrowDate'T'23:00")?.time
             }.getOrNull() ?: Long.MIN_VALUE
 
-            val todayRecords = dateHours.filter { (time, _) ->
+            val todayRecords = dateHours.filter { (time, hour) ->
                 time.time >= startTime && hour.time.startsWith(todayDate)
             }
             val tomorrowRecords = dateHours.filter { (time, hour) ->
