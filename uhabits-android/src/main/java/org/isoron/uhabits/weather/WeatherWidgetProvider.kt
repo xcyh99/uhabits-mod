@@ -218,8 +218,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
-            applyTodayBorder(views, emptyList())
-            setHourlyForecast(views, emptyList(), widgetWidthDp, showHourly, showHourlyContinuation)
+            applyDaySelection(views, emptyList(), null)
+            setHourlyForecast(views, emptyList(), WeatherRepository.todayDate(), widgetWidthDp, showHourly, showHourlyContinuation)
             clearChartImage(context, views, widgetWidthDp, options)
             applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
                 backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA))
