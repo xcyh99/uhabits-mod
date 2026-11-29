@@ -326,45 +326,53 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
         fun applyLeftHeaderPriority(cityText: String, updatedText: String) {
             val leftWidthPx = headerContentWidthDp * 1.8f / headerWeightTotal * density
-            val cityPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = 10f * context.resources.displayMetrics.scaledDensity
-                typeface = Typeface.DEFAULT_BOLD
-            }
-            val cityDesiredWidthPx = minOf(cityPaint.measureText(cityText), 56f * density)
-            val refreshPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = 12f * context.resources.displayMetrics.scaledDensity
-                typeface = Typeface.DEFAULT_BOLD
-            }
-            val refreshWidthPx = refreshPaint.measureText("↻") + 7f * density
-            // The city is retained first; the refresh glyph is the first item
-            // removed when the left unit becomes narrow.
-            val showRefresh = leftWidthPx >= cityDesiredWidthPx + refreshWidthPx + density
+            val scaledDensity = context.resources.displayMetrics.scaledDensity
+            // City is ordinary third-priority metadata, not a protected item.
+            // At narrow widths it yields completely instead of reserving space.
+            val showCity = leftWidthPx >= 44f * density
+            views.setViewVisibility(
+                R.id.weather_city_line,
+                if (showCity) android.view.View.VISIBLE else android.view.View.GONE
+            )
             views.setViewVisibility(
                 R.id.weather_refresh_icon,
-                if (showRefresh) android.view.View.VISIBLE else android.view.View.GONE
+                if (showCity && leftWidthPx >= 62f * density) android.view.View.VISIBLE else android.view.View.GONE
             )
-            val cityMaxWidthPx = (leftWidthPx - if (showRefresh) refreshWidthPx else 0f)
-                .coerceAtLeast(1f).coerceAtMost(56f * density).roundToInt()
-            views.setInt(R.id.weather_city, "setMaxWidth", cityMaxWidthPx)
+            if (showCity) {
+                views.setInt(
+                    R.id.weather_city, "setMaxWidth",
+                    (leftWidthPx - if (leftWidthPx >= 62f * density) 24f * density else 0f)
+                        .coerceAtLeast(1f).roundToInt()
+                )
+                setTextHeight(R.id.weather_updated, (headerHeightDp - cityLineHeightDp - 1).coerceAtLeast(1))
+            } else {
+                setTextHeight(R.id.weather_updated, headerHeightDp)
+            }
+
+            // Use the available update-label width before shortening its wording.
+            var updateSizeSp = 8f
             val updatePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = 8f * context.resources.displayMetrics.scaledDensity
+                textSize = updateSizeSp * scaledDensity
+            }
+            while (updateSizeSp > 6f && updatePaint.measureText(updatedText) > leftWidthPx) {
+                updateSizeSp -= 0.5f
+                updatePaint.textSize = updateSizeSp * scaledDensity
             }
             val compactUpdated = when {
                 updatedText.startsWith("正在获取") -> "获取中"
                 else -> updatedText.substringBefore("（")
             }
-            val textToShow = when {
-                updatePaint.measureText(updatedText) <= leftWidthPx -> updatedText
-                updatePaint.measureText(compactUpdated) <= leftWidthPx -> compactUpdated
-                else -> null
-            }
-            if (textToShow == null) {
-                views.setViewVisibility(R.id.weather_updated, android.view.View.GONE)
+            val textToShow = if (updatePaint.measureText(updatedText) <= leftWidthPx) {
+                updatedText
+            } else if (updatePaint.measureText(compactUpdated) <= leftWidthPx) {
+                compactUpdated
             } else {
-                views.setViewVisibility(R.id.weather_updated, android.view.View.VISIBLE)
-                views.setTextViewText(R.id.weather_updated, textToShow)
-                views.setInt(R.id.weather_updated, "setMaxWidth", leftWidthPx.roundToInt().coerceAtLeast(1))
+                compactUpdated
             }
+            views.setViewVisibility(R.id.weather_updated, android.view.View.VISIBLE)
+            views.setTextViewText(R.id.weather_updated, textToShow)
+            views.setTextViewTextSize(R.id.weather_updated, TypedValue.COMPLEX_UNIT_SP, updateSizeSp)
+            views.setInt(R.id.weather_updated, "setMaxWidth", leftWidthPx.roundToInt().coerceAtLeast(1))
         }
         views.setViewVisibility(R.id.weather_header, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_day_desc_row, if (showForecast) android.view.View.VISIBLE else android.view.View.GONE)
@@ -482,9 +490,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 R.id.weather_current_temp, TypedValue.COMPLEX_UNIT_SP,
                 (headerHeightDp * 0.58f).coerceIn(8f, 16f)
             )
-            views.setTextViewText(R.id.weather_humidity_value, "--%")
+            views.setTextViewText(R.id.weather_humidity_value, "--")
             views.setTextViewText(R.id.weather_wind_value, "--")
-            views.setTextViewText(R.id.weather_rain_value, "--%")
+            views.setTextViewText(R.id.weather_rain_value, "--")
+            val metricValueSize = (headerHeightDp * 0.42f).coerceIn(12f, 18f)
+            views.setTextViewTextSize(R.id.weather_humidity_value, TypedValue.COMPLEX_UNIT_SP, metricValueSize)
+            views.setTextViewTextSize(R.id.weather_wind_value, TypedValue.COMPLEX_UNIT_SP, metricValueSize)
+            views.setTextViewTextSize(R.id.weather_rain_value, TypedValue.COMPLEX_UNIT_SP, metricValueSize)
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
             fitForecastTextSizes()
             applyDaySelection(
@@ -541,14 +553,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val horizontalTemperatureText = "$highText°/$lowText°"
 
         val descriptionPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 22f * scaledDensity
+            textSize = 26f * scaledDensity
             typeface = Typeface.DEFAULT_BOLD
         }
         val temperaturePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 16f * scaledDensity
+            textSize = 20f * scaledDensity
         }
         val descriptionTextWidthPx = descriptionPaint.measureText(selectedWeatherText)
-        val horizontalTemperatureWidthAt16 =
+        val horizontalTemperatureWidthAt20 =
             temperaturePaint.measureText(horizontalTemperatureText) + 2f * density
 
         // The two TextViews share the summary block by weight: description 1.3,
@@ -579,16 +591,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         var temperatureSizeSp = 16f
         var useStackedTemperature = false
         var omitTemperatureDegrees = false
-        if (horizontalTemperatureWidthAt16 > temperatureAvailableWidthPx) {
+        if (horizontalTemperatureWidthAt20 > temperatureAvailableWidthPx) {
             temperatureSizeSp = (
-                16f * temperatureAvailableWidthPx / horizontalTemperatureWidthAt16
-            ).coerceIn(12f, 16f)
+                20f * temperatureAvailableWidthPx / horizontalTemperatureWidthAt20
+            ).coerceIn(12f, 20f)
         }
 
-        val horizontalTemperatureWidth = horizontalTemperatureWidthAt16 * temperatureSizeSp / 16f
+        val horizontalTemperatureWidth = horizontalTemperatureWidthAt20 * temperatureSizeSp / 20f
         if (horizontalTemperatureWidth > temperatureAvailableWidthPx) {
             useStackedTemperature = true
-            val stackedBaseSizeSp = 10.5f
+            val stackedBaseSizeSp = 13.5f
             val stackedPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = stackedBaseSizeSp * scaledDensity
             }
@@ -614,21 +626,21 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 degreeLineWidth > temperatureAvailableWidthPx && numberLineWidth <= temperatureAvailableWidthPx
         }
 
-        var descriptionSizeSp = 22f
+        var descriptionSizeSp = 26f
         if (descriptionTextWidthPx > descriptionAvailableWidthPx) {
-            // Wrap the description to two lines first. Only reduce its font size
-            // when two lines at the current size still exceed its allocated width.
+            // Preserve the weather description as the first priority: allow two lines,
+            // then reduce its size only as needed to fit the fixed-height header.
             val twoLineFitRatio = (2f * descriptionAvailableWidthPx / descriptionTextWidthPx)
                 .coerceIn(0f, 1f)
-            descriptionSizeSp = (22f * twoLineFitRatio).coerceIn(8f, 22f)
+            descriptionSizeSp = (26f * twoLineFitRatio).coerceIn(8f, 26f)
         }
         val maxDescriptionSizeForHeight = if (descriptionTextWidthPx > descriptionAvailableWidthPx) {
-            (headerHeightDp * 0.40f).coerceIn(8f, 22f)
+            (headerHeightDp * 0.40f).coerceIn(8f, 26f)
         } else {
-            (headerHeightDp * 0.62f).coerceIn(8f, 22f)
+            (headerHeightDp * 0.78f).coerceIn(8f, 26f)
         }
         descriptionSizeSp = minOf(descriptionSizeSp, maxDescriptionSizeForHeight)
-        temperatureSizeSp = minOf(temperatureSizeSp, (headerHeightDp * 0.58f).coerceIn(8f, 16f))
+        temperatureSizeSp = minOf(temperatureSizeSp, (headerHeightDp * 0.70f).coerceIn(8f, 20f))
 
         views.setTextViewTextSize(
             R.id.weather_current_desc,
@@ -649,52 +661,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_current_temp,
             styleDegreeMarks(displayedTemperatureText)
         )
-        // The fourth-priority metrics give up units before their numeric values.
-        // Measure each equal-width metric cell so units disappear only when they
-        // would consume space needed to keep the values readable.
-        val detailAreaWidthPx = headerContentWidthDp * 1.6f / headerWeightTotal * density
-        val metricCellWidthPx = ((detailAreaWidthPx - 4f * density) / 3f).coerceAtLeast(1f)
-        val metricUnitPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 10f * scaledDensity * 0.36f
-        }
-        val humidityNumber = noonHumidity?.toString() ?: "--"
-        val humidityUnitFits = metricUnitPaint.measureText("%") +
-            TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f * scaledDensity }.measureText(humidityNumber) <= metricCellWidthPx
-        val humidityText = if (humidityUnitFits) "${humidityNumber}%" else humidityNumber
-        val humidityStyled = SpannableStringBuilder(humidityText).apply {
-            val unitStart = humidityText.indexOf('%')
-            if (unitStart >= 0) setSpan(RelativeSizeSpan(0.36f), unitStart, humidityText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        views.setTextViewText(R.id.weather_humidity_value, humidityStyled)
-
-        val windNumber = selectedDay?.wind?.toString() ?: "--"
-        val windNumberPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 9f * scaledDensity
-        }
-        val windUnitPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 9f * scaledDensity
-        }
-        val windUnitFits = maxOf(windUnitPaint.measureText("km"), windUnitPaint.measureText("/h")) +
-            windNumberPaint.measureText(windNumber) <= metricCellWidthPx
-        val windStyled = SpannableStringBuilder(windNumber)
-        if (selectedDay != null && windUnitFits) {
-            // Keep km and /h at the same text height as the wind number.
-            windStyled.append(" km\n/h")
-        }
-        views.setTextViewText(R.id.weather_wind_value, windStyled)
-
-        val rainNumber = selectedDay?.rain?.toString() ?: "--"
-        val rainNumberPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 10f * scaledDensity
-        }
-        val rainUnitFits = metricUnitPaint.measureText("%") +
-            rainNumberPaint.measureText(rainNumber) <= metricCellWidthPx
-        val rainText = if (rainUnitFits) "${rainNumber}%" else rainNumber
-        val rainStyled = SpannableStringBuilder(rainText).apply {
-            val unitStart = rainText.indexOf('%')
-            if (unitStart >= 0) setSpan(RelativeSizeSpan(0.36f), unitStart, rainText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        views.setTextViewText(R.id.weather_rain_value, rainStyled)
+        // All fourth-priority metric units are intentionally omitted so the
+        // available cell height and width are used by the numeric values.
+        val metricValueSize = (headerHeightDp * 0.42f).coerceIn(12f, 18f)
+        views.setTextViewText(R.id.weather_humidity_value, noonHumidity?.toString() ?: "--")
+        views.setTextViewText(R.id.weather_wind_value, selectedDay?.wind?.toString() ?: "--")
+        views.setTextViewText(R.id.weather_rain_value, selectedDay?.rain?.toString() ?: "--")
+        views.setTextViewTextSize(R.id.weather_humidity_value, TypedValue.COMPLEX_UNIT_SP, metricValueSize)
+        views.setTextViewTextSize(R.id.weather_wind_value, TypedValue.COMPLEX_UNIT_SP, metricValueSize)
+        views.setTextViewTextSize(R.id.weather_rain_value, TypedValue.COMPLEX_UNIT_SP, metricValueSize)
 
         applyDaySelection(views, days, selectedDate, widgetPrefs, widgetWidthDp, context.resources.displayMetrics.density)
         for (i in 0..6) {
