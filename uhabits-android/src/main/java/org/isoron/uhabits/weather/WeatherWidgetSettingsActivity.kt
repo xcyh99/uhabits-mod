@@ -423,6 +423,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 val minutes = autoResetValues[position]
                 if (store.getInt(PREF_AUTO_RESET_MINUTES, 5) != minutes) {
                     store.edit().putInt(PREF_AUTO_RESET_MINUTES, minutes).apply()
+                    sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
+                        .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET"))
                     refreshWeatherWidgets()
                 }
             }
