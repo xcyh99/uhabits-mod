@@ -238,7 +238,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             } else {
                 val useWeekdayLabels = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(WeatherWidgetSettingsActivity.PREF_USE_WEEKDAY_LABELS, false)
-                views.setTextViewText(dayIds[i], WeatherRepository.dayLabel(day.date, i, useWeekdayLabels = useWeekdayLabels))
+                views.setTextViewText(dayIds[i], WeatherRepository.dayLabel(day.date, useWeekdayLabels = useWeekdayLabels))
                 views.setTextViewText(iconIds[i], WeatherRepository.weatherIcon(day.code))
             }
         }
