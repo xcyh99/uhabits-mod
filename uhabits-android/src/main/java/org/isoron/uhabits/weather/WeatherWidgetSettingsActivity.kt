@@ -7,10 +7,14 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.text.InputType
@@ -44,6 +48,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_HOURLY_CONTINUATION_HEIGHT = "weather_widget_hourly_continuation_height"
         const val PREF_CHART_AUTO_HEIGHT = "weather_widget_chart_auto_height"
         const val PREF_SHOW_HOURLY_BORDER = "weather_widget_show_hourly_border"
+        const val PREF_READ_HISTORY = "weather_widget_read_history"
+        const val PREF_HISTORY_START_DAYS = "weather_widget_history_start_days"
         const val DEFAULT_HEADER_HEIGHT = 36
         const val DEFAULT_FORECAST_HEIGHT = 58
         const val DEFAULT_CHART_HEIGHT = 80
@@ -369,6 +375,80 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         addVisibilitySwitch("第五行：逐小时天气延伸", PREF_SHOW_HOURLY_CONTINUATION)
         addHeightEditor("第五行高度（dp）", PREF_HOURLY_CONTINUATION_HEIGHT, DEFAULT_HOURLY_CONTINUATION_HEIGHT)
         root.addView(rowLayoutCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
+        val historyCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        historyCard.addView(TextView(this).apply {
+            text = "历史天气"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        historyCard.addView(TextView(this).apply {
+            text = "关闭时不读取历史天气，七天预报和温度折线从今天开始。开启后读取过去7天数据，默认从昨天开始，可调整七天显示的起始日期。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        val historyStartRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(2))
+        }
+        historyStartRow.addView(TextView(this).apply {
+            text = "七天天气起始日"
+            textSize = 13f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val historyOptions = arrayOf(
+            "昨天（默认）", "前天", "过去3天", "过去4天",
+            "过去5天", "过去6天", "过去7天"
+        )
+        val historySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherWidgetSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                historyOptions
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(
+                (store.getInt(PREF_HISTORY_START_DAYS, 1) - 1).coerceIn(0, historyOptions.lastIndex),
+                false
+            )
+        }
+        historyStartRow.addView(historySpinner, LinearLayout.LayoutParams(dp(142), dp(44)))
+        historyStartRow.visibility = if (store.getBoolean(PREF_READ_HISTORY, false)) View.VISIBLE else View.GONE
+        historyCard.addView(historyStartRow)
+        historyCard.addView(Switch(this).apply {
+            text = "读取历史天气"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_READ_HISTORY, false)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_READ_HISTORY, checked).apply()
+                historyStartRow.visibility = if (checked) View.VISIBLE else View.GONE
+                refreshWeatherWidgets()
+            }
+        })
+        historySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val daysAgo = position + 1
+                if (store.getInt(PREF_HISTORY_START_DAYS, 1) != daysAgo) {
+                    store.edit().putInt(PREF_HISTORY_START_DAYS, daysAgo).apply()
+                    refreshWeatherWidgets()
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        root.addView(historyCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
 
