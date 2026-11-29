@@ -97,7 +97,7 @@ internal object WeatherLineBitmapRenderer {
             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
                 style = Paint.Style.STROKE
-                strokeWidth = density.coerceAtLeast(1f)
+                setStrokeWidth(density.coerceAtLeast(1f))
             }
             val halfStroke = borderPaint.strokeWidth / 2f
             canvas.drawRect(
