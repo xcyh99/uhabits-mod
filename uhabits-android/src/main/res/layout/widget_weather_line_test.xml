@@ -36,6 +36,7 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:ellipsize="end"
+                    android:includeFontPadding="false"
                     android:text="合肥"
                     android:textColor="#FFFFFF"
                     android:textSize="10sp"
@@ -62,6 +63,7 @@
                 android:layout_marginTop="0dp"
                 android:maxLines="1"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:text="14:30"
                 android:textColor="#FFFFFF"
                 android:textSize="7sp" />

@@ -341,7 +341,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
             WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
         ).coerceIn(24, 300)
-        val cityLineHeightDp = ((headerHeightDp - 2) / 3f).roundToInt().coerceAtLeast(1)
+        val cityLineHeightDp = (headerHeightDp / 3f).roundToInt().coerceAtLeast(1)
         val descFontSizeSp = widgetPrefs.getInt(
             WeatherWidgetSettingsActivity.PREF_DESC_FONT_SIZE,
             WeatherWidgetSettingsActivity.DEFAULT_DESC_FONT_SIZE
