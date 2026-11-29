@@ -451,9 +451,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             temperaturePaint.measureText(horizontalTemperatureText) + 2f * density
 
         // The two TextViews share the summary block by weight: description 1.3,
-        // temperature 1.0. Keep the description's allocated width independent so
-        // temperature sizing never steals its space.
-        val descriptionAvailableWidthPx = summaryAreaWidthPx * 1.3f / 2.3f
+        // temperature 1.0. If the description cannot fit within two lines at its
+        // preferred size, temperature yields the entire summary block.
+        val preferredDescriptionWidthPx = summaryAreaWidthPx * 1.3f / 2.3f
+        val descriptionNeedsFullSummary = descriptionTextWidthPx > preferredDescriptionWidthPx * 2f
+        views.setViewVisibility(
+            R.id.weather_current_temp,
+            if (descriptionNeedsFullSummary) android.view.View.GONE else android.view.View.VISIBLE
+        )
+        val descriptionAvailableWidthPx = if (descriptionNeedsFullSummary) {
+            summaryAreaWidthPx
+        } else {
+            preferredDescriptionWidthPx
+        }
         val temperatureAvailableWidthPx = summaryAreaWidthPx / 2.3f
 
         var temperatureSizeSp = 16f
