@@ -35,16 +35,20 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_SHOW_FORECAST = "weather_widget_show_forecast"
         const val PREF_SHOW_CHART = "weather_widget_show_chart"
         const val PREF_SHOW_HOURLY = "weather_widget_show_hourly"
+        const val PREF_SHOW_HOURLY_CONTINUATION = "weather_widget_show_hourly_continuation"
+        const val PREF_SHOW_HOURLY_CONTINUATION_BORDER = "weather_widget_show_hourly_continuation_border"
         const val PREF_HEADER_HEIGHT = "weather_widget_header_height"
         const val PREF_FORECAST_HEIGHT = "weather_widget_forecast_height"
         const val PREF_CHART_HEIGHT = "weather_widget_chart_height"
         const val PREF_HOURLY_HEIGHT = "weather_widget_hourly_height"
+        const val PREF_HOURLY_CONTINUATION_HEIGHT = "weather_widget_hourly_continuation_height"
         const val PREF_CHART_AUTO_HEIGHT = "weather_widget_chart_auto_height"
         const val PREF_SHOW_HOURLY_BORDER = "weather_widget_show_hourly_border"
         const val DEFAULT_HEADER_HEIGHT = 36
         const val DEFAULT_FORECAST_HEIGHT = 58
         const val DEFAULT_CHART_HEIGHT = 80
         const val DEFAULT_HOURLY_HEIGHT = 52
+        const val DEFAULT_HOURLY_CONTINUATION_HEIGHT = DEFAULT_HOURLY_HEIGHT
         const val DEFAULT_BACKGROUND_ALPHA = 91
         const val DEFAULT_CURVE_GAIN = 1.45f
         const val MIN_GAIN = 0.8f
@@ -210,7 +214,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         rowBorderCard.addView(TextView(this).apply {
-            text = "四行白色细边框分别独立开关；第三行边框沿折线区域外围显示，不挤占绘图区。"
+            text = "五行白色细边框分别独立开关；第三行边框沿折线区域外围显示，不挤占绘图区。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
@@ -251,6 +255,15 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 refreshWeatherWidgets()
             }
         })
+        rowBorderCard.addView(Switch(this).apply {
+            text = "第五行：逐小时天气延伸白边"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_SHOW_HOURLY_CONTINUATION_BORDER, false)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_SHOW_HOURLY_CONTINUATION_BORDER, checked).apply()
+                refreshWeatherWidgets()
+            }
+        })
         root.addView(rowBorderCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
@@ -265,13 +278,13 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }
         }
         rowLayoutCard.addView(TextView(this).apply {
-            text = "四行显示与高度"
+            text = "五行显示与高度"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
         })
         rowLayoutCard.addView(TextView(this).apply {
-            text = "关闭某一行后，该行不占空间；重新开启会恢复原设置。行高单位为 dp，每行可单独应用或恢复默认。第三行可自动占用剩余空间，也可固定高度。"
+            text = "关闭某一行后，该行不占空间；第四、第五行逐小时天气连续显示。行高单位为 dp，每行可单独应用或恢复默认。第三行可自动占用剩余空间，也可固定高度。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
@@ -353,6 +366,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         addHeightEditor("第三行自定义高度（dp）", PREF_CHART_HEIGHT, DEFAULT_CHART_HEIGHT)
         addVisibilitySwitch("第四行：逐小时天气", PREF_SHOW_HOURLY)
         addHeightEditor("第四行高度（dp）", PREF_HOURLY_HEIGHT, DEFAULT_HOURLY_HEIGHT)
+        addVisibilitySwitch("第五行：逐小时天气延伸", PREF_SHOW_HOURLY_CONTINUATION)
+        addHeightEditor("第五行高度（dp）", PREF_HOURLY_CONTINUATION_HEIGHT, DEFAULT_HOURLY_CONTINUATION_HEIGHT)
         root.addView(rowLayoutCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })

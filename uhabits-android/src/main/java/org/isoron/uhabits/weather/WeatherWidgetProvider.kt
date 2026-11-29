@@ -91,10 +91,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val showForecast = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST, true)
         val showChart = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_CHART, true)
         val showHourly = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY, true)
+        val showHourlyContinuation = widgetPrefs.getBoolean(
+            WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_CONTINUATION, true
+        )
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         views.setViewVisibility(R.id.weather_header, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_day_desc_row, if (showForecast) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_hourly_row, if (showHourly) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setViewVisibility(
+            R.id.weather_hourly_continuation_row,
+            if (showHourlyContinuation) android.view.View.VISIBLE else android.view.View.GONE
+        )
         views.setViewVisibility(R.id.weather_line_test_area, if (showChart && chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_line_test_area_fixed, if (showChart && !chartAuto) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_remaining_space, if (showChart && chartAuto) android.view.View.GONE else android.view.View.VISIBLE)
@@ -110,6 +117,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         views.setInt(R.id.weather_hourly_row, "setWidgetRowHeight",
             rowHeight(WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT))
+        views.setInt(R.id.weather_hourly_continuation_row, "setWidgetRowHeight",
+            rowHeight(
+                WeatherWidgetSettingsActivity.PREF_HOURLY_CONTINUATION_HEIGHT,
+                WeatherWidgetSettingsActivity.DEFAULT_HOURLY_CONTINUATION_HEIGHT
+            ))
 
         val openDetails = Intent(context, WeatherDetailActivity::class.java)
             .putExtra(WeatherDetailActivity.EXTRA_FROM_WIDGET, true)
@@ -145,7 +157,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.weather_wind_value, "--")
             views.setTextViewText(R.id.weather_rain_value, "--%")
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
-            setHourlyForecast(views, emptyList(), widgetWidthDp)
+            setHourlyForecast(views, emptyList(), widgetWidthDp, showHourly, showHourlyContinuation)
             clearChartImage(context, views, widgetWidthDp, options)
             applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
                 backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA))
@@ -182,7 +194,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             days.getOrNull(index)?.let { it.high to it.low }
         }
         setDailyTemperatures(views, temperaturePairs, widgetWidthDp)
-        setHourlyForecast(views, snapshot.hours, widgetWidthDp)
+        setHourlyForecast(views, snapshot.hours, widgetWidthDp, showHourly, showHourlyContinuation)
 
         // One bitmap contains both curves and uses one shared temperature range.
         if (days.size == 7) {
@@ -218,7 +230,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             clearChartImage(context, views, widgetWidthDp, options)
         }
         // Apply all row borders after content and image actions. This keeps
-        // the four independent switches as the final background operations
+        // the five independent switches as the final background operations
         // in the RemoteViews action list on Android 10 launchers.
         applyRowBorders(views, widgetPrefs, backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_COLOR) ||
             backgroundPrefs.contains(WeatherWidgetSettingsActivity.PREF_BACKGROUND_ALPHA))
@@ -258,12 +270,22 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             if (hourlyBorder) "setBackgroundResource" else "setBackgroundColor",
             if (hourlyBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
         )
+        val continuationBorder = prefs.getBoolean(
+            WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_CONTINUATION_BORDER, false
+        )
+        views.setInt(
+            R.id.weather_hourly_continuation_row,
+            if (continuationBorder) "setBackgroundResource" else "setBackgroundColor",
+            if (continuationBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
+        )
     }
 
     private fun setHourlyForecast(
         views: RemoteViews,
         hours: List<WeatherHour>,
-        widgetWidthDp: Int
+        widgetWidthDp: Int,
+        showFirstRow: Boolean,
+        showSecondRow: Boolean
     ) {
         val count = ((widgetWidthDp - HOURLY_HORIZONTAL_PADDING_DP) / HOURLY_CELL_MIN_WIDTH_DP)
             .coerceIn(HOURLY_MIN_COUNT, HOURLY_MAX_COUNT)
@@ -271,21 +293,46 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
         }
         val now = Date()
+        val visibleRows = if (showFirstRow && showSecondRow) 2 else 1
         val upcoming = hours.mapNotNull { hour ->
             val parsed = runCatching { formatter.parse(hour.time) }.getOrNull()
             if (parsed != null && parsed.time >= now.time - 30L * 60L * 1000L) parsed to hour else null
-        }.take(count)
-        for (index in 0 until HOURLY_MAX_COUNT) {
-            if (index >= count || index >= upcoming.size) {
-                views.setViewVisibility(hourlyCellIds[index], android.view.View.GONE)
-                continue
+        }.take(count * visibleRows)
+
+        fun fillRow(
+            cellIds: IntArray,
+            timeIds: IntArray,
+            iconIds: IntArray,
+            tempIds: IntArray,
+            rowVisible: Boolean,
+            startIndex: Int
+        ) {
+            for (index in 0 until HOURLY_MAX_COUNT) {
+                val dataIndex = startIndex + index
+                if (!rowVisible || index >= count || dataIndex >= upcoming.size) {
+                    views.setViewVisibility(cellIds[index], android.view.View.GONE)
+                    continue
+                }
+                val hour = upcoming[dataIndex].second
+                views.setViewVisibility(cellIds[index], android.view.View.VISIBLE)
+                views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
+                views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
+                views.setTextViewText(tempIds[index], "${hour.temperature}°")
             }
-            val hour = upcoming[index].second
-            views.setViewVisibility(hourlyCellIds[index], android.view.View.VISIBLE)
-            views.setTextViewText(hourlyTimeIds[index], hour.time.substringAfter('T').take(2) + "时")
-            views.setTextViewText(hourlyIconIds[index], WeatherRepository.weatherIcon(hour.code))
-            views.setTextViewText(hourlyTempIds[index], "${hour.temperature}°")
         }
+
+        fillRow(hourlyCellIds, hourlyTimeIds, hourlyIconIds, hourlyTempIds, showFirstRow, 0)
+        // If row four is hidden, row five takes the first segment.
+        // If both are visible, row five continues immediately after row four.
+        val secondStart = if (showFirstRow) count else 0
+        fillRow(
+            hourlyContinuationCellIds,
+            hourlyContinuationTimeIds,
+            hourlyContinuationIconIds,
+            hourlyContinuationTempIds,
+            showSecondRow,
+            secondStart
+        )
     }
 
     /**
@@ -385,7 +432,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 prefs.getInt(WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT) else 0
             val hourly = if (prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY, true))
                 prefs.getInt(WeatherWidgetSettingsActivity.PREF_HOURLY_HEIGHT, WeatherWidgetSettingsActivity.DEFAULT_HOURLY_HEIGHT) else 0
-            (total - header - forecast - hourly - CHART_VERTICAL_PADDING_DP).coerceAtLeast(CHART_MIN_HEIGHT_DP)
+            val hourlyContinuation = if (prefs.getBoolean(
+                    WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_CONTINUATION, true
+                )) prefs.getInt(
+                    WeatherWidgetSettingsActivity.PREF_HOURLY_CONTINUATION_HEIGHT,
+                    WeatherWidgetSettingsActivity.DEFAULT_HOURLY_CONTINUATION_HEIGHT
+                ) else 0
+            (total - header - forecast - hourly - hourlyContinuation - CHART_VERTICAL_PADDING_DP)
+                .coerceAtLeast(CHART_MIN_HEIGHT_DP)
         }
         return (chartHeightDp * density).roundToInt().coerceAtLeast(1)
     }
@@ -468,6 +522,30 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.weather_hour_temp_0, R.id.weather_hour_temp_1, R.id.weather_hour_temp_2,
             R.id.weather_hour_temp_3, R.id.weather_hour_temp_4, R.id.weather_hour_temp_5,
             R.id.weather_hour_temp_6, R.id.weather_hour_temp_7
+        )
+        private val hourlyContinuationCellIds = intArrayOf(
+            R.id.weather_hour_cont_cell_0, R.id.weather_hour_cont_cell_1,
+            R.id.weather_hour_cont_cell_2, R.id.weather_hour_cont_cell_3,
+            R.id.weather_hour_cont_cell_4, R.id.weather_hour_cont_cell_5,
+            R.id.weather_hour_cont_cell_6, R.id.weather_hour_cont_cell_7
+        )
+        private val hourlyContinuationTimeIds = intArrayOf(
+            R.id.weather_hour_cont_time_0, R.id.weather_hour_cont_time_1,
+            R.id.weather_hour_cont_time_2, R.id.weather_hour_cont_time_3,
+            R.id.weather_hour_cont_time_4, R.id.weather_hour_cont_time_5,
+            R.id.weather_hour_cont_time_6, R.id.weather_hour_cont_time_7
+        )
+        private val hourlyContinuationIconIds = intArrayOf(
+            R.id.weather_hour_cont_icon_0, R.id.weather_hour_cont_icon_1,
+            R.id.weather_hour_cont_icon_2, R.id.weather_hour_cont_icon_3,
+            R.id.weather_hour_cont_icon_4, R.id.weather_hour_cont_icon_5,
+            R.id.weather_hour_cont_icon_6, R.id.weather_hour_cont_icon_7
+        )
+        private val hourlyContinuationTempIds = intArrayOf(
+            R.id.weather_hour_cont_temp_0, R.id.weather_hour_cont_temp_1,
+            R.id.weather_hour_cont_temp_2, R.id.weather_hour_cont_temp_3,
+            R.id.weather_hour_cont_temp_4, R.id.weather_hour_cont_temp_5,
+            R.id.weather_hour_cont_temp_6, R.id.weather_hour_cont_temp_7
         )
     }
 }
