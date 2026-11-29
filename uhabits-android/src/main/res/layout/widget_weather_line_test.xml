@@ -504,13 +504,13 @@
         <LinearLayout
             android:id="@+id/weather_hourly_cells"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
             <LinearLayout
                 android:id="@+id/weather_hour_cell_0"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -545,7 +545,7 @@
             <LinearLayout
                 android:id="@+id/weather_hour_cell_1"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -580,7 +580,7 @@
             <LinearLayout
                 android:id="@+id/weather_hour_cell_2"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -615,7 +615,7 @@
             <LinearLayout
                 android:id="@+id/weather_hour_cell_3"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -650,7 +650,7 @@
             <LinearLayout
                 android:id="@+id/weather_hour_cell_4"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -685,7 +685,7 @@
             <LinearLayout
                 android:id="@+id/weather_hour_cell_5"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -720,7 +720,7 @@
             <LinearLayout
                 android:id="@+id/weather_hour_cell_6"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -755,7 +755,7 @@
             <LinearLayout
                 android:id="@+id/weather_hour_cell_7"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
