@@ -345,7 +345,22 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             )
             val cityMaxWidthPx = (leftWidthPx - if (showRefresh) refreshWidthPx else 0f)
                 .coerceAtLeast(1f).coerceAtMost(56f * density).roundToInt()
+            // Third-priority city label: use a second line before reducing its
+            // font. Shrink only when even two lines cannot contain the full name.
+            val cityDesiredWidthAtBaseSize = cityPaint.measureText(cityText)
+            val cityNeedsSecondLine = cityDesiredWidthAtBaseSize > cityMaxWidthPx
+            val cityFontSizeSp = if (
+                cityNeedsSecondLine && cityDesiredWidthAtBaseSize > cityMaxWidthPx * 2f
+            ) {
+                (10f * cityMaxWidthPx * 2f / cityDesiredWidthAtBaseSize).coerceAtLeast(7f)
+            } else {
+                10f
+            }
             views.setInt(R.id.weather_city, "setMaxWidth", cityMaxWidthPx)
+            views.setInt(R.id.weather_city, "setMaxLines", if (cityNeedsSecondLine) 2 else 1)
+            views.setTextViewTextSize(
+                R.id.weather_city, TypedValue.COMPLEX_UNIT_SP, cityFontSizeSp
+            )
             // Keep the complete update label on one line. Reduce its font only
             // when the actual available width requires it; never wrap early.
             val updatePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
