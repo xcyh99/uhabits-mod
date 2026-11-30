@@ -51,6 +51,7 @@ on:
       - weather-102-first-row-four-units
       - weather-103-first-row-priority
       - weather-104-fixed-header-units
+      - weather-105-divider-clicks
   pull_request:
     branches:
       - dev
