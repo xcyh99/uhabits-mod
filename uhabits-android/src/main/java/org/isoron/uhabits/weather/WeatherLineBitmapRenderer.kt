@@ -98,7 +98,7 @@ internal object WeatherLineBitmapRenderer {
             val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
                 style = Paint.Style.STROKE
-                strokeWidth = (2f * density).coerceAtLeast(1f)
+                setStrokeWidth((2f * density).coerceAtLeast(1f))
             }
             val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = 0x553F8FE8
