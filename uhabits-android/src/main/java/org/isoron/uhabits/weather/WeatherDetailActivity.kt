@@ -156,7 +156,10 @@ class WeatherDetailActivity : AppCompatActivity() {
             hint = "输入城市名称，例如：南京"
             setSingleLine(true)
         }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(
+            this,
+            if (darkTheme) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
+        )
             .setTitle("添加常用城市")
             .setMessage("输入城市名称，系统将自动查找对应位置")
             .setView(input)
