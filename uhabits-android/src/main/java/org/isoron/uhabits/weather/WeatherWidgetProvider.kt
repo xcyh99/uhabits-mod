@@ -458,6 +458,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
         // The first header row is fixed at 36dp; do not inherit a saved height preference.
+        val headerHeightDp = 36
         val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
         fun applyMetricDisplay(
             labelId: Int,
