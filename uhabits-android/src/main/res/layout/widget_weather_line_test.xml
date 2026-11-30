@@ -139,6 +139,7 @@
                     android:id="@+id/weather_humidity_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="start|center_vertical"
                     android:gravity="start"
                     android:includeFontPadding="false"
                     android:maxLines="1"
@@ -147,9 +148,10 @@
                     android:textSize="8sp" />
                 <TextView
                     android:id="@+id/weather_humidity_value"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="start"
+                    android:layout_gravity="center_vertical"
+                    android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="--"
@@ -166,6 +168,7 @@
                     android:id="@+id/weather_rain_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="start|center_vertical"
                     android:gravity="start"
                     android:includeFontPadding="false"
                     android:maxLines="1"
@@ -174,9 +177,10 @@
                     android:textSize="8sp" />
                 <TextView
                     android:id="@+id/weather_rain_value"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="start"
+                    android:layout_gravity="center_vertical"
+                    android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="--"
@@ -194,7 +198,8 @@
                     android:id="@+id/weather_wind_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
+                    android:layout_gravity="start|center_vertical"
+                    android:gravity="start"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="风"
@@ -202,8 +207,9 @@
                     android:textSize="8sp" />
                 <TextView
                     android:id="@+id/weather_wind_value"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
