@@ -111,7 +111,74 @@ object WeatherRepository {
         }.start()
     }
 
-    private fun parse(json: JSONObject, city: String, fetchedAt: Long): WeatherSnapshot {
+    /** Fetches a selected homepage city without changing the desktop widget's active location. */
+    fun fetchForCity(context: Context, city: WeatherCity, callback: (WeatherSnapshot?) -> Unit) {
+        val appContext = context.applicationContext
+        Thread {
+            val cachePrefs = appContext.getSharedPreferences("weather_homepage_cache_v1", Context.MODE_PRIVATE)
+            val cacheKey = String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
+            val cachedRaw = cachePrefs.getString(cacheKey, null)
+            val cached = runCatching {
+                if (cachedRaw == null) null else parse(JSONObject(cachedRaw), city.name,
+                    cachePrefs.getLong(cacheKey + "_time", 0L))
+            }.getOrNull()
+            try {
+                val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
+                    "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+                    "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
+                    "&forecast_days=7&timezone=Asia%2FShanghai"
+                val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
+                    .openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = 12000
+                    connection.readTimeout = 12000
+                    connection.requestMethod = "GET"
+                    val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val now = System.currentTimeMillis()
+                    cachePrefs.edit().putString(cacheKey, json.toString())
+                        .putLong(cacheKey + "_time", now).apply()
+                    callback(parse(json, city.name, now))
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Exception) {
+                callback(cached)
+            }
+        }.start()
+    }
+
+    /** Resolves the last known device location; the caller must obtain runtime location permission first. */
+    fun fetchCurrentLocation(context: Context, callback: (WeatherSnapshot?) -> Unit) {
+        val appContext = context.applicationContext
+        Thread {
+            val location = runCatching {
+                val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+                val candidates = listOf(
+                    android.location.LocationManager.NETWORK_PROVIDER,
+                    android.location.LocationManager.GPS_PROVIDER
+                ).mapNotNull { provider ->
+                    try { manager.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+                }
+                candidates.maxByOrNull { it.time }
+            }.getOrNull()
+            if (location == null) {
+                callback(null)
+                return@Thread
+            }
+            val cityName = runCatching {
+                @Suppress("DEPRECATION")
+                android.location.Geocoder(appContext, Locale.CHINA)
+                    .getFromLocation(location.latitude, location.longitude, 1)
+                    ?.firstOrNull()?.let { address ->
+                        address.locality ?: address.subAdminArea ?: address.adminArea
+                    }
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: "当前位置"
+            fetchForCity(appContext, WeatherCity(cityName, location.latitude, location.longitude), callback)
+        }.start()
+    }
+
+    internal fun parse(json: JSONObject, city: String, fetchedAt: Long): WeatherSnapshot {
         val current = json.getJSONObject("current")
         val daily = json.getJSONObject("daily")
         val hourly = json.getJSONObject("hourly")
