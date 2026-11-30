@@ -82,12 +82,6 @@ object WeatherRepository {
             )
             val cached = load(appContext)
             val cacheMatchesMode = prefs.getBoolean(HISTORY_CACHE_KEY, false) == includeHistory
-            if (!force && cached != null && cacheMatchesMode &&
-                System.currentTimeMillis() - cached.fetchedAt < CACHE_TTL
-            ) {
-                callback(cached)
-                return@Thread
-            }
             val autoLocation = widgetPrefs.getString(
                 WeatherWidgetSettingsActivity.PREF_LOCATION_MODE,
                 WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
@@ -113,6 +107,15 @@ object WeatherRepository {
                         ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: "当前位置"
             } else prefs.getString("city", DEFAULT_CITY) ?: DEFAULT_CITY
+            val cacheMatchesLocation =
+                kotlin.math.abs((prefs.getString("request_latitude", null)?.toDoubleOrNull() ?: DEFAULT_LAT) - lat) < 0.01 &&
+                kotlin.math.abs((prefs.getString("request_longitude", null)?.toDoubleOrNull() ?: DEFAULT_LON) - lon) < 0.01
+            if (!force && cached != null && cacheMatchesMode && cacheMatchesLocation &&
+                System.currentTimeMillis() - cached.fetchedAt < CACHE_TTL
+            ) {
+                callback(cached)
+                return@Thread
+            }
             val query = "latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                 "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
@@ -130,11 +133,13 @@ object WeatherRepository {
                 prefs.edit().putString(CACHE_KEY, json.toString())
                     .putLong(FETCHED_KEY, now)
                     .putString("city", city)
+                    .putString("request_latitude", lat.toString())
+                    .putString("request_longitude", lon.toString())
                     .putBoolean(HISTORY_CACHE_KEY, includeHistory)
                     .apply()
                 callback(parse(json, city, now))
             } catch (_: Exception) {
-                callback(if (cacheMatchesMode) cached else null)
+                callback(if (cacheMatchesMode && cacheMatchesLocation) cached else null)
             } finally {
                 connection.disconnect()
             }
