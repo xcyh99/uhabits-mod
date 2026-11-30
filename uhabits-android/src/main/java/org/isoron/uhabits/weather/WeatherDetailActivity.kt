@@ -34,6 +34,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var selectedCity: WeatherCity? = null
     private lateinit var content: LinearLayout
     private var darkTheme = false
+    private var renderedIconStyle = -1
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
     private val cardColor: Int get() = if (darkTheme) Color.rgb(38, 42, 50) else Color.WHITE
@@ -59,6 +60,13 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
         openInitialCity()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val style = WeatherIconRenderer.selectedStyle(this)
+        if (renderedIconStyle != -1 && renderedIconStyle != style) render()
+        renderedIconStyle = style
     }
 
     override fun onNewIntent(intent: Intent) {
