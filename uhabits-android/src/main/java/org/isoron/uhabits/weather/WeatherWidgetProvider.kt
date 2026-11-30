@@ -305,6 +305,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         var remainingWeight = cityWeight + descriptionWeight + temperatureWeight + detailWeight
         var visibleDividers = 3
+
+        // In the fourth unit, center the first (humidity) row as a complete group.
+        // Offset the second (rain) row so its first label begins at the same x-coordinate.
+        val detailWidthDp = ((widgetWidthDp - 13f).coerceAtLeast(0f) * detailWeight /
+            (cityWeight + descriptionWeight + temperatureWeight + detailWeight))
+        val humidityRowWidthDp = measure("湿", 8f) + measure(humidity, 16f) + 2f
+        val rainStartInsetPx = (((detailWidthDp - humidityRowWidthDp) / 2f)
+            .coerceAtLeast(0f) * density).roundToInt()
+        views.setInt(R.id.weather_humidity_area, "setGravity", android.view.Gravity.CENTER)
+        views.setInt(R.id.weather_rain_area, "setGravity", android.view.Gravity.START)
+        views.setViewPadding(R.id.weather_rain_area, rainStartInsetPx, 0, 0, 0)
         fun availableWeightedWidthDp(): Float =
             (widgetWidthDp - 10f - visibleDividers).coerceAtLeast(0f)
         fun allocatedWidthDp(weight: Float): Float =
@@ -348,22 +359,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             visibleDividers--
         }
 
-        // The description is the sole always-visible unit. It can wrap to two lines;
-        // estimate the best two-line split using measured glyph widths, then reduce
-        // its font only if the available width still cannot accommodate that split.
+        // The description is the sole always-visible unit. Shrink its font first
+        // to preserve a single line; only when the 8sp lower bound is still too wide
+        // will TextView naturally wrap it (maxLines=2 in the layout).
         val descriptionWidth = allocatedWidthDp(descriptionWeight).coerceAtLeast(1f)
-        var bestTwoLineWidth = measure(description, 26f, bold = true)
-        for (split in 1 until description.length) {
-            val lineWidth = maxOf(
-                measure(description.substring(0, split), 26f, bold = true),
-                measure(description.substring(split), 26f, bold = true)
-            )
-            if (lineWidth < bestTwoLineWidth) bestTwoLineWidth = lineWidth
-        }
-        val descriptionSize = if (bestTwoLineWidth + 1f <= descriptionWidth) {
+        val singleLineRequiredWidth = measure(description, 26f, bold = true) + 2f
+        val descriptionSize = if (singleLineRequiredWidth <= descriptionWidth) {
             26f
         } else {
-            (26f * (descriptionWidth / (bestTwoLineWidth + 1f))).coerceIn(8f, 26f)
+            (26f * (descriptionWidth / singleLineRequiredWidth)).coerceIn(8f, 26f)
         }
         views.setTextViewTextSize(
             R.id.weather_current_desc,
