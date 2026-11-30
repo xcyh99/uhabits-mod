@@ -277,6 +277,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val descriptionWeight = 4.8125f
         var remainingWeight = 1.28f + descriptionWeight + 0.675625f + 0.8f
 
+        // Reset every hideable region before recalculating for the new width.
+        // This makes a previously hidden region eligible to return after resizing.
+        views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
+        views.setViewVisibility(R.id.weather_header_divider_left, View.VISIBLE)
+        views.setViewVisibility(R.id.weather_detail_info, View.VISIBLE)
+        views.setViewVisibility(R.id.weather_header_divider_right, View.VISIBLE)
+        views.setViewVisibility(R.id.weather_current_temp_area, View.VISIBLE)
+        views.setViewVisibility(R.id.weather_header_divider_temperature, View.VISIBLE)
+        views.setViewVisibility(R.id.weather_current_desc, View.VISIBLE)
+
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             textSize = 26f * scaledDensity
         }
