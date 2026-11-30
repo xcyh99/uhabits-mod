@@ -14,6 +14,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.TextPaint
@@ -90,12 +92,22 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 updateWeatherWidgets(context)
             }
             ACTION_REFRESH_WEATHER -> {
-                // Give immediate visual feedback before starting the network request.
+                // Show green feedback immediately, then restore the data-driven color
+                // exactly one second after the tap, independent of network duration.
+                val refreshStartedAt = System.currentTimeMillis()
+                val mainHandler = Handler(Looper.getMainLooper())
                 updateWeatherWidgets(context, isRefreshing = true)
-                WeatherRepository.fetch(context, force = true) {
-                    // The repository snapshot keeps its previous fetchedAt when refresh fails,
-                    // so a failed request cannot clear the stale warning.
-                    updateWeatherWidgets(context, it, isRefreshing = false)
+                mainHandler.postDelayed({
+                    updateWeatherWidgets(context, isRefreshing = false)
+                }, 1_000L)
+                WeatherRepository.fetch(context, force = true) { refreshedSnapshot ->
+                    // Keep green for the full second if the request finishes quickly.
+                    // If it takes longer, its result is rendered as soon as it arrives.
+                    val remainingFeedbackMs =
+                        (1_000L - (System.currentTimeMillis() - refreshStartedAt)).coerceAtLeast(0L)
+                    mainHandler.postDelayed({
+                        updateWeatherWidgets(context, refreshedSnapshot, isRefreshing = false)
+                    }, remainingFeedbackMs)
                 }
             }
             else -> return
