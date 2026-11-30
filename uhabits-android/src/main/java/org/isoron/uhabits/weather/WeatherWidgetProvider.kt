@@ -655,7 +655,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.weather_city_area, refreshPendingIntent)
 
         // The three third-priority metric regions open component settings.
-        val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
+        val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java).apply {
+            action = "org.isoron.habits.action.OPEN_WEATHER_WIDGET_SETTINGS"
+            // Widget clicks originate outside the app's Activity stack. Always bring
+            // the settings screen itself to the foreground, never the app home screen.
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        }
         val settingsIntent = PendingIntent.getActivity(
             context, 7003, openSettings,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
