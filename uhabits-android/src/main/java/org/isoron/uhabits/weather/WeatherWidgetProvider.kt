@@ -43,6 +43,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED -> {
+                scheduleAutoRefresh(context)
+            }
             ACTION_SELECT_DAY -> {
                 val tappedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
                 val currentSelectedDate = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
