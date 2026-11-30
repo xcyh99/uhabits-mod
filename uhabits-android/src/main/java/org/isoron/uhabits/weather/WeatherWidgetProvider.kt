@@ -694,8 +694,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
-        views.setTextViewText(R.id.weather_current_high, $highText)
-        views.setTextViewText(R.id.weather_current_low, $lowText)
+        views.setTextViewText(R.id.weather_current_high, highText)
+        views.setTextViewText(R.id.weather_current_low, lowText)
 
         // Third-priority metric titles are always one character, in fixed order:
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
