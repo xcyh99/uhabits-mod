@@ -527,7 +527,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "--")
             applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "--")
             applyHeaderPriorityLayout(
-                context, views, widgetWidthDp, "…", "天气", "正在获取预报",
+                context, views, widgetWidthDp, "天气", "正在获取预报",
                 "--", "--", "--", "--", "--"
             )
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
@@ -598,7 +598,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             "风", noonWind?.toString() ?: "--"
         )
         applyHeaderPriorityLayout(
-            context, views, widgetWidthDp, selectedWeatherText,
+            context, views, widgetWidthDp,
             snapshot.city, "$updated（$elapsedLabel）", highText, lowText,
             noonHumidity?.toString() ?: "--", selectedDay?.rain?.toString() ?: "--",
             noonWind?.toString() ?: "--"
