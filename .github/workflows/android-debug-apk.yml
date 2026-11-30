@@ -57,6 +57,7 @@ on:
       - weather-1885-navigation-settings
       - weather-111b1-next
       - weather-homepage-111b3
+      - weather-icons-111b10
   pull_request:
     branches:
       - dev
