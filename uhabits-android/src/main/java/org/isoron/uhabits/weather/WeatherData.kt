@@ -64,6 +64,14 @@ object WeatherRepository {
         }.getOrNull()
     }
 
+    fun setManualCity(context: Context, city: WeatherCity) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("city", city.name)
+            .putString("latitude", city.latitude.toString())
+            .putString("longitude", city.longitude.toString())
+            .apply()
+    }
+
     fun fetch(context: Context, force: Boolean = false, callback: (WeatherSnapshot?) -> Unit = {}) {
         val appContext = context.applicationContext
         Thread {
@@ -80,9 +88,31 @@ object WeatherRepository {
                 callback(cached)
                 return@Thread
             }
-            val lat = prefs.getString("latitude", null)?.toDoubleOrNull() ?: DEFAULT_LAT
-            val lon = prefs.getString("longitude", null)?.toDoubleOrNull() ?: DEFAULT_LON
-            val city = prefs.getString("city", DEFAULT_CITY) ?: DEFAULT_CITY
+            val autoLocation = widgetPrefs.getString(
+                WeatherWidgetSettingsActivity.PREF_LOCATION_MODE,
+                WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
+            ) == WeatherWidgetSettingsActivity.LOCATION_MODE_AUTO
+            val deviceLocation = if (autoLocation) runCatching {
+                val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+                listOf(
+                    android.location.LocationManager.NETWORK_PROVIDER,
+                    android.location.LocationManager.GPS_PROVIDER
+                ).mapNotNull { provider ->
+                    try { manager.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+                }.maxByOrNull { it.time }
+            }.getOrNull() else null
+            val lat = deviceLocation?.latitude
+                ?: prefs.getString("latitude", null)?.toDoubleOrNull() ?: DEFAULT_LAT
+            val lon = deviceLocation?.longitude
+                ?: prefs.getString("longitude", null)?.toDoubleOrNull() ?: DEFAULT_LON
+            val city = if (deviceLocation != null) {
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    android.location.Geocoder(appContext, Locale.CHINA)
+                        .getFromLocation(deviceLocation.latitude, deviceLocation.longitude, 1)
+                        ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: "当前位置"
+            } else prefs.getString("city", DEFAULT_CITY) ?: DEFAULT_CITY
             val query = "latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                 "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
