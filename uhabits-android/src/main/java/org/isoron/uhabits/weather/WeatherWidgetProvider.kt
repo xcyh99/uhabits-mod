@@ -736,14 +736,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         // The selected date's highest hourly precipitation probability is shown.
         val selectedRainProbability = selectedHours.maxOfOrNull { it.rain } ?: selectedDay?.rain
-        // Today uses the API current observation; future dates use the noon hourly forecast.
-        val selectedHumidity = if (selectedDay?.date == WeatherRepository.todayDate()) {
-            snapshot.humidity
-        } else {
-            noonHumidity
-        }
-        // The selected date's highest hourly precipitation probability is shown.
-        val selectedRainProbability = selectedHours.maxOfOrNull { it.rain } ?: selectedDay?.rain
 
         val selectedWeatherText = selectedDay?.let { WeatherRepository.weatherText(it.code) } ?: "天气"
         val highText = selectedDay?.high?.toString() ?: "--"
