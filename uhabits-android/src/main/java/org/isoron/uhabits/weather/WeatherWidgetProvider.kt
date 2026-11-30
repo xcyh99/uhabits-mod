@@ -21,8 +21,8 @@ import android.text.SpannableStringBuilder
 import android.text.TextPaint
 import android.text.style.RelativeSizeSpan
 import android.text.style.SuperscriptSpan
-import android.util.TypedValue
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.isoron.uhabits.R
@@ -325,7 +325,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 "detailNeedsMore=$detailNeedsMoreWidth descriptionNeedsMore=$descriptionNeedsMoreInitially"
         )
         // Priority 2: hide the fourth unit first.
-        if (detailWidthDp + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()) {
+        val hideDetail = detailWidthDp + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()
+        if (hideDetail) {
             views.setViewVisibility(R.id.weather_detail_info, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_right, View.GONE)
             visibleFixedWidth -= detailWidthDp
@@ -338,7 +339,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("999H", 8f)
         ) + 2f
         // Priority 3: hide the first unit only after the fourth has yielded.
-        if (cityWidthDp + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()) {
+        val hideCity = cityWidthDp + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()
+        if (hideCity) {
             views.setViewVisibility(R.id.weather_city_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
             visibleFixedWidth -= cityWidthDp
@@ -350,25 +352,18 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("$low°", 16f, bold = true)
         ) + 2f
         // Priority 4: the third unit is the last one to be hidden.
-        if (temperatureWidthDp + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()) {
+        val hideTemperature = temperatureWidthDp + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()
+        if (hideTemperature) {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
-        }
-        val hiddenUnits = buildList {
-            if (descriptionNeedsMoreInitially || detailNeedsMoreWidth) add("fourth")
-            if (viewsVisibilityForDiagnostics(cityWidthDp, cityRequiredWidth, descriptionNeedsMoreWidth())) add("first")
-            if (viewsVisibilityForDiagnostics(temperatureWidthDp, temperatureRequiredWidth, descriptionNeedsMoreWidth())) add("third")
         }
         Log.d(
             "WeatherWidgetLayoutDiag",
             "headerResult descriptionAvailableDp=${descriptionAvailableWidthDp()} " +
                 "cityRequiredDp=$cityRequiredWidth temperatureRequiredDp=$temperatureRequiredWidth " +
-                "hiddenByWidthEstimate=$hiddenUnits"
+                "hiddenUnits=fourth:$hideDetail,first:$hideCity,third:$hideTemperature"
         )
     }
-
-    private fun viewsVisibilityForDiagnostics(fixedWidthDp: Float, requiredWidthDp: Float, descNeedsMore: Boolean): Boolean =
-        fixedWidthDp + 0.5f < requiredWidthDp || descNeedsMore
 
     private fun createWeatherViews(
         context: Context,
