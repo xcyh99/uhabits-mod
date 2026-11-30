@@ -3,6 +3,8 @@ package org.isoron.uhabits.weather
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.Manifest
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -17,6 +19,7 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
@@ -28,6 +31,10 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 /** User-adjustable appearance parameters for the weather home-screen widget. */
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
     companion object {
+        const val PREF_LOCATION_MODE = "weather_location_mode"
+        const val LOCATION_MODE_AUTO = "auto"
+        const val LOCATION_MODE_MANUAL = "manual"
+        private const val LOCATION_PERMISSION_REQUEST = 8102
         const val PREF_SHOW_HEADER_DIVIDERS = "weather_widget_show_header_dividers"
         const val PREF_SHOW_ALL_BORDERS = "weather_widget_show_all_borders"
         const val PREF_CURVE_GAIN = "weather_widget_curve_gain"
@@ -79,6 +86,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
     private val store by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private var valueLabel: TextView? = null
     private var gainInput: EditText? = null
+    private var locationModeSpinner: Spinner? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val preferences = (application as HabitsApplication).component.preferences
@@ -111,6 +119,119 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(16))
+        })
+
+        // Location mode is the first weather setting. Manual mode uses a saved city;
+        // automatic mode uses the phone's last known GPS/network location.
+        val locationCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(11).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        locationCard.addView(TextView(this).apply {
+            text = "位置获取方式"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        locationCard.addView(TextView(this).apply {
+            text = "自动定位会按手机当前位置获取天气；手动模式使用下方指定的城市，不跟随手机移动。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        val locationModeOptions = listOf("自动定位", "手动选择城市")
+        val savedMode = store.getString(PREF_LOCATION_MODE, LOCATION_MODE_MANUAL) ?: LOCATION_MODE_MANUAL
+        val modeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherWidgetSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                locationModeOptions
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(if (savedMode == LOCATION_MODE_AUTO) 0 else 1, false)
+        }
+        locationModeSpinner = modeSpinner
+        locationCard.addView(modeSpinner, LinearLayout.LayoutParams(-1, dp(44)))
+
+        val cityRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = if (savedMode == LOCATION_MODE_MANUAL) View.VISIBLE else View.GONE
+        }
+        cityRow.addView(TextView(this).apply {
+            text = "手动城市"
+            textSize = 13f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        val savedCities = WeatherCityStore.cities(this)
+        val manualCity = WeatherCityStore.manualDefault(this)
+        val citySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherWidgetSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                savedCities.map { it.name }
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(savedCities.indexOfFirst { it.name == manualCity.name }.coerceAtLeast(0), false)
+        }
+        cityRow.addView(citySpinner, LinearLayout.LayoutParams(dp(170), dp(44)))
+        locationCard.addView(cityRow)
+
+        var firstModeSelection = true
+        modeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (firstModeSelection) {
+                    firstModeSelection = false
+                    return
+                }
+                if (position == 0) {
+                    val granted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                        PackageManager.PERMISSION_GRANTED ||
+                        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (granted) {
+                        store.edit().putString(PREF_LOCATION_MODE, LOCATION_MODE_AUTO).apply()
+                        cityRow.visibility = View.GONE
+                        refreshWeatherWidgets()
+                    } else {
+                        modeSpinner.setSelection(1)
+                        requestPermissions(
+                            arrayOf(
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                                Manifest.permission.ACCESS_FINE_LOCATION
+                            ),
+                            LOCATION_PERMISSION_REQUEST
+                        )
+                    }
+                } else {
+                    store.edit().putString(PREF_LOCATION_MODE, LOCATION_MODE_MANUAL).apply()
+                    cityRow.visibility = View.VISIBLE
+                    refreshWeatherWidgets()
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        var firstCitySelection = true
+        citySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (firstCitySelection) {
+                    firstCitySelection = false
+                    return
+                }
+                val city = savedCities.getOrNull(position) ?: return
+                WeatherCityStore.setManualDefault(this@WeatherWidgetSettingsActivity, city)
+                WeatherRepository.setManualCity(this@WeatherWidgetSettingsActivity, city)
+                if (store.getString(PREF_LOCATION_MODE, LOCATION_MODE_MANUAL) == LOCATION_MODE_MANUAL) {
+                    refreshWeatherWidgets()
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        root.addView(locationCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
         })
 
         // Automatic weather refresh controls are placed first on this settings page.
@@ -1092,6 +1213,26 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
     private fun savePlotBounds(enabled: Boolean) {
         store.edit().putBoolean(PREF_SHOW_PLOT_BOUNDS, enabled).apply()
         refreshWeatherWidgets()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == LOCATION_PERMISSION_REQUEST) {
+            val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            if (granted) {
+                store.edit().putString(PREF_LOCATION_MODE, LOCATION_MODE_AUTO).apply()
+                locationModeSpinner?.setSelection(0)
+                refreshWeatherWidgets()
+            } else {
+                store.edit().putString(PREF_LOCATION_MODE, LOCATION_MODE_MANUAL).apply()
+                locationModeSpinner?.setSelection(1)
+                Toast.makeText(this, "未授予定位权限，已保留手动城市模式", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun refreshWeatherWidgets() {
