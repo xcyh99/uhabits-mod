@@ -64,6 +64,11 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, ComponentAddActivity::class.java))
         }
 
+        card("天气预报", "打开天气预报主页，查看天气与逐小时详情") {
+            startActivity(Intent(this, org.isoron.uhabits.weather.WeatherDetailActivity::class.java)
+                .putExtra(org.isoron.uhabits.weather.WeatherDetailActivity.EXTRA_FROM_WIDGET, true))
+        }
+
         card("组件恢复向导", "从完全备份恢复组件设置，并重新添加到桌面") {
             startActivity(Intent(this, PictureWidgetRestoreActivity::class.java))
         }
