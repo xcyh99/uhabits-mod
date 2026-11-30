@@ -99,7 +99,7 @@
                 android:gravity="center_horizontal|bottom"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="--°"
+                android:text="--"
                 android:textColor="#FFFFA34A"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -111,7 +111,7 @@
                 android:gravity="center_horizontal|top"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="--°"
+                android:text="--"
                 android:textColor="#FF65A9FF"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -127,7 +127,7 @@
             android:id="@+id/weather_detail_info"
             android:layout_width="33dp"
             android:layout_height="match_parent"
-            android:layout_marginEnd="-5dp"
+            android:layout_marginEnd="-2dp"
             android:gravity="start"
             android:orientation="vertical">
             <FrameLayout
