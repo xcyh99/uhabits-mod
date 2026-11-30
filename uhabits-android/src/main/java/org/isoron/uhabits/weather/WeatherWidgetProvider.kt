@@ -278,8 +278,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         var showTemperature = true
         fun descriptionAvailableWidthDp(): Float {
             val fixed = (if (showCity) cityRequiredWidth else 0f) +
-                (if (showDetails) detailRequiredWidth else 0) +
-                (if (showTemperature) temperatureRequiredWidth else 0)
+                (if (showDetails) detailRequiredWidth else 0f) +
+                (if (showTemperature) temperatureRequiredWidth else 0f)
             val dividers = (if (showCity) 1 else 0) +
                 (if (showDetails) 1 else 0) + (if (showTemperature) 1 else 0)
             return (widgetWidthDp - 10f - fixed - dividers).coerceAtLeast(0f)
