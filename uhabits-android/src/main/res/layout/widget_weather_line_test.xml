@@ -20,7 +20,7 @@
 
         <LinearLayout
             android:id="@+id/weather_city_area"
-            android:layout_width="53dp"
+            android:layout_width="33dp"
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="vertical">
@@ -87,7 +87,7 @@
 
         <LinearLayout
             android:id="@+id/weather_current_temp_area"
-            android:layout_width="28dp"
+            android:layout_width="33dp"
             android:layout_height="match_parent"
             android:gravity="center"
             android:orientation="vertical">
@@ -125,7 +125,7 @@
 
         <LinearLayout
             android:id="@+id/weather_detail_info"
-            android:layout_width="36dp"
+            android:layout_width="33dp"
             android:layout_height="match_parent"
             android:gravity="start"
             android:orientation="vertical">
