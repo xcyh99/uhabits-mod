@@ -61,7 +61,7 @@ object WeatherIconRenderer {
 
         fun paint(color: Int, fill: Boolean = true, width: Float = stroke) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
-            style = if (fill) Paint.Style.FILL else Paint.Style.STROKE
+            this.style = if (fill) Paint.Style.FILL else Paint.Style.STROKE
             strokeWidth = width
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
