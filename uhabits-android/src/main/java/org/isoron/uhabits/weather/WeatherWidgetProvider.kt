@@ -281,6 +281,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_detail_info, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_right, View.VISIBLE)
         views.setViewVisibility(R.id.weather_current_temp_area, View.VISIBLE)
+        // Shift the complete high/low temperature pair upward by 1dp without changing its internal line spacing.
+        views.setFloat(R.id.weather_current_temp_area, "setTranslationY", -density)
         views.setViewVisibility(R.id.weather_header_divider_temperature, View.VISIBLE)
         views.setViewVisibility(R.id.weather_current_desc, View.VISIBLE)
 
