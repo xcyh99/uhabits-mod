@@ -448,7 +448,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_temperature, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
-        val updatedLineHeightDp = (headerHeightDp - cityLineHeightDp).coerceAtLeast(1)
         setTextHeight(R.id.weather_city, cityLineHeightDp)
         setTextHeight(R.id.weather_updated, updatedLineHeightDp)
         setTextHeight(R.id.weather_elapsed, elapsedLineHeightDp)
