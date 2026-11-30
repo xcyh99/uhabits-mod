@@ -133,8 +133,7 @@
                 android:id="@+id/weather_humidity_area"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                android:orientation="horizontal">
+                android:layout_weight="1">
                 <TextView
                     android:id="@+id/weather_humidity_label"
                     android:layout_width="wrap_content"
@@ -162,8 +161,7 @@
                 android:id="@+id/weather_rain_area"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                android:orientation="horizontal">
+                android:layout_weight="1">
                 <TextView
                     android:id="@+id/weather_rain_label"
                     android:layout_width="wrap_content"
@@ -192,8 +190,7 @@
                 android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                android:orientation="horizontal">
+                android:layout_weight="1">
                 <TextView
                     android:id="@+id/weather_wind_label"
                     android:layout_width="wrap_content"
