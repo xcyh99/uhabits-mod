@@ -486,7 +486,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Rows 1, 2, 4 and 5 are built to the configured height.
         // The chart remains the special case: it fills remaining space in auto mode.
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
-        setTextHeight(R.id.weather_header, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_temperature, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
