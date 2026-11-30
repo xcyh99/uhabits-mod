@@ -274,6 +274,23 @@ class WeatherDetailActivity : AppCompatActivity() {
         content.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
+    private fun refreshIconButton(): TextView = TextView(this).apply {
+        text = "⟳"
+        textSize = 25f
+        gravity = Gravity.CENTER
+        setTextColor(if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128))
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (darkTheme) Color.rgb(53, 62, 76) else Color.rgb(232, 241, 249))
+            setStroke(dp(1), if (darkTheme) Color.rgb(83, 105, 132) else Color.rgb(199, 216, 231))
+        }
+        contentDescription = "刷新天气"
+        setOnClickListener { manualRefresh() }
+        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginStart = dp(8)
+        }
+    }
+
     private fun render() {
         content.removeAllViews()
         val data = snapshot
@@ -300,15 +317,27 @@ class WeatherDetailActivity : AppCompatActivity() {
         renderCityBar()
 
         if (data == null) {
-            content.addView(label("正在获取天气预报…", 14f).apply { setPadding(0, dp(20), 0, dp(20)) })
-            content.addView(label("可以点击上方城市切换，或点击刷新重试。", 12f, color = secondaryText))
+            val loadingRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            loadingRow.addView(label("天气数据加载中…", 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
+            loadingRow.addView(refreshIconButton())
+            content.addView(loadingRow, LinearLayout.LayoutParams(-1, dp(54)))
+            content.addView(label("页面优先读取本地缓存；可点击右侧按钮手动刷新。", 12f, color = secondaryText))
             return
         }
 
-        content.addView(label(
+        val currentWeatherRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        currentWeatherRow.addView(label(
             "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
             30f, true
-        ).apply { setPadding(0, dp(8), 0, dp(2)) })
+        ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(0, -2, 1f))
+        currentWeatherRow.addView(refreshIconButton())
+        content.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, -2))
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
 
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
