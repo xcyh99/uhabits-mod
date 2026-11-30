@@ -9,7 +9,7 @@
     <LinearLayout
         android:id="@+id/weather_header"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
+        android:layout_height="36dp"
         android:paddingStart="5dp"
         android:paddingEnd="5dp"
         android:paddingTop="1dp"
