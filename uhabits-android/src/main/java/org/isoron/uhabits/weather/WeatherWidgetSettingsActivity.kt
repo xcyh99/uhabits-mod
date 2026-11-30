@@ -511,6 +511,27 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(-2, dp(34)).apply {
                 rightMargin = dp(5)
             })
+            line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
+                text = "保存"
+                textSize = 9f
+                minHeight = 0
+                minWidth = 0
+                setPadding(dp(5), 0, dp(5), 0)
+                setOnClickListener {
+                    val value = heightInput.text.toString().trim().toIntOrNull()
+                    if (value == null || value !in 24..300) {
+                        heightInput.error = "请输入24～300"
+                    } else {
+                        heightInput.error = null
+                        if (store.getInt(heightKey, defaultHeight) != value) {
+                            store.edit().putInt(heightKey, value).apply()
+                            refreshWeatherWidgets()
+                        }
+                    }
+                }
+            }, LinearLayout.LayoutParams(-2, dp(32)).apply {
+                rightMargin = dp(4)
+            })
             var rowVisibilitySwitch: Switch? = null
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "恢复默认"
@@ -533,7 +554,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                     refreshWeatherWidgets()
                 }
             }, LinearLayout.LayoutParams(-2, dp(32)).apply {
-                rightMargin = dp(5)
+                rightMargin = dp(4)
             })
             rowVisibilitySwitch = Switch(this@WeatherWidgetSettingsActivity).apply {
                 isChecked = store.getBoolean(visibleKey, true)
@@ -543,20 +564,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 }
             }
             line.addView(rowVisibilitySwitch, LinearLayout.LayoutParams(-2, dp(38)))
-            heightInput.setOnFocusChangeListener { _, hasFocus ->
-                if (!hasFocus) {
-                    val value = heightInput.text.toString().toIntOrNull()
-                    if (value == null || value !in 24..300) {
-                        heightInput.error = "24～300"
-                    } else {
-                        heightInput.error = null
-                        if (store.getInt(heightKey, defaultHeight) != value) {
-                            store.edit().putInt(heightKey, value).apply()
-                            refreshWeatherWidgets()
-                        }
-                    }
-                }
-            }
             rowLayoutCard.addView(line)
         }
 
