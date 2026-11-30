@@ -315,7 +315,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             "headerInput widthDp=$widgetWidthDp description='${description}' " +
                 "descriptionMeasuredDp=$descriptionRequiredWidth " +
                 "descriptionAvailableDp=$descriptionAvailableInitially " +
-                "descriptionSafetyDp=$descriptionSafetyWidthDp " +
                 "detailMeasuredRequiredDp=$detailRequiredWidth detailFixedDp=$detailWidthDp " +
                 "detailNeedsMore=$detailNeedsMoreWidth descriptionNeedsMore=$descriptionNeedsMoreInitially"
         )
