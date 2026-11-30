@@ -384,7 +384,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 measure(description, fittedSizeSp, bold = true) + 2f > availableDescriptionWidth
             if (stillNeedsSecondLine) {
                 views.setInt(R.id.weather_current_desc, "setMaxLines", 2)
-                views.setInt(R.id.weather_current_desc, "setSingleLine", false)
+                views.setBoolean(R.id.weather_current_desc, "setSingleLine", false)
                 val expandedHeaderHeightDp = maxOf(headerHeightDp, 52)
                 val expandedHeaderHeightPx = (expandedHeaderHeightDp * density).roundToInt()
                 views.setInt(R.id.weather_current_desc, "setHeight", expandedHeaderHeightPx)
@@ -394,12 +394,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 views.setInt(R.id.weather_header_divider_right, "setHeight", expandedHeaderHeightPx)
             } else {
                 views.setInt(R.id.weather_current_desc, "setMaxLines", 1)
-                views.setInt(R.id.weather_current_desc, "setSingleLine", true)
+                views.setBoolean(R.id.weather_current_desc, "setSingleLine", true)
             }
         } else {
             views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, 26f)
             views.setInt(R.id.weather_current_desc, "setMaxLines", 1)
-            views.setInt(R.id.weather_current_desc, "setSingleLine", true)
+            views.setBoolean(R.id.weather_current_desc, "setSingleLine", true)
         }
 
         // Hide only the painted line, retaining each divider's original 1dp slot.
