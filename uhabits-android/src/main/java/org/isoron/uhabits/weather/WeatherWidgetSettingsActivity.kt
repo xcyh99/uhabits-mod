@@ -450,11 +450,13 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
         })
+        var chartAutoSwitch: Switch? = null
         fun addCompactWeatherRow(
             label: String,
             visibleKey: String,
             heightKey: String,
-            defaultHeight: Int
+            defaultHeight: Int,
+            resetChartAuto: Boolean = false
         ) {
             val line = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -498,6 +500,10 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                         .putInt(heightKey, defaultHeight)
                         .putBoolean(visibleKey, true)
                         .apply()
+                    if (resetChartAuto) {
+                        store.edit().putBoolean(PREF_CHART_AUTO_HEIGHT, true).apply()
+                        chartAutoSwitch?.isChecked = true
+                    }
                     heightInput.setText(defaultHeight.toString())
                     heightInput.error = null
                     rowVisibilitySwitch?.isChecked = true
@@ -533,7 +539,10 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
 
         addCompactWeatherRow("第一行", PREF_SHOW_HEADER, PREF_HEADER_HEIGHT, DEFAULT_HEADER_HEIGHT)
         addCompactWeatherRow("第二行", PREF_SHOW_FORECAST, PREF_FORECAST_HEIGHT, DEFAULT_FORECAST_HEIGHT)
-        addCompactWeatherRow("第三行", PREF_SHOW_CHART, PREF_CHART_HEIGHT, DEFAULT_CHART_HEIGHT)
+        addCompactWeatherRow(
+            "第三行", PREF_SHOW_CHART, PREF_CHART_HEIGHT, DEFAULT_CHART_HEIGHT,
+            resetChartAuto = true
+        )
         val chartAutoRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -544,13 +553,14 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             textSize = 12f
             setTextColor(secondary)
         }, LinearLayout.LayoutParams(0, dp(34), 1f))
-        chartAutoRow.addView(Switch(this).apply {
+        chartAutoSwitch = Switch(this).apply {
             isChecked = store.getBoolean(PREF_CHART_AUTO_HEIGHT, true)
             setOnCheckedChangeListener { _, checked ->
                 store.edit().putBoolean(PREF_CHART_AUTO_HEIGHT, checked).apply()
                 refreshWeatherWidgets()
             }
-        }, LinearLayout.LayoutParams(-2, dp(36)))
+        }
+        chartAutoRow.addView(chartAutoSwitch, LinearLayout.LayoutParams(-2, dp(36)))
         rowLayoutCard.addView(chartAutoRow)
         addCompactWeatherRow("第四行", PREF_SHOW_HOURLY, PREF_HOURLY_HEIGHT, DEFAULT_HOURLY_HEIGHT)
         addCompactWeatherRow(
