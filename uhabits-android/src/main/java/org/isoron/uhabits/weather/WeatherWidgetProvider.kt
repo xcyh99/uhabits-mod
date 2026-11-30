@@ -93,22 +93,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 updateWeatherWidgets(context)
             }
             ACTION_REFRESH_WEATHER -> {
-                // Show green feedback immediately, then restore the data-driven color
-                // exactly one second after the tap, independent of network duration.
+                // Green feedback lasts at least one second and never ends before the request completes.
                 val refreshStartedAt = System.currentTimeMillis()
                 val mainHandler = Handler(Looper.getMainLooper())
                 updateWeatherWidgets(context, isRefreshing = true)
-                mainHandler.postDelayed({
-                    updateWeatherWidgets(context, isRefreshing = false)
-                }, 1_000L)
                 WeatherRepository.fetch(context, force = true) { refreshedSnapshot ->
-                    // Keep green for the full second if the request finishes quickly.
-                    // If it takes longer, its result is rendered as soon as it arrives.
-                    val remainingFeedbackMs =
-                        (1_000L - (System.currentTimeMillis() - refreshStartedAt)).coerceAtLeast(0L)
+                    val elapsedMs = System.currentTimeMillis() - refreshStartedAt
+                    val remainingMinimumFeedbackMs = (1_000L - elapsedMs).coerceAtLeast(0L)
                     mainHandler.postDelayed({
                         updateWeatherWidgets(context, refreshedSnapshot, isRefreshing = false)
-                    }, remainingFeedbackMs)
+                    }, remainingMinimumFeedbackMs)
                 }
             }
             else -> return
@@ -247,34 +241,18 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * First-row width policy only: restore all optional units, then hide them
-     * in the agreed order when their fixed XML text sizes cannot fit.
-     * No automatic font resizing, wrapping, inset adjustment, or alignment.
+     * Keep the weather description visible and prevent clipping by yielding
+     * optional units in priority order, then shrinking and finally wrapping it.
      */
     private fun applyHeaderPriorityLayout(
-        context: Context,
-        views: RemoteViews,
-        widgetWidthDp: Int,
-        city: String,
-        updated: String,
-        description: String,
-        high: String,
-        low: String,
-        humidity: String,
-        rain: String,
-        wind: String
+        context: Context, views: RemoteViews, widgetWidthDp: Int, city: String, updated: String,
+        description: String, high: String, low: String, humidity: String, rain: String, wind: String
     ) {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-
-        // The first, third, and fourth units have fixed 33dp widths.
-        // The second (description) unit takes all remaining width.
         val cityWidthDp = 33f
         val temperatureWidthDp = 33f
         val detailWidthDp = 33f
-
-        // Restore all units first; each render recalculates the priority from
-        // the full layout so hidden units return when sufficient width exists.
         views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_left, View.VISIBLE)
         views.setViewVisibility(R.id.weather_detail_info, View.VISIBLE)
@@ -282,49 +260,29 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_current_temp_area, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_temperature, View.VISIBLE)
         views.setViewVisibility(R.id.weather_current_desc, View.VISIBLE)
-
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
         fun measure(text: String, sizeSp: Float, bold: Boolean = false): Float {
             paint.textSize = sizeSp * scaledDensity
             paint.typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
             return paint.measureText(text) / density
         }
-
         var visibleDividers = 3
         var visibleFixedWidth = cityWidthDp + temperatureWidthDp + detailWidthDp
+        // Actual header padding is 5dp on both sides: subtract 10dp, not 4dp.
         fun descriptionAvailableWidthDp(): Float =
             (widgetWidthDp - 10f - visibleDividers - visibleFixedWidth).coerceAtLeast(0f)
-
-        // The second unit uses its available space first. Only when its actual
-        // description cannot fit do the fixed side units yield, in this order:
-        // fourth unit, first unit, then third unit.
-        val descriptionRequiredWidth = measure(description, 26f, bold = true) + 2f
-        // App-widget hosts can make the real content area slightly narrower than
-        // the width reported in options. Keep an additional safety allowance so
-        // the centered description is never left partially clipped at the edges.
-        val descriptionSafetyWidthDp = 8f
+        var descriptionSizeSp = 26f
+        val safetyWidthDp = 8f
+        fun descriptionRequiredWidthDp(): Float = measure(description, descriptionSizeSp, bold = true) + safetyWidthDp
         fun descriptionNeedsMoreWidth(): Boolean =
-            descriptionAvailableWidthDp() + 0.5f <
-                descriptionRequiredWidth + descriptionSafetyWidthDp
-
+            descriptionAvailableWidthDp() + 0.5f < descriptionRequiredWidthDp()
         val detailRequiredWidth = maxOf(
             measure("湿", 8f) + measure(humidity, 16f) + 2f,
             measure("降", 8f) + measure(rain, 16f) + 2f,
             measure("风", 8f) + measure(wind, 16f) + 2f
         ) + 1f
-        val descriptionAvailableInitially = descriptionAvailableWidthDp()
-        val detailNeedsMoreWidth = detailWidthDp + 0.5f < detailRequiredWidth
-        val descriptionNeedsMoreInitially = descriptionNeedsMoreWidth()
-        Log.d(
-            "WeatherWidgetLayoutDiag",
-            "headerInput widthDp=$widgetWidthDp description='${description}' " +
-                "descriptionMeasuredDp=$descriptionRequiredWidth " +
-                "descriptionAvailableDp=$descriptionAvailableInitially " +
-                "descriptionSafetyDp=$descriptionSafetyWidthDp " +
-                "detailMeasuredRequiredDp=$detailRequiredWidth detailFixedDp=$detailWidthDp " +
-                "detailNeedsMore=$detailNeedsMoreWidth descriptionNeedsMore=$descriptionNeedsMoreInitially"
-        )
-        // Priority 2: hide the fourth unit first.
+        // Priority 2: hide the fourth unit first, either if its own content
+        // cannot fit or if the description still needs room.
         val hideDetail = detailWidthDp + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()
         if (hideDetail) {
             views.setViewVisibility(R.id.weather_detail_info, View.GONE)
@@ -332,11 +290,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             visibleFixedWidth -= detailWidthDp
             visibleDividers--
         }
-
         val cityRequiredWidth = maxOf(
-            measure(city.take(3), 10f, bold = true),
-            measure(updated, 8f),
-            measure("999H", 8f)
+            measure(city.take(3), 10f, bold = true), measure(updated, 8f), measure("999H", 8f)
         ) + 2f
         // Priority 3: hide the first unit only after the fourth has yielded.
         val hideCity = cityWidthDp + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()
@@ -346,25 +301,26 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             visibleFixedWidth -= cityWidthDp
             visibleDividers--
         }
-
-        val temperatureRequiredWidth = maxOf(
-            measure("$high°", 16f, bold = true),
-            measure("$low°", 16f, bold = true)
-        ) + 2f
-        // Priority 4: the third unit is the last one to be hidden.
+        fun temperatureWidth(text: String): Float =
+            measure(text, 18f, bold = true) + measure("°", 18f, bold = true) * DEGREE_SIGN_SCALE
+        val temperatureRequiredWidth = maxOf(temperatureWidth(high), temperatureWidth(low)) + 2f
+        // Priority 4: hide the third unit last.
         val hideTemperature = temperatureWidthDp + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()
         if (hideTemperature) {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
+            visibleFixedWidth -= temperatureWidthDp
+            visibleDividers--
         }
-        Log.d(
-            "WeatherWidgetLayoutDiag",
-            "headerResult descriptionAvailableDp=${descriptionAvailableWidthDp()} " +
-                "cityRequiredDp=$cityRequiredWidth temperatureRequiredDp=$temperatureRequiredWidth " +
-                "hiddenUnits=fourth:$hideDetail,first:$hideCity,third:$hideTemperature"
-        )
+        // Priority 5: keep the description, reducing its font only after all
+        // optional units have yielded. Priority 6 permits wrapping as the last resort.
+        while (descriptionNeedsMoreWidth() && descriptionSizeSp > 10f) descriptionSizeSp -= 1f
+        val allowWrap = descriptionNeedsMoreWidth()
+        views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, descriptionSizeSp)
+        views.setInt(R.id.weather_current_desc, "setMaxLines", if (allowWrap) 2 else 1)
+        Log.d("WeatherWidgetLayoutDiag", "header widthDp=$widgetWidthDp availableDp=${descriptionAvailableWidthDp()} " +
+            "hiddenUnits=fourth:$hideDetail,first:$hideCity,third:$hideTemperature descriptionSizeSp=$descriptionSizeSp wrap=$allowWrap")
     }
-
     private fun createWeatherViews(
         context: Context,
         options: Bundle,
@@ -581,8 +537,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.weather_updated, refreshColor)
             views.setTextColor(R.id.weather_elapsed, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
-            views.setTextViewText(R.id.weather_current_high, "--°")
-            views.setTextViewText(R.id.weather_current_low, "--°")
+            views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("--°"))
+            views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("--°"))
             applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "--")
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "--")
             applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "--")
@@ -639,8 +595,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
-        views.setTextViewText(R.id.weather_current_high, "$highText°")
-        views.setTextViewText(R.id.weather_current_low, "$lowText°")
+        views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("$highText°"))
+        views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("$lowText°"))
 
         // Third-priority metric titles are always one character, in fixed order:
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
