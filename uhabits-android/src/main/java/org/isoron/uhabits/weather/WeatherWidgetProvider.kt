@@ -108,9 +108,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val refreshStartedAt = System.currentTimeMillis()
                 val mainHandler = Handler(Looper.getMainLooper())
                 updateWeatherWidgets(context, isRefreshing = true)
-                mainHandler.postDelayed({
-                    updateWeatherWidgets(context, isRefreshing = false)
-                }, 1_000L)
                 WeatherRepository.fetch(context, force = true) { refreshedSnapshot ->
                     // Keep green for the full second if the request finishes quickly.
                     // If it takes longer, its result is rendered as soon as it arrives.
