@@ -306,16 +306,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         var remainingWeight = cityWeight + descriptionWeight + temperatureWeight + detailWeight
         var visibleDividers = 3
 
-        // In the fourth unit, center the first (humidity) row as a complete group.
-        // Offset the second (rain) row so its first label begins at the same x-coordinate.
-        val detailWidthDp = ((widgetWidthDp - 13f).coerceAtLeast(0f) * detailWeight /
-            (cityWeight + descriptionWeight + temperatureWeight + detailWeight))
-        val humidityRowWidthDp = measure("湿", 8f) + measure(humidity, 16f) + 2f
-        val rainStartInsetPx = (((detailWidthDp - humidityRowWidthDp) / 2f)
-            .coerceAtLeast(0f) * density).roundToInt()
-        views.setInt(R.id.weather_humidity_area, "setGravity", android.view.Gravity.CENTER)
-        views.setInt(R.id.weather_rain_area, "setGravity", android.view.Gravity.START)
-        views.setViewPadding(R.id.weather_rain_area, rainStartInsetPx, 0, 0, 0)
         fun availableWeightedWidthDp(): Float =
             (widgetWidthDp - 10f - visibleDividers).coerceAtLeast(0f)
         fun allocatedWidthDp(weight: Float): Float =
@@ -358,6 +348,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             remainingWeight -= temperatureWeight
             visibleDividers--
         }
+
+        // Center the fourth unit's first row as a group. Start the second row
+        // at the same horizontal position as the first row's leading label.
+        val detailWidthDp = if (remainingWeight > 0f) allocatedWidthDp(detailWeight) else 0f
+        val humidityRowWidthDp = measure("湿", 8f) + measure(humidity, 16f) + 2f
+        val rainStartInsetPx = (((detailWidthDp - humidityRowWidthDp) / 2f)
+            .coerceAtLeast(0f) * density).roundToInt()
+        views.setInt(R.id.weather_humidity_area, "setGravity", android.view.Gravity.CENTER)
+        views.setInt(R.id.weather_rain_area, "setGravity", android.view.Gravity.START)
+        views.setViewPadding(R.id.weather_rain_area, rainStartInsetPx, 0, 0, 0)
 
         // The description is the sole always-visible unit. Shrink its font first
         // to preserve a single line; only when the 8sp lower bound is still too wide
