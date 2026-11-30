@@ -29,6 +29,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_SHOW_HEADER_DIVIDERS = "weather_widget_show_header_dividers"
+        const val PREF_SHOW_ALL_BORDERS = "weather_widget_show_all_borders"
         const val PREF_CURVE_GAIN = "weather_widget_curve_gain"
         const val PREF_SHOW_HEADER_BORDER = "weather_widget_show_header_border"
         const val PREF_SHOW_FORECAST_BORDER = "weather_widget_show_forecast_border"
@@ -270,16 +271,25 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }
         }
         rowBorderCard.addView(TextView(this).apply {
-            text = "天气区域白边"
+            text = "天气区域白边与分割线"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
         })
         rowBorderCard.addView(TextView(this).apply {
-            text = "五行白色细边框分别独立开关；第三行边框沿折线区域外围显示，不挤占绘图区。"
+            text = "总开关统一控制所有行白边和第一行单元分割线；下方各项仍可分别设置，关闭总开关时全部隐藏。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
+        })
+        rowBorderCard.addView(Switch(this).apply {
+            text = "显示所有白边与分割线"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_SHOW_ALL_BORDERS, true)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_SHOW_ALL_BORDERS, checked).apply()
+                refreshWeatherWidgets()
+            }
         })
         val headerBorderSwitch = Switch(this).apply {
             text = "第一行：天气概况白边"
