@@ -106,6 +106,7 @@
                 android:id="@+id/weather_current_low"
                 android:layout_width="match_parent"
                 android:layout_height="18dp"
+                android:layout_marginTop="-2dp"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -143,7 +144,7 @@
                     android:maxLines="1"
                     android:text="湿"
                     android:textColor="#D7DFEA"
-                    android:textSize="8sp" />
+                    android:textSize="7sp" />
                 <TextView
                     android:id="@+id/weather_humidity_value"
                     android:layout_width="match_parent"
@@ -171,7 +172,7 @@
                     android:maxLines="1"
                     android:text="降"
                     android:textColor="#D7DFEA"
-                    android:textSize="8sp" />
+                    android:textSize="7sp" />
                 <TextView
                     android:id="@+id/weather_rain_value"
                     android:layout_width="match_parent"
