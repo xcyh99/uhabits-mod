@@ -29,7 +29,8 @@ internal object WeatherLineBitmapRenderer {
         heightPx: Int,
         density: Float,
         curveGain: Float = DEFAULT_CURVE_GAIN,
-        showPlotBounds: Boolean = false
+        showPlotBounds: Boolean = false,
+        selectedIndex: Int? = null
     ): Bitmap {
         require(highs.size == 7 && lows.size == 7) {
             "Weather chart requires seven high and seven low temperatures"
@@ -90,6 +91,25 @@ internal object WeatherLineBitmapRenderer {
         // Draw the curves first. Label placement must never alter these paths.
         drawCurve(highPoints, HIGH_COLOR)
         drawCurve(lowPoints, LOW_COLOR)
+
+        // Optional selected-day rings are used by the full weather page.
+        // With selectedIndex=null the desktop widget rendering remains unchanged.
+        selectedIndex?.takeIf { it in 0..6 }?.let { index ->
+            val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = (2f * density).coerceAtLeast(1f)
+            }
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x553F8FE8
+                style = Paint.Style.FILL
+            }
+            val radius = 5f * density
+            listOf(highPoints[index], lowPoints[index]).forEach { point ->
+                canvas.drawCircle(point.x, point.y, radius, fillPaint)
+                canvas.drawCircle(point.x, point.y, radius, ringPaint)
+            }
+        }
 
         // Optional diagnostic boundary: stroke is drawn inward so the plot's
         // geometry and curve coordinates remain exactly unchanged.
