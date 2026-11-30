@@ -294,7 +294,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             (widgetWidthDp - 4f - visibleDividers - visibleFixedWidth).coerceAtLeast(0f)
 
         var descriptionSizeSp = 26f
-        val safetyWidthDp = 3f
+        val safetyWidthDp = 8f
         fun descriptionRequiredWidthDp(): Float =
             measure(description, descriptionSizeSp, bold = true) + safetyWidthDp
         fun descriptionNeedsMoreWidth(): Boolean =
