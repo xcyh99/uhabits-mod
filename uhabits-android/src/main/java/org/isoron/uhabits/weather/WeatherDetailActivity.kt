@@ -11,6 +11,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
@@ -152,11 +154,25 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun addCityDialog() {
+        val inputBackground = GradientDrawable().apply {
+            setColor(if (darkTheme) Color.rgb(48, 53, 63) else Color.rgb(248, 249, 251))
+            cornerRadius = dp(8).toFloat()
+            setStroke(dp(1), if (darkTheme) Color.rgb(91, 101, 118) else Color.rgb(210, 216, 224))
+        }
         val input = EditText(this).apply {
             hint = "输入城市名称，例如：南京"
             setSingleLine(true)
+            setTextColor(primaryText)
+            setHintTextColor(secondaryText)
+            background = inputBackground
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    if (darkTheme) Color.rgb(91, 101, 118) else Color.rgb(180, 188, 198)
+                )
+            }
         }
-        AlertDialog.Builder(
+        val dialog = AlertDialog.Builder(
             this,
             if (darkTheme) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
         )
@@ -178,7 +194,28 @@ class WeatherDetailActivity : AppCompatActivity() {
                         }
                     }
                 }
-            }.show()
+            }
+            .create()
+        dialog.setOnShowListener {
+            if (darkTheme) {
+                dialog.window?.setBackgroundDrawable(
+                    GradientDrawable().apply {
+                        setColor(Color.rgb(34, 38, 46))
+                        cornerRadius = dp(12).toFloat()
+                        setStroke(dp(1), Color.rgb(75, 82, 95))
+                    }
+                )
+            }
+            dialog.findViewById<TextView>(android.R.id.alertTitle)?.setTextColor(primaryText)
+            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(secondaryText)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(
+                if (darkTheme) Color.rgb(190, 198, 210) else Color.rgb(70, 91, 112)
+            )
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(
+                if (darkTheme) Color.rgb(135, 198, 160) else Color.rgb(45, 120, 82)
+            )
+        }
+        dialog.show()
     }
 
     private fun removeCityDialog(city: WeatherCity) {
@@ -195,9 +232,9 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun renderCityBar() {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val row = CityFlowLayout(this).apply {
+            horizontalSpacing = dp(7)
+            verticalSpacing = dp(7)
         }
         fun chip(text: String, selected: Boolean, onClick: () -> Unit): TextView =
             TextView(this).apply {
@@ -207,13 +244,18 @@ class WeatherDetailActivity : AppCompatActivity() {
                 setTextColor(if (selected) Color.WHITE else primaryText)
                 gravity = Gravity.CENTER
                 setPadding(dp(13), dp(8), dp(13), dp(8))
+                maxWidth = (resources.displayMetrics.widthPixels - dp(32)).coerceAtLeast(dp(160))
+                setSingleLine(false)
                 background = GradientDrawable().apply {
                     setColor(if (selected) Color.rgb(55, 125, 91) else cardColor)
                     cornerRadius = dp(18).toFloat()
                     setStroke(dp(1), if (selected) Color.rgb(55, 125, 91) else cardStroke)
                 }
                 setOnClickListener { onClick() }
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(7) }
+                layoutParams = ViewGroup.MarginLayoutParams(-2, -2).apply {
+                    marginEnd = dp(7)
+                    bottomMargin = dp(7)
+                }
             }
 
         row.addView(chip("当前位置", selectedCity == null) { fetchCurrentLocation() })
@@ -226,10 +268,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             row.addView(view)
         }
         row.addView(chip("＋", false) { addCityDialog() })
-        content.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(row)
-        })
+        content.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun render() {
@@ -317,18 +356,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 WeatherWidgetSettingsActivity.PREF_CURVE_GAIN,
                 WeatherWidgetSettingsActivity.DEFAULT_CURVE_GAIN
             )
-            val chartWidth = (resources.displayMetrics.widthPixels - dp(32)).coerceAtLeast(dp(220))
             val chartHeight = dp(142)
-            val bitmap: Bitmap = WeatherLineBitmapRenderer.render(
-                highs = visibleDays.map { it.high },
-                lows = visibleDays.map { it.low },
-                widthPx = chartWidth,
-                heightPx = chartHeight,
-                density = density,
-                curveGain = curveGain,
-                selectedIndex = selectedIndex
-            )
-            chart.setImageBitmap(bitmap)
             chart.setOnTouchListener { _, event ->
                 if (event.action == MotionEvent.ACTION_UP) {
                     val index = ((event.x / chart.width.coerceAtLeast(1)) * 7f)
@@ -339,6 +367,23 @@ class WeatherDetailActivity : AppCompatActivity() {
                 } else true
             }
             content.addView(chart, LinearLayout.LayoutParams(-1, chartHeight))
+            // Render only after layout: the bitmap width now exactly matches the
+            // measured day-strip width, so all seven curve nodes share the same
+            // column centers as the seven forecast-day items above.
+            chart.post {
+                if (chart.parent != null && chart.width > 0) {
+                    val bitmap: Bitmap = WeatherLineBitmapRenderer.render(
+                        highs = visibleDays.map { it.high },
+                        lows = visibleDays.map { it.low },
+                        widthPx = chart.width,
+                        heightPx = chart.height.coerceAtLeast(1),
+                        density = density,
+                        curveGain = curveGain,
+                        selectedIndex = selectedIndex
+                    )
+                    chart.setImageBitmap(bitmap)
+                }
+            }
 
             val day = selected
             section("${day.date} · ${WeatherRepository.weatherText(day.code)}")
@@ -395,4 +440,95 @@ class WeatherDetailActivity : AppCompatActivity() {
         const val EXTRA_DATE = "weather_selected_date"
         const val EXTRA_FROM_WIDGET = "weather_opened_from_widget"
     }
+}
+
+
+/**
+ * A lightweight wrapping container for the weather page's city chips.
+ * It avoids horizontal scrolling and lets long city names wrap within the
+ * available screen width without adding a third-party layout dependency.
+ */
+private class CityFlowLayout(context: android.content.Context) : ViewGroup(context) {
+    var horizontalSpacing: Int = 0
+    var verticalSpacing: Int = 0
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val available = (width - paddingLeft - paddingRight).coerceAtLeast(0)
+        var lineWidth = 0
+        var lineHeight = 0
+        var totalHeight = paddingTop + paddingBottom
+        var maxLineWidth = 0
+
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child.visibility == View.GONE) continue
+            val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+            val childAvailable = (available - lp.leftMargin - lp.rightMargin).coerceAtLeast(0)
+            val childWidthSpec = MeasureSpec.makeMeasureSpec(childAvailable, MeasureSpec.AT_MOST)
+            val childHeightSpec = getChildMeasureSpec(
+                heightMeasureSpec,
+                paddingTop + paddingBottom + lp.topMargin + lp.bottomMargin,
+                lp.height
+            )
+            child.measure(childWidthSpec, childHeightSpec)
+            val childWidth = child.measuredWidth + lp.leftMargin + lp.rightMargin
+            val childHeight = child.measuredHeight + lp.topMargin + lp.bottomMargin
+            val proposed = if (lineWidth == 0) childWidth else lineWidth + horizontalSpacing + childWidth
+            if (lineWidth > 0 && proposed > available) {
+                totalHeight += lineHeight + verticalSpacing
+                maxLineWidth = maxOf(maxLineWidth, lineWidth)
+                lineWidth = childWidth
+                lineHeight = childHeight
+            } else {
+                lineWidth = proposed
+                lineHeight = maxOf(lineHeight, childHeight)
+            }
+        }
+        if (lineWidth > 0) {
+            totalHeight += lineHeight
+            maxLineWidth = maxOf(maxLineWidth, lineWidth)
+        }
+        val desiredWidth = maxLineWidth + paddingLeft + paddingRight
+        setMeasuredDimension(
+            resolveSize(desiredWidth, widthMeasureSpec),
+            resolveSize(totalHeight, heightMeasureSpec)
+        )
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        val available = (right - left - paddingLeft - paddingRight).coerceAtLeast(0)
+        var x = paddingLeft
+        var y = paddingTop
+        var lineHeight = 0
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child.visibility == View.GONE) continue
+            val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+            val childWidth = child.measuredWidth
+            val childHeight = child.measuredHeight
+            val occupiedWidth = childWidth + lp.leftMargin + lp.rightMargin
+            if (x > paddingLeft && x - paddingLeft + occupiedWidth > available) {
+                x = paddingLeft
+                y += lineHeight + verticalSpacing
+                lineHeight = 0
+            }
+            x += lp.leftMargin
+            child.layout(x, y + lp.topMargin, x + childWidth, y + lp.topMargin + childHeight)
+            x += childWidth + lp.rightMargin + horizontalSpacing
+            lineHeight = maxOf(lineHeight, childHeight + lp.topMargin + lp.bottomMargin)
+        }
+    }
+
+    override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams =
+        ViewGroup.MarginLayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+
+    override fun generateLayoutParams(attrs: android.util.AttributeSet?): ViewGroup.LayoutParams =
+        ViewGroup.MarginLayoutParams(context, attrs)
+
+    override fun generateLayoutParams(p: ViewGroup.LayoutParams): ViewGroup.LayoutParams =
+        ViewGroup.MarginLayoutParams(p)
+
+    override fun checkLayoutParams(p: ViewGroup.LayoutParams): Boolean =
+        p is ViewGroup.MarginLayoutParams
 }
