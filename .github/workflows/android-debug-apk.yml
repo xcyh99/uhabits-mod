@@ -55,6 +55,7 @@ on:
       - weather-108-fourth-align
       - weather-111-forecast-settings
       - weather-1885-navigation-settings
+      - weather-111b1-next
   pull_request:
     branches:
       - dev
