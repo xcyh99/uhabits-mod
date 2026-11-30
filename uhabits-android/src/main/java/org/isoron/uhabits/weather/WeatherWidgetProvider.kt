@@ -362,7 +362,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Only after all three side units have yielded does the description
         // receive any font-size reduction. Preserve 26sp whenever it fits.
         val onlyDescriptionRemains = hideDetail && hideCity && hideTemperature
-        val availableDescriptionWidth = descriptionAvailableWidthDp()
+        val availableDescriptionWidth = (
+            widgetWidthDp - 10f -
+                (if (hideCity) 0f else cityWidthDp) -
+                (if (hideDetail) 0f else detailWidthDp) -
+                (if (hideTemperature) 0f else temperatureWidthDp) -
+                (if (hideCity) 0f else 1f) -
+                (if (hideDetail) 0f else 1f) -
+                (if (hideTemperature) 0f else 1f)
+            ).coerceAtLeast(0f)
         val baseDescriptionWidth = measure(description, 26f, bold = true) + 2f
         if (onlyDescriptionRemains && availableDescriptionWidth + 0.5f < baseDescriptionWidth) {
             var fittedSizeSp = 26f
@@ -634,7 +642,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "--")
             applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "--")
             applyHeaderPriorityLayout(
-                context, views, widgetWidthDp, "天气", "--:--", "…",
+                context, views, widgetWidthDp, headerHeightDp, "天气", "--:--", "…",
                 "--", "--", "--", "--", "--"
             )
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
@@ -704,7 +712,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             "风", noonWind?.toString() ?: "--"
         )
         applyHeaderPriorityLayout(
-            context, views, widgetWidthDp,
+            context, views, widgetWidthDp, headerHeightDp,
             snapshot.city.take(3), updated, selectedWeatherText, highText, lowText,
             noonHumidity?.toString() ?: "--", selectedDay?.rain?.toString() ?: "--",
             noonWind?.toString() ?: "--"
