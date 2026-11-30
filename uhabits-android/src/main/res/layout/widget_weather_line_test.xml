@@ -95,7 +95,7 @@
             android:orientation="vertical">
             <TextView
                 android:id="@+id/weather_current_high"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
@@ -107,7 +107,7 @@
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/weather_current_low"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
