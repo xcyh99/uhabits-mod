@@ -636,8 +636,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.weather_updated, refreshColor)
             views.setTextColor(R.id.weather_elapsed, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
-            views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("--°"))
-            views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("--°"))
+            views.setTextViewText(R.id.weather_current_high, "--")
+            views.setTextViewText(R.id.weather_current_low, "--")
             applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "--")
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "--")
             applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "--")
@@ -694,8 +694,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
-        views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("$highText°"))
-        views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("$lowText°"))
+        views.setTextViewText(R.id.weather_current_high, $highText)
+        views.setTextViewText(R.id.weather_current_low, $lowText)
 
         // Third-priority metric titles are always one character, in fixed order:
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
