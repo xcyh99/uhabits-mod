@@ -239,26 +239,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
      * No automatic font resizing, wrapping, inset adjustment, or alignment.
      */
     private fun applyHeaderPriorityLayout(
-        context: Context,
-        views: RemoteViews,
-        widgetWidthDp: Int,
-        city: String,
-        updated: String,
-        description: String,
-        high: String,
-        low: String,
-        humidity: String,
-        rain: String,
-        wind: String
+        context: Context, views: RemoteViews, widgetWidthDp: Int, city: String, updated: String,
+        description: String, high: String, low: String, humidity: String, rain: String, wind: String
     ) {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-        val cityWeight = 1.28f
-        val descriptionWeight = 3.0f
-        val temperatureWeight = 0.675625f
-        val detailWeight = 0.8f
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val cityWidthDp = prefs.getInt(WeatherWidgetSettingsActivity.PREF_CITY_WIDTH,
+            WeatherWidgetSettingsActivity.DEFAULT_CITY_WIDTH).coerceIn(1, 300)
+        val temperatureWidthDp = prefs.getInt(WeatherWidgetSettingsActivity.PREF_TEMPERATURE_WIDTH,
+            WeatherWidgetSettingsActivity.DEFAULT_TEMPERATURE_WIDTH).coerceIn(1, 300)
+        val detailWidthDp = prefs.getInt(WeatherWidgetSettingsActivity.PREF_DETAIL_WIDTH,
+            WeatherWidgetSettingsActivity.DEFAULT_DETAIL_WIDTH).coerceIn(1, 300)
 
-        // Restore optional units first so they return when the widget gets wider.
         views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_left, View.VISIBLE)
         views.setViewVisibility(R.id.weather_detail_info, View.VISIBLE)
@@ -273,51 +266,65 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             paint.typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
             return paint.measureText(text) / density
         }
+        fun px(dp: Float) = (dp * density).roundToInt().coerceAtLeast(1)
+        val cityPx = px(cityWidthDp.toFloat())
+        val temperaturePx = px(temperatureWidthDp.toFloat())
+        val detailPx = px(detailWidthDp.toFloat())
 
-        var remainingWeight = cityWeight + descriptionWeight + temperatureWeight + detailWeight
-        var visibleDividers = 3
-        fun availableWeightedWidthDp(): Float =
-            (widgetWidthDp - 10f - visibleDividers).coerceAtLeast(0f)
-        fun allocatedWidthDp(weight: Float): Float =
-            availableWeightedWidthDp() * weight / remainingWeight
+        // Android 10-compatible RemoteViews sizing: wrap_content + minimum width,
+        // with child TextViews capped so content cannot expand the fixed regions.
+        views.setInt(R.id.weather_city_area, "setMinimumWidth", cityPx)
+        views.setInt(R.id.weather_current_temp_area, "setMinimumWidth", temperaturePx)
+        views.setInt(R.id.weather_detail_info, "setMinimumWidth", detailPx)
+        val refreshPx = px(measure("↻", 12f, true))
+        views.setInt(R.id.weather_city, "setMaxWidth", (cityPx - refreshPx - px(2f)).coerceAtLeast(1))
+        views.setInt(R.id.weather_updated, "setMaxWidth", cityPx)
+        val labelWidth = maxOf(measure("湿", 8f), measure("降", 8f), measure("风", 8f))
+        val detailValueMaxPx = px((detailWidthDp - labelWidth - 3f).coerceAtLeast(1f))
+        views.setInt(R.id.weather_humidity_value, "setMaxWidth", detailValueMaxPx)
+        views.setInt(R.id.weather_rain_value, "setMaxWidth", detailValueMaxPx)
+        views.setInt(R.id.weather_wind_value, "setMaxWidth", detailValueMaxPx)
 
-        // The description area gives up excess blank width first. If its text
-        // still needs room, optional units yield in this order: city, details, temperature.
-        val descriptionRequiredWidth = measure(description, 26f, bold = true) + 2f
-        fun descriptionNeedsMoreWidth(): Boolean =
-            allocatedWidthDp(descriptionWeight) + 0.5f < descriptionRequiredWidth
-
+        val descriptionRequiredWidth = measure(description, 26f, true) + 2f
         val cityRequiredWidth = maxOf(
-            measure(city, 10f, bold = true) + measure("↻", 12f, bold = true) + 1f,
+            measure(city, 10f, true) + measure("↻", 12f, true) + 1f,
             measure(updated, 8f) + 1f
         )
-        if (allocatedWidthDp(cityWeight) + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()) {
-            views.setViewVisibility(R.id.weather_city_area, View.GONE)
-            views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
-            remainingWeight -= cityWeight
-            visibleDividers--
-        }
-
         val detailRequiredWidth = maxOf(
             measure("湿", 8f) + measure(humidity, 16f) + 2f,
             measure("降", 8f) + measure(rain, 16f) + 2f,
             measure("风", 8f) + measure(wind, 16f) + 2f
         ) + 1f
-        if (allocatedWidthDp(detailWeight) + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()) {
-            views.setViewVisibility(R.id.weather_detail_info, View.GONE)
-            views.setViewVisibility(R.id.weather_header_divider_right, View.GONE)
-            remainingWeight -= detailWeight
-            visibleDividers--
-        }
-
         val temperatureRequiredWidth = maxOf(
-            measure("$high°", 16f, bold = true),
-            measure("$low°", 16f, bold = true)
+            measure("$high°", 16f, true), measure("$low°", 16f, true)
         ) + 2f
-        if (allocatedWidthDp(temperatureWeight) + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()) {
-            views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
-            views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
+
+        var showCity = true
+        var showDetails = true
+        var showTemperature = true
+        fun descriptionAvailableWidthDp(): Float {
+            val fixed = (if (showCity) cityWidthDp else 0) +
+                (if (showDetails) detailWidthDp else 0) +
+                (if (showTemperature) temperatureWidthDp else 0)
+            val dividers = (if (showCity) 1 else 0) +
+                (if (showDetails) 1 else 0) + (if (showTemperature) 1 else 0)
+            return (widgetWidthDp - 10f - fixed - dividers).coerceAtLeast(0f)
         }
+        fun descriptionNeedsMoreWidth() =
+            descriptionAvailableWidthDp() + 0.5f < descriptionRequiredWidth
+
+        // Strict hiding priority: first unit, fourth unit, third unit.
+        if (descriptionNeedsMoreWidth()) showCity = false
+        if (descriptionNeedsMoreWidth()) showDetails = false
+        if (descriptionNeedsMoreWidth()) showTemperature = false
+
+        views.setViewVisibility(R.id.weather_city_area, if (showCity) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_header_divider_left, if (showCity) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_detail_info, if (showDetails) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_header_divider_right, if (showDetails) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_current_temp_area, if (showTemperature) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.weather_header_divider_temperature,
+            if (showTemperature) View.VISIBLE else View.GONE)
     }
 
     private fun createWeatherViews(

@@ -20,14 +20,13 @@
 
         <LinearLayout
             android:id="@+id/weather_city_area"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1.28"
             android:gravity="center_vertical"
             android:orientation="vertical">
             <LinearLayout
                 android:id="@+id/weather_city_line"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
@@ -54,7 +53,7 @@
             </LinearLayout>
             <TextView
                 android:id="@+id/weather_updated"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
                 android:maxLines="1"
@@ -73,7 +72,7 @@
             android:id="@+id/weather_current_desc"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="3.0"
+            android:layout_weight="1"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -90,9 +89,8 @@
 
         <LinearLayout
             android:id="@+id/weather_current_temp_area"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_weight="0.675625"
             android:gravity="center"
             android:orientation="vertical">
             <TextView
@@ -129,14 +127,13 @@
 
         <LinearLayout
             android:id="@+id/weather_detail_info"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_weight="0.8"
             android:gravity="start"
             android:orientation="vertical">
             <LinearLayout
                 android:id="@+id/weather_humidity_area"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="start"
@@ -165,7 +162,7 @@
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/weather_rain_area"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="start"
@@ -195,7 +192,7 @@
             <LinearLayout
                 android:id="@+id/weather_wind_area"
                 android:visibility="gone"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
