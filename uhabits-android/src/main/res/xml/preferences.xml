@@ -173,6 +173,12 @@
                 android:summary="扫雷、2048、数独、推箱子和飞鸟穿越；离线运行，可关闭音效。"
                 app:iconSpaceReserved="false" />
 
+        <Preference
+                android:key="weatherForecast"
+                android:title="天气预报"
+                android:summary="查看天气主页、未来天气及逐小时天气信息。"
+                app:iconSpaceReserved="false" />
+
 
 
 
