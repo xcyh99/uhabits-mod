@@ -48,9 +48,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_SHOW_HOURLY_CONTINUATION = "weather_widget_show_hourly_continuation"
         const val PREF_SHOW_HOURLY_CONTINUATION_BORDER = "weather_widget_show_hourly_continuation_border"
         const val PREF_HEADER_HEIGHT = "weather_widget_header_height"
-        const val PREF_CITY_WIDTH = "weather_widget_city_width"
-        const val PREF_TEMPERATURE_WIDTH = "weather_widget_temperature_width"
-        const val PREF_DETAIL_WIDTH = "weather_widget_detail_width"
         const val PREF_FORECAST_HEIGHT = "weather_widget_forecast_height"
         const val PREF_CHART_HEIGHT = "weather_widget_chart_height"
         const val PREF_HOURLY_HEIGHT = "weather_widget_hourly_height"
@@ -63,9 +60,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_STALE_HOURS = "weather_widget_stale_hours"
         const val DEFAULT_STALE_HOURS = 3
         const val DEFAULT_HEADER_HEIGHT = 36
-        const val DEFAULT_CITY_WIDTH = 68
-        const val DEFAULT_TEMPERATURE_WIDTH = 36
-        const val DEFAULT_DETAIL_WIDTH = 42
         const val DEFAULT_FORECAST_HEIGHT = 58
         const val DEFAULT_CHART_HEIGHT = 80
         const val DEFAULT_HOURLY_HEIGHT = 52
@@ -404,47 +398,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(-2, dp(44)).apply {
                 rightMargin = dp(4)
             })
-            line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
-                text = "恢复默认"
-                textSize = 11f
-                setOnClickListener {
-                    store.edit().putInt(key, defaultValue).apply()
-                    edit.setText(defaultValue.toString())
-                    edit.error = null
-                    refreshWeatherWidgets()
-                }
-            }, LinearLayout.LayoutParams(-2, dp(44)))
-            rowLayoutCard.addView(line)
-        }
-        fun addWidthEditor(label: String, key: String, defaultValue: Int) {
-            val line = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(3), 0, dp(3))
-            }
-            line.addView(TextView(this@WeatherWidgetSettingsActivity).apply {
-                text = label
-                textSize = 13f
-                setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            val edit = EditText(this@WeatherWidgetSettingsActivity).apply {
-                inputType = InputType.TYPE_CLASS_NUMBER
-                setSingleLine(true)
-                textSize = 14f
-                setTextColor(primary)
-                setText(store.getInt(key, defaultValue).toString())
-                setSelectAllOnFocus(true)
-                gravity = Gravity.CENTER
-            }
-            line.addView(edit, LinearLayout.LayoutParams(dp(76), dp(44)).apply { rightMargin = dp(6) })
-            line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
-                text = "应用"
-                setOnClickListener {
-                    val value = edit.text.toString().toIntOrNull()
-                    if (value == null || value !in 1..300) edit.error = "请输入 1～300 dp"
-                    else { store.edit().putInt(key, value).apply(); refreshWeatherWidgets() }
-                }
-            }, LinearLayout.LayoutParams(-2, dp(44)).apply { rightMargin = dp(4) })
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "恢复默认"
                 textSize = 11f
