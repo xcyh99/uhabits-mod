@@ -28,6 +28,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 /** User-adjustable appearance parameters for the weather home-screen widget. */
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
     companion object {
+        const val PREF_SHOW_HEADER_DIVIDERS = "weather_widget_show_header_dividers"
         const val PREF_CURVE_GAIN = "weather_widget_curve_gain"
         const val PREF_SHOW_HEADER_BORDER = "weather_widget_show_header_border"
         const val PREF_SHOW_FORECAST_BORDER = "weather_widget_show_forecast_border"
@@ -290,6 +291,15 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }
         }
         rowBorderCard.addView(headerBorderSwitch)
+        rowBorderCard.addView(Switch(this).apply {
+            text = "第一行：单元分割线"
+            setTextColor(primary)
+            isChecked = store.getBoolean(PREF_SHOW_HEADER_DIVIDERS, true)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_SHOW_HEADER_DIVIDERS, checked).apply()
+                refreshWeatherWidgets()
+            }
+        })
         val forecastBorderSwitch = Switch(this).apply {
             text = "第二行：七天预报白边"
             setTextColor(primary)
