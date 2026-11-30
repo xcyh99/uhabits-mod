@@ -244,6 +244,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         widgetWidthDp: Int,
         city: String,
         updated: String,
+        description: String,
         high: String,
         low: String,
         humidity: String,
@@ -253,7 +254,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val cityWeight = 1.28f
-        val descriptionWeight = 4.3125f
+        val descriptionWeight = 3.0f
         val temperatureWeight = 0.675625f
         val detailWeight = 0.8f
 
@@ -280,12 +281,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         fun allocatedWidthDp(weight: Float): Float =
             availableWeightedWidthDp() * weight / remainingWeight
 
-        // Hide in order: city/update, detail, then high/low temperature.
+        // The description area gives up excess blank width first. If its text
+        // still needs room, optional units yield in this order: city, details, temperature.
+        val descriptionRequiredWidth = measure(description, 26f, bold = true) + 2f
+        fun descriptionNeedsMoreWidth(): Boolean =
+            allocatedWidthDp(descriptionWeight) + 0.5f < descriptionRequiredWidth
+
         val cityRequiredWidth = maxOf(
             measure(city, 10f, bold = true) + measure("↻", 12f, bold = true) + 1f,
             measure(updated, 8f) + 1f
         )
-        if (allocatedWidthDp(cityWeight) + 0.5f < cityRequiredWidth) {
+        if (allocatedWidthDp(cityWeight) + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_city_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
             remainingWeight -= cityWeight
@@ -297,7 +303,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("降", 8f) + measure(rain, 16f) + 2f,
             measure("风", 8f) + measure(wind, 16f) + 2f
         ) + 1f
-        if (allocatedWidthDp(detailWeight) + 0.5f < detailRequiredWidth) {
+        if (allocatedWidthDp(detailWeight) + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_detail_info, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_right, View.GONE)
             remainingWeight -= detailWeight
@@ -308,7 +314,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("$high°", 16f, bold = true),
             measure("$low°", 16f, bold = true)
         ) + 2f
-        if (allocatedWidthDp(temperatureWeight) + 0.5f < temperatureRequiredWidth) {
+        if (allocatedWidthDp(temperatureWeight) + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
         }
@@ -529,7 +535,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "--")
             applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "--")
             applyHeaderPriorityLayout(
-                context, views, widgetWidthDp, "天气", "正在获取预报",
+                context, views, widgetWidthDp, "天气", "正在获取预报", "…",
                 "--", "--", "--", "--", "--"
             )
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
@@ -601,7 +607,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
         applyHeaderPriorityLayout(
             context, views, widgetWidthDp,
-            snapshot.city, "$updated（$elapsedLabel）", highText, lowText,
+            snapshot.city, "$updated（$elapsedLabel）", selectedWeatherText, highText, lowText,
             noonHumidity?.toString() ?: "--", selectedDay?.rain?.toString() ?: "--",
             noonWind?.toString() ?: "--"
         )
