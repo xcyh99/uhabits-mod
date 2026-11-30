@@ -253,10 +253,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ) {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-        val cityWeight = 1.28f
-        val descriptionWeight = 3.0f
-        val temperatureWeight = 0.675625f
-        val detailWeight = 0.8f
+
+        // The three side units use fixed dp widths. The description unit is
+        // the only weighted child and receives all remaining horizontal space.
+        // These are deliberately approximate first-pass values for later tuning.
+        val cityWidthDp = 53f
+        val temperatureWidthDp = 28f
+        val detailWidthDp = 36f
 
         // Restore optional units first so they return when the widget gets wider.
         views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
@@ -274,27 +277,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             return paint.measureText(text) / density
         }
 
-        var remainingWeight = cityWeight + descriptionWeight + temperatureWeight + detailWeight
         var visibleDividers = 3
-        fun availableWeightedWidthDp(): Float =
-            (widgetWidthDp - 10f - visibleDividers).coerceAtLeast(0f)
-        fun allocatedWidthDp(weight: Float): Float =
-            availableWeightedWidthDp() * weight / remainingWeight
+        var visibleFixedWidth = cityWidthDp + temperatureWidthDp + detailWidthDp
+        fun descriptionAvailableWidthDp(): Float =
+            (widgetWidthDp - 10f - visibleDividers - visibleFixedWidth).coerceAtLeast(0f)
 
-        // The description area gives up excess blank width first. If its text
-        // still needs room, optional units yield in this order: city, details, temperature.
+        // Text measurement is used only to decide when a fixed-width unit must
+        // yield. It never determines or changes any unit's assigned width.
         val descriptionRequiredWidth = measure(description, 26f, bold = true) + 2f
         fun descriptionNeedsMoreWidth(): Boolean =
-            allocatedWidthDp(descriptionWeight) + 0.5f < descriptionRequiredWidth
+            descriptionAvailableWidthDp() + 0.5f < descriptionRequiredWidth
 
         val cityRequiredWidth = maxOf(
             measure(city, 10f, bold = true) + measure("↻", 12f, bold = true) + 1f,
             measure(updated, 8f) + 1f
         )
-        if (allocatedWidthDp(cityWeight) + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()) {
+        if (cityWidthDp + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_city_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
-            remainingWeight -= cityWeight
+            visibleFixedWidth -= cityWidthDp
             visibleDividers--
         }
 
@@ -303,10 +304,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("降", 8f) + measure(rain, 16f) + 2f,
             measure("风", 8f) + measure(wind, 16f) + 2f
         ) + 1f
-        if (allocatedWidthDp(detailWeight) + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()) {
+        if (detailWidthDp + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_detail_info, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_right, View.GONE)
-            remainingWeight -= detailWeight
+            visibleFixedWidth -= detailWidthDp
             visibleDividers--
         }
 
@@ -314,7 +315,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("$high°", 16f, bold = true),
             measure("$low°", 16f, bold = true)
         ) + 2f
-        if (allocatedWidthDp(temperatureWeight) + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()) {
+        if (temperatureWidthDp + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
         }
