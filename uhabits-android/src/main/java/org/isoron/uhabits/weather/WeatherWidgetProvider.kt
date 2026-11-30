@@ -310,11 +310,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             remainingWeight -= 0.675625f
         }
 
-        // Only when every lower-priority region has been removed and even
-        // the description cannot fit its two-line minimum do we hide it.
-        if (descriptionWidthDp() < requiredDescriptionWidthDp) {
-            views.setViewVisibility(R.id.weather_current_desc, android.view.View.GONE)
-        }
+        // The weather description is the one absolute keep-visible element.
+        // Every other header region may disappear, but this text is never hidden.
+        views.setViewVisibility(R.id.weather_current_desc, android.view.View.VISIBLE)
     }
 
     private fun createWeatherViews(
