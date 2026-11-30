@@ -177,6 +177,11 @@
             android:label="天气组件设置" />
 
         <activity
+            android:name="org.isoron.uhabits.weather.WeatherPageSettingsActivity"
+            android:exported="false"
+            android:label="天气页面设置" />
+
+        <activity
             android:name="org.isoron.uhabits.weather.WeatherDetailActivity"
             android:exported="false"
             android:label="天气">
