@@ -69,6 +69,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
             ACTION_AUTO_RESET_DAY, Intent.ACTION_USER_PRESENT, Intent.ACTION_BOOT_COMPLETED -> {
                 resetSelectedDay(context)
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED) scheduleAutoRefresh(context)
                 updateWeatherWidgets(context)
             }
             ACTION_RESCHEDULE_AUTO_RESET -> {
@@ -88,6 +89,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 }
                 prefs.edit().putInt(PREF_HOURLY_OFFSET, next).apply()
                 updateWeatherWidgets(context)
+            }
+            ACTION_RESCHEDULE_AUTO_UPDATE -> {
+                scheduleAutoRefresh(context)
+                updateWeatherWidgets(context)
+            }
+            ACTION_AUTO_REFRESH_WEATHER -> {
+                WeatherRepository.fetch(context, force = true) { fresh ->
+                    updateWeatherWidgets(context, fresh)
+                }
             }
             ACTION_UPDATE_STALE_COLOR -> {
                 updateWeatherWidgets(context)
@@ -192,6 +202,32 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
     }
 
+    private fun autoRefreshPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, AUTO_REFRESH_REQUEST_CODE,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_REFRESH_WEATHER),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun scheduleAutoRefresh(context: Context) {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pendingIntent = autoRefreshPendingIntent(context)
+        alarmManager.cancel(pendingIntent)
+        if (!prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_ENABLED, false)) return
+        val hours = prefs.getInt(
+            WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_HOURS,
+            WeatherWidgetSettingsActivity.DEFAULT_AUTO_UPDATE_HOURS
+        ).coerceIn(1, 168)
+        val intervalMillis = hours * 60L * 60L * 1000L
+        alarmManager.setInexactRepeating(
+            AlarmManager.RTC_WAKEUP,
+            System.currentTimeMillis() + intervalMillis,
+            intervalMillis,
+            pendingIntent
+        )
+    }
+
     private fun normalizeSelectedDate(context: Context) {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val selected = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
@@ -209,6 +245,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        scheduleAutoRefresh(context)
         val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val cached = WeatherRepository.load(context, readHistory)
@@ -685,12 +722,28 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             ?: days.firstOrNull { it.date == WeatherRepository.todayDate() }
             ?: days.firstOrNull()
         val selectedHours = selectedDay?.let { WeatherRepository.dayHours(snapshot, it.date) }.orEmpty()
-        // Use the arithmetic mean of all available hourly humidity readings for the selected day.
-        val dailyAverageHumidity = selectedHours.takeIf { it.isNotEmpty() }
-            ?.map { it.humidity }?.average()?.roundToInt()
+        val noonHumidity = selectedHours.minByOrNull { hour ->
+            kotlin.math.abs(hour.time.substringAfter('T').take(2).toIntOrNull()?.minus(12) ?: 24)
+        }?.humidity
         val noonWind = selectedHours.minByOrNull { hour ->
             kotlin.math.abs(hour.time.substringAfter('T').take(2).toIntOrNull()?.minus(12) ?: 24)
         }?.wind
+        // Today uses the API current observation; future dates use the noon hourly forecast.
+        val selectedHumidity = if (selectedDay?.date == WeatherRepository.todayDate()) {
+            snapshot.humidity
+        } else {
+            noonHumidity
+        }
+        // The selected date's highest hourly precipitation probability is shown.
+        val selectedRainProbability = selectedHours.maxOfOrNull { it.rain } ?: selectedDay?.rain
+        // Today uses the API current observation; future dates use the noon hourly forecast.
+        val selectedHumidity = if (selectedDay?.date == WeatherRepository.todayDate()) {
+            snapshot.humidity
+        } else {
+            noonHumidity
+        }
+        // The selected date's highest hourly precipitation probability is shown.
+        val selectedRainProbability = selectedHours.maxOfOrNull { it.rain } ?: selectedDay?.rain
 
         val selectedWeatherText = selectedDay?.let { WeatherRepository.weatherText(it.code) } ?: "天气"
         val highText = selectedDay?.high?.toString() ?: "--"
@@ -703,11 +756,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
         applyMetricDisplay(
             R.id.weather_humidity_label, R.id.weather_humidity_value,
-            "湿", dailyAverageHumidity?.toString() ?: "--"
+            "湿", selectedHumidity?.toString() ?: "--"
         )
         applyMetricDisplay(
             R.id.weather_rain_label, R.id.weather_rain_value,
-            "降", selectedDay?.rain?.toString() ?: "--"
+            "降", selectedRainProbability?.toString() ?: "--"
         )
         applyMetricDisplay(
             R.id.weather_wind_label, R.id.weather_wind_value,
@@ -716,7 +769,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         applyHeaderPriorityLayout(
             context, views, widgetWidthDp, headerHeightDp,
             snapshot.city.take(3), updated, selectedWeatherText, highText, lowText,
-            dailyAverageHumidity?.toString() ?: "--", selectedDay?.rain?.toString() ?: "--",
+            selectedHumidity?.toString() ?: "--", selectedRainProbability?.toString() ?: "--",
             noonWind?.toString() ?: "--"
         )
 
@@ -1271,6 +1324,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val PREF_SELECTED_DATE = "weather_widget_selected_date"
         private const val PREF_SELECTED_AT = "weather_widget_selected_at"
         private const val AUTO_RESET_REQUEST_CODE = 7201
+        private const val AUTO_REFRESH_REQUEST_CODE = 7203
+        private const val ACTION_RESCHEDULE_AUTO_UPDATE = "org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"
+        private const val ACTION_AUTO_REFRESH_WEATHER = "org.isoron.habits.action.AUTO_REFRESH_WEATHER"
         private const val DEFAULT_WIDGET_HEIGHT_DP = 161
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 32
