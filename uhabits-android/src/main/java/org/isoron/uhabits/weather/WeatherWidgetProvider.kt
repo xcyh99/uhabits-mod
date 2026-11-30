@@ -529,7 +529,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 setTextHeight(iconId, iconHeightDp)
                 setTextHeight(tempId, tempHeightDp)
                 views.setTextViewTextSize(timeId, TypedValue.COMPLEX_UNIT_SP, (timeHeightDp * 0.72f).coerceIn(6f, 8f))
-                views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, (iconHeightDp * 0.76f).coerceIn(8f, 17f))
+                // Weather icon ImageViews are bitmap-rendered at a shared size.
                 views.setTextViewTextSize(tempId, TypedValue.COMPLEX_UNIT_SP, (tempHeightDp * 0.72f).coerceIn(6f, 9f))
             }
         }
@@ -1091,11 +1091,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 if (hour == null) {
                     // Keep the clock slot in place, but leave its content empty.
                     views.setTextViewText(timeIds[index], "")
-                    views.setTextViewText(iconIds[index], "")
+                    views.setViewVisibility(iconIds[index], View.INVISIBLE)
                     views.setTextViewText(tempIds[index], "")
                 } else {
                     views.setTextViewText(timeIds[index], hour.time.substringAfter('T').take(2) + "时")
-                    views.setTextViewText(iconIds[index], WeatherRepository.weatherIcon(hour.code))
+                    views.setViewVisibility(iconIds[index], View.VISIBLE)
+                    views.setImageViewBitmap(iconIds[index], WeatherIconRenderer.render(context, hour.code, 20))
                     views.setTextViewText(tempIds[index], styleDegreeMarks("${hour.temperature}°"))
                 }
             }
