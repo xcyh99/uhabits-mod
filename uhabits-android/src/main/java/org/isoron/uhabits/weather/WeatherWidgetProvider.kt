@@ -627,6 +627,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.weather_humidity_area, settingsIntent)
         views.setOnClickPendingIntent(R.id.weather_rain_area, settingsIntent)
         views.setOnClickPendingIntent(R.id.weather_wind_area, settingsIntent)
+        // The complete fourth unit, including its blank space, always opens weather settings.
+        views.setOnClickPendingIntent(R.id.weather_detail_info, settingsIntent)
 
         if (snapshot == null || snapshot.days.isEmpty()) {
             scheduleStaleColorUpdate(context, 0L, staleHours)
