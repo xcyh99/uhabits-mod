@@ -30,7 +30,8 @@ internal object WeatherLineBitmapRenderer {
         density: Float,
         curveGain: Float = DEFAULT_CURVE_GAIN,
         showPlotBounds: Boolean = false,
-        selectedIndex: Int? = null
+        selectedIndex: Int? = null,
+        columnCentersPx: List<Float>? = null
     ): Bitmap {
         require(highs.size == 7 && lows.size == 7) {
             "Weather chart requires seven high and seven low temperatures"
@@ -55,10 +56,22 @@ internal object WeatherLineBitmapRenderer {
         )
         val strokeWidth = (2f * density).coerceAtLeast(1f)
 
-        // Keep this coordinate calculation identical for both curves.
+        // Use the measured centers of the seven forecast columns when supplied.
+        // This makes the weekday, icon, high/low values, and both curve nodes share
+        // the exact same horizontal coordinates, including any pixel-rounding effects.
+        require(columnCentersPx == null || (
+            columnCentersPx.size == 7 &&
+                columnCentersPx.all { it >= 0f && it <= width.toFloat() }
+            )
+        ) { "Weather chart requires seven measured column centers within its width" }
+        val columnCenters = columnCentersPx ?: List(7) { index ->
+            width * (index + 0.5f) / 7f
+        }
+
+        // Both curves use the same measured center for each forecast day.
         fun coordinates(values: List<Int>): List<PointF> =
             values.mapIndexed { index, temperature ->
-                val x = width * (index + 0.5f) / 7f
+                val x = columnCenters[index]
                 val normalized = if (range == 0f) 0.5f
                 else (maxTemperature - temperature).toFloat() / range
                 // Apply the user's amplitude setting around the chart's vertical center.
