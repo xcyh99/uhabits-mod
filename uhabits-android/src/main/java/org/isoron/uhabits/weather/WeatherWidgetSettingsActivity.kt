@@ -60,6 +60,9 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_HISTORY_START_DAYS = "weather_widget_history_start_days"
         const val PREF_AUTO_RESET_MINUTES = "weather_widget_auto_reset_minutes"
         const val PREF_STALE_HOURS = "weather_widget_stale_hours"
+        const val PREF_AUTO_UPDATE_ENABLED = "weather_widget_auto_update_enabled"
+        const val PREF_AUTO_UPDATE_HOURS = "weather_widget_auto_update_hours"
+        const val DEFAULT_AUTO_UPDATE_HOURS = 3
         const val DEFAULT_STALE_HOURS = 3
         const val DEFAULT_HEADER_HEIGHT = 36
         const val DEFAULT_FORECAST_HEIGHT = 58
@@ -108,6 +111,103 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(16))
+        })
+
+        // Automatic weather refresh controls are placed first on this settings page.
+        val autoUpdateCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(11).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        val autoUpdateTitleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        autoUpdateTitleRow.addView(TextView(this).apply {
+            text = "自动更新时间"
+            textSize = 14f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, dp(38), 1f))
+        autoUpdateTitleRow.addView(Switch(this).apply {
+            isChecked = store.getBoolean(PREF_AUTO_UPDATE_ENABLED, false)
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(PREF_AUTO_UPDATE_ENABLED, checked).apply()
+                sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+            }
+        }, LinearLayout.LayoutParams(-2, dp(38)))
+        autoUpdateCard.addView(autoUpdateTitleRow)
+
+        val autoUpdateIntervalRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        autoUpdateIntervalRow.addView(TextView(this).apply {
+            text = "更新间隔"
+            textSize = 13f
+            setTextColor(secondary)
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        val updateOptions = listOf(1, 2, 3, 4, 6, 8, 12, 24)
+        val updateLabels = updateOptions.map { "$it 小时" } + "自定义"
+        val currentUpdateHours = store.getInt(PREF_AUTO_UPDATE_HOURS, DEFAULT_AUTO_UPDATE_HOURS).coerceIn(1, 168)
+        val updateSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherWidgetSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                updateLabels
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            val selected = updateOptions.indexOf(currentUpdateHours)
+            setSelection(if (selected >= 0) selected else updateOptions.size, false)
+        }
+        autoUpdateIntervalRow.addView(updateSpinner, LinearLayout.LayoutParams(dp(124), dp(40)))
+        autoUpdateCard.addView(autoUpdateIntervalRow)
+
+        val customUpdateHours = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+            textSize = 13f
+            setTextColor(primary)
+            hint = "自定义小时数（1～168）"
+            setText(if (currentUpdateHours in updateOptions) "" else currentUpdateHours.toString())
+            visibility = if (currentUpdateHours in updateOptions) View.GONE else View.VISIBLE
+        }
+        autoUpdateCard.addView(customUpdateHours, LinearLayout.LayoutParams(-1, dp(38)))
+        fun saveAutoUpdateHours(value: Int) {
+            if (value !in 1..168) return
+            if (store.getInt(PREF_AUTO_UPDATE_HOURS, DEFAULT_AUTO_UPDATE_HOURS) != value) {
+                store.edit().putInt(PREF_AUTO_UPDATE_HOURS, value).apply()
+                sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+            }
+        }
+        updateSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position < updateOptions.size) {
+                    customUpdateHours.visibility = View.GONE
+                    saveAutoUpdateHours(updateOptions[position])
+                } else {
+                    customUpdateHours.visibility = View.VISIBLE
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        customUpdateHours.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val value = customUpdateHours.text.toString().toIntOrNull()
+                if (value == null || value !in 1..168) {
+                    customUpdateHours.error = "请输入 1～168 小时"
+                } else {
+                    customUpdateHours.error = null
+                    saveAutoUpdateHours(value)
+                }
+            }
+        }
+        root.addView(autoUpdateCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
         })
 
         val freshnessCard = LinearLayout(this).apply {
@@ -368,90 +468,128 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         rowLayoutCard.addView(TextView(this).apply {
-            text = "关闭某一行后，该行不占空间；第四、第五行逐小时天气连续显示。行高单位为 dp，每行可单独应用或恢复默认。第三行可自动占用剩余空间，也可固定高度。"
+            text = "各行可独立控制显示与高度；第三行可自动占用剩余空间，也可使用固定高度。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
         })
-        fun addVisibilitySwitch(label: String, key: String) {
-            rowLayoutCard.addView(Switch(this).apply {
-                text = label
-                setTextColor(primary)
-                isChecked = store.getBoolean(key, true)
-                setOnCheckedChangeListener { _, checked ->
-                    store.edit().putBoolean(key, checked).apply()
-                    refreshWeatherWidgets()
-                }
-            })
-        }
-        fun addHeightEditor(label: String, key: String, defaultValue: Int) {
+        var chartAutoSwitch: Switch? = null
+        fun addCompactWeatherRow(
+            label: String,
+            visibleKey: String,
+            heightKey: String,
+            defaultHeight: Int,
+            resetChartAuto: Boolean = false
+        ) {
             val line = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(3), 0, dp(3))
+                setPadding(0, dp(2), 0, dp(2))
             }
             line.addView(TextView(this@WeatherWidgetSettingsActivity).apply {
                 text = label
                 textSize = 13f
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            val edit = EditText(this@WeatherWidgetSettingsActivity).apply {
+                maxLines = 1
+            }, LinearLayout.LayoutParams(0, dp(40), 1f))
+            val heightInput = EditText(this@WeatherWidgetSettingsActivity).apply {
                 inputType = InputType.TYPE_CLASS_NUMBER
                 setSingleLine(true)
-                textSize = 14f
+                textSize = 12f
                 setTextColor(primary)
-                setText(store.getInt(key, defaultValue).toString())
-                setSelectAllOnFocus(true)
                 gravity = Gravity.CENTER
+                setPadding(dp(2), 0, dp(2), 0)
+                setText(store.getInt(heightKey, defaultHeight).toString())
             }
-            line.addView(edit, LinearLayout.LayoutParams(dp(76), dp(44)).apply {
-                rightMargin = dp(6)
+            line.addView(heightInput, LinearLayout.LayoutParams(dp(48), dp(34)).apply {
+                rightMargin = dp(3)
             })
-            line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
-                text = "应用"
-                setOnClickListener {
-                    val value = edit.text.toString().toIntOrNull()
-                    if (value == null || value !in 24..300) {
-                        edit.error = "请输入 24～300 dp"
-                    } else {
-                        store.edit().putInt(key, value).apply()
-                        refreshWeatherWidgets()
-                    }
-                }
-            }, LinearLayout.LayoutParams(-2, dp(44)).apply {
-                rightMargin = dp(4)
+            line.addView(TextView(this@WeatherWidgetSettingsActivity).apply {
+                text = "dp"
+                textSize = 11f
+                setTextColor(secondary)
+            }, LinearLayout.LayoutParams(-2, dp(34)).apply {
+                rightMargin = dp(5)
             })
+            var rowVisibilitySwitch: Switch? = null
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "恢复默认"
-                textSize = 11f
+                textSize = 9f
+                minHeight = 0
+                minWidth = 0
+                setPadding(dp(5), 0, dp(5), 0)
                 setOnClickListener {
-                    store.edit().putInt(key, defaultValue).apply()
-                    edit.setText(defaultValue.toString())
-                    edit.error = null
+                    store.edit()
+                        .putInt(heightKey, defaultHeight)
+                        .putBoolean(visibleKey, true)
+                        .apply()
+                    if (resetChartAuto) {
+                        store.edit().putBoolean(PREF_CHART_AUTO_HEIGHT, true).apply()
+                        chartAutoSwitch?.isChecked = true
+                    }
+                    heightInput.setText(defaultHeight.toString())
+                    heightInput.error = null
+                    rowVisibilitySwitch?.isChecked = true
                     refreshWeatherWidgets()
                 }
-            }, LinearLayout.LayoutParams(-2, dp(44)))
+            }, LinearLayout.LayoutParams(-2, dp(32)).apply {
+                rightMargin = dp(5)
+            })
+            rowVisibilitySwitch = Switch(this@WeatherWidgetSettingsActivity).apply {
+                isChecked = store.getBoolean(visibleKey, true)
+                setOnCheckedChangeListener { _, checked ->
+                    store.edit().putBoolean(visibleKey, checked).apply()
+                    refreshWeatherWidgets()
+                }
+            }
+            line.addView(rowVisibilitySwitch, LinearLayout.LayoutParams(-2, dp(38)))
+            heightInput.setOnFocusChangeListener { _, hasFocus ->
+                if (!hasFocus) {
+                    val value = heightInput.text.toString().toIntOrNull()
+                    if (value == null || value !in 24..300) {
+                        heightInput.error = "24～300"
+                    } else {
+                        heightInput.error = null
+                        if (store.getInt(heightKey, defaultHeight) != value) {
+                            store.edit().putInt(heightKey, value).apply()
+                            refreshWeatherWidgets()
+                        }
+                    }
+                }
+            }
             rowLayoutCard.addView(line)
         }
-        addVisibilitySwitch("第一行：天气概况", PREF_SHOW_HEADER)
-        addHeightEditor("第一行高度（dp）", PREF_HEADER_HEIGHT, DEFAULT_HEADER_HEIGHT)
-        addVisibilitySwitch("第二行：七天预报", PREF_SHOW_FORECAST)
-        addHeightEditor("第二行高度（dp）", PREF_FORECAST_HEIGHT, DEFAULT_FORECAST_HEIGHT)
-        addVisibilitySwitch("第三行：温度曲线", PREF_SHOW_CHART)
-        rowLayoutCard.addView(Switch(this).apply {
-            text = "第三行自动占用剩余空间"
-            setTextColor(primary)
+
+        addCompactWeatherRow("第一行", PREF_SHOW_HEADER, PREF_HEADER_HEIGHT, DEFAULT_HEADER_HEIGHT)
+        addCompactWeatherRow("第二行", PREF_SHOW_FORECAST, PREF_FORECAST_HEIGHT, DEFAULT_FORECAST_HEIGHT)
+        addCompactWeatherRow(
+            "第三行", PREF_SHOW_CHART, PREF_CHART_HEIGHT, DEFAULT_CHART_HEIGHT,
+            resetChartAuto = true
+        )
+        val chartAutoRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(2))
+        }
+        chartAutoRow.addView(TextView(this).apply {
+            text = "自动占用剩余空间"
+            textSize = 12f
+            setTextColor(secondary)
+        }, LinearLayout.LayoutParams(0, dp(34), 1f))
+        chartAutoSwitch = Switch(this).apply {
             isChecked = store.getBoolean(PREF_CHART_AUTO_HEIGHT, true)
             setOnCheckedChangeListener { _, checked ->
                 store.edit().putBoolean(PREF_CHART_AUTO_HEIGHT, checked).apply()
                 refreshWeatherWidgets()
             }
-        })
-        addHeightEditor("第三行自定义高度（dp）", PREF_CHART_HEIGHT, DEFAULT_CHART_HEIGHT)
-        addVisibilitySwitch("第四行：逐小时天气", PREF_SHOW_HOURLY)
-        addHeightEditor("第四行高度（dp）", PREF_HOURLY_HEIGHT, DEFAULT_HOURLY_HEIGHT)
-        addVisibilitySwitch("第五行：逐小时天气延伸", PREF_SHOW_HOURLY_CONTINUATION)
-        addHeightEditor("第五行高度（dp）", PREF_HOURLY_CONTINUATION_HEIGHT, DEFAULT_HOURLY_CONTINUATION_HEIGHT)
+        }
+        chartAutoRow.addView(chartAutoSwitch, LinearLayout.LayoutParams(-2, dp(36)))
+        rowLayoutCard.addView(chartAutoRow)
+        addCompactWeatherRow("第四行", PREF_SHOW_HOURLY, PREF_HOURLY_HEIGHT, DEFAULT_HOURLY_HEIGHT)
+        addCompactWeatherRow(
+            "第五行", PREF_SHOW_HOURLY_CONTINUATION,
+            PREF_HOURLY_CONTINUATION_HEIGHT, DEFAULT_HOURLY_CONTINUATION_HEIGHT
+        )
         root.addView(rowLayoutCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
