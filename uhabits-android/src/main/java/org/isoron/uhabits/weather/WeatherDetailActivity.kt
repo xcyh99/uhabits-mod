@@ -116,16 +116,29 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedCity = city
         WeatherCityStore.select(this, city)
         selectedDate = null
-        snapshot = null
+        // Show this city's saved forecast immediately. Opening the page does not
+        // automatically request the network unless the page option is enabled.
+        snapshot = WeatherRepository.loadForCity(this, city)
         render()
+        val autoUpdateOnOpen = PreferenceManager.getDefaultSharedPreferences(this)
+            .getBoolean(WeatherPageSettingsActivity.PREF_AUTO_UPDATE_ON_OPEN, false)
+        if (autoUpdateOnOpen || snapshot == null) refreshCity(city)
+    }
+
+    private fun refreshCity(city: WeatherCity) {
         WeatherRepository.fetchForCity(this, city) { fresh ->
             runOnUiThread {
-                if (selectedCity == city) {
-                    if (fresh != null) snapshot = fresh
+                if (selectedCity == city && fresh != null) {
+                    snapshot = fresh
                     render()
                 }
             }
         }
+    }
+
+    private fun manualRefresh() {
+        val city = selectedCity
+        if (city == null) fetchCurrentLocation() else refreshCity(city)
     }
 
     private fun fetchCurrentLocation() {
@@ -301,16 +314,15 @@ class WeatherDetailActivity : AppCompatActivity() {
         val cityName = data?.city ?: selectedCity?.name ?: "当前位置"
         top.addView(label("$cityName 天气", 21f, true), LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(Button(this).apply {
-            text = "设置"
+            text = "组件设置"
             setOnClickListener {
                 startActivity(Intent(this@WeatherDetailActivity, WeatherWidgetSettingsActivity::class.java))
             }
         })
         top.addView(Button(this).apply {
-            text = "刷新"
+            text = "页面设置"
             setOnClickListener {
-                val city = selectedCity
-                if (city == null) fetchCurrentLocation() else chooseCity(city)
+                startActivity(Intent(this@WeatherDetailActivity, WeatherPageSettingsActivity::class.java))
             }
         })
         content.addView(top)
