@@ -486,6 +486,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(-2, dp(34)).apply {
                 rightMargin = dp(5)
             })
+            var rowVisibilitySwitch: Switch? = null
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "恢复"
                 textSize = 10f
@@ -493,21 +494,26 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 minWidth = 0
                 setPadding(dp(5), 0, dp(5), 0)
                 setOnClickListener {
-                    store.edit().putInt(heightKey, defaultHeight).apply()
+                    store.edit()
+                        .putInt(heightKey, defaultHeight)
+                        .putBoolean(visibleKey, true)
+                        .apply()
                     heightInput.setText(defaultHeight.toString())
                     heightInput.error = null
+                    rowVisibilitySwitch?.isChecked = true
                     refreshWeatherWidgets()
                 }
             }, LinearLayout.LayoutParams(-2, dp(32)).apply {
                 rightMargin = dp(5)
             })
-            line.addView(Switch(this@WeatherWidgetSettingsActivity).apply {
+            rowVisibilitySwitch = Switch(this@WeatherWidgetSettingsActivity).apply {
                 isChecked = store.getBoolean(visibleKey, true)
                 setOnCheckedChangeListener { _, checked ->
                     store.edit().putBoolean(visibleKey, checked).apply()
                     refreshWeatherWidgets()
                 }
-            }, LinearLayout.LayoutParams(-2, dp(38)))
+            }
+            line.addView(rowVisibilitySwitch, LinearLayout.LayoutParams(-2, dp(38)))
             heightInput.setOnFocusChangeListener { _, hasFocus ->
                 if (!hasFocus) {
                     val value = heightInput.text.toString().toIntOrNull()
