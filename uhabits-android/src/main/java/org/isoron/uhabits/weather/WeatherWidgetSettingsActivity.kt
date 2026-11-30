@@ -412,9 +412,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         }
         addVisibilitySwitch("第一行：天气概况", PREF_SHOW_HEADER)
         addHeightEditor("第一行高度（dp）", PREF_HEADER_HEIGHT, DEFAULT_HEADER_HEIGHT)
-        addWidthEditor("第一单元：地点宽度（dp）", PREF_CITY_WIDTH, DEFAULT_CITY_WIDTH)
-        addWidthEditor("第三单元：温度宽度（dp）", PREF_TEMPERATURE_WIDTH, DEFAULT_TEMPERATURE_WIDTH)
-        addWidthEditor("第四单元：天气信息宽度（dp）", PREF_DETAIL_WIDTH, DEFAULT_DETAIL_WIDTH)
         addVisibilitySwitch("第二行：七天预报", PREF_SHOW_FORECAST)
         addHeightEditor("第二行高度（dp）", PREF_FORECAST_HEIGHT, DEFAULT_FORECAST_HEIGHT)
         addVisibilitySwitch("第三行：温度曲线", PREF_SHOW_CHART)
