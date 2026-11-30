@@ -287,7 +287,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     addView(label(
-                        WeatherRepository.dayLabel(forecast.date),
+                        WeatherRepository.dayLabel(
+                            forecast.date,
+                            useWeekdayLabels = weatherPrefs.getBoolean(
+                                WeatherWidgetSettingsActivity.PREF_USE_WEEKDAY_LABELS,
+                                false
+                            )
+                        ),
                         11f, true,
                         if (isSelected) Color.rgb(75, 160, 110) else primaryText
                     ))
@@ -302,14 +308,6 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
             content.addView(dayStrip)
 
-            section("七天温度趋势")
-            val legend = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(label("● 高温", 11f, true, highTemperatureColor))
-                addView(label("    ● 低温", 11f, true, lowTemperatureColor))
-            }
-            content.addView(legend)
             val chart = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
                 contentDescription = "未来七天高温和低温趋势，点击节点可选择日期"
