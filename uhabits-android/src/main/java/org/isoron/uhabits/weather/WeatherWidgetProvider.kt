@@ -255,6 +255,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         context: Context,
         views: RemoteViews,
         widgetWidthDp: Int,
+        headerHeightDp: Int,
         city: String,
         updated: String,
         description: String,
@@ -357,6 +358,51 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
         }
+
+        // Only after all three side units have yielded does the description
+        // receive any font-size reduction. Preserve 26sp whenever it fits.
+        val onlyDescriptionRemains = hideDetail && hideCity && hideTemperature
+        val availableDescriptionWidth = descriptionAvailableWidthDp()
+        val baseDescriptionWidth = measure(description, 26f, bold = true) + 2f
+        if (onlyDescriptionRemains && availableDescriptionWidth + 0.5f < baseDescriptionWidth) {
+            var fittedSizeSp = 26f
+            while (fittedSizeSp > 14f &&
+                measure(description, fittedSizeSp, bold = true) + 2f > availableDescriptionWidth
+            ) {
+                fittedSizeSp -= 1f
+            }
+            views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, fittedSizeSp)
+            val stillNeedsSecondLine =
+                measure(description, fittedSizeSp, bold = true) + 2f > availableDescriptionWidth
+            if (stillNeedsSecondLine) {
+                views.setInt(R.id.weather_current_desc, "setMaxLines", 2)
+                views.setInt(R.id.weather_current_desc, "setSingleLine", false)
+                val expandedHeaderHeightDp = maxOf(headerHeightDp, 52)
+                val expandedHeaderHeightPx = (expandedHeaderHeightDp * density).roundToInt()
+                views.setInt(R.id.weather_current_desc, "setHeight", expandedHeaderHeightPx)
+                views.setInt(R.id.weather_header, "setMinimumHeight", expandedHeaderHeightPx)
+                views.setInt(R.id.weather_header_divider_left, "setHeight", expandedHeaderHeightPx)
+                views.setInt(R.id.weather_header_divider_temperature, "setHeight", expandedHeaderHeightPx)
+                views.setInt(R.id.weather_header_divider_right, "setHeight", expandedHeaderHeightPx)
+            } else {
+                views.setInt(R.id.weather_current_desc, "setMaxLines", 1)
+                views.setInt(R.id.weather_current_desc, "setSingleLine", true)
+            }
+        } else {
+            views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, 26f)
+            views.setInt(R.id.weather_current_desc, "setMaxLines", 1)
+            views.setInt(R.id.weather_current_desc, "setSingleLine", true)
+        }
+
+        // Hide only the painted line, retaining each divider's original 1dp slot.
+        val showHeaderDividers = androidx.preference.PreferenceManager
+            .getDefaultSharedPreferences(context)
+            .getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_DIVIDERS, true)
+        val dividerColor = if (showHeaderDividers) 0x667D91A8 else Color.TRANSPARENT
+        views.setInt(R.id.weather_header_divider_left, "setBackgroundColor", dividerColor)
+        views.setInt(R.id.weather_header_divider_temperature, "setBackgroundColor", dividerColor)
+        views.setInt(R.id.weather_header_divider_right, "setBackgroundColor", dividerColor)
+
         Log.d(
             "WeatherWidgetLayoutDiag",
             "headerResult descriptionAvailableDp=${descriptionAvailableWidthDp()} " +
@@ -569,6 +615,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             context, 7003, openSettings,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        views.setOnClickPendingIntent(R.id.weather_current_temp_area, settingsIntent)
         views.setOnClickPendingIntent(R.id.weather_humidity_area, settingsIntent)
         views.setOnClickPendingIntent(R.id.weather_rain_area, settingsIntent)
         views.setOnClickPendingIntent(R.id.weather_wind_area, settingsIntent)
@@ -581,8 +628,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.weather_updated, refreshColor)
             views.setTextColor(R.id.weather_elapsed, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
-            views.setTextViewText(R.id.weather_current_high, "--°")
-            views.setTextViewText(R.id.weather_current_low, "--°")
+            views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("--°"))
+            views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("--°"))
             applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "--")
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "--")
             applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "--")
@@ -639,8 +686,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val highText = selectedDay?.high?.toString() ?: "--"
         val lowText = selectedDay?.low?.toString() ?: "--"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
-        views.setTextViewText(R.id.weather_current_high, "$highText°")
-        views.setTextViewText(R.id.weather_current_low, "$lowText°")
+        views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("$highText°"))
+        views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("$lowText°"))
 
         // Third-priority metric titles are always one character, in fixed order:
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
