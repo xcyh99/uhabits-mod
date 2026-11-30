@@ -98,14 +98,10 @@ object WeatherCityStore {
                         val candidates = (0 until results.length()).mapNotNull { index ->
                             val item = results.optJSONObject(index) ?: return@mapNotNull null
                             val name = item.optString("name")
-                            val admin1 = item.optString("admin1")
-                            val country = item.optString("country")
-                            val display = listOf(name, admin1, country)
-                                .filter { it.isNotBlank() }.distinct().joinToString("·")
                             val lat = item.optDouble("latitude", Double.NaN)
                             val lon = item.optDouble("longitude", Double.NaN)
                             if (!lat.isFinite() || !lon.isFinite() || name.isBlank()) null
-                            else WeatherCity(display.ifBlank { name }, lat, lon)
+                            else WeatherCity(name, lat, lon)
                         }
                         candidates.firstOrNull()
                     }
