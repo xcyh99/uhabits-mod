@@ -34,6 +34,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var selectedCity: WeatherCity? = null
     private lateinit var content: LinearLayout
     private var darkTheme = false
+    private var renderedIconStyle = -1
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
     private val cardColor: Int get() = if (darkTheme) Color.rgb(38, 42, 50) else Color.WHITE
@@ -59,6 +60,13 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
         openInitialCity()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val style = WeatherIconRenderer.selectedStyle(this)
+        if (renderedIconStyle != -1 && renderedIconStyle != style) render()
+        renderedIconStyle = style
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -94,6 +102,13 @@ class WeatherDetailActivity : AppCompatActivity() {
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
             includeFontPadding = false
+        }
+
+    private fun weatherIconView(code: Int, sizeDp: Int): ImageView =
+        ImageView(this).apply {
+            setImageBitmap(WeatherIconRenderer.render(this@WeatherDetailActivity, code, sizeDp))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = WeatherRepository.weatherText(code)
         }
 
     private fun section(title: String) {
@@ -284,6 +299,12 @@ class WeatherDetailActivity : AppCompatActivity() {
         val cityName = data?.city ?: selectedCity?.name ?: "当前位置"
         top.addView(label("$cityName 天气", 21f, true), LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(Button(this).apply {
+            text = "天气图标"
+            setOnClickListener {
+                startActivity(Intent(this@WeatherDetailActivity, WeatherIconSettingsActivity::class.java))
+            }
+        })
+        top.addView(Button(this).apply {
             text = "设置"
             setOnClickListener {
                 startActivity(Intent(this@WeatherDetailActivity, WeatherWidgetSettingsActivity::class.java))
@@ -305,10 +326,15 @@ class WeatherDetailActivity : AppCompatActivity() {
             return
         }
 
-        content.addView(label(
-            "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
-            30f, true
-        ).apply { setPadding(0, dp(8), 0, dp(2)) })
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(weatherIconView(data.currentCode, 44), LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(label(
+                "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
+                30f, true
+            ).apply { setPadding(dp(5), dp(8), 0, dp(2)) })
+        })
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
 
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -339,9 +365,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         11f, true,
                         if (isSelected) Color.rgb(75, 160, 110) else primaryText
                     ))
-                    addView(label(WeatherRepository.weatherIcon(forecast.code), 23f).apply {
-                        setPadding(0, dp(4), 0, dp(4))
-                    })
+                    addView(weatherIconView(forecast.code, 34), LinearLayout.LayoutParams(dp(42), dp(42)))
                     addView(label("${forecast.high}°", 13f, true, highTemperatureColor))
                     addView(label("${forecast.low}°", 12f, false, lowTemperatureColor))
                     setOnClickListener { selectedDate = forecast.date; render() }
@@ -412,9 +436,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val item = card().apply {
                         gravity = Gravity.CENTER
                         addView(label(hour.time.substringAfter('T').take(5), 11f))
-                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
-                            setPadding(0, dp(3), 0, dp(3))
-                        })
+                        addView(weatherIconView(hour.code, 30), LinearLayout.LayoutParams(dp(38), dp(38)))
                         addView(label("${hour.temperature}°", 14f, true))
                         addView(label("湿度 ${hour.humidity}%", 10f))
                         addView(label("降水 ${hour.rain}%", 10f))

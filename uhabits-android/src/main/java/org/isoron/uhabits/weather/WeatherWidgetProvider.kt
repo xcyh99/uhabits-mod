@@ -779,12 +779,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val day = days.getOrNull(i)
             if (day == null) {
                 views.setTextViewText(dayIds[i], "--")
-                views.setTextViewText(iconIds[i], "·")
+                views.setViewVisibility(iconIds[i], View.INVISIBLE)
             } else {
                 val useWeekdayLabels = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(WeatherWidgetSettingsActivity.PREF_USE_WEEKDAY_LABELS, false)
                 views.setTextViewText(dayIds[i], WeatherRepository.dayLabel(day.date, useWeekdayLabels = useWeekdayLabels))
-                views.setTextViewText(iconIds[i], WeatherRepository.weatherIcon(day.code))
+                views.setViewVisibility(iconIds[i], View.VISIBLE)
+                views.setImageViewBitmap(iconIds[i], WeatherIconRenderer.render(context, day.code, 26))
                 val selectDayIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
                     action = ACTION_SELECT_DAY
                     putExtra(EXTRA_SELECTED_DATE, day.date)
