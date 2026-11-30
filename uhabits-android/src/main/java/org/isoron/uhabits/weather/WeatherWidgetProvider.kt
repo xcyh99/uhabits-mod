@@ -260,12 +260,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * Apply the five-level header priority from the least important item upward:
-     * 5) reduce description side insets (done immediately before this method),
-     * 4) hide city/update when its own content no longer fits,
-     * 3) hide humidity/rain/wind when their own content no longer fits,
-     * 2) hide high/low temperature when its own content no longer fits,
-     * 1) keep the weather description and adapt it with wrapping/font reduction.
+     * Apply width pressure from the least important item upward:
+     * 5) reduce description side insets first (applyDescriptionInset runs before this),
+     * 4) hide the detail unit,
+     * 3) hide the city/update unit,
+     * 2) hide the high/low temperature unit,
+     * 1) always retain the description, wrapping first and shrinking its text only as needed.
      */
     private fun applyHeaderPriorityLayout(
         context: Context,
@@ -287,7 +287,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val temperatureWeight = 0.675625f
         val detailWeight = 0.8f
 
-        // Re-enable hideable regions first so a wider widget restores them.
+        // Restore all optional units before measuring so wider widgets can show them again.
         views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_left, View.VISIBLE)
         views.setViewVisibility(R.id.weather_detail_info, View.VISIBLE)
@@ -303,32 +303,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             return paint.measureText(text) / density
         }
 
-        // The fifth priority is handled first: the description's horizontal
-        // inset has already been reduced by applyDescriptionInset().
         var remainingWeight = cityWeight + descriptionWeight + temperatureWeight + detailWeight
         var visibleDividers = 3
-
         fun availableWeightedWidthDp(): Float =
             (widgetWidthDp - 10f - visibleDividers).coerceAtLeast(0f)
-
         fun allocatedWidthDp(weight: Float): Float =
             availableWeightedWidthDp() * weight / remainingWeight
 
-        // Fourth priority: the city/update unit is all-or-nothing. Never squeeze
-        // its two lines into a width where either line would be clipped.
-        val cityRequiredWidth = maxOf(
-            measure(city, 10f, bold = true) + measure("↻", 12f, bold = true) + 1f,
-            measure(updated, 8f) + 1f
-        )
-        if (allocatedWidthDp(cityWeight) + 0.5f < cityRequiredWidth) {
-            views.setViewVisibility(R.id.weather_city_area, View.GONE)
-            views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
-            remainingWeight -= cityWeight
-            visibleDividers--
-        }
-
-        // Third priority: humidity, precipitation and wind form one indivisible
-        // region. Hide the whole region if its widest label/value pair cannot fit.
+        // Fourth execution step: trim the second unit's side inset before this method.
+        // Third execution step: detail information yields before city and temperature.
         val detailRequiredWidth = maxOf(
             measure("湿", 8f) + measure(humidity, 16f) + 2f,
             measure("降", 8f) + measure(rain, 16f) + 2f,
@@ -341,7 +324,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             visibleDividers--
         }
 
-        // Second priority: high/low temperature is also all-or-nothing.
+        // Second unit to yield: city/update. Keep it only when both lines fit completely.
+        val cityRequiredWidth = maxOf(
+            measure(city, 10f, bold = true) + measure("↻", 12f, bold = true) + 1f,
+            measure(updated, 8f) + 1f
+        )
+        if (allocatedWidthDp(cityWeight) + 0.5f < cityRequiredWidth) {
+            views.setViewVisibility(R.id.weather_city_area, View.GONE)
+            views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
+            remainingWeight -= cityWeight
+            visibleDividers--
+        }
+
+        // Last optional unit: high/low temperature. Never leave clipped digits visible.
         val temperatureRequiredWidth = maxOf(
             measure("$high°", 16f, bold = true),
             measure("$low°", 16f, bold = true)
@@ -353,18 +348,22 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             visibleDividers--
         }
 
-        // First priority: the description is never hidden. It may wrap to two
-        // lines (the layout already allows this); only after all other regions
-        // have yielded space do we reduce its font, with a readable lower bound.
-        val split = ((description.length + 1) / 2).coerceIn(0, description.length)
-        val firstLineWidth = measure(description.substring(0, split), 26f, bold = true)
-        val secondLineWidth = measure(description.substring(split), 26f, bold = true)
-        val requiredAtBaseSize = maxOf(firstLineWidth, secondLineWidth) + 2f
-        val descriptionWidth = allocatedWidthDp(descriptionWeight)
-        val descriptionSize = if (descriptionWidth >= requiredAtBaseSize) {
+        // The description is the sole always-visible unit. It can wrap to two lines;
+        // estimate the best two-line split using measured glyph widths, then reduce
+        // its font only if the available width still cannot accommodate that split.
+        val descriptionWidth = allocatedWidthDp(descriptionWeight).coerceAtLeast(1f)
+        var bestTwoLineWidth = measure(description, 26f, bold = true)
+        for (split in 1 until description.length) {
+            val lineWidth = maxOf(
+                measure(description.substring(0, split), 26f, bold = true),
+                measure(description.substring(split), 26f, bold = true)
+            )
+            if (lineWidth < bestTwoLineWidth) bestTwoLineWidth = lineWidth
+        }
+        val descriptionSize = if (bestTwoLineWidth + 1f <= descriptionWidth) {
             26f
         } else {
-            (26f * (descriptionWidth / requiredAtBaseSize)).coerceIn(14f, 26f)
+            (26f * (descriptionWidth / (bestTwoLineWidth + 1f))).coerceIn(8f, 26f)
         }
         views.setTextViewTextSize(
             R.id.weather_current_desc,
@@ -454,10 +453,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val readHistory = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
-        val headerHeightDp = widgetPrefs.getInt(
-            WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
-            WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
-        ).coerceIn(24, 300)
+        // The first header row is fixed at 36dp; do not inherit a saved height preference.
         val cityLineHeightDp = ((headerHeightDp - 1) * 0.55f).roundToInt().coerceAtLeast(1)
         fun applyMetricDisplay(
             labelId: Int,
