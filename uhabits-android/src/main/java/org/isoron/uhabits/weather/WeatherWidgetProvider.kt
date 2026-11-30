@@ -22,6 +22,7 @@ import android.text.TextPaint
 import android.text.style.RelativeSizeSpan
 import android.text.style.SuperscriptSpan
 import android.util.TypedValue
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import org.isoron.uhabits.R
@@ -311,6 +312,18 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("降", 8f) + measure(rain, 16f) + 2f,
             measure("风", 8f) + measure(wind, 16f) + 2f
         ) + 1f
+        val descriptionAvailableInitially = descriptionAvailableWidthDp()
+        val detailNeedsMoreWidth = detailWidthDp + 0.5f < detailRequiredWidth
+        val descriptionNeedsMoreInitially = descriptionNeedsMoreWidth()
+        Log.d(
+            "WeatherWidgetLayoutDiag",
+            "headerInput widthDp=$widgetWidthDp description='${description}' " +
+                "descriptionMeasuredDp=$descriptionRequiredWidth " +
+                "descriptionAvailableDp=$descriptionAvailableInitially " +
+                "descriptionSafetyDp=$descriptionSafetyWidthDp " +
+                "detailMeasuredRequiredDp=$detailRequiredWidth detailFixedDp=$detailWidthDp " +
+                "detailNeedsMore=$detailNeedsMoreWidth descriptionNeedsMore=$descriptionNeedsMoreInitially"
+        )
         // Priority 2: hide the fourth unit first.
         if (detailWidthDp + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_detail_info, View.GONE)
@@ -341,7 +354,21 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
         }
+        val hiddenUnits = buildList {
+            if (descriptionNeedsMoreInitially || detailNeedsMoreWidth) add("fourth")
+            if (viewsVisibilityForDiagnostics(cityWidthDp, cityRequiredWidth, descriptionNeedsMoreWidth())) add("first")
+            if (viewsVisibilityForDiagnostics(temperatureWidthDp, temperatureRequiredWidth, descriptionNeedsMoreWidth())) add("third")
+        }
+        Log.d(
+            "WeatherWidgetLayoutDiag",
+            "headerResult descriptionAvailableDp=${descriptionAvailableWidthDp()} " +
+                "cityRequiredDp=$cityRequiredWidth temperatureRequiredDp=$temperatureRequiredWidth " +
+                "hiddenByWidthEstimate=$hiddenUnits"
+        )
     }
+
+    private fun viewsVisibilityForDiagnostics(fixedWidthDp: Float, requiredWidthDp: Float, descNeedsMore: Boolean): Boolean =
+        fixedWidthDp + 0.5f < requiredWidthDp || descNeedsMore
 
     private fun createWeatherViews(
         context: Context,
@@ -353,7 +380,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, R.layout.widget_weather_line_test)
 
         val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val widgetMinWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val widgetMaxWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
         val widgetWidthDp = getWidgetWidthDp(options)
+        Log.d(
+            "WeatherWidgetLayoutDiag",
+            "widgetOptions minWidthDp=$widgetMinWidthDp maxWidthDp=$widgetMaxWidthDp " +
+                "selectedWidthDp=$widgetWidthDp density=${context.resources.displayMetrics.density}"
+        )
         val staleHours = widgetPrefs.getInt(
             WeatherWidgetSettingsActivity.PREF_STALE_HOURS,
             WeatherWidgetSettingsActivity.DEFAULT_STALE_HOURS
