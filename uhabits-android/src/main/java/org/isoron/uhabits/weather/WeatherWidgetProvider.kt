@@ -403,9 +403,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         // Hide only the painted line, retaining each divider's original 1dp slot.
-        val showHeaderDividers = androidx.preference.PreferenceManager
-            .getDefaultSharedPreferences(context)
-            .getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_DIVIDERS, true)
+        val dividerPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val showHeaderDividers = dividerPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_ALL_BORDERS, true) &&
+            dividerPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_DIVIDERS, true)
         val dividerColor = if (showHeaderDividers) 0x667D91A8 else Color.TRANSPARENT
         views.setInt(R.id.weather_header_divider_left, "setBackgroundColor", dividerColor)
         views.setInt(R.id.weather_header_divider_temperature, "setBackgroundColor", dividerColor)
@@ -683,9 +683,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             ?: days.firstOrNull { it.date == WeatherRepository.todayDate() }
             ?: days.firstOrNull()
         val selectedHours = selectedDay?.let { WeatherRepository.dayHours(snapshot, it.date) }.orEmpty()
-        val noonHumidity = selectedHours.minByOrNull { hour ->
-            kotlin.math.abs(hour.time.substringAfter('T').take(2).toIntOrNull()?.minus(12) ?: 24)
-        }?.humidity
+        // Use the arithmetic mean of all available hourly humidity readings for the selected day.
+        val dailyAverageHumidity = selectedHours.takeIf { it.isNotEmpty() }
+            ?.map { it.humidity }?.average()?.roundToInt()
         val noonWind = selectedHours.minByOrNull { hour ->
             kotlin.math.abs(hour.time.substringAfter('T').take(2).toIntOrNull()?.minus(12) ?: 24)
         }?.wind
@@ -701,7 +701,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // humidity, precipitation, wind. Their numeric text is slightly smaller.
         applyMetricDisplay(
             R.id.weather_humidity_label, R.id.weather_humidity_value,
-            "湿", noonHumidity?.toString() ?: "--"
+            "湿", dailyAverageHumidity?.toString() ?: "--"
         )
         applyMetricDisplay(
             R.id.weather_rain_label, R.id.weather_rain_value,
@@ -714,7 +714,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         applyHeaderPriorityLayout(
             context, views, widgetWidthDp, headerHeightDp,
             snapshot.city.take(3), updated, selectedWeatherText, highText, lowText,
-            noonHumidity?.toString() ?: "--", selectedDay?.rain?.toString() ?: "--",
+            dailyAverageHumidity?.toString() ?: "--", selectedDay?.rain?.toString() ?: "--",
             noonWind?.toString() ?: "--"
         )
 
@@ -878,7 +878,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         prefs: android.content.SharedPreferences,
         hasCustomBackground: Boolean
     ) {
-        val headerBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)
+        val allBorders = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_ALL_BORDERS, true)
+        val headerBorder = allBorders && prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_BORDER, false)
         if (headerBorder) {
             views.setInt(R.id.weather_header, "setBackgroundResource", R.drawable.weather_widget_row_border)
         } else if (hasCustomBackground) {
@@ -887,26 +888,26 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.weather_header, "setBackgroundColor", Color.argb(0x33, 47, 72, 100))
         }
 
-        val forecastBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)
+        val forecastBorder = allBorders && prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_FORECAST_BORDER, false)
         views.setInt(
             R.id.weather_day_desc_row,
             if (forecastBorder) "setBackgroundResource" else "setBackgroundColor",
             if (forecastBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
         )
 
-        val chartBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_PLOT_BOUNDS, false)
+        val chartBorder = allBorders && prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_PLOT_BOUNDS, false)
         val chartBackgroundMethod = if (chartBorder) "setBackgroundResource" else "setBackgroundColor"
         val chartBackgroundValue = if (chartBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
         views.setInt(R.id.weather_line_test_area, chartBackgroundMethod, chartBackgroundValue)
         views.setInt(R.id.weather_line_test_area_fixed, chartBackgroundMethod, chartBackgroundValue)
 
-        val hourlyBorder = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_BORDER, false)
+        val hourlyBorder = allBorders && prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_BORDER, false)
         views.setInt(
             R.id.weather_hourly_row,
             if (hourlyBorder) "setBackgroundResource" else "setBackgroundColor",
             if (hourlyBorder) R.drawable.weather_widget_row_border else Color.TRANSPARENT
         )
-        val continuationBorder = prefs.getBoolean(
+        val continuationBorder = allBorders && prefs.getBoolean(
             WeatherWidgetSettingsActivity.PREF_SHOW_HOURLY_CONTINUATION_BORDER, false
         )
         views.setInt(
