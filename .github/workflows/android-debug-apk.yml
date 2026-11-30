@@ -53,6 +53,7 @@ on:
       - weather-104-fixed-header-units
       - weather-105-divider-clicks
       - weather-108-fourth-align
+      - weather-111-forecast-settings
   pull_request:
     branches:
       - dev
