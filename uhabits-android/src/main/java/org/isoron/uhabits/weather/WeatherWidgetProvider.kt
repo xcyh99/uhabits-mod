@@ -253,7 +253,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val cityWeight = 1.28f
-        val descriptionWeight = 4.8125f
+        val descriptionWeight = 4.3125f
         val temperatureWeight = 0.675625f
         val detailWeight = 0.8f
 
@@ -431,6 +431,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Rows 1, 2, 4 and 5 are built to the configured height.
         // The chart remains the special case: it fills remaining space in auto mode.
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
+        // Keep the complete first-row container from collapsing when optional units are hidden.
+        views.setInt(R.id.weather_header, "setMinimumHeight", (headerHeightDp * density).roundToInt())
         setTextHeight(R.id.weather_current_desc, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_temperature, headerHeightDp)
