@@ -206,7 +206,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                 )
             }
-            dialog.findViewById<TextView>(android.R.id.alertTitle)?.setTextColor(primaryText)
+            val titleId = resources.getIdentifier("alertTitle", "id", "android")
+            if (titleId != 0) {
+                dialog.findViewById<TextView>(titleId)?.setTextColor(primaryText)
+            }
             dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(secondaryText)
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(
                 if (darkTheme) Color.rgb(190, 198, 210) else Color.rgb(70, 91, 112)
