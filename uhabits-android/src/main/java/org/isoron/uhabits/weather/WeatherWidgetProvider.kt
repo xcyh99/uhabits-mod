@@ -254,51 +254,53 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewVisibility(R.id.weather_current_desc, View.VISIBLE)
 
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
-        fun measure(text: String, sizeSp: Float, bold: Boolean = false): Float {
-            paint.textSize = sizeSp * scaledDensity
-            paint.typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
-            return paint.measureText(text) / density
-        }
-        val descriptionRequiredWidth = measure(description, 26f, true) + 2f
-        val cityRequiredWidth = maxOf(
-            measure(city, 10f, true) + measure("↻", 12f, true) + 1f,
-            measure(updated, 8f) + 1f
-        )
-        val detailRequiredWidth = maxOf(
-            measure("湿", 8f) + measure(humidity, 16f) + 2f,
-            measure("降", 8f) + measure(rain, 16f) + 2f,
-            measure("风", 8f) + measure(wind, 16f) + 2f
-        ) + 1f
-        val temperatureRequiredWidth = maxOf(
-            measure("$high°", 16f, true), measure("$low°", 16f, true)
-        ) + 2f
+        paint.textSize = 26f * scaledDensity
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        val descriptionRequiredWidthDp = paint.measureText(description) / density + 2f
+
+        // Restore the original four-unit width proportions. The second unit
+        // receives its weighted share; its spare horizontal space is consumed
+        // first. Only after that whitespace reaches zero do we hide units.
+        val cityWeight = 1.28f
+        val descriptionWeight = 4.3125f
+        val temperatureWeight = 0.675625f
+        val detailsWeight = 0.8f
 
         var showCity = true
         var showDetails = true
         var showTemperature = true
-        fun descriptionAvailableWidthDp(): Float {
-            val fixed = (if (showCity) cityRequiredWidth else 0f) +
-                (if (showDetails) detailRequiredWidth else 0f) +
-                (if (showTemperature) temperatureRequiredWidth else 0f)
-            val dividers = (if (showCity) 1 else 0) +
-                (if (showDetails) 1 else 0) + (if (showTemperature) 1 else 0)
-            return (widgetWidthDp - 10f - fixed - dividers).coerceAtLeast(0f)
-        }
-        fun descriptionNeedsMoreWidth() =
-            descriptionAvailableWidthDp() + 0.5f < descriptionRequiredWidth
 
-        // Strict hiding priority: first unit, fourth unit, third unit.
-        if (descriptionNeedsMoreWidth()) showCity = false
-        if (descriptionNeedsMoreWidth()) showDetails = false
-        if (descriptionNeedsMoreWidth()) showTemperature = false
+        fun descriptionWhitespaceDp(): Float {
+            val totalWeight =
+                (if (showCity) cityWeight else 0f) +
+                descriptionWeight +
+                (if (showTemperature) temperatureWeight else 0f) +
+                (if (showDetails) detailsWeight else 0f)
+            val visibleDividers =
+                (if (showCity) 1 else 0) +
+                (if (showTemperature) 1 else 0) +
+                (if (showDetails) 1 else 0)
+            val usableWidthDp = (widgetWidthDp - 10f - visibleDividers).coerceAtLeast(0f)
+            val descriptionAreaWidthDp =
+                usableWidthDp * descriptionWeight / totalWeight
+            return descriptionAreaWidthDp - descriptionRequiredWidthDp
+        }
+
+        // Compress the second unit's left/right blank space completely first.
+        // Then hide in the agreed order: city -> details -> temperature.
+        if (descriptionWhitespaceDp() < 0f) showCity = false
+        if (descriptionWhitespaceDp() < 0f) showDetails = false
+        if (descriptionWhitespaceDp() < 0f) showTemperature = false
 
         views.setViewVisibility(R.id.weather_city_area, if (showCity) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.weather_header_divider_left, if (showCity) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.weather_detail_info, if (showDetails) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.weather_header_divider_right, if (showDetails) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.weather_current_temp_area, if (showTemperature) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.weather_header_divider_temperature,
-            if (showTemperature) View.VISIBLE else View.GONE)
+        views.setViewVisibility(
+            R.id.weather_header_divider_temperature,
+            if (showTemperature) View.VISIBLE else View.GONE
+        )
     }
 
     private fun createWeatherViews(
