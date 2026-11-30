@@ -49,6 +49,7 @@ on:
       - weather-101-priority-layout
       - weather-101-first-row-complete
       - weather-102-first-row-four-units
+      - weather-103-first-row-priority
   pull_request:
     branches:
       - dev
