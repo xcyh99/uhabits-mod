@@ -1,26 +1,35 @@
 package org.isoron.uhabits.weather
 
+import android.Manifest
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.MotionEvent
 import android.widget.Button
+import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.preference.PreferenceManager
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.R
 import org.isoron.uhabits.utils.StyledResources
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class WeatherDetailActivity : AppCompatActivity() {
     private var snapshot: WeatherSnapshot? = null
     private var selectedDate: String? = null
+    private var selectedCity: WeatherCity? = null
     private lateinit var content: LinearLayout
     private var darkTheme = false
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
@@ -39,7 +48,6 @@ class WeatherDetailActivity : AppCompatActivity() {
         val pageBackground = StyledResources(this).getColor(R.attr.contrast0)
         darkTheme = androidx.core.graphics.ColorUtils.calculateLuminance(pageBackground) < 0.5
         title = "天气"
-        // A cold launch from the desktop widget is always the weather home page.
         selectedDate = if (intent.getBooleanExtra(EXTRA_FROM_WIDGET, false)) null
             else intent.getStringExtra(EXTRA_DATE)
         content = LinearLayout(this).apply {
@@ -47,31 +55,33 @@ class WeatherDetailActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(24))
             setBackgroundColor(pageBackground)
         }
-        val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
-        setContentView(scroll)
-        loadCurrentSnapshot()
-        render()
-        WeatherRepository.fetch(this, force = true) { fresh ->
-            runOnUiThread {
-                if (fresh != null) snapshot = fresh
-                render()
-            }
-        }
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
+        openInitialCity()
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // A widget tap always means "open the weather home", not restore the
-        // previously selected forecast day from an older visit.
         selectedDate = null
-        loadCurrentSnapshot()
-        render()
-        WeatherRepository.fetch(this, force = true) { fresh ->
-            runOnUiThread {
-                if (fresh != null) snapshot = fresh
-                render()
-            }
+        openInitialCity()
+    }
+
+    private fun openInitialCity() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val auto = prefs.getString(
+            WeatherWidgetSettingsActivity.PREF_LOCATION_MODE,
+            WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
+        ) == WeatherWidgetSettingsActivity.LOCATION_MODE_AUTO
+        if (auto) {
+            selectedCity = null
+            snapshot = null
+            render()
+            fetchCurrentLocation()
+        } else {
+            val city = WeatherCityStore.cities(this).firstOrNull {
+                it.name == WeatherCityStore.selectedName(this)
+            } ?: WeatherCityStore.manualDefault(this)
+            chooseCity(city)
         }
     }
 
@@ -81,6 +91,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
+            includeFontPadding = false
         }
 
     private fun section(title: String) {
@@ -92,17 +103,130 @@ class WeatherDetailActivity : AppCompatActivity() {
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(13), dp(11), dp(13), dp(11))
-        background = android.graphics.drawable.GradientDrawable().apply {
+        background = GradientDrawable().apply {
             setColor(cardColor)
             cornerRadius = dp(13).toFloat()
             setStroke(dp(1), cardStroke)
         }
     }
 
-    private fun loadCurrentSnapshot() {
-        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
-            .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
-        snapshot = WeatherRepository.load(this, readHistory)
+    private fun chooseCity(city: WeatherCity) {
+        selectedCity = city
+        WeatherCityStore.select(this, city)
+        selectedDate = null
+        snapshot = null
+        render()
+        WeatherRepository.fetchForCity(this, city) { fresh ->
+            runOnUiThread {
+                if (selectedCity == city) {
+                    if (fresh != null) snapshot = fresh
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun fetchCurrentLocation() {
+        val hasLocationPermission =
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasLocationPermission) {
+            Toast.makeText(this, "请先在天气设置中开启自动定位并授予定位权限", Toast.LENGTH_LONG).show()
+            render()
+            return
+        }
+        selectedCity = null
+        WeatherCityStore.select(this, WeatherCity("", 0.0, 0.0))
+        selectedDate = null
+        snapshot = null
+        render()
+        WeatherRepository.fetchCurrentLocation(this) { fresh ->
+            runOnUiThread {
+                if (selectedCity == null) {
+                    if (fresh != null) snapshot = fresh
+                    else Toast.makeText(this, "暂时无法获取当前位置，请检查定位服务", Toast.LENGTH_SHORT).show()
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun addCityDialog() {
+        val input = EditText(this).apply {
+            hint = "输入城市名称，例如：南京"
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("添加常用城市")
+            .setMessage("输入城市名称，系统将自动查找对应位置")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("搜索并添加") { _, _ ->
+                val query = input.text.toString().trim()
+                if (query.isBlank()) {
+                    Toast.makeText(this, "请输入城市名称", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "正在查找城市…", Toast.LENGTH_SHORT).show()
+                    WeatherCityStore.geocode(this, query) { city ->
+                        if (city == null) {
+                            Toast.makeText(this, "没有找到该城市，请换个名称试试", Toast.LENGTH_SHORT).show()
+                        } else {
+                            chooseCity(WeatherCityStore.add(this, city))
+                        }
+                    }
+                }
+            }.show()
+    }
+
+    private fun removeCityDialog(city: WeatherCity) {
+        AlertDialog.Builder(this)
+            .setTitle("移除常用城市")
+            .setMessage("要从快捷城市栏移除「${city.name}」吗？")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("移除") { _, _ ->
+                WeatherCityStore.remove(this, city)
+                if (selectedCity == city) chooseCity(WeatherCityStore.cities(this).first())
+                else render()
+            }
+            .show()
+    }
+
+    private fun renderCityBar() {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun chip(text: String, selected: Boolean, onClick: () -> Unit): TextView =
+            TextView(this).apply {
+                this.text = text
+                textSize = 13f
+                setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (selected) Color.WHITE else primaryText)
+                gravity = Gravity.CENTER
+                setPadding(dp(13), dp(8), dp(13), dp(8))
+                background = GradientDrawable().apply {
+                    setColor(if (selected) Color.rgb(55, 125, 91) else cardColor)
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), if (selected) Color.rgb(55, 125, 91) else cardStroke)
+                }
+                setOnClickListener { onClick() }
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(7) }
+            }
+
+        row.addView(chip("当前位置", selectedCity == null) { fetchCurrentLocation() })
+        WeatherCityStore.cities(this).forEach { city ->
+            val view = chip(city.name.substringBefore("·"), selectedCity == city) { chooseCity(city) }
+            view.setOnLongClickListener {
+                removeCityDialog(city)
+                true
+            }
+            row.addView(view)
+        }
+        row.addView(chip("＋", false) { addCityDialog() })
+        content.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+        })
     }
 
     private fun render() {
@@ -112,99 +236,157 @@ class WeatherDetailActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val city = data?.city ?: "合肥"
-        top.addView(label(city + " 天气", 21f, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val cityName = data?.city ?: selectedCity?.name ?: "当前位置"
+        top.addView(label("$cityName 天气", 21f, true), LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(Button(this).apply {
             text = "设置"
             setOnClickListener {
-                startActivity(android.content.Intent(
-                    this@WeatherDetailActivity,
-                    WeatherWidgetSettingsActivity::class.java
-                ))
+                startActivity(Intent(this@WeatherDetailActivity, WeatherWidgetSettingsActivity::class.java))
             }
         })
         top.addView(Button(this).apply {
             text = "刷新"
             setOnClickListener {
-                text = "更新中"
-                WeatherRepository.fetch(this@WeatherDetailActivity, force = true) { fresh ->
-                    runOnUiThread { if (fresh != null) snapshot = fresh; render() }
-                }
+                val city = selectedCity
+                if (city == null) fetchCurrentLocation() else chooseCity(city)
             }
         })
         content.addView(top)
+        renderCityBar()
+
         if (data == null) {
             content.addView(label("正在获取天气预报…", 14f).apply { setPadding(0, dp(20), 0, dp(20)) })
-            content.addView(label("请检查网络连接后点击刷新。", 12f, color = secondaryText))
+            content.addView(label("可以点击上方城市切换，或点击刷新重试。", 12f, color = secondaryText))
             return
         }
+
         content.addView(label(
             "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
             30f, true
         ).apply { setPadding(0, dp(8), 0, dp(2)) })
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
-        val weatherPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+
+        val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
-        val visibleDays = WeatherRepository.displayDays(data, readHistory, historyStartDays)
-        section(if (readHistory) "七天天气" else "未来 7 天")
-        val dayStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        visibleDays.forEachIndexed { index, day ->
-            val item = card().apply {
-                gravity = Gravity.CENTER
-                addView(label(WeatherRepository.dayLabel(day.date), 11f, true))
-                addView(label(WeatherRepository.weatherIcon(day.code), 21f).apply { setPadding(0, dp(4), 0, dp(4)) })
-                addView(label("${day.high}°", 13f, true, highTemperatureColor))
-                addView(label("${day.low}°", 12f, false, lowTemperatureColor))
-                if (day.date == selectedDate) {
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(selectedCardColor); cornerRadius = dp(13).toFloat()
-                        setStroke(dp(2), Color.rgb(75, 139, 218))
-                    }
-                }
-                setOnClickListener { selectedDate = day.date; render() }
-            }
-            dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                marginEnd = dp(5)
-            })
-        }
-        content.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(dayStrip)
-        })
-        val day = visibleDays.firstOrNull { it.date == selectedDate }
-            ?: visibleDays.firstOrNull()
-            ?: data.days.first()
-        selectedDate = day.date
-        section("${day.date} · ${WeatherRepository.weatherText(day.code)}")
-        val details = card()
-        details.addView(label("最高 ${day.high}°     最低 ${day.low}°", 18f, true))
-        details.addView(label("降水概率 ${day.rain}%    最大风速 ${day.wind} km/h", 13f).apply { setPadding(0, dp(7), 0, dp(4)) })
-        details.addView(label("日出 ${day.sunrise.substringAfter('T').take(5)}    日落 ${day.sunset.substringAfter('T').take(5)}", 13f))
-        content.addView(details)
-        section("逐小时天气")
-        val hours = WeatherRepository.dayHours(data, day.date)
-        if (hours.isEmpty()) {
-            content.addView(label("暂无逐小时数据", 13f))
-        } else {
-            val hourStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            hours.forEach { hour ->
+        val visibleDays = WeatherRepository.displayDays(data, readHistory, historyStartDays).take(7)
+        if (visibleDays.size == 7) {
+            val selected = visibleDays.firstOrNull { it.date == selectedDate }
+                ?: visibleDays.firstOrNull { it.date == WeatherRepository.todayDate() }
+                ?: visibleDays.first()
+            selectedDate = selected.date
+
+            section("未来七天天气")
+            val dayStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            visibleDays.forEach { forecast ->
                 val item = card().apply {
                     gravity = Gravity.CENTER
-                    addView(label(hour.time.substringAfter('T').take(5), 11f))
-                    addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply { setPadding(0, dp(3), 0, dp(3)) })
-                    addView(label("${hour.temperature}°", 14f, true))
-                    addView(label("湿度 ${hour.humidity}%", 10f))
-                    addView(label("降水 ${hour.rain}%", 10f))
-                    addView(label("风 ${hour.wind}", 10f))
+                    addView(label(WeatherRepository.dayLabel(forecast.date), 11f, true))
+                    addView(label(WeatherRepository.weatherIcon(forecast.code), 21f).apply {
+                        setPadding(0, dp(4), 0, dp(4))
+                    })
+                    addView(label("${forecast.high}°", 13f, true, highTemperatureColor))
+                    addView(label("${forecast.low}°", 12f, false, lowTemperatureColor))
+                    if (forecast.date == selectedDate) {
+                        background = GradientDrawable().apply {
+                            setColor(selectedCardColor)
+                            cornerRadius = dp(10).toFloat()
+                            setStroke(dp(2), Color.rgb(75, 139, 218))
+                        }
+                    }
+                    setOnClickListener { selectedDate = forecast.date; render() }
                 }
-                hourStrip.addView(item, LinearLayout.LayoutParams(dp(88), -2).apply { marginEnd = dp(7) })
+                dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    marginEnd = dp(3)
+                })
             }
-            content.addView(HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(hourStrip)
-            })
+            content.addView(dayStrip)
+
+            section("七天温度趋势")
+            val legend = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(label("● 高温", 11f, true, highTemperatureColor))
+                addView(label("    ● 低温", 11f, true, lowTemperatureColor))
+            }
+            content.addView(legend)
+            val chart = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_XY
+                contentDescription = "未来七天高温和低温趋势，点击节点可选择日期"
+            }
+            val selectedIndex = visibleDays.indexOfFirst { it.date == selectedDate }.coerceIn(0, 6)
+            val curveGain = weatherPrefs.getFloat(
+                WeatherWidgetSettingsActivity.PREF_CURVE_GAIN,
+                WeatherWidgetSettingsActivity.DEFAULT_CURVE_GAIN
+            )
+            val chartWidth = (resources.displayMetrics.widthPixels - dp(32)).coerceAtLeast(dp(220))
+            val chartHeight = dp(142)
+            val bitmap: Bitmap = WeatherLineBitmapRenderer.render(
+                highs = visibleDays.map { it.high },
+                lows = visibleDays.map { it.low },
+                widthPx = chartWidth,
+                heightPx = chartHeight,
+                density = density,
+                curveGain = curveGain,
+                selectedIndex = selectedIndex
+            )
+            chart.setImageBitmap(bitmap)
+            chart.setOnTouchListener { _, event ->
+                if (event.action == MotionEvent.ACTION_UP) {
+                    val index = ((event.x / chart.width.coerceAtLeast(1)) * 7f)
+                        .toInt().coerceIn(0, 6)
+                    selectedDate = visibleDays[index].date
+                    render()
+                    true
+                } else true
+            }
+            content.addView(chart, LinearLayout.LayoutParams(-1, chartHeight))
+
+            val day = selected
+            section("${day.date} · ${WeatherRepository.weatherText(day.code)}")
+            val details = card()
+            details.addView(label("最高 ${day.high}°     最低 ${day.low}°", 18f, true))
+            details.addView(label(
+                "降水概率 ${day.rain}%    最大风速 ${day.wind} km/h",
+                13f
+            ).apply { setPadding(0, dp(7), 0, dp(4)) })
+            details.addView(label(
+                "日出 ${day.sunrise.substringAfter('T').take(5)}    日落 ${day.sunset.substringAfter('T').take(5)}",
+                13f
+            ))
+            content.addView(details)
+
+            section("24小时天气")
+            val hours = WeatherRepository.dayHours(data, day.date)
+            if (hours.isEmpty()) {
+                content.addView(label("暂无逐小时数据", 13f))
+            } else {
+                val hourStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                hours.forEach { hour ->
+                    val item = card().apply {
+                        gravity = Gravity.CENTER
+                        addView(label(hour.time.substringAfter('T').take(5), 11f))
+                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
+                            setPadding(0, dp(3), 0, dp(3))
+                        })
+                        addView(label("${hour.temperature}°", 14f, true))
+                        addView(label("湿度 ${hour.humidity}%", 10f))
+                        addView(label("降水 ${hour.rain}%", 10f))
+                        addView(label("风 ${hour.wind}", 10f))
+                    }
+                    hourStrip.addView(item, LinearLayout.LayoutParams(dp(88), -2).apply {
+                        marginEnd = dp(7)
+                    })
+                }
+                content.addView(HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(hourStrip)
+                })
+            }
+        } else {
+            content.addView(label("未来七天天气数据暂不完整", 13f, color = secondaryText))
         }
+
         content.addView(label(
             "天气数据来源：Open-Meteo（CC BY 4.0）",
             10f, color = secondaryText
