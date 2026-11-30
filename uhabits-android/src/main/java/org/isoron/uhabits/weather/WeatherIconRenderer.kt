@@ -108,21 +108,44 @@ object WeatherIconRenderer {
             }
         }
 
+        fun lightning() {
+            val bolt = Path().apply {
+                moveTo(34f, 43f); lineTo(25f, 55f); lineTo(32f, 55f)
+                lineTo(28f, 63f); lineTo(42f, 49f); lineTo(35f, 49f); close()
+            }
+            canvas.drawPath(bolt, paint(0xFFFFC247.toInt()))
+        }
         when (code) {
             0 -> sunShape(32f, 32f, 15f)
-            1, 2 -> { sunShape(23f, 23f, 10f); cloudShape(cloud) }
-            3, 45, 48 -> {
+            1 -> { sunShape(23f, 23f, 10f); cloudShape(cloud) }
+            2 -> { sunShape(23f, 23f, 10f); cloudShape(cloud) }
+            3 -> cloudShape(cloud)
+            45, 48 -> {
                 cloudShape(cloud)
-                if (code == 45 || code == 48) {
-                    for (y in listOf(49f, 55f)) canvas.drawLine(13f, y, 50f, y, paint(0xFF9AA8B5.toInt(), false, 2.5f))
-                }
+                for (y in listOf(49f, 55f)) canvas.drawLine(13f, y, 50f, y, paint(0xFF9AA8B5.toInt(), false, 2.5f))
             }
-            in 51..67, in 80..82 -> { cloudShape(cloud); rainDrops(if (code in 56..67) 2 else 3) }
-            in 71..77, 85, 86 -> { cloudShape(cloud); rainDrops(3, true) }
+            in 51..55 -> {
+                cloudShape(cloud)
+                for (x in listOf(21f, 32f, 43f)) canvas.drawCircle(x, 51f, 1.8f, paint(rain))
+            }
+            56, 57 -> {
+                cloudShape(cloud)
+                rainDrops(2, true)
+                canvas.drawCircle(47f, 51f, 2f, paint(rain))
+            }
+            in 61..65 -> { cloudShape(cloud); rainDrops(3) }
+            66, 67 -> {
+                cloudShape(cloud)
+                rainDrops(2)
+                canvas.drawCircle(43f, 53f, 2.1f, paint(0xFFB9E4F8.toInt()))
+            }
+            in 71..77 -> { cloudShape(cloud); rainDrops(3, true) }
+            in 80..82 -> { cloudShape(cloud); rainDrops(4) }
+            85, 86 -> { cloudShape(cloud); rainDrops(4, true) }
             in 95..99 -> {
                 cloudShape(cloud)
-                val bolt = Path().apply { moveTo(34f, 43f); lineTo(25f, 55f); lineTo(32f, 55f); lineTo(28f, 63f); lineTo(42f, 49f); lineTo(35f, 49f); close() }
-                canvas.drawPath(bolt, paint(0xFFFFC247.toInt()))
+                lightning()
+                if (code == 96 || code == 99) rainDrops(2)
             }
             else -> { sunShape(32f, 32f, 12f); cloudShape(cloud) }
         }
