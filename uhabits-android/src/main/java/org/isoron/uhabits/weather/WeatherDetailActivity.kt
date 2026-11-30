@@ -370,11 +370,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                 } else true
             }
             content.addView(chart, LinearLayout.LayoutParams(-1, chartHeight))
-            // Render only after layout: the bitmap width now exactly matches the
-            // measured day-strip width, so all seven curve nodes share the same
-            // column centers as the seven forecast-day items above.
+            // Render only after layout and read each forecast column's real center.
+            // The curve nodes use these exact positions instead of independently
+            // estimating seven equal-width centers.
             chart.post {
                 if (chart.parent != null && chart.width > 0) {
+                    val columnCenters = (0 until 7).map { index ->
+                        val column = dayStrip.getChildAt(index)
+                        dayStrip.left + column.left + column.width / 2f - chart.left
+                    }
                     val bitmap: Bitmap = WeatherLineBitmapRenderer.render(
                         highs = visibleDays.map { it.high },
                         lows = visibleDays.map { it.low },
@@ -382,7 +386,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                         heightPx = chart.height.coerceAtLeast(1),
                         density = density,
                         curveGain = curveGain,
-                        selectedIndex = selectedIndex
+                        selectedIndex = selectedIndex,
+                        columnCentersPx = columnCenters
                     )
                     chart.setImageBitmap(bitmap)
                 }
