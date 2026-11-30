@@ -282,21 +282,20 @@ class WeatherDetailActivity : AppCompatActivity() {
             section("未来七天天气")
             val dayStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             visibleDays.forEach { forecast ->
-                val item = card().apply {
+                val isSelected = forecast.date == selectedDate
+                val item = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    addView(label(WeatherRepository.dayLabel(forecast.date), 11f, true))
-                    addView(label(WeatherRepository.weatherIcon(forecast.code), 21f).apply {
+                    addView(label(
+                        WeatherRepository.dayLabel(forecast.date),
+                        11f, true,
+                        if (isSelected) Color.rgb(75, 160, 110) else primaryText
+                    ))
+                    addView(label(WeatherRepository.weatherIcon(forecast.code), 23f).apply {
                         setPadding(0, dp(4), 0, dp(4))
                     })
                     addView(label("${forecast.high}°", 13f, true, highTemperatureColor))
                     addView(label("${forecast.low}°", 12f, false, lowTemperatureColor))
-                    if (forecast.date == selectedDate) {
-                        background = GradientDrawable().apply {
-                            setColor(selectedCardColor)
-                            cornerRadius = dp(10).toFloat()
-                            setStroke(dp(2), Color.rgb(75, 139, 218))
-                        }
-                    }
                     setOnClickListener { selectedDate = forecast.date; render() }
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
