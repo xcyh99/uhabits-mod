@@ -520,8 +520,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 minWidth = 0
                 includeFontPadding = false
                 setPadding(dp(1), 0, dp(1), 0)
-                insetLeft = 0
-                insetRight = 0
                 setOnClickListener {
                     val value = heightInput.text.toString().trim().toIntOrNull()
                     if (value == null || value !in 24..300) {
@@ -545,8 +543,6 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 minWidth = 0
                 includeFontPadding = false
                 setPadding(0, 0, 0, 0)
-                insetLeft = 0
-                insetRight = 0
                 setOnClickListener {
                     store.edit()
                         .putInt(heightKey, defaultHeight)
