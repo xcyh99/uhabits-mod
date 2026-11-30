@@ -260,12 +260,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * Apply width pressure from the least important item upward:
-     * 5) reduce description side insets first (applyDescriptionInset runs before this),
-     * 4) hide the detail unit,
-     * 3) hide the city/update unit,
+     * Apply the original first-row priority from least important to most important:
+     * 5) reduce the description's side insets first (handled before this method),
+     * 4) hide the city/update unit,
+     * 3) hide the detail unit,
      * 2) hide the high/low temperature unit,
-     * 1) always retain the description, wrapping first and shrinking its text only as needed.
+     * 1) always retain the description, shrinking then wrapping only as needed.
      */
     private fun applyHeaderPriorityLayout(
         context: Context,
@@ -310,6 +310,20 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             (widgetWidthDp - 10f - visibleDividers).coerceAtLeast(0f)
         fun allocatedWidthDp(weight: Float): Float =
             availableWeightedWidthDp() * weight / remainingWeight
+
+        // Width pressure execution order: compress description insets first,
+        // then hide city/update, then detail, then temperature. Description stays visible.
+        // Second unit to yield: city/update. Keep it only when both lines fit completely.
+        val cityRequiredWidth = maxOf(
+            measure(city, 10f, bold = true) + measure("↻", 12f, bold = true) + 1f,
+            measure(updated, 8f) + 1f
+        )
+        if (allocatedWidthDp(cityWeight) + 0.5f < cityRequiredWidth) {
+            views.setViewVisibility(R.id.weather_city_area, View.GONE)
+            views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
+            remainingWeight -= cityWeight
+            visibleDividers--
+        }
 
         // Fourth execution step: trim the second unit's side inset before this method.
         // Third execution step: detail information yields before city and temperature.
