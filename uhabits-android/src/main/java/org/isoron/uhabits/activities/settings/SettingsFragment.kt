@@ -238,6 +238,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     "whiteOutline",
                     "desktopShortcuts",
                     "puzzleGames",
+                    "weatherForecast",
                     "desktopWidgetSettings",
                     "shortcutManagement"
                 )
@@ -287,6 +288,13 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             }
             "puzzleGames" -> {
                 startActivity(Intent(requireContext(), org.isoron.uhabits.activities.games.PuzzleGamesActivity::class.java))
+                return true
+            }
+            "weatherForecast" -> {
+                startActivity(
+                    Intent(requireContext(), org.isoron.uhabits.weather.WeatherDetailActivity::class.java)
+                        .putExtra(org.isoron.uhabits.weather.WeatherDetailActivity.EXTRA_FROM_WIDGET, true)
+                )
                 return true
             }
             "parameterCenter" -> {
