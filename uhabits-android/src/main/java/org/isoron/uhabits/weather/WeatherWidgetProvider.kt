@@ -289,10 +289,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             descriptionAvailableWidthDp() + 0.5f < descriptionRequiredWidth
 
         val cityRequiredWidth = maxOf(
-            measure(city, 10f, bold = true) + measure("↻", 12f, bold = true) + 1f,
-            measure(updated, 8f) + 1f
-        )
-        if (cityWidthDp + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()) {
+            measure(city.take(3), 10f, bold = true),
+            measure(updated, 8f),
+            measure("999H", 8f)
+        ) + 2f
+        if (cityWidthDp + 0.5f < cityRequiredWidth) {
             views.setViewVisibility(R.id.weather_city_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
             visibleFixedWidth -= cityWidthDp
@@ -406,7 +407,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
             WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
         ).coerceIn(24, 300)
-        val cityLineHeightDp = (headerHeightDp * 0.55f).roundToInt().coerceIn(1, headerHeightDp - 1)
+        val cityLineHeightDp = (headerHeightDp * 0.34f).roundToInt().coerceAtLeast(1)
+        val updatedLineHeightDp = (headerHeightDp * 0.33f).roundToInt().coerceAtLeast(1)
+        val elapsedLineHeightDp = (headerHeightDp - cityLineHeightDp - updatedLineHeightDp).coerceAtLeast(1)
         fun applyMetricDisplay(
             labelId: Int,
             valueId: Int,
@@ -417,12 +420,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(valueId, value)
         }
 
-        fun applyLeftHeaderPriority(cityText: String, updatedText: String) {
-            views.setViewVisibility(R.id.weather_city_line, android.view.View.VISIBLE)
-            views.setViewVisibility(R.id.weather_refresh_icon, android.view.View.VISIBLE)
-            views.setViewVisibility(R.id.weather_updated, android.view.View.VISIBLE)
-            views.setTextViewText(R.id.weather_city, cityText)
+        fun applyLeftHeaderPriority(cityText: String, updatedText: String, elapsedText: String) {
+            views.setViewVisibility(R.id.weather_city, View.VISIBLE)
+            views.setViewVisibility(R.id.weather_updated, View.VISIBLE)
+            views.setViewVisibility(R.id.weather_elapsed, View.VISIBLE)
+            views.setTextViewText(R.id.weather_city, cityText.take(3))
             views.setTextViewText(R.id.weather_updated, updatedText)
+            views.setTextViewText(R.id.weather_elapsed, elapsedText)
         }
         views.setViewVisibility(R.id.weather_header, if (showHeader) android.view.View.VISIBLE else android.view.View.GONE)
         views.setViewVisibility(R.id.weather_day_desc_row, if (showForecast) android.view.View.VISIBLE else android.view.View.GONE)
@@ -446,8 +450,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
         val updatedLineHeightDp = (headerHeightDp - cityLineHeightDp).coerceAtLeast(1)
         setTextHeight(R.id.weather_city, cityLineHeightDp)
-        setTextHeight(R.id.weather_refresh_icon, cityLineHeightDp)
         setTextHeight(R.id.weather_updated, updatedLineHeightDp)
+        setTextHeight(R.id.weather_elapsed, elapsedLineHeightDp)
 
         val forecastHeightDp = widgetPrefs.getInt(
             WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT,
@@ -509,7 +513,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         views.setOnClickPendingIntent(R.id.weather_city_area, refreshPendingIntent)
-        views.setOnClickPendingIntent(R.id.weather_refresh_icon, refreshPendingIntent)
 
         // The three third-priority metric regions open component settings.
         val openSettings = Intent(context, WeatherWidgetSettingsActivity::class.java)
@@ -523,12 +526,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         if (snapshot == null || snapshot.days.isEmpty()) {
             scheduleStaleColorUpdate(context, 0L, staleHours)
-            views.setTextViewText(R.id.weather_city, "天气")
-            views.setTextViewText(R.id.weather_updated, "正在获取预报")
-            applyLeftHeaderPriority("天气", "正在获取预报")
             val refreshColor = if (isRefreshing) REFRESHING_TEXT_COLOR else STALE_TEXT_COLOR
+            applyLeftHeaderPriority("天气", "--:--", "--")
+            views.setTextColor(R.id.weather_city, refreshColor)
             views.setTextColor(R.id.weather_updated, refreshColor)
-            views.setTextColor(R.id.weather_refresh_icon, refreshColor)
+            views.setTextColor(R.id.weather_elapsed, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
             views.setTextViewText(R.id.weather_current_high, "--°")
             views.setTextViewText(R.id.weather_current_low, "--°")
@@ -536,7 +538,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             applyMetricDisplay(R.id.weather_rain_label, R.id.weather_rain_value, "降", "--")
             applyMetricDisplay(R.id.weather_wind_label, R.id.weather_wind_value, "风", "--")
             applyHeaderPriorityLayout(
-                context, views, widgetWidthDp, "天气", "正在获取预报", "…",
+                context, views, widgetWidthDp, "天气", "--:--", "…",
                 "--", "--", "--", "--", "--"
             )
             setDailyTemperatures(views, List(7) { null }, widgetWidthDp)
@@ -552,7 +554,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        views.setTextViewText(R.id.weather_city, snapshot.city)
         val now = System.currentTimeMillis()
         val staleAfterMillis = staleHours * 60L * 60L * 1000L
         val isStale = snapshot.fetchedAt <= 0L || now - snapshot.fetchedAt >= staleAfterMillis
@@ -561,14 +562,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             isStale -> STALE_TEXT_COLOR
             else -> Color.WHITE
         }
-        views.setTextColor(R.id.weather_updated, statusColor)
-        views.setTextColor(R.id.weather_refresh_icon, statusColor)
         scheduleStaleColorUpdate(context, snapshot.fetchedAt, staleHours)
         val updated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snapshot.fetchedAt))
         val elapsedHours = ((now - snapshot.fetchedAt).coerceAtLeast(0L) / (60L * 60L * 1000L)).toInt()
-        val elapsedLabel = if (elapsedHours < 1) "刚刚" else "${elapsedHours}h前"
-        views.setTextViewText(R.id.weather_updated, "$updated（$elapsedLabel）")
-        applyLeftHeaderPriority(snapshot.city, "$updated（$elapsedLabel）")
+        val elapsedLabel = if (elapsedHours < 1) "刚刚" else "${elapsedHours.coerceAtMost(999)}H"
+        applyLeftHeaderPriority(snapshot.city, updated, elapsedLabel)
+        views.setTextColor(R.id.weather_city, statusColor)
+        views.setTextColor(R.id.weather_updated, statusColor)
+        views.setTextColor(R.id.weather_elapsed, statusColor)
         // The forecast row and the temperature chart keep the same seven-day slice.
         // Only the selected-day detail rows follow the user's tap.
         val days = WeatherRepository.displayDays(snapshot, readHistory, historyStartDays)
@@ -608,7 +609,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
         applyHeaderPriorityLayout(
             context, views, widgetWidthDp,
-            snapshot.city, "$updated（$elapsedLabel）", selectedWeatherText, highText, lowText,
+            snapshot.city.take(3), updated, selectedWeatherText, highText, lowText,
             noonHumidity?.toString() ?: "--", selectedDay?.rain?.toString() ?: "--",
             noonWind?.toString() ?: "--"
         )
