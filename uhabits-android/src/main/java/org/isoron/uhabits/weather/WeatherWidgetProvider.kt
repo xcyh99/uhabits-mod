@@ -298,8 +298,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // description cannot fit do the fixed side units yield, in this order:
         // fourth unit, first unit, then third unit.
         val descriptionRequiredWidth = measure(description, 26f, bold = true) + 2f
+        // App-widget hosts can make the real content area slightly narrower than
+        // the width reported in options. Keep an additional safety allowance so
+        // the centered description is never left partially clipped at the edges.
+        val descriptionSafetyWidthDp = 8f
         fun descriptionNeedsMoreWidth(): Boolean =
-            descriptionAvailableWidthDp() + 0.5f < descriptionRequiredWidth
+            descriptionAvailableWidthDp() + 0.5f <
+                descriptionRequiredWidth + descriptionSafetyWidthDp
 
         val detailRequiredWidth = maxOf(
             measure("湿", 8f) + measure(humidity, 16f) + 2f,
