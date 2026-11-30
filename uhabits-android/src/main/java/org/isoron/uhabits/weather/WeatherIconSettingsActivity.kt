@@ -108,16 +108,35 @@ class WeatherIconSettingsActivity : AppCompatActivity() {
                 setPadding(0, dp(4), 0, dp(8))
             })
             val preview = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
             }
-            listOf(0, 2, 61, 71, 95).forEach { code ->
-                val image = android.widget.ImageView(this@WeatherIconSettingsActivity).apply {
-                    setImageBitmap(WeatherIconRenderer.render(code, style, dp(44)))
-                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                    contentDescription = WeatherRepository.weatherText(code)
+            val previewCodes = listOf(0, 2, 3, 45, 51, 56, 61, 66, 71, 77, 80, 85, 95, 96, 99)
+            previewCodes.chunked(5).forEach { codes ->
+                val previewRow = LinearLayout(this@WeatherIconSettingsActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
                 }
-                preview.addView(image, LinearLayout.LayoutParams(0, dp(48), 1f))
+                codes.forEach { code ->
+                    val sample = LinearLayout(this@WeatherIconSettingsActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                    }
+                    sample.addView(android.widget.ImageView(this@WeatherIconSettingsActivity).apply {
+                        setImageBitmap(WeatherIconRenderer.render(code, style, dp(38)))
+                        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                        contentDescription = WeatherRepository.weatherText(code)
+                    }, LinearLayout.LayoutParams(dp(42), dp(40)))
+                    sample.addView(TextView(this@WeatherIconSettingsActivity).apply {
+                        text = WeatherRepository.weatherText(code)
+                        textSize = 9f
+                        gravity = Gravity.CENTER
+                        maxLines = 1
+                        setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                    })
+                    previewRow.addView(sample, LinearLayout.LayoutParams(0, dp(54), 1f))
+                }
+                preview.addView(previewRow, LinearLayout.LayoutParams(-1, -2))
             }
             card.addView(preview)
             root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
