@@ -266,14 +266,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
 
-        // The three side units use fixed dp widths. The description unit is
-        // the only weighted child and receives all remaining horizontal space.
-        // These are deliberately approximate first-pass values for later tuning.
-        val cityWidthDp = 53f
-        val temperatureWidthDp = 28f
-        val detailWidthDp = 36f
+        // The first, third, and fourth units have fixed 33dp widths.
+        // The second (description) unit takes all remaining width.
+        val cityWidthDp = 33f
+        val temperatureWidthDp = 33f
+        val detailWidthDp = 33f
 
-        // Restore optional units first so they return when the widget gets wider.
+        // Restore all units first; each render recalculates the priority from
+        // the full layout so hidden units return when sufficient width exists.
         views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_left, View.VISIBLE)
         views.setViewVisibility(R.id.weather_detail_info, View.VISIBLE)
@@ -294,29 +294,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         fun descriptionAvailableWidthDp(): Float =
             (widgetWidthDp - 10f - visibleDividers - visibleFixedWidth).coerceAtLeast(0f)
 
-        // Text measurement is used only to decide when a fixed-width unit must
-        // yield. It never determines or changes any unit's assigned width.
+        // The second unit uses its available space first. Only when its actual
+        // description cannot fit do the fixed side units yield, in this order:
+        // fourth unit, first unit, then third unit.
         val descriptionRequiredWidth = measure(description, 26f, bold = true) + 2f
         fun descriptionNeedsMoreWidth(): Boolean =
             descriptionAvailableWidthDp() + 0.5f < descriptionRequiredWidth
-
-        val cityRequiredWidth = maxOf(
-            measure(city.take(3), 10f, bold = true),
-            measure(updated, 8f),
-            measure("999H", 8f)
-        ) + 2f
-        if (cityWidthDp + 0.5f < cityRequiredWidth) {
-            views.setViewVisibility(R.id.weather_city_area, View.GONE)
-            views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
-            visibleFixedWidth -= cityWidthDp
-            visibleDividers--
-        }
 
         val detailRequiredWidth = maxOf(
             measure("湿", 8f) + measure(humidity, 16f) + 2f,
             measure("降", 8f) + measure(rain, 16f) + 2f,
             measure("风", 8f) + measure(wind, 16f) + 2f
         ) + 1f
+        // Priority 2: hide the fourth unit first.
         if (detailWidthDp + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_detail_info, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_right, View.GONE)
@@ -324,10 +314,24 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             visibleDividers--
         }
 
+        val cityRequiredWidth = maxOf(
+            measure(city.take(3), 10f, bold = true),
+            measure(updated, 8f),
+            measure("999H", 8f)
+        ) + 2f
+        // Priority 3: hide the first unit only after the fourth has yielded.
+        if (cityWidthDp + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()) {
+            views.setViewVisibility(R.id.weather_city_area, View.GONE)
+            views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
+            visibleFixedWidth -= cityWidthDp
+            visibleDividers--
+        }
+
         val temperatureRequiredWidth = maxOf(
             measure("$high°", 16f, bold = true),
             measure("$low°", 16f, bold = true)
         ) + 2f
+        // Priority 4: the third unit is the last one to be hidden.
         if (temperatureWidthDp + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()) {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
