@@ -488,8 +488,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             })
             var rowVisibilitySwitch: Switch? = null
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
-                text = "恢复"
-                textSize = 10f
+                text = "恢复默认"
+                textSize = 9f
                 minHeight = 0
                 minWidth = 0
                 setPadding(dp(5), 0, dp(5), 0)
