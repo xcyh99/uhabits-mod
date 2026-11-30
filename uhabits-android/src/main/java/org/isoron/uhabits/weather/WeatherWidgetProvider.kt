@@ -93,22 +93,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 updateWeatherWidgets(context)
             }
             ACTION_REFRESH_WEATHER -> {
-                // Show green feedback immediately, then restore the data-driven color
-                // exactly one second after the tap, independent of network duration.
+                // Keep green until the refresh completes, with a minimum feedback duration of one second.
                 val refreshStartedAt = System.currentTimeMillis()
                 val mainHandler = Handler(Looper.getMainLooper())
                 updateWeatherWidgets(context, isRefreshing = true)
-                mainHandler.postDelayed({
-                    updateWeatherWidgets(context, isRefreshing = false)
-                }, 1_000L)
                 WeatherRepository.fetch(context, force = true) { refreshedSnapshot ->
-                    // Keep green for the full second if the request finishes quickly.
-                    // If it takes longer, its result is rendered as soon as it arrives.
-                    val remainingFeedbackMs =
-                        (1_000L - (System.currentTimeMillis() - refreshStartedAt)).coerceAtLeast(0L)
+                    val elapsedMs = System.currentTimeMillis() - refreshStartedAt
+                    val remainingMinimumFeedbackMs = (1_000L - elapsedMs).coerceAtLeast(0L)
                     mainHandler.postDelayed({
                         updateWeatherWidgets(context, refreshedSnapshot, isRefreshing = false)
-                    }, remainingFeedbackMs)
+                    }, remainingMinimumFeedbackMs)
                 }
             }
             else -> return
