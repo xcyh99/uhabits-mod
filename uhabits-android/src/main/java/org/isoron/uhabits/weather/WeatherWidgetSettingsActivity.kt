@@ -270,26 +270,29 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
             }
         }
-        rowBorderCard.addView(TextView(this).apply {
-            text = "天气区域白边与分割线"
-            textSize = 16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
+        rowBorderCard.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@WeatherWidgetSettingsActivity).apply {
+                text = "天气区域白边与分割线"
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Switch(this@WeatherWidgetSettingsActivity).apply {
+                contentDescription = "显示所有白边与分割线"
+                isChecked = store.getBoolean(PREF_SHOW_ALL_BORDERS, true)
+                setOnCheckedChangeListener { _, checked ->
+                    store.edit().putBoolean(PREF_SHOW_ALL_BORDERS, checked).apply()
+                    refreshWeatherWidgets()
+                }
+            })
         })
         rowBorderCard.addView(TextView(this).apply {
             text = "总开关统一控制所有行白边和第一行单元分割线；下方各项仍可分别设置，关闭总开关时全部隐藏。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
-        })
-        rowBorderCard.addView(Switch(this).apply {
-            text = "显示所有白边与分割线"
-            setTextColor(primary)
-            isChecked = store.getBoolean(PREF_SHOW_ALL_BORDERS, true)
-            setOnCheckedChangeListener { _, checked ->
-                store.edit().putBoolean(PREF_SHOW_ALL_BORDERS, checked).apply()
-                refreshWeatherWidgets()
-            }
         })
         val headerBorderSwitch = Switch(this).apply {
             text = "第一行：天气概况白边"
