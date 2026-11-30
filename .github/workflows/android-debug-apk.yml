@@ -54,6 +54,7 @@ on:
       - weather-105-divider-clicks
       - weather-108-fourth-align
       - weather-111-forecast-settings
+      - weather-1885-navigation-settings
   pull_request:
     branches:
       - dev
