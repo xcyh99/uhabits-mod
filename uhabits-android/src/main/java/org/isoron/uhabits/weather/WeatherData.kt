@@ -64,6 +64,16 @@ object WeatherRepository {
         }.getOrNull()
     }
 
+    /** Reads the page's per-city cache synchronously so the detail screen can render immediately. */
+    fun loadForCity(context: Context, city: WeatherCity): WeatherSnapshot? {
+        val cachePrefs = context.getSharedPreferences("weather_homepage_cache_v1", Context.MODE_PRIVATE)
+        val cacheKey = String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
+        val raw = cachePrefs.getString(cacheKey, null) ?: return null
+        return runCatching {
+            parse(JSONObject(raw), city.name, cachePrefs.getLong(cacheKey + "_time", 0L))
+        }.getOrNull()
+    }
+
     fun setManualCity(context: Context, city: WeatherCity) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("city", city.name)
