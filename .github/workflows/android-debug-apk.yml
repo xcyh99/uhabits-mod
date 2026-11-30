@@ -52,6 +52,7 @@ on:
       - weather-103-first-row-priority
       - weather-104-fixed-header-units
       - weather-105-divider-clicks
+      - weather-108-fourth-align
   pull_request:
     branches:
       - dev
