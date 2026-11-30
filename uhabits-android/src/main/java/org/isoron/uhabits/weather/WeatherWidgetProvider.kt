@@ -247,7 +247,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val contentWidthDp = (widgetWidthDp - 13f).coerceAtLeast(1f)
-        val totalWeight = 1.6f + 4.8125f + 0.675625f + 0.8f
+        val totalWeight = 1.28f + 4.8125f + 0.675625f + 0.8f
         val descriptionWidthDp = contentWidthDp * 4.8125f / totalWeight
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             textSize = 26f * scaledDensity
@@ -257,6 +257,64 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             .coerceIn(0f, 4f)
         val insetPx = (horizontalInsetDp * density).roundToInt()
         views.setViewPadding(R.id.weather_current_desc, insetPx, 0, insetPx, 0)
+    }
+
+    /**
+     * Keep the weather description as the highest-priority header region.
+     * On narrow widgets, remove lower-priority regions in order instead of
+     * changing layout weights or shrinking text. GONE children are excluded
+     * from LinearLayout weight distribution, so the remaining regions expand.
+     */
+    private fun applyHeaderPriorityLayout(
+        context: Context,
+        views: RemoteViews,
+        widgetWidthDp: Int,
+        description: String
+    ) {
+        val density = context.resources.displayMetrics.density
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+        val contentWidthDp = (widgetWidthDp - 13f).coerceAtLeast(0f)
+        val descriptionWeight = 4.8125f
+        var remainingWeight = 1.28f + descriptionWeight + 0.675625f + 0.8f
+
+        val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+            textSize = 26f * scaledDensity
+        }
+        // The description can occupy two lines. Estimate the minimum width
+        // from the wider half so short widgets do not discard useful regions
+        // merely because the complete phrase does not fit on one line.
+        val split = ((description.length + 1) / 2).coerceIn(0, description.length)
+        val firstLineWidth = paint.measureText(description.substring(0, split))
+        val secondLineWidth = paint.measureText(description.substring(split))
+        val requiredDescriptionWidthDp =
+            (maxOf(firstLineWidth, secondLineWidth) / density) + 2f
+
+        fun descriptionWidthDp(): Float =
+            contentWidthDp * descriptionWeight / remainingWeight
+
+        if (descriptionWidthDp() < requiredDescriptionWidthDp) {
+            views.setViewVisibility(R.id.weather_city_area, android.view.View.GONE)
+            views.setViewVisibility(R.id.weather_header_divider_left, android.view.View.GONE)
+            remainingWeight -= 1.28f
+        }
+
+        if (descriptionWidthDp() < requiredDescriptionWidthDp) {
+            views.setViewVisibility(R.id.weather_detail_info, android.view.View.GONE)
+            views.setViewVisibility(R.id.weather_header_divider_right, android.view.View.GONE)
+            remainingWeight -= 0.8f
+        }
+
+        if (descriptionWidthDp() < requiredDescriptionWidthDp) {
+            views.setViewVisibility(R.id.weather_current_temp_area, android.view.View.GONE)
+            views.setViewVisibility(R.id.weather_header_divider_temperature, android.view.View.GONE)
+            remainingWeight -= 0.675625f
+        }
+
+        // Only when every lower-priority region has been removed and even
+        // the description cannot fit its two-line minimum do we hide it.
+        if (descriptionWidthDp() < requiredDescriptionWidthDp) {
+            views.setViewVisibility(R.id.weather_current_desc, android.view.View.GONE)
+        }
     }
 
     private fun createWeatherViews(
@@ -465,6 +523,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.weather_refresh_icon, refreshColor)
             views.setTextViewText(R.id.weather_current_desc, "…")
             applyDescriptionInset(context, views, widgetWidthDp, "…")
+            applyHeaderPriorityLayout(context, views, widgetWidthDp, "…")
             views.setTextViewText(R.id.weather_current_high, "--°")
             views.setTextViewText(R.id.weather_current_low, "--°")
             applyMetricDisplay(R.id.weather_humidity_label, R.id.weather_humidity_value, "湿", "--")
@@ -521,6 +580,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val lowText = selectedDay?.low?.toString() ?: "--"
         views.setTextViewText(R.id.weather_current_desc, selectedWeatherText)
         applyDescriptionInset(context, views, widgetWidthDp, selectedWeatherText)
+        applyHeaderPriorityLayout(context, views, widgetWidthDp, selectedWeatherText)
         views.setTextViewText(R.id.weather_current_high, styleDegreeMarks("$highText°"))
         views.setTextViewText(R.id.weather_current_low, styleDegreeMarks("$lowText°"))
 
