@@ -244,13 +244,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ) {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        val cityWidthDp = prefs.getInt(WeatherWidgetSettingsActivity.PREF_CITY_WIDTH,
-            WeatherWidgetSettingsActivity.DEFAULT_CITY_WIDTH).coerceIn(1, 300)
-        val temperatureWidthDp = prefs.getInt(WeatherWidgetSettingsActivity.PREF_TEMPERATURE_WIDTH,
-            WeatherWidgetSettingsActivity.DEFAULT_TEMPERATURE_WIDTH).coerceIn(1, 300)
-        val detailWidthDp = prefs.getInt(WeatherWidgetSettingsActivity.PREF_DETAIL_WIDTH,
-            WeatherWidgetSettingsActivity.DEFAULT_DETAIL_WIDTH).coerceIn(1, 300)
 
         views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_left, View.VISIBLE)
@@ -266,25 +259,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             paint.typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
             return paint.measureText(text) / density
         }
-        fun px(dp: Float) = (dp * density).roundToInt().coerceAtLeast(1)
-        val cityPx = px(cityWidthDp.toFloat())
-        val temperaturePx = px(temperatureWidthDp.toFloat())
-        val detailPx = px(detailWidthDp.toFloat())
-
-        // Android 10-compatible RemoteViews sizing: wrap_content + minimum width,
-        // with child TextViews capped so content cannot expand the fixed regions.
-        views.setInt(R.id.weather_city_area, "setMinimumWidth", cityPx)
-        views.setInt(R.id.weather_current_temp_area, "setMinimumWidth", temperaturePx)
-        views.setInt(R.id.weather_detail_info, "setMinimumWidth", detailPx)
-        val refreshPx = px(measure("↻", 12f, true))
-        views.setInt(R.id.weather_city, "setMaxWidth", (cityPx - refreshPx - px(2f)).coerceAtLeast(1))
-        views.setInt(R.id.weather_updated, "setMaxWidth", cityPx)
-        val labelWidth = maxOf(measure("湿", 8f), measure("降", 8f), measure("风", 8f))
-        val detailValueMaxPx = px((detailWidthDp - labelWidth - 3f).coerceAtLeast(1f))
-        views.setInt(R.id.weather_humidity_value, "setMaxWidth", detailValueMaxPx)
-        views.setInt(R.id.weather_rain_value, "setMaxWidth", detailValueMaxPx)
-        views.setInt(R.id.weather_wind_value, "setMaxWidth", detailValueMaxPx)
-
         val descriptionRequiredWidth = measure(description, 26f, true) + 2f
         val cityRequiredWidth = maxOf(
             measure(city, 10f, true) + measure("↻", 12f, true) + 1f,
@@ -303,9 +277,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         var showDetails = true
         var showTemperature = true
         fun descriptionAvailableWidthDp(): Float {
-            val fixed = (if (showCity) cityWidthDp else 0) +
-                (if (showDetails) detailWidthDp else 0) +
-                (if (showTemperature) temperatureWidthDp else 0)
+            val fixed = (if (showCity) cityRequiredWidth else 0f) +
+                (if (showDetails) detailRequiredWidth else 0) +
+                (if (showTemperature) temperatureRequiredWidth else 0)
             val dividers = (if (showCity) 1 else 0) +
                 (if (showDetails) 1 else 0) + (if (showTemperature) 1 else 0)
             return (widgetWidthDp - 10f - fixed - dividers).coerceAtLeast(0f)
