@@ -215,7 +215,7 @@ class WeatherDetailActivity : AppCompatActivity() {
 
         row.addView(chip("当前位置", selectedCity == null) { fetchCurrentLocation() })
         WeatherCityStore.cities(this).forEach { city ->
-            val view = chip(city.name.substringBefore("·"), selectedCity == city) { chooseCity(city) }
+            val view = chip(city.name, selectedCity == city) { chooseCity(city) }
             view.setOnLongClickListener {
                 removeCityDialog(city)
                 true
@@ -296,9 +296,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                     setOnClickListener { selectedDate = forecast.date; render() }
                 }
-                dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                    marginEnd = dp(3)
-                })
+                dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
             content.addView(dayStrip)
 
