@@ -486,37 +486,42 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(2), 0, dp(2))
             }
+            // 固定行标题宽度，确保窄屏上也能清楚看到“第一行/第二行”等名称。
             line.addView(TextView(this@WeatherWidgetSettingsActivity).apply {
                 text = label
-                textSize = 13f
+                textSize = 12f
                 setTextColor(primary)
                 maxLines = 1
-            }, LinearLayout.LayoutParams(0, dp(40), 1f))
+                includeFontPadding = false
+            }, LinearLayout.LayoutParams(dp(48), dp(40)))
             val heightInput = EditText(this@WeatherWidgetSettingsActivity).apply {
                 inputType = InputType.TYPE_CLASS_NUMBER
                 setSingleLine(true)
                 textSize = 12f
                 setTextColor(primary)
                 gravity = Gravity.CENTER
-                setPadding(dp(2), 0, dp(2), 0)
+                setPadding(dp(1), 0, dp(1), 0)
                 setText(store.getInt(heightKey, defaultHeight).toString())
             }
-            line.addView(heightInput, LinearLayout.LayoutParams(dp(48), dp(34)).apply {
-                rightMargin = dp(3)
+            line.addView(heightInput, LinearLayout.LayoutParams(dp(42), dp(34)).apply {
+                rightMargin = dp(2)
             })
             line.addView(TextView(this@WeatherWidgetSettingsActivity).apply {
                 text = "dp"
-                textSize = 11f
+                textSize = 10f
                 setTextColor(secondary)
             }, LinearLayout.LayoutParams(-2, dp(34)).apply {
-                rightMargin = dp(5)
+                rightMargin = dp(3)
             })
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "保存"
-                textSize = 9f
+                textSize = 8f
                 minHeight = 0
                 minWidth = 0
-                setPadding(dp(5), 0, dp(5), 0)
+                includeFontPadding = false
+                setPadding(dp(1), 0, dp(1), 0)
+                insetLeft = 0
+                insetRight = 0
                 setOnClickListener {
                     val value = heightInput.text.toString().trim().toIntOrNull()
                     if (value == null || value !in 24..300) {
@@ -529,16 +534,19 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                         }
                     }
                 }
-            }, LinearLayout.LayoutParams(-2, dp(32)).apply {
-                rightMargin = dp(4)
+            }, LinearLayout.LayoutParams(dp(38), dp(30)).apply {
+                rightMargin = dp(2)
             })
             var rowVisibilitySwitch: Switch? = null
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "恢复默认"
-                textSize = 9f
+                textSize = 8f
                 minHeight = 0
                 minWidth = 0
-                setPadding(dp(5), 0, dp(5), 0)
+                includeFontPadding = false
+                setPadding(0, 0, 0, 0)
+                insetLeft = 0
+                insetRight = 0
                 setOnClickListener {
                     store.edit()
                         .putInt(heightKey, defaultHeight)
@@ -553,8 +561,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                     rowVisibilitySwitch?.isChecked = true
                     refreshWeatherWidgets()
                 }
-            }, LinearLayout.LayoutParams(-2, dp(32)).apply {
-                rightMargin = dp(4)
+            }, LinearLayout.LayoutParams(dp(56), dp(30)).apply {
+                rightMargin = dp(1)
             })
             rowVisibilitySwitch = Switch(this@WeatherWidgetSettingsActivity).apply {
                 isChecked = store.getBoolean(visibleKey, true)
