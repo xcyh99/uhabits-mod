@@ -44,6 +44,7 @@ internal object FullBackupModuleRegistry {
         HabitWidgetConfigurationsModule,
         SimpleWidgetInstancesModule,
         WeatherHomepageCitiesModule,
+        BigClockStateModule,
         AppPreferencesModule,
         FloatingTimerModule
     )
@@ -540,6 +541,88 @@ internal object FullBackupModuleRegistry {
             val editor = preferences.edit().clear()
             values.keys().forEach { key -> editor.putString(key, values.getString(key)) }
             if (!editor.commit()) throw IOException("天气城市列表恢复失败")
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
+
+    /** Portable big-clock stopwatch/countdown state; active timers restore paused. */
+    private object BigClockStateModule : FullBackupModule {
+        private const val ENTRY = "settings/big_clock_state.json"
+        private const val PREFS = "big_clock_state"
+
+        override val id = "big_clock_state"
+        override val entries = setOf(ENTRY)
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val now = SystemClock.elapsedRealtime()
+            val upRunning = prefs.getBoolean("up_running", false)
+            val downRunning = prefs.getBoolean("down_running", false)
+            val upBase = (prefs.getLong("up_base", 0L) +
+                if (upRunning) (now - prefs.getLong("up_anchor", now)).coerceAtLeast(0L) else 0L
+            ).coerceAtLeast(0L)
+            val downDuration = prefs.getLong("down_duration", 0L).coerceAtLeast(0L)
+            val downBase = (prefs.getLong("down_base", downDuration) -
+                if (downRunning) (now - prefs.getLong("down_anchor", now)).coerceAtLeast(0L) else 0L
+            ).coerceAtLeast(0L)
+            val mode = prefs.getString("mode", "clock") ?: "clock"
+            val laps = try { JSONArray(prefs.getString("laps", "[]") ?: "[]") }
+                catch (_: Exception) { JSONArray() }
+            val values = JSONObject()
+                .put("mode", mode)
+                .put("up_base", upBase)
+                .put("down_duration", downDuration)
+                .put("down_base", downBase)
+                .put("laps", laps)
+            writePayload(stagingRoot, ENTRY, JSONObject()
+                .put("format", "SHIZI_BIG_CLOCK_STATE")
+                .put("version", 1)
+                .put("values", values)
+                .toString())
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            val root = jsonPayload(payloads, ENTRY)
+            val values = root.optJSONObject("values")
+            if (root.optString("format") != "SHIZI_BIG_CLOCK_STATE" ||
+                root.optInt("version", -1) != 1 || values == null
+            ) throw IOException("大字钟状态备份格式不受支持")
+            if (values.optString("mode") !in setOf("clock", "up", "down") ||
+                !values.has("up_base") || values.opt("up_base") !is Number ||
+                !values.has("down_duration") || values.opt("down_duration") !is Number ||
+                !values.has("down_base") || values.opt("down_base") !is Number ||
+                values.optLong("up_base", -1L) < 0L ||
+                values.optLong("down_duration", -1L) < 0L ||
+                values.optLong("down_base", -1L) < 0L
+            ) throw IOException("大字钟状态备份字段无效")
+            val laps = values.optJSONArray("laps")
+                ?: throw IOException("大字钟圈数记录缺失")
+            for (index in 0 until laps.length()) {
+                if (laps.opt(index) !is Number || laps.optLong(index, -1L) < 0L) {
+                    throw IOException("大字钟圈数记录无效")
+                }
+            }
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
+
+        override fun restore(context: Context, restoreRoot: File) {
+            val values = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONObject("values")
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val editor = prefs.edit()
+                .putString("mode", values.getString("mode"))
+                .putLong("up_base", values.getLong("up_base"))
+                .putLong("up_anchor", 0L)
+                .putBoolean("up_running", false)
+                .putLong("down_duration", values.getLong("down_duration"))
+                .putLong("down_base", values.getLong("down_base"))
+                .putLong("down_anchor", 0L)
+                .putBoolean("down_running", false)
+                .putString("laps", values.getJSONArray("laps").toString())
+            if (!editor.commit()) throw IOException("大字钟状态恢复失败")
+            BigClockAlarmReceiver.cancel(context)
         }
 
         override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
