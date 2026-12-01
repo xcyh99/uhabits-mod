@@ -177,7 +177,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val snapshot = WeatherRepository.load(weatherContext, readHistory)
         val remoteViews = createWeatherViews(weatherContext, options, snapshot, isRefreshing)
-        val embeddedView = remoteViews.apply(weatherContext, parent)
+        // Use the real Activity context for RemoteViews inflation. The page-scoped
+        // ContextWrapper is only for reading/writing isolated preferences and for
+        // creating page-specific PendingIntents; passing it into RemoteViews.apply()
+        // can break framework view inflation on older Android hosts (including API 29).
+        val embeddedView = remoteViews.apply(context, parent)
         val heightPx = (getWidgetHeightDp(options) * density).toInt().coerceAtLeast(1)
         embeddedView.layoutParams = android.view.ViewGroup.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
