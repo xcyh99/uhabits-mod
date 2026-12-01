@@ -70,6 +70,9 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         const val PREF_STALE_HOURS = "weather_widget_stale_hours"
         const val PREF_AUTO_UPDATE_ENABLED = "weather_widget_auto_update_enabled"
         const val PREF_AUTO_UPDATE_HOURS = "weather_widget_auto_update_hours"
+        const val PREF_AUTO_UPDATE_SCOPE = "weather_widget_auto_update_scope"
+        const val AUTO_UPDATE_SCOPE_CURRENT = "current"
+        const val AUTO_UPDATE_SCOPE_ALL = "all"
         const val DEFAULT_AUTO_UPDATE_HOURS = 3
         const val DEFAULT_STALE_HOURS = 3
         const val DEFAULT_HEADER_HEIGHT = 36
@@ -327,6 +330,50 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                     saveAutoUpdateHours(value)
                 }
             }
+        }
+        val scopeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        scopeRow.addView(TextView(this).apply {
+            text = "更新城市范围"
+            textSize = 13f
+            setTextColor(secondary)
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        val scopeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherWidgetSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                listOf("当前使用城市", "所有城市")
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(
+                if (store.getString(PREF_AUTO_UPDATE_SCOPE, AUTO_UPDATE_SCOPE_CURRENT) == AUTO_UPDATE_SCOPE_ALL) 1 else 0,
+                false
+            )
+        }
+        scopeRow.addView(scopeSpinner, LinearLayout.LayoutParams(dp(150), dp(40)))
+        autoUpdateCard.addView(scopeRow)
+        autoUpdateCard.addView(TextView(this).apply {
+            text = "当前使用城市：桌面组件城市与详情页当前城市，重复城市只更新一次；所有城市：更新天气城市列表中的全部城市。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, dp(2), 0, dp(4))
+        })
+        var firstScopeSelection = true
+        scopeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (firstScopeSelection) {
+                    firstScopeSelection = false
+                    return
+                }
+                store.edit().putString(
+                    PREF_AUTO_UPDATE_SCOPE,
+                    if (position == 1) AUTO_UPDATE_SCOPE_ALL else AUTO_UPDATE_SCOPE_CURRENT
+                ).apply()
+                sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         root.addView(autoUpdateCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
