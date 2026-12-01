@@ -802,6 +802,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(10); bottomMargin = dp(10) })
             }
 
+            fun number(value: Double?, suffix: String, decimals: Int = 0): String =
+                value?.let { String.format(java.util.Locale.CHINA, "%.${decimals}f%s", it, suffix) } ?: "暂无"
+
             val heading = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -846,8 +849,6 @@ class WeatherDetailActivity : AppCompatActivity() {
             hero.addView(feels, LinearLayout.LayoutParams(dp(116), -2))
             details.addView(hero)
 
-            fun number(value: Double?, suffix: String, decimals: Int = 0): String =
-                value?.let { String.format(java.util.Locale.CHINA, "%.${decimals}f%s", it, suffix) } ?: "暂无"
             val directionText = day.windDirectionDominant?.let {
                 val directions = arrayOf("北风", "东北风", "东风", "东南风", "南风", "西南风", "西风", "西北风")
                 val normalized = ((it % 360.0) + 360.0) % 360.0
