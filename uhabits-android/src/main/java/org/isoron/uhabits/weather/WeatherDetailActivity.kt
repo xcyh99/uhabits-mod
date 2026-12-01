@@ -1544,11 +1544,11 @@ class WeatherDetailActivity : AppCompatActivity() {
 }
 
 /**
- * B35: compact spiral view of hourly weather.
- * Hour 01 starts at the inner clock's 1 o'clock position. Hours 10-13
- * smoothly expand outward, then hours 13-23 continue around the outer arc.
- * The clock face contains weather icons only; time is shown by the existing
- * selected-hour header when a node is tapped.
+ * B38: hourly weather icons on a constant-pitch Archimedean spiral.
+ * Twelve rays are spaced evenly at 30-degree intervals. Hour 01 starts
+ * partway out on the 1 o'clock ray; each later hour advances clockwise
+ * to the next ray while the spiral radius grows at a constant rate.
+ * Hour 00 remains a time reference only and has no weather icon.
  */
 private class SpiralWeatherClockView(
     context: android.content.Context,
@@ -1604,20 +1604,22 @@ private class SpiralWeatherClockView(
     private fun hourOf(hour: WeatherHour): Int =
         (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 1).coerceIn(1, 23)
 
+    private fun spiralRadius(hour: Int, outer: Float): Float {
+        // Archimedean spiral: one constant radial pitch per full revolution.
+        // The first icon starts inside the inner reference area, not at center.
+        val startRadius = outer * 0.34f
+        val pitchPerTurn = outer * 0.29454545f
+        return startRadius + pitchPerTurn * ((hour - 1) / 12f)
+    }
+
     private fun buildPoints(cx: Float, cy: Float, outer: Float) {
         points.clear()
-        val inner = outer * 0.62f
         entries.forEach { (_, hour) ->
             val h = hourOf(hour)
-            // Let the spiral expand gradually through the upper transition.
-            // This keeps the 11:00 node slightly beyond the inner guide,
-            // the 13:00 node on the outer guide, and avoids a radial step
-            // between adjacent hours. Smoothstep eases the radius change.
-            val t = ((h - 10).toFloat() / 3f).coerceIn(0f, 1f)
-            val eased = t * t * (3f - 2f * t)
-            val radius = inner + (outer - inner) * eased
-            // Preserve the original clockwise hourly positions.
+            // Hour 01 is on the 1 o'clock ray; every next hour advances 30°
+            // clockwise and one equal step along the same Archimedean spiral.
             val angle = Math.toRadians((-60.0 + (h - 1) * 30.0))
+            val radius = spiralRadius(h, outer)
             points.add(android.graphics.PointF(
                 cx + (kotlin.math.cos(angle) * radius).toFloat(),
                 cy + (kotlin.math.sin(angle) * radius).toFloat()
@@ -1634,25 +1636,42 @@ private class SpiralWeatherClockView(
         val outer = side / 2f - dp(25f)
         if (outer <= dp(35f)) return
         buildPoints(cx, cy, outer)
-        val inner = outer * 0.62f
 
-        // Very faint clock-face guides; no hour numerals or labels are drawn.
-        canvas.drawCircle(cx, cy, inner, guidePaint)
-        canvas.drawCircle(cx, cy, outer, guidePaint)
+        // Twelve equally spaced rays form the clock's angular scaffold.
+        // They are deliberately subtle so the weather icons remain dominant.
+        val spokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(0.7f)
+            color = Color.GRAY
+            alpha = 42
+        }
+        for (i in 0 until 12) {
+            val angle = Math.toRadians(-60.0 + i * 30.0)
+            canvas.drawLine(
+                cx, cy,
+                cx + (kotlin.math.cos(angle) * outer).toFloat(),
+                cy + (kotlin.math.sin(angle) * outer).toFloat(),
+                spokePaint
+            )
+        }
 
+        // Draw the actual Archimedean curve, sampled densely; icon nodes are
+        // placed at its intersections with the twelve 30-degree rays.
         if (points.size >= 2) {
+            val firstHour = hourOf(entries.first().second)
+            val lastHour = hourOf(entries.last().second)
+            val totalDegrees = ((lastHour - firstHour) * 30).coerceAtLeast(0)
+            val samples = (totalDegrees / 5).coerceAtLeast(1)
             val path = Path()
-            path.moveTo(points[0].x, points[0].y)
-            for (i in 0 until points.size - 1) {
-                val p0 = points[(i - 1).coerceAtLeast(0)]
-                val p1 = points[i]
-                val p2 = points[i + 1]
-                val p3 = points[(i + 2).coerceAtMost(points.lastIndex)]
-                val c1x = p1.x + (p2.x - p0.x) / 6f
-                val c1y = p1.y + (p2.y - p0.y) / 6f
-                val c2x = p2.x - (p3.x - p1.x) / 6f
-                val c2y = p2.y - (p3.y - p1.y) / 6f
-                path.cubicTo(c1x, c1y, c2x, c2y, p2.x, p2.y)
+            for (step in 0..samples) {
+                val progress = step.toFloat() / samples
+                val angleDegrees = -60.0 + totalDegrees * progress
+                val turns = (angleDegrees + 60.0) / 360.0
+                val radius = outer * 0.34f + outer * 0.29454545f * turns
+                val angle = Math.toRadians(angleDegrees)
+                val x = cx + (kotlin.math.cos(angle) * radius).toFloat()
+                val y = cy + (kotlin.math.sin(angle) * radius).toFloat()
+                if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
             canvas.drawPath(path, linePaint)
         }
