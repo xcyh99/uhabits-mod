@@ -141,6 +141,37 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot, isRefreshing)
             )
         }
+        // Keep the in-page embedded copy in sync with the exact same RemoteViews state.
+        context.sendBroadcast(
+            Intent(ACTION_EMBEDDED_INVALIDATE)
+                .setPackage(context.packageName)
+                .putExtra(EXTRA_EMBEDDED_REFRESHING, isRefreshing)
+        )
+    }
+
+    /**
+     * Applies the very same RemoteViews tree used by the launcher widget inside an Activity.
+     * This preserves its layout, drawing, shared preferences, and PendingIntent interactions.
+     */
+    fun createEmbeddedWeatherView(
+        context: Context,
+        parent: android.view.ViewGroup,
+        isRefreshing: Boolean = false
+    ): android.view.View {
+        val density = context.resources.displayMetrics.density
+        val widthDp = (context.resources.displayMetrics.widthPixels / density - 32f)
+            .toInt().coerceAtLeast(180)
+        val options = Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
+        }
+        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val snapshot = WeatherRepository.load(context, readHistory)
+        val remoteViews = createWeatherViews(context, options, snapshot, isRefreshing)
+        return remoteViews.apply(context, parent)
     }
 
     private fun staleColorPendingIntent(context: Context): PendingIntent =
@@ -1309,6 +1340,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        const val ACTION_EMBEDDED_INVALIDATE = "org.isoron.habits.action.WEATHER_EMBEDDED_INVALIDATE"
+        const val EXTRA_EMBEDDED_REFRESHING = "weather_embedded_refreshing"
         private const val ACTION_SELECT_DAY = "org.isoron.habits.action.SELECT_WEATHER_DAY"
         private const val ACTION_AUTO_RESET_DAY = "org.isoron.habits.action.AUTO_RESET_WEATHER_DAY"
         private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"
