@@ -1409,7 +1409,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
-                hours.forEachIndexed { index, hour ->
+                entries.forEachIndexed { index, entry ->
+            val hour = entry.second
                     val item = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
@@ -1552,13 +1553,17 @@ class WeatherDetailActivity : AppCompatActivity() {
  */
 private class SpiralWeatherClockView(
     context: android.content.Context,
-    private val hours: List<WeatherHour>,
+    hours: List<WeatherHour>,
     selected: Int,
     private val onHourSelected: (Int) -> Unit
 ) : View(context) {
+    private val entries = hours.mapIndexedNotNull { index, hour ->
+        val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
+        if (hourNumber in 1..23) index to hour else null
+    }
     private val density = resources.displayMetrics.density
     private fun dp(value: Float) = value * density
-    private var selectedIndex = selected
+    private var selectedIndex = entries.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(2f)
@@ -1590,8 +1595,9 @@ private class SpiralWeatherClockView(
     }
 
     fun setSelectedIndex(index: Int) {
-        if (index in hours.indices && selectedIndex != index) {
-            selectedIndex = index
+        val displayIndex = entries.indexOfFirst { it.first == index }
+        if (displayIndex >= 0 && selectedIndex != displayIndex) {
+            selectedIndex = displayIndex
             invalidate()
         }
     }
@@ -1602,7 +1608,7 @@ private class SpiralWeatherClockView(
     private fun buildPoints(cx: Float, cy: Float, outer: Float) {
         points.clear()
         val inner = outer * 0.62f
-        hours.forEach { hour ->
+        entries.forEach { (_, hour) ->
             val h = hourOf(hour)
             val t = ((h - 10).toFloat() / 3f).coerceIn(0f, 1f)
             val eased = t * t * (3f - 2f * t)
@@ -1618,7 +1624,7 @@ private class SpiralWeatherClockView(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val side = minOf(width, height).toFloat()
-        if (side <= 0f || hours.isEmpty()) return
+        if (side <= 0f || entries.isEmpty()) return
         val cx = width / 2f
         val cy = height / 2f
         val outer = side / 2f - dp(25f)
@@ -1665,7 +1671,7 @@ private class SpiralWeatherClockView(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_UP) {
-            if (points.size != hours.size) {
+            if (points.size != entries.size) {
                 val side = minOf(width, height).toFloat()
                 buildPoints(width / 2f, height / 2f, side / 2f - dp(25f))
             }
@@ -1684,7 +1690,7 @@ private class SpiralWeatherClockView(
             if (nearest >= 0 && nearestDistance <= dp(27f)) {
                 selectedIndex = nearest
                 invalidate()
-                onHourSelected(nearest)
+                onHourSelected(entries[nearest].first)
                 performClick()
                 return true
             }
