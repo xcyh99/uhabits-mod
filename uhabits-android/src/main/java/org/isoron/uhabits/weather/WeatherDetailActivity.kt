@@ -105,10 +105,38 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
 
     private fun section(title: String) {
-        content.addView(label(title, 17f, true).apply {
-            setPadding(0, dp(18), 0, dp(9))
+        content.addView(label(title, 16f, true).apply {
+            setPadding(0, dp(14), 0, dp(7))
         })
     }
+
+    private fun actionButton(text: String, primary: Boolean = false, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            this.text = text
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(
+                if (primary) Color.WHITE
+                else if (darkTheme) Color.rgb(225, 232, 241) else Color.rgb(53, 76, 99)
+            )
+            setPadding(dp(12), 0, dp(12), 0)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(9).toFloat()
+                setColor(
+                    if (primary) Color.rgb(55, 125, 91)
+                    else if (darkTheme) Color.rgb(48, 55, 66) else Color.rgb(242, 246, 250)
+                )
+                setStroke(
+                    dp(1),
+                    if (primary) Color.rgb(55, 125, 91)
+                    else if (darkTheme) Color.rgb(76, 87, 103) else Color.rgb(220, 227, 234)
+                )
+            }
+            minHeight = dp(38)
+            setOnClickListener { onClick() }
+        }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -336,7 +364,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
                 setTextColor(if (selected) Color.WHITE else primaryText)
                 gravity = Gravity.CENTER
-                setPadding(dp(13), dp(8), dp(13), dp(8))
+                setPadding(dp(12), dp(7), dp(12), dp(7))
                 maxWidth = (resources.displayMetrics.widthPixels - dp(32)).coerceAtLeast(dp(160))
                 setSingleLine(false)
                 background = GradientDrawable().apply {
@@ -345,10 +373,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     setStroke(dp(1), if (selected) Color.rgb(55, 125, 91) else cardStroke)
                 }
                 setOnClickListener { onClick() }
-                layoutParams = ViewGroup.MarginLayoutParams(-2, -2).apply {
-                    marginEnd = dp(7)
-                    bottomMargin = dp(7)
-                }
+                layoutParams = ViewGroup.MarginLayoutParams(-2, -2)
             }
 
         row.addView(chip("当前位置", usingCurrentLocation) { fetchCurrentLocation() })
@@ -432,37 +457,31 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
         }
         top.addView(cityInfo, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(Button(this).apply {
-            text = "组件设置"
-            setOnClickListener {
-                startActivity(Intent(this@WeatherDetailActivity, WeatherWidgetSettingsActivity::class.java))
-            }
-        })
-        top.addView(Button(this).apply {
-            text = "页面设置"
-            setOnClickListener {
-                startActivity(Intent(this@WeatherDetailActivity, WeatherPageSettingsActivity::class.java))
-            }
-        })
-        renderCityBar()
+        top.addView(actionButton("组件设置") {
+            startActivity(Intent(this@WeatherDetailActivity, WeatherWidgetSettingsActivity::class.java))
+        }, LinearLayout.LayoutParams(-2, dp(38)).apply { marginStart = dp(6) })
+        top.addView(actionButton("页面设置") {
+            startActivity(Intent(this@WeatherDetailActivity, WeatherPageSettingsActivity::class.java))
+        }, LinearLayout.LayoutParams(-2, dp(38)).apply { marginStart = dp(6) })
         content.addView(top)
+        renderCityBar()
 
         val refreshRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val currentRefresh = Button(this).apply {
-            text = "刷新当前城市"
+        val currentRefresh = actionButton("刷新当前城市", primary = true) { manualRefresh() }.apply {
             isEnabled = !isRefreshing
-            setOnClickListener { manualRefresh() }
+            alpha = if (isEnabled) 1f else 0.55f
         }
-        val allRefresh = Button(this).apply {
-            text = if (bulkRefreshActive) "全部刷新 ${bulkRefreshCompleted}/${bulkRefreshTotal}" else "全部刷新"
+        val allRefresh = actionButton(
+            if (bulkRefreshActive) "全部刷新 ${bulkRefreshCompleted}/${bulkRefreshTotal}" else "全部刷新"
+        ) { refreshAllCities() }.apply {
             isEnabled = !isRefreshing
-            setOnClickListener { refreshAllCities() }
+            alpha = if (isEnabled) 1f else 0.55f
         }
-        refreshRow.addView(currentRefresh, LinearLayout.LayoutParams(0, -2, 1f))
-        refreshRow.addView(allRefresh, LinearLayout.LayoutParams(0, -2, 1f).apply {
+        refreshRow.addView(currentRefresh, LinearLayout.LayoutParams(0, dp(40), 1f))
+        refreshRow.addView(allRefresh, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
             marginStart = dp(8)
         })
         content.addView(refreshRow, LinearLayout.LayoutParams(-1, -2))
