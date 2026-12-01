@@ -1011,7 +1011,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 setPadding(dp(7), 0, 0, 0)
             }
-            temperatures.addView(cardLabel("${day.high}°", 30f, false).apply {
+            temperatures.addView(cardLabel("${day.high}°", 30f, true).apply {
                 setTextColor(highTemperatureColor)
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2))
@@ -1021,7 +1021,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 topMargin = dp(3)
                 bottomMargin = dp(3)
             })
-            temperatures.addView(cardLabel("${day.low}°", 27f, false).apply {
+            temperatures.addView(cardLabel("${day.low}°", 27f, true).apply {
                 setTextColor(lowTemperatureColor)
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2))
