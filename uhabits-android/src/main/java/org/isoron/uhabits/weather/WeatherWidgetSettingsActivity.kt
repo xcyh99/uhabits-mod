@@ -31,6 +31,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 /** User-adjustable appearance parameters for the weather home-screen widget. */
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
     companion object {
+        const val EXTRA_PAGE_SETTINGS = "weather_page_widget_settings_mode"
         const val PREF_LOCATION_MODE = "weather_location_mode"
         const val LOCATION_MODE_AUTO = "auto"
         const val LOCATION_MODE_MANUAL = "manual"
@@ -83,7 +84,13 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         private const val STEPS = 100
     }
 
-    private val store by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
+    private val pageSettingsMode by lazy {
+        intent.getBooleanExtra(EXTRA_PAGE_SETTINGS, false)
+    }
+    private val settingsContext by lazy {
+        if (pageSettingsMode) WeatherPagePreferencesContext.context(this) else this
+    }
+    private val store by lazy { PreferenceManager.getDefaultSharedPreferences(settingsContext) }
     private var valueLabel: TextView? = null
     private var gainInput: EditText? = null
     private var locationModeSpinner: Spinner? = null
@@ -92,7 +99,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         val preferences = (application as HabitsApplication).component.preferences
         AndroidThemeSwitcher(this, preferences).apply()
         super.onCreate(savedInstanceState)
-        title = "天气组件设置"
+        title = if (pageSettingsMode) "页面天气组件设置" else "天气组件设置"
 
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
@@ -108,18 +115,66 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setBackgroundColor(page)
         }
         root.addView(TextView(this).apply {
-            text = "天气组件参数"
+            text = if (pageSettingsMode) "页面天气组件参数" else "天气组件参数"
             textSize = 20f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(dp(2), dp(8), dp(2), dp(8))
         })
         root.addView(TextView(this).apply {
-            text = "调整桌面天气组件的显示与提醒参数。修改后会自动应用到已添加的天气组件。"
+            text = if (pageSettingsMode) "调整页面天气组件的独立显示与提醒参数，不影响桌面天气组件。" else "调整桌面天气组件的显示与提醒参数。修改后会自动应用到已添加的天气组件。"
             textSize = 13f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(16))
         })
+
+        if (pageSettingsMode) {
+            val copyCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = GradientDrawable().apply {
+                    setColor(cardColor)
+                    cornerRadius = dp(11).toFloat()
+                    setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+                }
+            }
+            copyCard.addView(TextView(this).apply {
+                text = "设置复制与恢复"
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+            })
+            copyCard.addView(TextView(this).apply {
+                text = "复制会用桌面天气组件当前的全部设置覆盖页面设置；恢复可撤销最近一次复制。"
+                textSize = 12f
+                setTextColor(secondary)
+                setPadding(0, dp(5), 0, dp(8))
+            })
+            copyCard.addView(Button(this).apply {
+                text = "复制桌面天气组件设置"
+                setOnClickListener {
+                    WeatherPagePreferencesContext.copyDesktopSettings(this@WeatherWidgetSettingsActivity)
+                    Toast.makeText(this@WeatherWidgetSettingsActivity, "已复制桌面天气组件设置", Toast.LENGTH_SHORT).show()
+                    refreshWeatherWidgets()
+                    recreate()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(46)))
+            copyCard.addView(Button(this).apply {
+                text = "恢复复制前设置"
+                isEnabled = WeatherPagePreferencesContext.canRestoreBeforeCopy(this@WeatherWidgetSettingsActivity)
+                setOnClickListener {
+                    val restored = WeatherPagePreferencesContext.restoreBeforeCopy(this@WeatherWidgetSettingsActivity)
+                    Toast.makeText(this@WeatherWidgetSettingsActivity,
+                        if (restored) "已恢复复制前的页面设置" else "没有可恢复的复制记录",
+                        Toast.LENGTH_SHORT).show()
+                    refreshWeatherWidgets()
+                    recreate()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(46)))
+            root.addView(copyCard, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            })
+        }
 
         // Location mode is the first weather setting. Manual mode uses a saved city;
         // automatic mode uses the phone's last known GPS/network location.
@@ -167,8 +222,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(primary)
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        val savedCities = WeatherCityStore.cities(this)
-        val manualCity = WeatherCityStore.manualDefault(this)
+        val savedCities = WeatherCityStore.cities(settingsContext)
+        val manualCity = WeatherCityStore.manualDefault(settingsContext)
         val citySpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@WeatherWidgetSettingsActivity,
@@ -222,8 +277,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                     return
                 }
                 val city = savedCities.getOrNull(position) ?: return
-                WeatherCityStore.setManualDefault(this@WeatherWidgetSettingsActivity, city)
-                WeatherRepository.setManualCity(this@WeatherWidgetSettingsActivity, city)
+                WeatherCityStore.setManualDefault(settingsContext, city)
+                WeatherRepository.setManualCity(settingsContext, city)
                 if (store.getString(PREF_LOCATION_MODE, LOCATION_MODE_MANUAL) == LOCATION_MODE_MANUAL) {
                     refreshWeatherWidgets()
                 }
@@ -258,7 +313,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, checked ->
                 store.edit().putBoolean(PREF_AUTO_UPDATE_ENABLED, checked).apply()
                 sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
-                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE")
+                    .putExtra(WeatherWidgetProvider.EXTRA_PAGE_EMBEDDED, pageSettingsMode))
             }
         }, LinearLayout.LayoutParams(-2, dp(38)))
         autoUpdateCard.addView(autoUpdateTitleRow)
@@ -765,7 +821,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 if (store.getInt(PREF_AUTO_RESET_MINUTES, 5) != minutes) {
                     store.edit().putInt(PREF_AUTO_RESET_MINUTES, minutes).apply()
                     sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
-                        .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET"))
+                        .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET")
+                            .putExtra(WeatherWidgetProvider.EXTRA_PAGE_EMBEDDED, pageSettingsMode))
                     refreshWeatherWidgets()
                 }
             }
@@ -1236,6 +1293,13 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
     }
 
     private fun refreshWeatherWidgets() {
+        if (pageSettingsMode) {
+            sendBroadcast(
+                Intent(WeatherWidgetProvider.ACTION_EMBEDDED_INVALIDATE)
+                    .setPackage(packageName)
+            )
+            return
+        }
         val manager = AppWidgetManager.getInstance(this)
         val ids = manager.getAppWidgetIds(ComponentName(this, WeatherWidgetProvider::class.java))
         if (ids.isNotEmpty()) {

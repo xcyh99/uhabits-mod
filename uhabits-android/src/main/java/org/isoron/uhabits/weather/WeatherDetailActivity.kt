@@ -2,13 +2,24 @@ package org.isoron.uhabits.weather
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -19,9 +30,11 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
@@ -34,6 +47,20 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var selectedCity: WeatherCity? = null
     private lateinit var content: LinearLayout
     private var darkTheme = false
+    private var isRefreshing = false
+    private var refreshStartedAt = 0L
+    private var embeddedRefreshing = false
+    private var embeddedReceiverRegistered = false
+    private var updateTimeRunnable: Runnable? = null
+    private val refreshHandler = Handler(Looper.getMainLooper())
+    private val embeddedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            embeddedRefreshing = intent?.getBooleanExtra(
+                WeatherWidgetProvider.EXTRA_EMBEDDED_REFRESHING, false
+            ) ?: false
+            render()
+        }
+    }
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
     private val cardColor: Int get() = if (darkTheme) Color.rgb(38, 42, 50) else Color.WHITE
@@ -59,6 +86,37 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
         openInitialCity()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!embeddedReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                embeddedReceiver,
+                IntentFilter(WeatherWidgetProvider.ACTION_EMBEDDED_INVALIDATE),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            embeddedReceiverRegistered = true
+        }
+        // Settings are shared with the launcher widget; re-read them on return.
+        if (::content.isInitialized) render()
+    }
+
+    override fun onPause() {
+        updateTimeRunnable?.let { refreshHandler.removeCallbacks(it) }
+        updateTimeRunnable = null
+        if (embeddedReceiverRegistered) {
+            unregisterReceiver(embeddedReceiver)
+            embeddedReceiverRegistered = false
+        }
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        updateTimeRunnable?.let { refreshHandler.removeCallbacks(it) }
+        refreshHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -113,6 +171,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun chooseCity(city: WeatherCity) {
+        isRefreshing = false
         selectedCity = city
         WeatherCityStore.select(this, city)
         selectedDate = null
@@ -125,12 +184,23 @@ class WeatherDetailActivity : AppCompatActivity() {
         if (autoUpdateOnOpen || snapshot == null) refreshCity(city)
     }
 
-    private fun refreshCity(city: WeatherCity) {
+    private fun refreshCity(city: WeatherCity, manual: Boolean = false) {
+        val previousFetchedAt = snapshot?.fetchedAt ?: 0L
+        if (manual) {
+            isRefreshing = true
+            refreshStartedAt = System.currentTimeMillis()
+            render()
+        }
         WeatherRepository.fetchForCity(this, city) { fresh ->
             runOnUiThread {
-                if (selectedCity == city && fresh != null) {
-                    snapshot = fresh
-                    render()
+                if (selectedCity == city) {
+                    val succeeded = fresh != null && fresh.fetchedAt > previousFetchedAt
+                    if (succeeded) snapshot = fresh
+                    if (manual) finishManualRefresh(succeeded)
+                    else if (fresh != null) {
+                        snapshot = fresh
+                        render()
+                    }
                 }
             }
         }
@@ -138,7 +208,42 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     private fun manualRefresh() {
         val city = selectedCity
-        if (city == null) fetchCurrentLocation() else refreshCity(city)
+        if (city != null) {
+            refreshCity(city, manual = true)
+            return
+        }
+        val hasLocationPermission =
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasLocationPermission) {
+            Toast.makeText(this, "请先在天气设置中开启自动定位并授予定位权限", Toast.LENGTH_LONG).show()
+            return
+        }
+        val previousFetchedAt = snapshot?.fetchedAt ?: 0L
+        isRefreshing = true
+        refreshStartedAt = System.currentTimeMillis()
+        render()
+        WeatherRepository.fetchCurrentLocation(this) { fresh ->
+            runOnUiThread {
+                if (selectedCity == null) {
+                    val succeeded = fresh != null && fresh.fetchedAt > previousFetchedAt
+                    if (succeeded) snapshot = fresh
+                    finishManualRefresh(succeeded)
+                }
+            }
+        }
+    }
+
+    private fun finishManualRefresh(succeeded: Boolean) {
+        val remaining = (1_000L - (System.currentTimeMillis() - refreshStartedAt))
+            .coerceAtLeast(0L)
+        refreshHandler.postDelayed({
+            isRefreshing = false
+            render()
+            if (!succeeded) {
+                Toast.makeText(this, "刷新失败，仍显示上次缓存天气", Toast.LENGTH_SHORT).show()
+            }
+        }, remaining)
     }
 
     private fun fetchCurrentLocation() {
@@ -150,6 +255,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             render()
             return
         }
+        isRefreshing = false
         selectedCity = null
         WeatherCityStore.select(this, WeatherCity("", 0.0, 0.0))
         selectedDate = null
@@ -287,26 +393,133 @@ class WeatherDetailActivity : AppCompatActivity() {
         content.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
-    private fun refreshIconButton(): TextView = TextView(this).apply {
-        text = "⟳"
-        textSize = 25f
-        gravity = Gravity.CENTER
-        setTextColor(if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128))
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(if (darkTheme) Color.rgb(53, 62, 76) else Color.rgb(232, 241, 249))
-            setStroke(dp(1), if (darkTheme) Color.rgb(83, 105, 132) else Color.rgb(199, 216, 231))
+    private fun refreshIconButton(): View {
+        val refreshing = isRefreshing
+        val accent = if (refreshing) Color.rgb(48, 176, 105)
+            else if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128)
+        return android.widget.FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (refreshing) Color.rgb(48, 176, 105)
+                    else if (darkTheme) Color.rgb(53, 62, 76) else Color.rgb(238, 244, 249))
+                setStroke(dp(1), if (refreshing) Color.rgb(48, 176, 105)
+                    else if (darkTheme) Color.rgb(83, 105, 132) else Color.rgb(199, 216, 231))
+            }
+            contentDescription = "刷新天气"
+            isClickable = true
+            isEnabled = !refreshing
+            setOnClickListener { manualRefresh() }
+            addView(ImageView(this@WeatherDetailActivity).apply {
+                setImageDrawable(RefreshArrowDrawable(if (refreshing) Color.WHITE else accent))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }, android.widget.FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER))
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                marginStart = dp(9)
+            }
         }
-        contentDescription = "刷新天气"
-        setOnClickListener { manualRefresh() }
-        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            marginStart = dp(8)
+    }
+
+    private fun scheduleUpdateTimeRefresh(data: WeatherSnapshot?) {
+        updateTimeRunnable?.let { refreshHandler.removeCallbacks(it) }
+        updateTimeRunnable = null
+        val fetchedAt = data?.fetchedAt ?: return
+        if (fetchedAt <= 0L) return
+        val now = System.currentTimeMillis()
+        val age = (now - fetchedAt).coerceAtLeast(0L)
+        val hour = 60L * 60L * 1000L
+        val day = 24L * hour
+        val nextLabelBoundary = if (age < day) {
+            fetchedAt + (age / hour + 1L) * hour
+        } else {
+            fetchedAt + (age / day + 1L) * day
         }
+        val staleHours = PreferenceManager.getDefaultSharedPreferences(this).getInt(
+            WeatherWidgetSettingsActivity.PREF_STALE_HOURS,
+            WeatherWidgetSettingsActivity.DEFAULT_STALE_HOURS
+        ).coerceIn(1, 24)
+        val staleAt = fetchedAt + staleHours * hour
+        val nextUpdateAt = if (staleAt > now) minOf(nextLabelBoundary, staleAt) else nextLabelBoundary
+        val task = Runnable { render() }
+        updateTimeRunnable = task
+        refreshHandler.postDelayed(task, (nextUpdateAt - now).coerceAtLeast(1_000L))
+    }
+
+    private fun addUpdateTime(row: LinearLayout, data: WeatherSnapshot?) {
+        val timestamp = data?.fetchedAt ?: 0L
+        val now = System.currentTimeMillis()
+        val age = (now - timestamp).coerceAtLeast(0L)
+        val staleHours = PreferenceManager.getDefaultSharedPreferences(this).getInt(
+            WeatherWidgetSettingsActivity.PREF_STALE_HOURS,
+            WeatherWidgetSettingsActivity.DEFAULT_STALE_HOURS
+        ).coerceIn(1, 24)
+        val stale = timestamp <= 0L || age >= staleHours * 60L * 60L * 1000L
+        val color = when {
+            isRefreshing -> Color.rgb(48, 176, 105)
+            stale -> Color.rgb(225, 75, 75)
+            else -> secondaryText
+        }
+        val clock = if (timestamp > 0L)
+            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(timestamp)) + " 更新"
+        else "暂无更新时间"
+        val hours = (age / 3_600_000L).toInt()
+        val relative = when {
+            timestamp <= 0L -> "等待天气数据"
+            hours < 1 -> "刚刚更新"
+            hours < 24 -> "$hours 小时前更新"
+            else -> "${hours / 24} 天前更新"
+        }
+        val timeColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label(clock, 10f, color = color))
+            addView(label(relative, 10f, color = color).apply {
+                setPadding(0, dp(3), 0, 0)
+            })
+        }
+        row.addView(timeColumn, LinearLayout.LayoutParams(-2, -2))
+    }
+
+    private fun addEmbeddedWidgetSection() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val expanded = prefs.getBoolean(PREF_SHOW_EMBEDDED_WIDGET, true)
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(12), 0, dp(4))
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(label("桌面天气组件", 16f, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val toggle = Switch(this).apply {
+            isChecked = expanded
+            contentDescription = "显示桌面天气组件"
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(PREF_SHOW_EMBEDDED_WIDGET, checked).apply()
+                render()
+            }
+        }
+        header.addView(toggle)
+        section.addView(header)
+        if (expanded) {
+            val host = android.widget.FrameLayout(this).apply {
+                clipToPadding = false
+                clipChildren = false
+            }
+            val embedded = WeatherWidgetProvider().createEmbeddedWeatherView(
+                this, host, embeddedRefreshing
+            )
+            val embeddedHeight = embedded.layoutParams?.height?.takeIf { it > 0 } ?: dp(161)
+            host.addView(embedded, android.widget.FrameLayout.LayoutParams(-1, embeddedHeight))
+            section.addView(host, LinearLayout.LayoutParams(-1, embeddedHeight))
+        }
+        content.addView(section, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun render() {
         content.removeAllViews()
         val data = snapshot
+        scheduleUpdateTimeRefresh(data)
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -334,9 +547,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             loadingRow.addView(label("天气数据加载中…", 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
+            addUpdateTime(loadingRow, null)
             loadingRow.addView(refreshIconButton())
             content.addView(loadingRow, LinearLayout.LayoutParams(-1, dp(54)))
             content.addView(label("页面优先读取本地缓存；可点击右侧按钮手动刷新。", 12f, color = secondaryText))
+            addEmbeddedWidgetSection()
             return
         }
 
@@ -348,9 +563,11 @@ class WeatherDetailActivity : AppCompatActivity() {
             "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
             30f, true
         ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(0, -2, 1f))
+        addUpdateTime(currentWeatherRow, data)
         currentWeatherRow.addView(refreshIconButton())
         content.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, -2))
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
+        addEmbeddedWidgetSection()
 
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
@@ -486,6 +703,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val PREF_SHOW_EMBEDDED_WIDGET = "weather_detail_show_embedded_widget"
         const val EXTRA_DATE = "weather_selected_date"
         const val EXTRA_FROM_WIDGET = "weather_opened_from_widget"
     }
@@ -497,6 +715,49 @@ class WeatherDetailActivity : AppCompatActivity() {
  * It avoids horizontal scrolling and lets long city names wrap within the
  * available screen width without adding a third-party layout dependency.
  */
+
+
+
+/** A compact, balanced circular refresh arrow drawn without a font glyph. */
+private class RefreshArrowDrawable(private val tint: Int) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tint
+        style = Paint.Style.STROKE
+        strokeWidth = 2.2f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val size = minOf(b.width(), b.height()).toFloat()
+        val inset = size * 0.20f
+        val rect = RectF(
+            b.left + inset, b.top + inset,
+            b.right - inset, b.bottom - inset
+        )
+        canvas.drawArc(rect, -55f, 275f, false, paint)
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        val radius = rect.width() / 2f
+        val angle = Math.toRadians(220.0)
+        val tipX = cx + radius * kotlin.math.cos(angle).toFloat()
+        val tipY = cy + radius * kotlin.math.sin(angle).toFloat()
+        val arrow = Path().apply {
+            moveTo(tipX, tipY)
+            lineTo(tipX + size * 0.18f, tipY - size * 0.015f)
+            moveTo(tipX, tipY)
+            lineTo(tipX + size * 0.015f, tipY + size * 0.18f)
+        }
+        canvas.drawPath(arrow, paint)
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+    @Suppress("DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
 private class CityFlowLayout(context: android.content.Context) : ViewGroup(context) {
     var horizontalSpacing: Int = 0
     var verticalSpacing: Int = 0

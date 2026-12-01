@@ -83,7 +83,7 @@ object WeatherRepository {
     }
 
     fun fetch(context: Context, force: Boolean = false, callback: (WeatherSnapshot?) -> Unit = {}) {
-        val appContext = context.applicationContext
+        val appContext = if (context is WeatherPagePreferencesContext) context else context.applicationContext
         Thread {
             val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)

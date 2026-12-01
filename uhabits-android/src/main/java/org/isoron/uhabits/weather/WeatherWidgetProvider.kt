@@ -41,47 +41,37 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val pageEmbedded = intent.getBooleanExtra(EXTRA_PAGE_EMBEDDED, false)
+        val actionContext = if (pageEmbedded) WeatherPagePreferencesContext.context(context) else context
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(actionContext)
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> {
-                scheduleAutoRefresh(context)
-            }
+            Intent.ACTION_BOOT_COMPLETED -> scheduleAutoRefresh(actionContext)
             ACTION_SELECT_DAY -> {
                 val tappedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
                 val currentSelectedDate = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
-                // Tapping the already-selected non-today date toggles the selection off.
-                // Returning to today clears the green selection marker and restores today's data.
                 val selectedDate = if (
                     tappedDate != WeatherRepository.todayDate() && tappedDate == currentSelectedDate
-                ) {
-                    WeatherRepository.todayDate()
-                } else {
-                    tappedDate
-                }
-                val editor = prefs.edit()
-                    .putString(PREF_SELECTED_DATE, selectedDate)
-                    .putInt(PREF_HOURLY_OFFSET, 0)
+                ) WeatherRepository.todayDate() else tappedDate
+                val editor = prefs.edit().putString(PREF_SELECTED_DATE, selectedDate).putInt(PREF_HOURLY_OFFSET, 0)
                 if (selectedDate == WeatherRepository.todayDate()) {
                     editor.remove(PREF_SELECTED_AT).apply()
-                    cancelAutoReset(context)
+                    cancelAutoReset(actionContext)
                 } else {
                     editor.putLong(PREF_SELECTED_AT, System.currentTimeMillis()).apply()
-                    scheduleAutoReset(context)
+                    scheduleAutoReset(actionContext)
                 }
-                updateWeatherWidgets(context)
+                updateWeatherWidgets(actionContext)
             }
-            ACTION_AUTO_RESET_DAY, Intent.ACTION_USER_PRESENT, Intent.ACTION_BOOT_COMPLETED -> {
-                resetSelectedDay(context)
-                if (intent.action == Intent.ACTION_BOOT_COMPLETED) scheduleAutoRefresh(context)
-                updateWeatherWidgets(context)
+            ACTION_AUTO_RESET_DAY, Intent.ACTION_USER_PRESENT -> {
+                resetSelectedDay(actionContext)
+                updateWeatherWidgets(actionContext)
             }
             ACTION_RESCHEDULE_AUTO_RESET -> {
-                scheduleAutoReset(context)
-                updateWeatherWidgets(context)
+                scheduleAutoReset(actionContext)
+                updateWeatherWidgets(actionContext)
             }
             ACTION_SHIFT_HOURLY_WINDOW -> {
                 val direction = intent.getIntExtra(EXTRA_HOURLY_SHIFT, 0).coerceIn(-1, 1)
-                val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                 val current = prefs.getInt(PREF_HOURLY_OFFSET, 0).coerceAtLeast(0)
                 val step = prefs.getInt(PREF_HOURLY_PAGE_STEP, 1).coerceAtLeast(1)
                 val maxOffset = prefs.getInt(PREF_HOURLY_MAX_OFFSET, 0).coerceAtLeast(0)
@@ -91,34 +81,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     else -> current
                 }
                 prefs.edit().putInt(PREF_HOURLY_OFFSET, next).apply()
-                updateWeatherWidgets(context)
+                updateWeatherWidgets(actionContext)
             }
             ACTION_RESCHEDULE_AUTO_UPDATE -> {
-                scheduleAutoRefresh(context)
-                updateWeatherWidgets(context)
+                scheduleAutoRefresh(actionContext)
+                updateWeatherWidgets(actionContext)
             }
-            ACTION_AUTO_REFRESH_WEATHER -> {
-                WeatherRepository.fetch(context, force = true) { fresh ->
-                    updateWeatherWidgets(context, fresh)
-                }
+            ACTION_AUTO_REFRESH_WEATHER -> WeatherRepository.fetch(actionContext, force = true) { fresh ->
+                updateWeatherWidgets(actionContext, fresh)
             }
-            ACTION_UPDATE_STALE_COLOR -> {
-                updateWeatherWidgets(context)
-            }
+            ACTION_UPDATE_STALE_COLOR -> updateWeatherWidgets(actionContext)
             ACTION_REFRESH_WEATHER -> {
-                // Show green feedback immediately, then restore the data-driven color
-                // exactly one second after the tap, independent of network duration.
-                val refreshStartedAt = System.currentTimeMillis()
-                val mainHandler = Handler(Looper.getMainLooper())
-                updateWeatherWidgets(context, isRefreshing = true)
-                WeatherRepository.fetch(context, force = true) { refreshedSnapshot ->
-                    // Keep green for the full second if the request finishes quickly.
-                    // If it takes longer, its result is rendered as soon as it arrives.
-                    val remainingFeedbackMs =
-                        (1_000L - (System.currentTimeMillis() - refreshStartedAt)).coerceAtLeast(0L)
-                    mainHandler.postDelayed({
-                        updateWeatherWidgets(context, refreshedSnapshot, isRefreshing = false)
-                    }, remainingFeedbackMs)
+                val startedAt = System.currentTimeMillis()
+                val handler = Handler(Looper.getMainLooper())
+                updateWeatherWidgets(actionContext, isRefreshing = true)
+                WeatherRepository.fetch(actionContext, force = true) { fresh ->
+                    val delay = (1_000L - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0L)
+                    handler.postDelayed({
+                        updateWeatherWidgets(actionContext, fresh, isRefreshing = false)
+                    }, delay)
                 }
             }
             else -> return
@@ -130,6 +111,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         supplied: WeatherSnapshot? = null,
         isRefreshing: Boolean = false
     ) {
+        if (context is WeatherPagePreferencesContext) {
+            context.sendBroadcast(
+                Intent(ACTION_EMBEDDED_INVALIDATE).setPackage(context.packageName)
+                    .putExtra(EXTRA_EMBEDDED_REFRESHING, isRefreshing)
+            )
+            return
+        }
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
         val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
@@ -141,13 +129,73 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot, isRefreshing)
             )
         }
+        // Keep the in-page embedded copy in sync with the exact same RemoteViews state.
+        context.sendBroadcast(
+            Intent(ACTION_EMBEDDED_INVALIDATE)
+                .setPackage(context.packageName)
+                .putExtra(EXTRA_EMBEDDED_REFRESHING, isRefreshing)
+        )
+    }
+
+    /**
+     * Applies the very same RemoteViews tree used by the launcher widget inside an Activity.
+     * This preserves its layout, drawing, shared preferences, and PendingIntent interactions.
+     */
+    fun createEmbeddedWeatherView(
+        context: Context,
+        parent: android.view.ViewGroup,
+        isRefreshing: Boolean = false
+    ): android.view.View {
+        val source = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .getString(
+                WeatherPageSettingsActivity.PREF_WIDGET_SETTINGS_SOURCE,
+                WeatherPageSettingsActivity.SOURCE_DESKTOP
+            )
+        val weatherContext = if (source == WeatherPageSettingsActivity.SOURCE_PAGE) {
+            WeatherPagePreferencesContext.context(context).also {
+                WeatherPagePreferencesContext.ensureInitialized(context)
+            }
+        } else {
+            context
+        }
+        val density = weatherContext.resources.displayMetrics.density
+        val widthDp = (weatherContext.resources.displayMetrics.widthPixels / density - 32f)
+            .toInt().coerceAtLeast(180)
+        val manager = AppWidgetManager.getInstance(weatherContext)
+        val widgetIds = manager.getAppWidgetIds(
+            ComponentName(weatherContext, WeatherWidgetProvider::class.java)
+        )
+        // Reuse the actual desktop widget's configured height when one exists.
+        val options = widgetIds.firstOrNull()?.let { manager.getAppWidgetOptions(it) } ?: Bundle()
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+        if (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) <= 0) {
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
+        }
+        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(weatherContext)
+            .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val snapshot = WeatherRepository.load(weatherContext, readHistory)
+        val remoteViews = createWeatherViews(weatherContext, options, snapshot, isRefreshing)
+        // Use the real Activity context for RemoteViews inflation. The page-scoped
+        // ContextWrapper is only for reading/writing isolated preferences and for
+        // creating page-specific PendingIntents; passing it into RemoteViews.apply()
+        // can break framework view inflation on older Android hosts (including API 29).
+        val embeddedView = remoteViews.apply(context, parent)
+        val heightPx = (getWidgetHeightDp(options) * density).toInt().coerceAtLeast(1)
+        embeddedView.layoutParams = android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            heightPx
+        )
+        return embeddedView
     }
 
     private fun staleColorPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
             context,
-            STALE_COLOR_REQUEST_CODE,
-            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_UPDATE_STALE_COLOR),
+            STALE_COLOR_REQUEST_CODE + if (context is WeatherPagePreferencesContext) 10000 else 0,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_UPDATE_STALE_COLOR)
+                .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -171,8 +219,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     private fun autoResetPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
-            context, AUTO_RESET_REQUEST_CODE,
-            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_RESET_DAY),
+            context, AUTO_RESET_REQUEST_CODE + if (context is WeatherPagePreferencesContext) 10000 else 0,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_RESET_DAY)
+                .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -204,8 +253,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     private fun autoRefreshPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
-            context, AUTO_REFRESH_REQUEST_CODE,
-            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_REFRESH_WEATHER),
+            context, AUTO_REFRESH_REQUEST_CODE + if (context is WeatherPagePreferencesContext) 10000 else 0,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_REFRESH_WEATHER)
+                .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -259,6 +309,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 ids.forEach { id ->
                     manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), fresh))
                 }
+                context.sendBroadcast(
+                    Intent(ACTION_EMBEDDED_INVALIDATE)
+                        .setPackage(context.packageName)
+                        .putExtra(EXTRA_EMBEDDED_REFRESHING, false)
+                )
             }
         }
     }
@@ -648,8 +703,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // The fourth-priority metadata region refreshes weather immediately.
         val refreshIntent = Intent(context, WeatherWidgetProvider::class.java)
             .setAction(ACTION_REFRESH_WEATHER)
+            .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext)
         val refreshPendingIntent = PendingIntent.getBroadcast(
-            context, 7002, refreshIntent,
+            context, 7002 + if (context is WeatherPagePreferencesContext) 10000 else 0, refreshIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         views.setOnClickPendingIntent(R.id.weather_city_area, refreshPendingIntent)
@@ -788,10 +844,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val selectDayIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
                     action = ACTION_SELECT_DAY
                     putExtra(EXTRA_SELECTED_DATE, day.date)
+                    putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext)
                 }
                 val selectDayPendingIntent = PendingIntent.getBroadcast(
                     context,
-                    7100 + i,
+                    7100 + i + if (context is WeatherPagePreferencesContext) 10000 else 0,
                     selectDayIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
@@ -1134,9 +1191,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val intent = Intent(context, WeatherWidgetProvider::class.java).apply {
                 action = ACTION_SHIFT_HOURLY_WINDOW
                 putExtra(EXTRA_HOURLY_SHIFT, direction)
+                putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext)
             }
             val pending = PendingIntent.getBroadcast(
-                context, requestCode, intent,
+                context, requestCode + if (context is WeatherPagePreferencesContext) 10000 else 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(viewId, pending)
@@ -1309,6 +1367,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        const val ACTION_EMBEDDED_INVALIDATE = "org.isoron.habits.action.WEATHER_EMBEDDED_INVALIDATE"
+        const val EXTRA_EMBEDDED_REFRESHING = "weather_embedded_refreshing"
+        const val EXTRA_PAGE_EMBEDDED = "weather_page_embedded_action"
         private const val ACTION_SELECT_DAY = "org.isoron.habits.action.SELECT_WEATHER_DAY"
         private const val ACTION_AUTO_RESET_DAY = "org.isoron.habits.action.AUTO_RESET_WEATHER_DAY"
         private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"

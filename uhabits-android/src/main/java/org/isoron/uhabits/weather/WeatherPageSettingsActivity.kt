@@ -5,6 +5,11 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.Button
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import android.widget.AdapterView
+import android.content.Intent
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -16,6 +21,9 @@ import org.isoron.uhabits.activities.AndroidThemeSwitcher
 class WeatherPageSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_AUTO_UPDATE_ON_OPEN = "weather_detail_auto_update_on_open"
+        const val PREF_WIDGET_SETTINGS_SOURCE = "weather_detail_widget_settings_source"
+        const val SOURCE_DESKTOP = "desktop"
+        const val SOURCE_PAGE = "page"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +87,72 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(4))
         })
+        val sourceCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        sourceCard.addView(TextView(this).apply {
+            text = "页面天气组件设置依据"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        sourceCard.addView(TextView(this).apply {
+            text = "选择页面天气组件使用哪一套设置。以桌面组件为准时，页面完全采用桌面设置；以页面组件为准时，页面拥有独立设置。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        val sourceSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherPageSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                listOf("以桌面天气组件设置为准", "以页面天气组件设置为准")
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(
+                if (prefs.getString(PREF_WIDGET_SETTINGS_SOURCE, SOURCE_DESKTOP) == SOURCE_PAGE) 1 else 0,
+                false
+            )
+        }
+        sourceCard.addView(sourceSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        if (sourceSpinner.selectedItemPosition == 1) {
+            WeatherPagePreferencesContext.ensureInitialized(this)
+        }
+        val configurePageSettings = Button(this).apply {
+            text = "配置页面天气组件"
+            visibility = if (sourceSpinner.selectedItemPosition == 1) android.view.View.VISIBLE else android.view.View.GONE
+            setOnClickListener {
+                WeatherPagePreferencesContext.ensureInitialized(this@WeatherPageSettingsActivity)
+                startActivity(Intent(this@WeatherPageSettingsActivity, WeatherWidgetSettingsActivity::class.java)
+                    .putExtra(WeatherWidgetSettingsActivity.EXTRA_PAGE_SETTINGS, true))
+            }
+        }
+        sourceCard.addView(configurePageSettings, LinearLayout.LayoutParams(-1, dp(48)))
+        var selectedSource = prefs.getString(PREF_WIDGET_SETTINGS_SOURCE, SOURCE_DESKTOP) ?: SOURCE_DESKTOP
+        sourceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                val source = if (position == 1) SOURCE_PAGE else SOURCE_DESKTOP
+                if (source != selectedSource) {
+                    if (source == SOURCE_PAGE) {
+                        WeatherPagePreferencesContext.ensureInitialized(this@WeatherPageSettingsActivity)
+                    }
+                    prefs.edit().putString(PREF_WIDGET_SETTINGS_SOURCE, source).apply()
+                    selectedSource = source
+                    sendBroadcast(Intent(WeatherWidgetProvider.ACTION_EMBEDDED_INVALIDATE).setPackage(packageName))
+                }
+                configurePageSettings.visibility = if (position == 1) android.view.View.VISIBLE else android.view.View.GONE
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        root.addView(sourceCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
         root.addView(card, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
     }

@@ -59,6 +59,7 @@ on:
       - weather-homepage-111b3
       - weather-homepage-111b10-column-alignment
       - weather-detail-cache-page-settings
+      - weather-page-widget-settings
   pull_request:
     branches:
       - dev
