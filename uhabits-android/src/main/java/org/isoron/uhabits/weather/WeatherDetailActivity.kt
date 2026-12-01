@@ -469,6 +469,8 @@ class WeatherDetailActivity : AppCompatActivity() {
         val refreshStatus = when {
             bulkRefreshActive -> "正在刷新常用城市：$bulkRefreshCompleted/$bulkRefreshTotal（成功 $bulkRefreshSuccess，失败 $bulkRefreshFailed）"
             isRefreshing -> "正在刷新当前城市…"
+            bulkRefreshTotal > 0 && bulkRefreshCompleted >= bulkRefreshTotal ->
+                "全部刷新完成：成功 $bulkRefreshSuccess 个，失败 $bulkRefreshFailed 个"
             else -> "可刷新当前城市，也可一次刷新全部常用城市"
         }
         content.addView(label(refreshStatus, 11f, color = secondaryText).apply {
