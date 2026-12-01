@@ -99,6 +99,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             )
             embeddedReceiverRegistered = true
         }
+        // Settings are shared with the launcher widget; re-read them on return.
+        if (::content.isInitialized) render()
     }
 
     override fun onPause() {
