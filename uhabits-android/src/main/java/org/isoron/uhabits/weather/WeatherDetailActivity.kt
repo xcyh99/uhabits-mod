@@ -492,10 +492,16 @@ class WeatherDetailActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        // Show the selected city's name immediately before the current
+        // temperature/condition. Keep the existing top city/update-time area
+        // untouched and use the same typography as the weather description.
+        currentWeatherRow.addView(label(cityName, 30f, true).apply {
+            setPadding(0, dp(8), dp(12), dp(2))
+        }, LinearLayout.LayoutParams(-2, -2))
         currentWeatherRow.addView(label(
             "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
             30f, true
-        ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(0, -2, 1f))
+        ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(-2, -2))
         content.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, -2))
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
 
