@@ -111,6 +111,12 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
             setPadding(0, 0, 0, dp(5))
         })
+        autoUpdateCard.addView(TextView(this).apply {
+            text = "与桌面组件设置页面共用同一份配置；在任一页面修改，另一页面同步生效。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(3))
+        })
         val autoPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val enabledRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
