@@ -135,7 +135,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shizi-habits-release
-          path: uhabits-android/build/outputs/apk/release/十字习惯APP_测试版.apk
+          path: uhabits-android/build/outputs/apk/release/ShiziHabits-Test.apk
           if-no-files-found: error
           retention-days: 14
 
