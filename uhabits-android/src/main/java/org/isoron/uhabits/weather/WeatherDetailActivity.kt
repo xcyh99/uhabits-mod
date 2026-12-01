@@ -688,13 +688,15 @@ class WeatherDetailActivity : AppCompatActivity() {
         // Show the selected city's name immediately before the current
         // temperature/condition. Keep the existing top city/update-time area
         // untouched and use the same typography as the weather description.
-        currentWeatherRow.addView(label(cityName, 30f, true).apply {
-            setPadding(0, dp(8), dp(12), dp(2))
-        }, LinearLayout.LayoutParams(-2, -2))
         currentWeatherRow.addView(label(
             "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
             30f, true
-        ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(-2, -2))
+        ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(0, -2, 1f))
+        currentWeatherRow.addView(label(cityName, 30f, true).apply {
+            gravity = Gravity.END
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            setPadding(dp(8), dp(8), 0, dp(2))
+        }, LinearLayout.LayoutParams(-2, -2))
         content.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, -2))
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
 
@@ -767,15 +769,24 @@ class WeatherDetailActivity : AppCompatActivity() {
                     add(java.util.Calendar.DAY_OF_YEAR, 2)
                 }.time
             )
-            visibleDays.forEach { forecast ->
+            visibleDays.forEachIndexed { index, forecast ->
                 val isSelected = forecast.date == selectedDate
-                val weekday = if (forecast.date == twoDaysAheadDate) "后" else
-                    WeatherRepository.dayLabel(
-                        forecast.date, compact = true, useWeekdayLabels = true
-                    )
+                val weekday = when (index) {
+                    0 -> "今天"
+                    1 -> "明天"
+                    else -> {
+                        val parsedDate = java.text.SimpleDateFormat(
+                            "yyyy-MM-dd", java.util.Locale.US
+                        ).apply { timeZone = chinaTimeZone }.parse(forecast.date)
+                        val dayOfWeek = java.util.Calendar.getInstance(chinaTimeZone).apply {
+                            if (parsedDate != null) time = parsedDate
+                        }.get(java.util.Calendar.DAY_OF_WEEK)
+                        arrayOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")[dayOfWeek - 1]
+                    }
+                }
                 val dateNumber = forecast.date.substring(8, 10).toIntOrNull() ?: 0
                 val dateLabel = label(
-                    "$weekday($dateNumber)", 11f, true,
+                    "$weekday($dateNumber)", 13f, true,
                     if (isSelected) Color.rgb(75, 160, 110) else cardPrimary
                 ).apply {
                     gravity = Gravity.CENTER
@@ -799,10 +810,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }, LinearLayout.LayoutParams(-1, dp(39)))
                     addView(label("${forecast.high}°", 13f, true, highTemperatureColor).apply {
                         gravity = Gravity.CENTER
-                    }, LinearLayout.LayoutParams(-1, dp(21)))
-                    addView(label("${forecast.low}°", 12f, false, lowTemperatureColor).apply {
+                    }, LinearLayout.LayoutParams(-1, dp(18)))
+                    addView(label("${forecast.low}°", 13f, false, lowTemperatureColor).apply {
                         gravity = Gravity.CENTER
-                    }, LinearLayout.LayoutParams(-1, dp(20)))
+                    }, LinearLayout.LayoutParams(-1, dp(18)))
                     setOnClickListener { selectedDate = forecast.date; render() }
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
