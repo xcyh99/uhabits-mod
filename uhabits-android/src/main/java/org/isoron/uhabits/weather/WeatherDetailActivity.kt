@@ -161,6 +161,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun chooseCity(city: WeatherCity) {
+        isRefreshing = false
         selectedCity = city
         WeatherCityStore.select(this, city)
         selectedDate = null
@@ -244,6 +245,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             render()
             return
         }
+        isRefreshing = false
         selectedCity = null
         WeatherCityStore.select(this, WeatherCity("", 0.0, 0.0))
         selectedDate = null
@@ -508,6 +510,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             loadingRow.addView(label("天气数据加载中…", 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
+            addUpdateTime(loadingRow, null)
             loadingRow.addView(refreshIconButton())
             content.addView(loadingRow, LinearLayout.LayoutParams(-1, dp(54)))
             content.addView(label("页面优先读取本地缓存；可点击右侧按钮手动刷新。", 12f, color = secondaryText))
