@@ -63,7 +63,6 @@ on:
       - weather-detail-111b13
       - weather-detail-111b14
       - weather-hourly-111b17
-      - weather-citybar-111b18
   pull_request:
     branches:
       - dev

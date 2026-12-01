@@ -13,7 +13,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewConfiguration
 import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
@@ -382,41 +381,22 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun removeCityDialog(city: WeatherCity) {
-        val dialog = AlertDialog.Builder(
-            this, if (darkTheme) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
-        )
+        AlertDialog.Builder(this)
             .setTitle("移除常用城市")
             .setMessage("要从快捷城市栏移除「${city.name}」吗？")
             .setNegativeButton("取消", null)
             .setPositiveButton("移除") { _, _ ->
                 WeatherCityStore.remove(this, city)
-                if (selectedCity == city) {
-                    WeatherCityStore.cities(this).firstOrNull()?.let { chooseCity(it) }
-                        ?: run { selectedCity = null; snapshot = null; render() }
-                } else render()
+                if (selectedCity == city) chooseCity(WeatherCityStore.cities(this).first())
+                else render()
             }
-            .create()
-        dialog.setOnShowListener {
-            val titleId = resources.getIdentifier("alertTitle", "id", "android")
-            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(primaryText)
-            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(secondaryText)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(
-                if (darkTheme) Color.rgb(190, 198, 210) else Color.rgb(70, 91, 112)
-            )
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(
-                if (darkTheme) Color.rgb(255, 145, 145) else Color.rgb(190, 45, 45)
-            )
-        }
-        dialog.show()
+            .show()
     }
 
     private fun renderCityBar() {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val autoPack = prefs.getBoolean(WeatherPageSettingsActivity.PREF_CITY_AUTO_PACK, true)
         val row = CityFlowLayout(this).apply {
             horizontalSpacing = dp(7)
             verticalSpacing = dp(7)
-            automaticPacking = autoPack
         }
         fun chip(text: String, selected: Boolean, onClick: () -> Unit): TextView =
             TextView(this).apply {
@@ -437,116 +417,16 @@ class WeatherDetailActivity : AppCompatActivity() {
                 layoutParams = ViewGroup.MarginLayoutParams(-2, -2)
             }
 
-        val cities = WeatherCityStore.cities(this)
-        val cityViews = mutableListOf<Pair<WeatherCity, TextView>>()
         row.addView(chip("当前位置", usingCurrentLocation) { fetchCurrentLocation() })
-        val trash = chip("🗑 拖到此处删除", false) {}
-        trash.visibility = View.GONE
-        trash.background = GradientDrawable().apply {
-            setColor(if (darkTheme) Color.rgb(105, 42, 48) else Color.rgb(255, 225, 225))
-            cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), if (darkTheme) Color.rgb(220, 105, 112) else Color.rgb(205, 65, 65))
-        }
-        trash.setTextColor(if (darkTheme) Color.WHITE else Color.rgb(150, 25, 25))
-        trash.isClickable = false
-
-        cities.forEach { city ->
+        WeatherCityStore.cities(this).forEach { city ->
             val view = chip(city.name, !usingCurrentLocation && selectedCity == city) { chooseCity(city) }
-            cityViews.add(city to view)
-            var downRawX = 0f
-            var downRawY = 0f
-            var dragging = false
-            var longPress: Runnable? = null
-            view.setOnTouchListener { touched, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        downRawX = event.rawX
-                        downRawY = event.rawY
-                        dragging = false
-                        longPress = Runnable {
-                            dragging = true
-                            trash.visibility = View.VISIBLE
-                            row.requestDisallowInterceptTouchEvent(true)
-                            touched.alpha = 0.72f
-                            touched.elevation = dp(8).toFloat()
-                        }.also { refreshHandler.postDelayed(it, ViewConfiguration.getLongPressTimeout().toLong()) }
-                        true
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val pending = longPress
-                        if (!dragging && pending != null &&
-                            (kotlin.math.abs(event.rawX - downRawX) > dp(10) ||
-                                kotlin.math.abs(event.rawY - downRawY) > dp(10))) {
-                            refreshHandler.removeCallbacks(pending)
-                            longPress = null
-                        }
-                        if (dragging) {
-                            touched.translationX = event.rawX - downRawX
-                            touched.translationY = event.rawY - downRawY
-                            val loc = IntArray(2)
-                            trash.getLocationOnScreen(loc)
-                            val inside = trash.visibility == View.VISIBLE &&
-                                event.rawX >= loc[0] && event.rawX <= loc[0] + trash.width &&
-                                event.rawY >= loc[1] && event.rawY <= loc[1] + trash.height
-                            trash.alpha = if (inside) 1f else 0.65f
-                        }
-                        true
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        longPress?.let { refreshHandler.removeCallbacks(it) }
-                        if (dragging && event.actionMasked == MotionEvent.ACTION_UP) {
-                            val loc = IntArray(2)
-                            trash.getLocationOnScreen(loc)
-                            val droppedInTrash = trash.visibility == View.VISIBLE &&
-                                event.rawX >= loc[0] && event.rawX <= loc[0] + trash.width &&
-                                event.rawY >= loc[1] && event.rawY <= loc[1] + trash.height
-                            touched.translationX = 0f
-                            touched.translationY = 0f
-                            touched.alpha = 1f
-                            touched.elevation = 0f
-                            trash.visibility = View.GONE
-                            trash.alpha = 1f
-                            row.requestDisallowInterceptTouchEvent(false)
-                            if (droppedInTrash) {
-                                removeCityDialog(city)
-                            } else {
-                                val remainingViews = cityViews.filter { it.first != city }
-                                val target = remainingViews.minByOrNull { (_, candidate) ->
-                                    val p = IntArray(2); candidate.getLocationOnScreen(p)
-                                    val cx = p[0] + candidate.width / 2f
-                                    val cy = p[1] + candidate.height / 2f
-                                    kotlin.math.hypot(
-                                        (event.rawX - cx).toDouble(), (event.rawY - cy).toDouble()
-                                    )
-                                }
-                                val reordered = cities.filterNot { it == city }.toMutableList()
-                                if (target == null) reordered.add(city) else {
-                                    val targetIndex = reordered.indexOf(target.first).coerceAtLeast(0)
-                                    val p = IntArray(2); target.second.getLocationOnScreen(p)
-                                    val after = event.rawX > p[0] + target.second.width / 2f
-                                    reordered.add((targetIndex + if (after) 1 else 0).coerceIn(0, reordered.size), city)
-                                }
-                                WeatherCityStore.saveCities(this, reordered)
-                                render()
-                            }
-                        } else if (!dragging && event.actionMasked == MotionEvent.ACTION_UP) {
-                            chooseCity(city)
-                        } else {
-                            touched.translationX = 0f
-                            touched.translationY = 0f
-                            touched.alpha = 1f
-                            trash.visibility = View.GONE
-                            row.requestDisallowInterceptTouchEvent(false)
-                        }
-                        true
-                    }
-                    else -> true
-                }
+            view.setOnLongClickListener {
+                removeCityDialog(city)
+                true
             }
             row.addView(view)
         }
         row.addView(chip("＋", false) { addCityDialog() })
-        row.addView(trash)
         content.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
@@ -645,7 +525,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         refreshRow.addView(allRefresh, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
             marginStart = dp(8)
         })
-        content.addView(refreshRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) })
+        content.addView(refreshRow, LinearLayout.LayoutParams(-1, -2))
         val refreshStatus = when {
             bulkRefreshActive -> "正在刷新常用城市：$bulkRefreshCompleted/$bulkRefreshTotal（成功 $bulkRefreshSuccess，失败 $bulkRefreshFailed）"
             isRefreshing -> "正在刷新当前城市…"
@@ -890,91 +770,84 @@ class WeatherDetailActivity : AppCompatActivity() {
 private class CityFlowLayout(context: android.content.Context) : ViewGroup(context) {
     var horizontalSpacing: Int = 0
     var verticalSpacing: Int = 0
-    var automaticPacking: Boolean = true
-
-    private fun lines(available: Int): List<List<View>> {
-        val pending = (0 until childCount).map { getChildAt(it) }
-            .filter { it.visibility != View.GONE }.toMutableList()
-        val result = mutableListOf<List<View>>()
-        while (pending.isNotEmpty()) {
-            val line = mutableListOf<View>()
-            val first = pending.removeAt(0)
-            line.add(first)
-            val firstLp = first.layoutParams as ViewGroup.MarginLayoutParams
-            var used = first.measuredWidth + firstLp.leftMargin + firstLp.rightMargin
-            while (pending.isNotEmpty()) {
-                val candidateIndex = if (automaticPacking) {
-                    pending.indexOfFirst { child ->
-                        val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-                        used + horizontalSpacing + child.measuredWidth + lp.leftMargin + lp.rightMargin <= available
-                    }
-                } else {
-                    val child = pending.first()
-                    val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-                    if (used + horizontalSpacing + child.measuredWidth + lp.leftMargin + lp.rightMargin <= available) 0 else -1
-                }
-                if (candidateIndex < 0) break
-                val child = pending.removeAt(candidateIndex)
-                val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-                used += horizontalSpacing + child.measuredWidth + lp.leftMargin + lp.rightMargin
-                line.add(child)
-            }
-            result.add(line)
-        }
-        return result
-    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val available = (width - paddingLeft - paddingRight).coerceAtLeast(0)
+        var lineWidth = 0
+        var lineHeight = 0
+        var totalHeight = paddingTop + paddingBottom
+        var maxLineWidth = 0
+
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             if (child.visibility == View.GONE) continue
             val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-            val childWidthSpec = MeasureSpec.makeMeasureSpec(
-                (available - lp.leftMargin - lp.rightMargin).coerceAtLeast(0), MeasureSpec.AT_MOST
-            )
+            val childAvailable = (available - lp.leftMargin - lp.rightMargin).coerceAtLeast(0)
+            val childWidthSpec = MeasureSpec.makeMeasureSpec(childAvailable, MeasureSpec.AT_MOST)
             val childHeightSpec = getChildMeasureSpec(
-                heightMeasureSpec, paddingTop + paddingBottom + lp.topMargin + lp.bottomMargin, lp.height
+                heightMeasureSpec,
+                paddingTop + paddingBottom + lp.topMargin + lp.bottomMargin,
+                lp.height
             )
             child.measure(childWidthSpec, childHeightSpec)
+            val childWidth = child.measuredWidth + lp.leftMargin + lp.rightMargin
+            val childHeight = child.measuredHeight + lp.topMargin + lp.bottomMargin
+            val proposed = if (lineWidth == 0) childWidth else lineWidth + horizontalSpacing + childWidth
+            if (lineWidth > 0 && proposed > available) {
+                totalHeight += lineHeight + verticalSpacing
+                maxLineWidth = maxOf(maxLineWidth, lineWidth)
+                lineWidth = childWidth
+                lineHeight = childHeight
+            } else {
+                lineWidth = proposed
+                lineHeight = maxOf(lineHeight, childHeight)
+            }
         }
-        val rows = lines(available)
-        var totalHeight = paddingTop + paddingBottom
-        rows.forEachIndexed { index, line ->
-            totalHeight += line.maxOfOrNull { child ->
-                val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-                child.measuredHeight + lp.topMargin + lp.bottomMargin
-            } ?: 0
-            if (index < rows.lastIndex) totalHeight += verticalSpacing
+        if (lineWidth > 0) {
+            totalHeight += lineHeight
+            maxLineWidth = maxOf(maxLineWidth, lineWidth)
         }
-        setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(totalHeight, heightMeasureSpec))
+        val desiredWidth = maxLineWidth + paddingLeft + paddingRight
+        setMeasuredDimension(
+            resolveSize(desiredWidth, widthMeasureSpec),
+            resolveSize(totalHeight, heightMeasureSpec)
+        )
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         val available = (right - left - paddingLeft - paddingRight).coerceAtLeast(0)
+        var x = paddingLeft
         var y = paddingTop
-        lines(available).forEach { line ->
-            val lineHeight = line.maxOfOrNull { child ->
-                val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-                child.measuredHeight + lp.topMargin + lp.bottomMargin
-            } ?: 0
-            var x = paddingLeft
-            line.forEach { child ->
-                val lp = child.layoutParams as ViewGroup.MarginLayoutParams
-                x += lp.leftMargin
-                child.layout(x, y + lp.topMargin, x + child.measuredWidth, y + lp.topMargin + child.measuredHeight)
-                x += child.measuredWidth + lp.rightMargin + horizontalSpacing
+        var lineHeight = 0
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child.visibility == View.GONE) continue
+            val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+            val childWidth = child.measuredWidth
+            val childHeight = child.measuredHeight
+            val occupiedWidth = childWidth + lp.leftMargin + lp.rightMargin
+            if (x > paddingLeft && x - paddingLeft + occupiedWidth > available) {
+                x = paddingLeft
+                y += lineHeight + verticalSpacing
+                lineHeight = 0
             }
-            y += lineHeight + verticalSpacing
+            x += lp.leftMargin
+            child.layout(x, y + lp.topMargin, x + childWidth, y + lp.topMargin + childHeight)
+            x += childWidth + lp.rightMargin + horizontalSpacing
+            lineHeight = maxOf(lineHeight, childHeight + lp.topMargin + lp.bottomMargin)
         }
     }
 
     override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams =
         ViewGroup.MarginLayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+
     override fun generateLayoutParams(attrs: android.util.AttributeSet?): ViewGroup.LayoutParams =
         ViewGroup.MarginLayoutParams(context, attrs)
+
     override fun generateLayoutParams(p: ViewGroup.LayoutParams): ViewGroup.LayoutParams =
         ViewGroup.MarginLayoutParams(p)
-    override fun checkLayoutParams(p: ViewGroup.LayoutParams): Boolean = p is ViewGroup.MarginLayoutParams
+
+    override fun checkLayoutParams(p: ViewGroup.LayoutParams): Boolean =
+        p is ViewGroup.MarginLayoutParams
 }
