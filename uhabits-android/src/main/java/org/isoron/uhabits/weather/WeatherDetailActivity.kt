@@ -1328,7 +1328,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = secondaryText
                         textAlign = Paint.Align.CENTER
-                        textSize = dp(8f)
+                        textSize = dp(8).toFloat()
                     }
                     override fun onDraw(canvas: Canvas) {
                         super.onDraw(canvas)
