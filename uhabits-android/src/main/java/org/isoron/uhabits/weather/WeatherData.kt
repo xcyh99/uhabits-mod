@@ -180,6 +180,13 @@ object WeatherRepository {
             legacyPrefs.getBoolean(HISTORY_CACHE_KEY, false) != expectedHistoryMode
         ) return null
         val legacyRaw = legacyPrefs.getString(CACHE_KEY, null) ?: return null
+        val legacyLat = legacyPrefs.getString("request_latitude", null)?.toDoubleOrNull()
+            ?: legacyPrefs.getString("latitude", null)?.toDoubleOrNull() ?: DEFAULT_LAT
+        val legacyLon = legacyPrefs.getString("request_longitude", null)?.toDoubleOrNull()
+            ?: legacyPrefs.getString("longitude", null)?.toDoubleOrNull() ?: DEFAULT_LON
+        if (kotlin.math.abs(legacyLat - city.latitude) >= 0.01 ||
+            kotlin.math.abs(legacyLon - city.longitude) >= 0.01
+        ) return null
         return runCatching {
             parse(JSONObject(legacyRaw), legacyPrefs.getString("city", DEFAULT_CITY) ?: DEFAULT_CITY,
                 legacyPrefs.getLong(FETCHED_KEY, 0L))
