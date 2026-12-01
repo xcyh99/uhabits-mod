@@ -1569,10 +1569,7 @@ private class SpiralWeatherClockView(
     private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(1f)
-        color = if (androidx.core.graphics.ColorUtils.calculateLuminance(
-                (context as? android.app.Activity)?.window?.decorView?.rootView?.background
-                    ?.let { Color.WHITE } ?: Color.WHITE
-            ) < 0.5) Color.GRAY else Color.LTGRAY
+        color = Color.GRAY
         alpha = 105
         pathEffect = android.graphics.DashPathEffect(floatArrayOf(dp(3f), dp(5f)), 0f)
     }
@@ -1675,7 +1672,10 @@ private class SpiralWeatherClockView(
             var nearest = -1
             var nearestDistance = Float.MAX_VALUE
             points.forEachIndexed { index, point ->
-                val distance = kotlin.math.hypot(event.x - point.x, event.y - point.y)
+                val distance = Math.hypot(
+                    (event.x - point.x).toDouble(),
+                    (event.y - point.y).toDouble()
+                ).toFloat()
                 if (distance < nearestDistance) {
                     nearestDistance = distance
                     nearest = index
