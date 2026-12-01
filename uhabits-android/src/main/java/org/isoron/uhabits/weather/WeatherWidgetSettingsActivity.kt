@@ -278,7 +278,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 }
                 val city = savedCities.getOrNull(position) ?: return
                 WeatherCityStore.setManualDefault(settingsContext, city)
-                if (!pageSettingsMode) WeatherRepository.setManualCity(settingsContext, city)
+                WeatherRepository.setManualCity(settingsContext, city)
                 if (store.getString(PREF_LOCATION_MODE, LOCATION_MODE_MANUAL) == LOCATION_MODE_MANUAL) {
                     refreshWeatherWidgets()
                 }
