@@ -253,7 +253,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         autoUpdateTitleRow.addView(TextView(this).apply {
-            text = "自动更新时间"
+            text = "定时自动更新"
             textSize = 14f
             setTextColor(primary)
         }, LinearLayout.LayoutParams(0, dp(38), 1f))
@@ -266,6 +266,12 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-2, dp(38)))
         autoUpdateCard.addView(autoUpdateTitleRow)
+        autoUpdateCard.addView(TextView(this).apply {
+            text = "天气设置页面与桌面组件设置页面共用同一份定时更新配置。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(3))
+        })
 
         val autoUpdateIntervalRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
