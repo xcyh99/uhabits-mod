@@ -61,6 +61,7 @@ on:
       - weather-detail-cache-page-settings
       - weather-detail-111b12
       - weather-detail-111b13
+      - weather-detail-111b14
   pull_request:
     branches:
       - dev
