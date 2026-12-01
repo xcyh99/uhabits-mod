@@ -1258,7 +1258,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 bottomMargin = dp(3)
             })
 
-            val hourHeaderTime = label("--时", 16f, true, cardPrimary)
+            val hourHeaderTime = label("--:--", 16f, true, cardPrimary)
             val hourHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -1267,10 +1267,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                 addView(hourHeaderTime, LinearLayout.LayoutParams(-2, -2))
             }
             content.addView(hourHeader)
-            // Keep every hour of the selected calendar day, including 00:00.
-            val hours = WeatherRepository.dayHours(data, day.date).filter {
-                (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) in 0..23
-            }
+            // B39: normalize the selected day's hourly records into one chronological
+            // 00:00–23:00 sequence. Keeping the hour number alongside each record
+            // makes midnight a real first entry and prevents slider/index drift.
+            val hours = WeatherRepository.dayHours(data, day.date)
+                .mapNotNull { hour ->
+                    val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
+                    if (hourNumber != null && hourNumber in 0..23) hourNumber to hour else null
+                }
+                .distinctBy { it.first }
+                .sortedBy { it.first }
+                .map { it.second }
             if (hours.isEmpty()) {
                 content.addView(label("暂无逐小时数据", 13f, color = secondaryText))
             } else {
@@ -1318,7 +1325,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 timelineFrame.addView(timelineBubble, FrameLayout.LayoutParams(-2, dp(23), Gravity.TOP or Gravity.START))
                 fun updateTimelineBubble(progress: Int) {
                     val hour = progress.coerceIn(0, 23)
-                    timelineBubble.text = String.format(java.util.Locale.CHINA, "%02d时", hour)
+                    timelineBubble.text = String.format(java.util.Locale.CHINA, "%02d:00", hour)
                     timelineBubble.post {
                         val available = (timeline.width - timeline.paddingLeft - timeline.paddingRight).coerceAtLeast(0)
                         val fraction = if (timeline.max > 0) progress.toFloat() / timeline.max else 0f
@@ -1404,7 +1411,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                     val hourNumber = (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 1)
                         .coerceIn(0, 23)
-                    hourHeaderTime.text = String.format(java.util.Locale.CHINA, "%02d时", hourNumber)
+                    hourHeaderTime.text = String.format(java.util.Locale.CHINA, "%02d:00", hourNumber)
                     if (timeline.progress != hourNumber) timeline.progress = hourNumber
                     updateTimelineBubble(hourNumber)
                     renderDetail(hours[index])
@@ -1614,14 +1621,14 @@ private class SpiralWeatherClockView(
     private fun hourOf(hour: WeatherHour): Int =
         (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 0).coerceIn(0, 23)
 
-    private fun spiralRadius(hour: Int, outer: Float): Float {
-        // B39: uniformly enlarge the existing Archimedean spiral by 10%.
-        // The same scale is applied to the curve and every icon position;
-        // the constant radial pitch and 30-degree hourly progression remain unchanged.
+    private fun spiralRadius(hourProgress: Float, outer: Float): Float {
+        // B39: uniformly enlarge the complete Archimedean spiral by 10%.
+        // Both icon nodes and the sampled curve use this exact same function,
+        // preserving the constant pitch and the 30-degree hourly progression.
         val spiralScale = 1.10f
         val startRadius = outer * 0.34f
         val pitchPerTurn = outer * 0.29454545f
-        return (startRadius + pitchPerTurn * (hour / 12f)) * spiralScale
+        return (startRadius + pitchPerTurn * (hourProgress / 12f)) * spiralScale
     }
 
     private fun buildPoints(cx: Float, cy: Float, outer: Float) {
@@ -1631,7 +1638,7 @@ private class SpiralWeatherClockView(
             // Hour 00 is on the 1 o'clock ray; every next hour advances 30°
             // clockwise and one equal step along the same Archimedean spiral.
             val angle = Math.toRadians((-60.0 + h * 30.0))
-            val radius = spiralRadius(h, outer)
+            val radius = spiralRadius(h.toFloat(), outer)
             points.add(android.graphics.PointF(
                 cx + (kotlin.math.cos(angle) * radius).toFloat(),
                 cy + (kotlin.math.sin(angle) * radius).toFloat()
@@ -1679,7 +1686,7 @@ private class SpiralWeatherClockView(
                 val progress = step.toFloat() / samples
                 val angleDegrees = -60.0 + totalDegrees * progress
                 val turns = (angleDegrees + 60.0) / 360.0
-                val radius = (outer * 0.34f + outer * 0.29454545f * turns) * 1.10f
+                val radius = spiralRadius((turns * 12f).toFloat(), outer)
                 val angle = Math.toRadians(angleDegrees)
                 val x = cx + (kotlin.math.cos(angle) * radius).toFloat()
                 val y = cy + (kotlin.math.sin(angle) * radius).toFloat()
