@@ -776,17 +776,71 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
 
             val day = selected
-            section("${day.date} · ${WeatherRepository.weatherText(day.code)}")
-            val details = card()
-            details.addView(label("最高 ${day.high}°     最低 ${day.low}°", 18f, true))
+            val dayHours = WeatherRepository.dayHours(data, day.date)
+            fun averageOf(selector: (WeatherHour) -> Double?): Double? {
+                val values = dayHours.mapNotNull(selector)
+                return values.takeIf { it.isNotEmpty() }?.average()
+            }
+            fun metricRow(leftTitle: String, leftValue: String, rightTitle: String, rightValue: String) {
+                val row = LinearLayout(this@WeatherDetailActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                fun cell(title: String, value: String): LinearLayout =
+                    LinearLayout(this@WeatherDetailActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        addView(label(title, 9.5f, color = secondaryText))
+                        addView(label(value, 13f, true).apply { setPadding(0, dp(2), 0, 0) })
+                    }
+                row.addView(cell(leftTitle, leftValue), LinearLayout.LayoutParams(0, -2, 1f))
+                row.addView(cell(rightTitle, rightValue), LinearLayout.LayoutParams(0, -2, 1f))
+                details.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(5)
+                })
+            }
+            fun number(value: Double?, suffix: String, decimals: Int = 0): String =
+                value?.let { String.format(java.util.Locale.CHINA, "%.${decimals}f%s", it, suffix) } ?: "暂无"
+            val directionText = day.windDirectionDominant?.let {
+                val directions = arrayOf("北风", "东北风", "东风", "东南风", "南风", "西南风", "西风", "西北风")
+                val normalized = ((it % 360.0) + 360.0) % 360.0
+                directions[(normalized / 45.0).toInt() % 8]
+            } ?: "风向暂无"
+            val humidityAverage = averageOf { it.humidity.toDouble() }
+            val cloudAverage = averageOf { it.cloudCover }
+            val visibilityAverage = averageOf { it.visibility }
+            val uvMaximum = day.uvIndexMax ?: dayHours.mapNotNull { it.uvIndex }.maxOrNull()
+            val sunrise = day.sunrise.substringAfter('T').take(5)
+            val sunset = day.sunset.substringAfter('T').take(5)
+            val details = card().apply {
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+            }
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(label(
+                    "${WeatherRepository.weatherIcon(day.code)}  ${WeatherRepository.weatherText(day.code)}",
+                    14f, true
+                ), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(label(day.date, 10f, color = secondaryText))
+            }
+            details.addView(heading)
             details.addView(label(
-                "降水概率 ${day.rain}%    最大风速 ${day.wind} km/h",
-                13f
-            ).apply { setPadding(0, dp(7), 0, dp(4)) })
+                "最高 ${day.high}°  ·  最低 ${day.low}°     体感 ${number(day.apparentLow, "°")}～${number(day.apparentHigh, "°")}",
+                12f, true
+            ).apply { setPadding(0, dp(4), 0, 0) })
+            metricRow("降水概率", "${day.rain}%", "预计降水量", number(day.precipitationSum, " mm", 1))
+            metricRow("最大风速", "${day.wind} km/h", "最大阵风 · 主导风向",
+                "${number(day.windGustsMax, " km/h")} · $directionText")
+            metricRow("日均湿度", number(humidityAverage, "%"), "紫外线最大值",
+                number(uvMaximum, ""))
+            metricRow("平均云量", number(cloudAverage, "%"), "平均能见度",
+                visibilityAverage?.let { String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0) } ?: "暂无")
+            val sunshineHours = day.sunshineDuration?.div(3600.0)
             details.addView(label(
-                "日出 ${day.sunrise.substringAfter('T').take(5)}    日落 ${day.sunset.substringAfter('T').take(5)}",
-                13f
-            ))
+                "日出 $sunrise     日落 $sunset     日照 ${number(sunshineHours, "小时", 1)}",
+                11f, color = secondaryText
+            ).apply { setPadding(0, dp(7), 0, 0) })
             content.addView(details)
 
             section("24小时天气")
