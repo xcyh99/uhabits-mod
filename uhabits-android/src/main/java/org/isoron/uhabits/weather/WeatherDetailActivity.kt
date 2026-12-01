@@ -960,7 +960,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             temperatures.addView(cardLabel("${day.high}°", 30f, true).apply {
                 setTextColor(highTemperatureColor)
                 gravity = Gravity.CENTER
-            }, LinearLayout.LayoutParams(-1, -2))
+            }, LinearLayout.LayoutParams(-2, -2))
             temperatures.addView(View(this).apply {
                 setBackgroundColor(Color.argb(115, 218, 237, 255))
             }, LinearLayout.LayoutParams(dp(54), dp(1)).apply {
@@ -970,7 +970,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             temperatures.addView(cardLabel("${day.low}°", 27f, true).apply {
                 setTextColor(lowTemperatureColor)
                 gravity = Gravity.CENTER
-            }, LinearLayout.LayoutParams(-1, -2))
+            }, LinearLayout.LayoutParams(-2, -2))
             hero.addView(temperatures, LinearLayout.LayoutParams(-2, -2))
             details.addView(hero)
             cardDivider(details)
