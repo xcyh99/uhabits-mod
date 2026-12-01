@@ -1414,6 +1414,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                     override fun onStopTrackingTouch(seekBar: SeekBar?) {}
                 })
+                val snapAfterFling = Runnable { center(selectedIndex) }
                 scroll.setOnScrollChangeListener { _, scrollX, _, _, _ ->
                     val centerX = scrollX + scroll.width / 2
                     var nearest = selectedIndex
@@ -1431,7 +1432,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                 var touchStartX = 0f
                 var touchStartY = 0f
                 val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
-                val snapAfterFling = Runnable { center(selectedIndex) }
                 scroll.setOnTouchListener { view, event ->
                     when (event.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
