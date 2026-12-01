@@ -148,14 +148,15 @@
                 <TextView
                     android:id="@+id/weather_humidity_value"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="18dp"
                     android:layout_gravity="center_vertical"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp" />
+                    android:textSize="18sp"
+                    android:textStyle="normal" />
             </FrameLayout>
             <FrameLayout
                 android:id="@+id/weather_rain_area"
@@ -176,14 +177,16 @@
                 <TextView
                     android:id="@+id/weather_rain_value"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="18dp"
+                    android:layout_marginTop="-2dp"
                     android:layout_gravity="center_vertical"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp" />
+                    android:textSize="18sp"
+                    android:textStyle="normal" />
             </FrameLayout>
             <FrameLayout
                 android:id="@+id/weather_wind_area"
