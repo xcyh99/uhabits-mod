@@ -279,14 +279,17 @@ object WeatherRepository {
     fun refreshForCity(context: Context, city: WeatherCity, callback: (WeatherSnapshot?) -> Unit) {
         val appContext = context.applicationContext
         Thread {
-            val cachePrefs = appContext.getSharedPreferences("weather_homepage_cache_v1", Context.MODE_PRIVATE)
-            val cacheKey = String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
+            val cachePrefs = appContext.getSharedPreferences(CITY_CACHE_PREFS, Context.MODE_PRIVATE)
+            val cacheKey = cityCacheKey(city)
             try {
+                val includeHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+                    .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                     "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
-                    "&forecast_days=7&timezone=Asia%2FShanghai"
+                    "&forecast_days=7" + (if (includeHistory) "&past_days=7" else "") +
+                    "&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
                     .openConnection() as HttpURLConnection
                 try {
@@ -295,8 +298,8 @@ object WeatherRepository {
                     connection.requestMethod = "GET"
                     val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                     val now = System.currentTimeMillis()
-                    cachePrefs.edit().putString(cacheKey, json.toString())
-                        .putLong(cacheKey + "_time", now).apply()
+                    saveCityCache(appContext, city, json, now)
+                    syncWidgetCacheIfActive(appContext, city, json, now, includeHistory)
                     callback(parse(json, city.name, now))
                 } finally {
                     connection.disconnect()
