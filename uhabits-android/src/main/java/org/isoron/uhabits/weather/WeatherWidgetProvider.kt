@@ -107,8 +107,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 } else {
                     WeatherRepository.currentUsingCities(context)
                 }
+                val pendingResult = goAsync()
                 WeatherRepository.refreshCities(context, cities) {
-                    updateWeatherWidgets(context)
+                    try {
+                        updateWeatherWidgets(context)
+                    } finally {
+                        pendingResult.finish()
+                    }
                 }
             }
             ACTION_SHARED_CACHE_UPDATED, ACTION_UPDATE_STALE_COLOR -> {
