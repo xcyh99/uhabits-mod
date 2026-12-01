@@ -51,6 +51,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var refreshStartedAt = 0L
     private var embeddedRefreshing = false
     private var embeddedReceiverRegistered = false
+    private var updateTimeRunnable: Runnable? = null
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val embeddedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -103,11 +104,19 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        updateTimeRunnable?.let { refreshHandler.removeCallbacks(it) }
+        updateTimeRunnable = null
         if (embeddedReceiverRegistered) {
             unregisterReceiver(embeddedReceiver)
             embeddedReceiverRegistered = false
         }
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        updateTimeRunnable?.let { refreshHandler.removeCallbacks(it) }
+        refreshHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -410,6 +419,31 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
     }
 
+    private fun scheduleUpdateTimeRefresh(data: WeatherSnapshot?) {
+        updateTimeRunnable?.let { refreshHandler.removeCallbacks(it) }
+        updateTimeRunnable = null
+        val fetchedAt = data?.fetchedAt ?: return
+        if (fetchedAt <= 0L) return
+        val now = System.currentTimeMillis()
+        val age = (now - fetchedAt).coerceAtLeast(0L)
+        val hour = 60L * 60L * 1000L
+        val day = 24L * hour
+        val nextLabelBoundary = if (age < day) {
+            fetchedAt + (age / hour + 1L) * hour
+        } else {
+            fetchedAt + (age / day + 1L) * day
+        }
+        val staleHours = PreferenceManager.getDefaultSharedPreferences(this).getInt(
+            WeatherWidgetSettingsActivity.PREF_STALE_HOURS,
+            WeatherWidgetSettingsActivity.DEFAULT_STALE_HOURS
+        ).coerceIn(1, 24)
+        val staleAt = fetchedAt + staleHours * hour
+        val nextUpdateAt = if (staleAt > now) minOf(nextLabelBoundary, staleAt) else nextLabelBoundary
+        val task = Runnable { render() }
+        updateTimeRunnable = task
+        refreshHandler.postDelayed(task, (nextUpdateAt - now).coerceAtLeast(1_000L))
+    }
+
     private fun addUpdateTime(row: LinearLayout, data: WeatherSnapshot?) {
         val timestamp = data?.fetchedAt ?: 0L
         val now = System.currentTimeMillis()
@@ -485,6 +519,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private fun render() {
         content.removeAllViews()
         val data = snapshot
+        scheduleUpdateTimeRefresh(data)
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
