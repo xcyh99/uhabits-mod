@@ -134,7 +134,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             }
         }
         subcardAppearance.addView(TextView(this).apply {
-            text = "副卡片外观"
+            text = "天气卡片统一外观"
             textSize = 15f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
@@ -171,7 +171,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                 // Reuse the app-wide HSV + HEX color picker used by habit colors.
                 ColorPickerDialog().apply {
                     setInitialColor(initial)
-                    setDialogTitle("选择副卡片背景颜色")
+                    setDialogTitle("选择天气卡片背景颜色")
                     setListener { paletteColor ->
                         val selected = paletteColor.argb
                         prefs.edit().putInt(PREF_SUBCARD_COLOR, selected).apply()
@@ -200,7 +200,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         subcardAppearance.addView(SeekBar(this).apply {
             max = 100
             progress = subcardAlpha
-            contentDescription = "副卡片背景透明度"
+            contentDescription = "天气卡片背景透明度"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
                     alphaLabel.text = "背景透明度：$value%"
@@ -218,7 +218,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             })
         })
         subcardAppearance.addView(TextView(this).apply {
-            text = "颜色可自定义调整；透明度单独控制，只影响天气详情页的副卡片背景，不改变主卡片和桌面天气组件。"
+            text = "主卡片与气象补充副卡片共用此背景颜色和透明度设置；两张卡片同步变化，不影响桌面天气组件。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(3), 0, 0)
