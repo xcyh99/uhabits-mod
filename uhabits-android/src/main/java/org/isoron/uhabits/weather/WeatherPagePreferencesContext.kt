@@ -53,10 +53,14 @@ class WeatherPagePreferencesContext(base: Context) : ContextWrapper(base) {
                 editor.putBoolean(UNDO_VALID, true).apply()
             }
 
-            val desktop = PreferenceManager.getDefaultSharedPreferences(context)
-            val desktopCities = context.getSharedPreferences(CITY_PREFS_NAME, Context.MODE_PRIVATE)
-            val desktopData = context.getSharedPreferences(WEATHER_DATA_PREFS_NAME, Context.MODE_PRIVATE)
-            val desktopCityCache = context.getSharedPreferences(WEATHER_CITY_CACHE_PREFS_NAME, Context.MODE_PRIVATE)
+            // Read the desktop stores from the application context so this wrapper
+            // cannot redirect those reads into the page-only preference store.
+            val desktopContext = context.applicationContext
+            val desktopDefaultName = "${desktopContext.packageName}_preferences"
+            val desktop = desktopContext.getSharedPreferences(desktopDefaultName, Context.MODE_PRIVATE)
+            val desktopCities = desktopContext.getSharedPreferences(CITY_PREFS_NAME, Context.MODE_PRIVATE)
+            val desktopData = desktopContext.getSharedPreferences(WEATHER_DATA_PREFS_NAME, Context.MODE_PRIVATE)
+            val desktopCityCache = desktopContext.getSharedPreferences(WEATHER_CITY_CACHE_PREFS_NAME, Context.MODE_PRIVATE)
             val editor = target.edit().clear()
             desktop.all.forEach { (key, value) ->
                 if (key.startsWith("weather_")) putValue(editor, key, value)
