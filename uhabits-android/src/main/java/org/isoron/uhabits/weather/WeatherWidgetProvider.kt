@@ -304,6 +304,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     ) {
         val density = context.resources.displayMetrics.density
         val scaledDensity = context.resources.displayMetrics.scaledDensity
+        val fixedHeaderHeightPx = (headerHeightDp * density).roundToInt()
 
         // The first, third, and fourth units have fixed 33dp widths.
         // The second (description) unit takes all remaining width.
