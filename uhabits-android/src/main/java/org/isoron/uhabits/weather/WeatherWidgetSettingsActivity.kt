@@ -1192,7 +1192,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         fun normalizeSettingsControls(view: View) {
             when (view) {
                 is Button -> {
-                    view.isAllCaps = false
+                    view.setAllCaps(false)
                     view.textSize = 12f
                     view.includeFontPadding = false
                     view.minHeight = dp(36)
