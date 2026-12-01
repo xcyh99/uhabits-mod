@@ -108,7 +108,6 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(8))
         })
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val sourceSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@WeatherPageSettingsActivity,
