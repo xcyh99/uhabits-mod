@@ -128,6 +128,54 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), 0, dp(2), dp(16))
         })
 
+        if (pageSettingsMode) {
+            val copyCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = GradientDrawable().apply {
+                    setColor(cardColor)
+                    cornerRadius = dp(11).toFloat()
+                    setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+                }
+            }
+            copyCard.addView(TextView(this).apply {
+                text = "设置复制与恢复"
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+            })
+            copyCard.addView(TextView(this).apply {
+                text = "复制会用桌面天气组件当前的全部设置覆盖页面设置；恢复可撤销最近一次复制。"
+                textSize = 12f
+                setTextColor(secondary)
+                setPadding(0, dp(5), 0, dp(8))
+            })
+            copyCard.addView(Button(this).apply {
+                text = "复制桌面天气组件设置"
+                setOnClickListener {
+                    WeatherPagePreferencesContext.copyDesktopSettings(this@WeatherWidgetSettingsActivity)
+                    Toast.makeText(this@WeatherWidgetSettingsActivity, "已复制桌面天气组件设置", Toast.LENGTH_SHORT).show()
+                    refreshWeatherWidgets()
+                    recreate()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(46)))
+            copyCard.addView(Button(this).apply {
+                text = "恢复复制前设置"
+                isEnabled = WeatherPagePreferencesContext.canRestoreBeforeCopy(this@WeatherWidgetSettingsActivity)
+                setOnClickListener {
+                    val restored = WeatherPagePreferencesContext.restoreBeforeCopy(this@WeatherWidgetSettingsActivity)
+                    Toast.makeText(this@WeatherWidgetSettingsActivity,
+                        if (restored) "已恢复复制前的页面设置" else "没有可恢复的复制记录",
+                        Toast.LENGTH_SHORT).show()
+                    refreshWeatherWidgets()
+                    recreate()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(46)))
+            root.addView(copyCard, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            })
+        }
+
         // Location mode is the first weather setting. Manual mode uses a saved city;
         // automatic mode uses the phone's last known GPS/network location.
         val locationCard = LinearLayout(this).apply {
