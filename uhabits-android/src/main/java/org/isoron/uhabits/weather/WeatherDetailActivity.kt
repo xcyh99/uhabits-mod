@@ -5,6 +5,12 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -772,8 +778,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             visibleDays.forEachIndexed { index, forecast ->
                 val isSelected = forecast.date == selectedDate
                 val weekday = when (index) {
-                    0 -> "今天"
-                    1 -> "明天"
+                    0 -> "今"
+                    1 -> "明"
                     else -> {
                         val parsedDate = java.text.SimpleDateFormat(
                             "yyyy-MM-dd", java.util.Locale.US
@@ -781,7 +787,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         val dayOfWeek = java.util.Calendar.getInstance(chinaTimeZone).apply {
                             if (parsedDate != null) time = parsedDate
                         }.get(java.util.Calendar.DAY_OF_WEEK)
-                        arrayOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")[dayOfWeek - 1]
+                        arrayOf("日", "一", "二", "三", "四", "五", "六")[dayOfWeek - 1]
                     }
                 }
                 val dateNumber = forecast.date.substring(8, 10).toIntOrNull() ?: 0
@@ -1251,74 +1257,185 @@ class WeatherDetailActivity : AppCompatActivity() {
             })
 
             section("24小时天气")
-            val hours = WeatherRepository.dayHours(data, day.date)
+            val hours = WeatherRepository.dayHours(data, day.date).filter {
+                (it.time.substringAfter('T').take(2).toIntOrNull() ?: 0) in 1..23
+            }
             if (hours.isEmpty()) {
-                content.addView(label("暂无逐小时数据", 13f))
+                content.addView(label("暂无逐小时数据", 13f, color = secondaryText))
             } else {
-                val hourStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                val hourScroll = HorizontalScrollView(this).apply {
+                val initialHour = if (day.date == WeatherRepository.todayDate())
+                    java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
+                        .get(java.util.Calendar.HOUR_OF_DAY).coerceIn(1, 23) else 1
+                var selectedIndex = hours.indexOfFirst {
+                    (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == initialHour
+                }.coerceAtLeast(0)
+                val strip = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    clipChildren = false
+                    clipToPadding = false
+                }
+                val scroll = HorizontalScrollView(this).apply {
                     isHorizontalScrollBarEnabled = false
                     overScrollMode = View.OVER_SCROLL_NEVER
-                    addView(hourStrip)
+                    clipToPadding = false
+                    addView(strip)
                 }
-                val jumpRow = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
+                val timeline = SeekBar(this).apply {
+                    max = 22
+                    progress = initialHour - 1
+                    progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
+                    thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                 }
-                listOf(
-                    Triple("00–05时", 0, 5),
-                    Triple("06–11时", 6, 11),
-                    Triple("12–17时", 12, 17),
-                    Triple("18–23时", 18, 23)
-                ).forEachIndexed { index, range ->
-                    val jump = actionButton(range.first) {
-                        var target = hours.indexOfFirst { hour ->
-                            val h = hour.time.substringAfter('T').take(2).toIntOrNull() ?: -1
-                            h in range.second..range.third
+                val ticks = TextView(this).apply {
+                    text = (1..23).joinToString("   ") { it.toString() }
+                    textSize = 8f
+                    gravity = Gravity.CENTER
+                    setTextColor(secondaryText)
+                    includeFontPadding = false
+                }
+                content.addView(timeline, LinearLayout.LayoutParams(-1, dp(34)))
+                content.addView(ticks, LinearLayout.LayoutParams(-1, dp(15)).apply {
+                    bottomMargin = dp(6)
+                })
+                val detail = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(13), dp(17), dp(13), dp(11))
+                    background = HourBubbleDrawable(
+                        Color.argb(sharedCardAlpha * 255 / 100, Color.red(sharedCardColor),
+                            Color.green(sharedCardColor), Color.blue(sharedCardColor)),
+                        Color.argb(150, Color.red(sharedCardColor),
+                            Color.green(sharedCardColor), Color.blue(sharedCardColor)),
+                        dp(12).toFloat(), dp(13).toFloat(), dp(17).toFloat()
+                    )
+                    elevation = dp(2).toFloat()
+                }
+                fun renderDetail(hour: WeatherHour) {
+                    detail.removeAllViews()
+                    val time = hour.time.substringAfter('T').take(5)
+                    detail.addView(label(
+                        WeatherRepository.weatherIcon(hour.code) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
+                        17f, true, cardPrimary
+                    ))
+                    detail.addView(View(this).apply {
+                        setBackgroundColor(Color.argb(90, cardPrimary))
+                    }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+                        topMargin = dp(7); bottomMargin = dp(5)
+                    })
+                    val direction = hour.windDirection?.let {
+                        val names = arrayOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
+                        val angle = ((it % 360.0) + 360.0) % 360.0
+                        it.toInt().toString() + "° " + names[(angle / 45.0).toInt() % 8]
+                    } ?: "暂无"
+                    val pairs = listOf(
+                        ("气温：" + hour.temperature + "°C") to ("体感：" + formatHourValue(hour.apparentTemperature, "°C")),
+                        ("湿度：" + hour.humidity + "%") to ("降水概率：" + hour.rain + "%"),
+                        ("降水量：" + formatHourValue(hour.precipitation, " mm", 1)) to ("风速：" + hour.wind + " km/h"),
+                        ("风向：" + direction) to ("阵风：" + formatHourValue(hour.windGusts, " km/h")),
+                        ("紫外线：" + formatHourValue(hour.uvIndex, "", 1)) to ("云量：" + formatHourValue(hour.cloudCover, "%")),
+                        ("能见度：" + (hour.visibility?.let { String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0) } ?: "暂无")) to
+                            ("气压：" + formatHourValue(hour.surfacePressure, " hPa", 1)),
+                        ("露点：" + formatHourValue(hour.dewPoint, "°C", 1)) to ""
+                    )
+                    pairs.forEach { pair ->
+                        val row = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
                         }
-                        if (target < 0) {
-                            target = hours.indexOfFirst {
-                                (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) >= range.second
-                            }
+                        listOf(pair.first, pair.second).forEach { value ->
+                            row.addView(label(value, 12f, color = cardPrimary).apply {
+                                setPadding(dp(2), dp(5), dp(2), dp(5))
+                                setSingleLine(true)
+                            }, LinearLayout.LayoutParams(0, -2, 1f))
                         }
-                        if (target >= 0) {
-                            hourScroll.post {
-                                hourScroll.smoothScrollTo(hourStrip.getChildAt(target).left, 0)
-                            }
+                        detail.addView(row)
+                    }
+                }
+                fun center(index: Int) {
+                    if (index !in hours.indices || scroll.width <= 0) return
+                    val child = strip.getChildAt(index)
+                    scroll.smoothScrollTo((child.left + child.width / 2 - scroll.width / 2).coerceAtLeast(0), 0)
+                }
+                fun select(index: Int, recenter: Boolean) {
+                    if (index !in hours.indices) return
+                    selectedIndex = index
+                    for (i in hours.indices) {
+                        (strip.getChildAt(i) as? LinearLayout)?.background = GradientDrawable().apply {
+                            setColor(if (i == index) selectedCardColor else cardColor)
+                            cornerRadius = dp(12).toFloat()
+                            setStroke(dp(1), if (i == index) Color.rgb(74, 145, 190) else cardStroke)
                         }
                     }
-                    jumpRow.addView(jump, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
-                        if (index > 0) marginStart = dp(4)
-                    })
+                    val hourNumber = (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 1)
+                        .coerceIn(1, 23)
+                    if (timeline.progress != hourNumber - 1) timeline.progress = hourNumber - 1
+                    renderDetail(hours[index])
+                    if (recenter) center(index)
                 }
-                content.addView(jumpRow)
-                content.addView(label("点击任一小时，可查看完整气象信息", 10f, color = secondaryText).apply {
-                    setPadding(0, dp(5), 0, dp(7))
-                })
-                hours.forEach { hour ->
+                hours.forEachIndexed { index, hour ->
                     val item = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
-                        setPadding(dp(4), dp(7), dp(4), dp(7))
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
                         background = GradientDrawable().apply {
-                            setColor(cardColor)
-                            cornerRadius = dp(11).toFloat()
-                            setStroke(dp(1), cardStroke)
+                            setColor(if (index == selectedIndex) selectedCardColor else cardColor)
+                            cornerRadius = dp(12).toFloat()
+                            setStroke(dp(1), if (index == selectedIndex) Color.rgb(74, 145, 190) else cardStroke)
                         }
                         addView(label(hour.time.substringAfter('T').take(5), 10f))
-                        addView(label(WeatherRepository.weatherIcon(hour.code), 19f).apply {
-                            setPadding(0, dp(3), 0, dp(3))
+                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
+                            setPadding(0, dp(4), 0, dp(4))
                         })
-                        addView(label("${hour.temperature}°", 13f, true))
-                        addView(label("雨${hour.rain}%", 9f, color = secondaryText))
-                        addView(label("风${hour.wind}", 9f, color = secondaryText))
-                        setOnClickListener { showHourDetails(hour) }
+                        addView(label(hour.temperature.toString() + "°", 14f, true))
+                        addView(label("雨" + hour.rain + "%", 9f, color = secondaryText))
+                        addView(label("风" + hour.wind, 9f, color = secondaryText))
+                        setOnClickListener { select(index, true) }
                     }
-                    hourStrip.addView(item, LinearLayout.LayoutParams(dp(68), -2).apply {
-                        marginEnd = dp(6)
+                    strip.addView(item, LinearLayout.LayoutParams(-2, -2).apply {
+                        marginStart = dp(4); marginEnd = dp(4)
                     })
                 }
-                content.addView(hourScroll)
+                content.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(5)
+                })
+                content.addView(detail, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(2)
+                })
+                timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        if (fromUser) {
+                            val wanted = progress + 1
+                            val index = hours.indexOfFirst {
+                                (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == wanted
+                            }
+                            if (index >= 0) select(index, true)
+                        }
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+                })
+                scroll.setOnScrollChangeListener { _, scrollX, _, _, _ ->
+                    val centerX = scrollX + scroll.width / 2
+                    var nearest = selectedIndex
+                    var distance = Int.MAX_VALUE
+                    for (i in hours.indices) {
+                        val child = strip.getChildAt(i)
+                        val d = kotlin.math.abs(child.left + child.width / 2 - centerX)
+                        if (d < distance) { distance = d; nearest = i }
+                    }
+                    if (nearest != selectedIndex) select(nearest, false)
+                }
+                scroll.setOnTouchListener { _, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_UP ||
+                        event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                        scroll.post { center(selectedIndex) }
+                    }
+                    false
+                }
+                scroll.post {
+                    val side = scroll.width / 2
+                    strip.setPadding(side, 0, side, 0)
+                    select(selectedIndex, true)
+                }
             }
         } else {
             content.addView(label("未来七天天气数据暂不完整", 13f, color = secondaryText))
@@ -1340,6 +1457,49 @@ class WeatherDetailActivity : AppCompatActivity() {
         const val EXTRA_DATE = "weather_selected_date"
         const val EXTRA_FROM_WIDGET = "weather_opened_from_widget"
     }
+}
+
+/** Integrated speech-bubble outline for the selected-hour information panel. */
+private class HourBubbleDrawable(
+    private val fillColor: Int,
+    private val outlineColor: Int,
+    private val radius: Float,
+    private val pointerHeight: Float,
+    private val pointerHalfWidth: Float
+) : Drawable() {
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fillColor; style = Paint.Style.FILL }
+    private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = outlineColor; style = Paint.Style.STROKE; strokeWidth = 1f
+    }
+    override fun draw(canvas: Canvas) {
+        val b = RectF(bounds)
+        val c = b.centerX()
+        val t = b.top + pointerHeight
+        val r = radius.coerceAtMost(b.width() / 2f)
+        val p = Path().apply {
+            moveTo(b.left + r, t)
+            lineTo(c - pointerHalfWidth, t)
+            lineTo(c, b.top)
+            lineTo(c + pointerHalfWidth, t)
+            lineTo(b.right - r, t)
+            quadTo(b.right, t, b.right, t + r)
+            lineTo(b.right, b.bottom - r)
+            quadTo(b.right, b.bottom, b.right - r, b.bottom)
+            lineTo(b.left + r, b.bottom)
+            quadTo(b.left, b.bottom, b.left, b.bottom - r)
+            lineTo(b.left, t + r)
+            quadTo(b.left, t, b.left + r, t)
+            close()
+        }
+        canvas.drawPath(p, fill)
+        canvas.drawPath(p, outline)
+    }
+    override fun setAlpha(alpha: Int) { fill.alpha = alpha; outline.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(filter: android.graphics.ColorFilter?) {
+        fill.colorFilter = filter; outline.colorFilter = filter; invalidateSelf()
+    }
+    @Suppress("DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
 
