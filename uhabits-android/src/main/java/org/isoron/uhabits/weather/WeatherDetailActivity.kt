@@ -834,7 +834,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         gravity = Gravity.CENTER
                         setPadding(0, dp(3), 0, dp(3))
                     }, LinearLayout.LayoutParams(-1, dp(39)))
-                    addView(label("${forecast.high}°", 13f, true, highTemperatureColor).apply {
+                    addView(label("${forecast.high}°", 13f, false, highTemperatureColor).apply {
                         gravity = Gravity.CENTER
                     }, LinearLayout.LayoutParams(-1, dp(18)))
                     addView(label("${forecast.low}°", 13f, false, lowTemperatureColor).apply {
@@ -1011,7 +1011,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 setPadding(dp(7), 0, 0, 0)
             }
-            temperatures.addView(cardLabel("${day.high}°", 30f, true).apply {
+            temperatures.addView(cardLabel("${day.high}°", 30f, false).apply {
                 setTextColor(highTemperatureColor)
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2))
@@ -1021,7 +1021,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 topMargin = dp(3)
                 bottomMargin = dp(3)
             })
-            temperatures.addView(cardLabel("${day.low}°", 27f, true).apply {
+            temperatures.addView(cardLabel("${day.low}°", 27f, false).apply {
                 setTextColor(lowTemperatureColor)
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-2, -2))
@@ -1385,11 +1385,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val time = hour.time.substringAfter('T').take(5)
                     detail.addView(label(
                         WeatherRepository.weatherIcon(hour.code) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
-                        15f, true, cardPrimary
+                        17f, true, cardPrimary
                     ).apply {
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        maxLines = 1
-                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        // Preserve the original font size; wrap when needed instead of overflowing.
+                        maxLines = 2
+                        setSingleLine(false)
+                        includeFontPadding = false
                     })
                     detail.addView(View(this).apply {
                         setBackgroundColor(Color.argb(90, Color.red(cardPrimary), Color.green(cardPrimary), Color.blue(cardPrimary)))
