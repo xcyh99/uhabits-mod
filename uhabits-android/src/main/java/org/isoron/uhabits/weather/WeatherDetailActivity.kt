@@ -1442,6 +1442,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     select(index, true)
                 }
                 content.addView(spiralClock, LinearLayout.LayoutParams(-1, dp(320)).apply {
+                    // Lift the clock closer to the selected-hour detail card,
+                    // while preserving a small visual gap before the outer ring.
+                    topMargin = -dp(10)
                     bottomMargin = dp(5)
                 })
                 timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
