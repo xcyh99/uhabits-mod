@@ -690,6 +690,37 @@ class WeatherDetailActivity : AppCompatActivity() {
         content.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, -2))
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
 
+        // The main weather card, seven-day forecast card, and supplement card
+        // share the same user-configurable background color and opacity.
+        val weatherPagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val sharedCardColor = weatherPagePrefs.getInt(
+            WeatherPageSettingsActivity.PREF_SUBCARD_COLOR,
+            WeatherPageSettingsActivity.DEFAULT_SUBCARD_COLOR
+        )
+        val sharedCardAlpha = weatherPagePrefs.getInt(
+            WeatherPageSettingsActivity.PREF_SUBCARD_ALPHA,
+            WeatherPageSettingsActivity.DEFAULT_SUBCARD_ALPHA
+        ).coerceIn(0, 100)
+        val basePageColor = if (darkTheme) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
+        val compositeCardColor = androidx.core.graphics.ColorUtils.compositeColors(
+            Color.argb(sharedCardAlpha * 255 / 100, Color.red(sharedCardColor),
+                Color.green(sharedCardColor), Color.blue(sharedCardColor)),
+            basePageColor
+        )
+        val cardPrimary = if (
+            androidx.core.graphics.ColorUtils.calculateLuminance(compositeCardColor) > 0.52
+        ) Color.rgb(35, 43, 54) else Color.WHITE
+        val cardSecondary = if (cardPrimary == Color.WHITE)
+            Color.rgb(224, 232, 241) else Color.rgb(85, 96, 110)
+        fun weatherCardBackground(cornerRadius: Int = 23): GradientDrawable =
+            GradientDrawable().apply {
+                setColor(Color.argb(sharedCardAlpha * 255 / 100,
+                    Color.red(sharedCardColor), Color.green(sharedCardColor), Color.blue(sharedCardColor)))
+                this.cornerRadius = dp(cornerRadius).toFloat()
+                setStroke(dp(1), Color.argb(150, Color.red(sharedCardColor),
+                    Color.green(sharedCardColor), Color.blue(sharedCardColor)))
+            }
+
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
@@ -700,47 +731,66 @@ class WeatherDetailActivity : AppCompatActivity() {
                 ?: visibleDays.first()
             selectedDate = selected.date
 
-            // Keep the seven-day heading centered over the exact same full-width
-            // area used by the seven forecast columns and the temperature chart.
-            content.addView(label("未来七天天气", 17f, true).apply {
+            // B30: the seven-day forecast is one card, styled with the same
+            // configurable background as the selected-day weather card below.
+            val forecastCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(13), dp(14), dp(10))
+                background = weatherCardBackground()
+                elevation = dp(3).toFloat()
+            }
+            forecastCard.addView(label("未来七天天气", 17f, true, cardPrimary).apply {
                 gravity = Gravity.CENTER
-                setPadding(0, dp(18), 0, dp(9))
+                setPadding(0, 0, 0, dp(10))
             }, LinearLayout.LayoutParams(-1, -2))
-            // Match the desktop weather widget: seven equal-width forecast columns.
-            // The chart below uses the same 1/7-width grid rather than measuring
-            // a second, potentially different set of child coordinates.
+
+            // All forecast rows use one shared seven-column grid. The chart below
+            // has exactly the same inner width, so each curve node sits on its
+            // corresponding date/icon/high/low column center.
             val dayStrip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 weightSum = 7f
             }
             visibleDays.forEach { forecast ->
                 val isSelected = forecast.date == selectedDate
+                val weekday = WeatherRepository.dayLabel(
+                    forecast.date, compact = true, useWeekdayLabels = true
+                )
+                val dateNumber = forecast.date.substring(8, 10).toIntOrNull() ?: 0
+                val dateLabel = label(
+                    "$weekday($dateNumber)", 11f, true,
+                    if (isSelected) Color.rgb(75, 160, 110) else cardPrimary
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setSingleLine(true)
+                    val styledDate = android.text.SpannableString(text)
+                    styledDate.setSpan(
+                        android.text.style.RelativeSizeSpan(0.78f),
+                        weekday.length,
+                        styledDate.length,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    text = styledDate
+                }
                 val item = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    addView(label(
-                        WeatherRepository.dayLabel(
-                            forecast.date,
-                            useWeekdayLabels = weatherPrefs.getBoolean(
-                                WeatherWidgetSettingsActivity.PREF_USE_WEEKDAY_LABELS,
-                                false
-                            )
-                        ),
-                        11f, true,
-                        if (isSelected) Color.rgb(75, 160, 110) else primaryText
-                    ))
+                    addView(dateLabel, LinearLayout.LayoutParams(-1, dp(20)))
                     addView(label(WeatherRepository.weatherIcon(forecast.code), 23f).apply {
-                        setPadding(0, dp(4), 0, dp(4))
-                    })
-                    addView(label("${forecast.high}°", 13f, true, highTemperatureColor))
-                    addView(label("${forecast.low}°", 12f, false, lowTemperatureColor))
+                        gravity = Gravity.CENTER
+                        setPadding(0, dp(3), 0, dp(3))
+                    }, LinearLayout.LayoutParams(-1, dp(39)))
+                    addView(label("${forecast.high}°", 13f, true, highTemperatureColor).apply {
+                        gravity = Gravity.CENTER
+                    }, LinearLayout.LayoutParams(-1, dp(21)))
+                    addView(label("${forecast.low}°", 12f, false, lowTemperatureColor).apply {
+                        gravity = Gravity.CENTER
+                    }, LinearLayout.LayoutParams(-1, dp(20)))
                     setOnClickListener { selectedDate = forecast.date; render() }
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            // Like the desktop widget, each of the seven forecast columns
-            // receives exactly one seventh of this full-width row.
-            content.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
+            forecastCard.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
 
             val chart = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
@@ -761,8 +811,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                     true
                 } else true
             }
-            content.addView(chart, LinearLayout.LayoutParams(-1, chartHeight).apply {
-                bottomMargin = dp(13)
+            forecastCard.addView(chart, LinearLayout.LayoutParams(-1, chartHeight).apply {
+                topMargin = dp(3)
+            })
+            content.addView(forecastCard, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(14)
+                bottomMargin = dp(12)
             })
             // Use the same equal-width seven-column grid as the desktop widget:
             // node centers are x = width * (index + 0.5) / 7. No independently
@@ -788,38 +842,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                 val values = dayHours.mapNotNull(selector)
                 return values.takeIf { it.isNotEmpty() }?.average()
             }
-            // Main and supplement cards share one background color and opacity setting.
-            // Keep the existing preference keys so users retain their saved B24 color choice.
-            val weatherPagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
-            val sharedCardColor = weatherPagePrefs.getInt(
-                WeatherPageSettingsActivity.PREF_SUBCARD_COLOR,
-                WeatherPageSettingsActivity.DEFAULT_SUBCARD_COLOR
-            )
-            val sharedCardAlpha = weatherPagePrefs.getInt(
-                WeatherPageSettingsActivity.PREF_SUBCARD_ALPHA,
-                WeatherPageSettingsActivity.DEFAULT_SUBCARD_ALPHA
-            ).coerceIn(0, 100)
-            val basePageColor = if (darkTheme) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
-            val compositeCardColor = androidx.core.graphics.ColorUtils.compositeColors(
-                Color.argb(sharedCardAlpha * 255 / 100, Color.red(sharedCardColor),
-                    Color.green(sharedCardColor), Color.blue(sharedCardColor)),
-                basePageColor
-            )
-            val cardPrimary = if (
-                androidx.core.graphics.ColorUtils.calculateLuminance(compositeCardColor) > 0.52
-            ) Color.rgb(35, 43, 54) else Color.WHITE
-            val cardSecondary = if (cardPrimary == Color.WHITE)
-                Color.rgb(224, 232, 241) else Color.rgb(85, 96, 110)
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(13), dp(14), dp(13))
-                background = GradientDrawable().apply {
-                    setColor(Color.argb(sharedCardAlpha * 255 / 100,
-                        Color.red(sharedCardColor), Color.green(sharedCardColor), Color.blue(sharedCardColor)))
-                    cornerRadius = dp(23).toFloat()
-                    setStroke(dp(1), Color.argb(150, Color.red(sharedCardColor),
-                        Color.green(sharedCardColor), Color.blue(sharedCardColor)))
-                }
+                background = weatherCardBackground()
                 elevation = dp(3).toFloat()
             }
             fun cardLabel(text: String, size: Float, bold: Boolean = false): TextView =
@@ -927,25 +953,24 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
             hero.addView(mainWeather, LinearLayout.LayoutParams(0, -2, 1f))
             val temperatures = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val high = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                addView(cardLabel("${day.high}°", 30f, true).apply { setTextColor(highTemperatureColor) })
+                setPadding(dp(7), 0, 0, 0)
             }
-            val low = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
+            temperatures.addView(cardLabel("${day.high}°", 30f, true).apply {
+                setTextColor(highTemperatureColor)
                 gravity = Gravity.CENTER
-                setPadding(dp(8), 0, 0, 0)
-                addView(cardLabel("${day.low}°", 27f, true).apply { setTextColor(lowTemperatureColor) })
-            }
-            temperatures.addView(high)
+            }, LinearLayout.LayoutParams(-1, -2))
             temperatures.addView(View(this).apply {
                 setBackgroundColor(Color.argb(115, 218, 237, 255))
-            }, LinearLayout.LayoutParams(dp(1), dp(56)).apply { marginStart = dp(7) })
-            temperatures.addView(low)
+            }, LinearLayout.LayoutParams(dp(54), dp(1)).apply {
+                topMargin = dp(3)
+                bottomMargin = dp(3)
+            })
+            temperatures.addView(cardLabel("${day.low}°", 27f, true).apply {
+                setTextColor(lowTemperatureColor)
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(-1, -2))
             hero.addView(temperatures, LinearLayout.LayoutParams(-2, -2))
             details.addView(hero)
             cardDivider(details)
