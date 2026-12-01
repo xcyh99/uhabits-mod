@@ -82,6 +82,7 @@ on:
       - weather-111b37
       - weather-111b38
       - weather-111b39
+      - weather-111b40
       - weather-citybar-111b18
   pull_request:
     branches:
