@@ -128,7 +128,7 @@ jobs:
         run: |
           APK_PATH="$(find uhabits-android/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
-          cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/十字习惯APP_测试版.apk"
+          cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/ShiziHabits-Test.apk"
 
       - name: Upload signed release APK
         if: github.event_name != 'pull_request'
