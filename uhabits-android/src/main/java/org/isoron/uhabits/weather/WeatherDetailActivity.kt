@@ -1558,7 +1558,7 @@ private class SpiralWeatherClockView(
 ) : View(context) {
     private val entries = hours.mapIndexedNotNull { index, hour ->
         val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
-        if (hourNumber in 1..23) index to hour else null
+        if (hourNumber != null && hourNumber in 1..23) index to hour else null
     }
     private val density = resources.displayMetrics.density
     private fun dp(value: Float) = value * density
