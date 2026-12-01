@@ -783,71 +783,108 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(16), dp(16), dp(16))
+                setPadding(dp(14), dp(13), dp(14), dp(13))
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    if (darkTheme) intArrayOf(Color.rgb(37, 48, 65), Color.rgb(39, 43, 55))
-                    else intArrayOf(Color.rgb(250, 252, 255), Color.rgb(239, 245, 255))
+                    intArrayOf(Color.rgb(12, 65, 130), Color.rgb(35, 128, 207), Color.rgb(17, 76, 143))
                 ).apply {
-                    cornerRadius = dp(22).toFloat()
-                    setStroke(dp(1), if (darkTheme) Color.rgb(75, 91, 112) else Color.rgb(222, 231, 245))
+                    cornerRadius = dp(23).toFloat()
+                    setStroke(dp(1), Color.rgb(112, 174, 229))
                 }
-                elevation = dp(2).toFloat()
+                elevation = dp(3).toFloat()
             }
-
-            fun divider(parent: LinearLayout, vertical: Boolean = false) {
+            val cardPrimary = Color.WHITE
+            val cardSecondary = Color.rgb(218, 234, 250)
+            fun cardLabel(text: String, size: Float, bold: Boolean = false): TextView =
+                label(text, size, bold, cardPrimary)
+            fun cardDivider(parent: LinearLayout, vertical: Boolean = false, height: Int = 54) {
                 parent.addView(View(this).apply {
-                    setBackgroundColor(if (darkTheme) Color.rgb(75, 91, 112) else Color.rgb(207, 220, 239))
-                }, if (vertical) LinearLayout.LayoutParams(dp(1), dp(58)) else
-                    LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(10); bottomMargin = dp(10) })
+                    setBackgroundColor(Color.argb(105, 218, 237, 255))
+                }, if (vertical) LinearLayout.LayoutParams(dp(1), dp(height)) else
+                    LinearLayout.LayoutParams(-1, dp(1)).apply {
+                        topMargin = dp(7)
+                        bottomMargin = dp(7)
+                    })
             }
-
             fun number(value: Double?, suffix: String, decimals: Int = 0): String =
                 value?.let { String.format(java.util.Locale.CHINA, "%.${decimals}f%s", it, suffix) } ?: "暂无"
 
+            val month = day.date.substring(5, 7).toIntOrNull() ?: 0
+            val dateNumber = day.date.substring(8, 10).toIntOrNull() ?: 0
+            val dateText = "${month}月${dateNumber}日"
+            val weekdayText = WeatherRepository.dayLabel(day.date, useWeekdayLabels = true)
             val heading = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(label("当天气象情况", 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
-                addView(label(
-                    "${WeatherRepository.dayLabel(day.date, useWeekdayLabels = true)} · ${day.date.substring(5).replace("-", "月")}日  ›",
-                    14f, color = secondaryText
-                ))
+                addView(cardLabel("$"+"{dateText}  $"+"{weekdayText}", 25f, true),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+                addView(label("选中日期", 11f, true, cardSecondary).apply {
+                    setPadding(dp(8), dp(5), dp(8), dp(5))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(14).toFloat()
+                        setColor(Color.argb(38, 255, 255, 255))
+                        setStroke(dp(1), Color.argb(125, 225, 241, 255))
+                    }
+                })
             }
             details.addView(heading)
+            cardDivider(details)
 
+            val weatherDescription = when (day.code) {
+                0 -> "天气晴朗，阳光充足"
+                1 -> "天气晴好，阳光明媚"
+                2 -> "晴间多云，天气舒适"
+                3 -> "阴天为主，云层较厚"
+                45, 48 -> "雾气较浓，出行注意安全"
+                in 51..57 -> "有零星毛毛雨，注意防潮"
+                in 61..67 -> "有降雨，出门记得带伞"
+                in 71..77 -> "有降雪，注意防寒保暖"
+                in 80..82 -> "有阵雨，天气变化较快"
+                85, 86 -> "有阵雪，注意路面湿滑"
+                in 95..99 -> "可能出现雷雨，注意天气变化"
+                else -> "留意天气变化，合理安排出行"
+            }
             val hero = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(16), 0, dp(16))
+                setPadding(0, dp(8), 0, dp(9))
             }
-            hero.addView(label(WeatherRepository.weatherIcon(day.code), 48f), LinearLayout.LayoutParams(dp(76), dp(82)).apply {
-                gravity = Gravity.CENTER_VERTICAL
-            })
+            hero.addView(cardLabel(WeatherRepository.weatherIcon(day.code), 49f),
+                LinearLayout.LayoutParams(dp(66), dp(78)).apply { gravity = Gravity.CENTER_VERTICAL })
             val mainWeather = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(label("${day.low}° ~ ${day.high}°", 35f, true), LinearLayout.LayoutParams(-1, -2))
-                addView(label(
-                    "${WeatherRepository.weatherText(day.code)} · 最高 ${day.high}° 最低 ${day.low}°",
-                    13f, color = secondaryText
-                ).apply { setPadding(0, dp(4), 0, 0) })
+                addView(cardLabel(WeatherRepository.weatherText(day.code), 30f, true))
+                addView(label(weatherDescription, 14f, false, cardSecondary).apply {
+                    setPadding(0, dp(4), 0, 0)
+                })
             }
             hero.addView(mainWeather, LinearLayout.LayoutParams(0, -2, 1f))
-            divider(hero, vertical = true)
-            val feels = LinearLayout(this).apply {
+            val temperatures = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val high = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(10), 0, 0, 0)
-                addView(label("🌡", 27f))
-                addView(label(
-                    "${number(day.apparentLow, "°")} ~ ${number(day.apparentHigh, "°")}",
-                    17f, true
-                ).apply { setPadding(0, dp(3), 0, 0) })
-                addView(label("体感温度", 12f, color = secondaryText).apply { setPadding(0, dp(2), 0, 0) })
+                addView(cardLabel("$"+"{day.high}°", 30f, true))
+                addView(label("高温", 12f, false, cardSecondary))
             }
-            hero.addView(feels, LinearLayout.LayoutParams(dp(116), -2))
+            val low = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(8), 0, 0, 0)
+                addView(cardLabel("$"+"{day.low}°", 27f, true))
+                addView(label("低温", 12f, false, cardSecondary))
+            }
+            temperatures.addView(high)
+            temperatures.addView(View(this).apply {
+                setBackgroundColor(Color.argb(115, 218, 237, 255))
+            }, LinearLayout.LayoutParams(dp(1), dp(56)).apply { marginStart = dp(7) })
+            temperatures.addView(low)
+            hero.addView(temperatures, LinearLayout.LayoutParams(-2, -2))
             details.addView(hero)
+            cardDivider(details)
 
             val directionText = day.windDirectionDominant?.let {
                 val directions = arrayOf("北风", "东北风", "东风", "东南风", "南风", "西南风", "西风", "西北风")
@@ -860,88 +897,84 @@ class WeatherDetailActivity : AppCompatActivity() {
             val uvMaximum = day.uvIndexMax ?: dayHours.mapNotNull { it.uvIndex }.maxOrNull()
             val sunrise = day.sunrise.substringAfter('T').take(5)
             val sunset = day.sunset.substringAfter('T').take(5)
+            val sunshineHours = day.sunshineDuration?.div(3600.0)
 
             fun metricCell(parent: LinearLayout, icon: String, title: String, value: String) {
                 val cell = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(8), dp(10), dp(6), dp(10))
+                    setPadding(dp(3), dp(8), dp(3), dp(8))
                 }
-                cell.addView(label(icon, 25f), LinearLayout.LayoutParams(dp(38), -2))
-                val textColumn = LinearLayout(this).apply {
+                cell.addView(cardLabel(icon, 22f), LinearLayout.LayoutParams(dp(31), -2))
+                val column = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(label(title, 12f, color = secondaryText))
-                    addView(label(value, 18f, true).apply { setPadding(0, dp(3), 0, 0) })
+                    addView(label(title, 11f, false, cardSecondary))
+                    addView(cardLabel(value, 16f, true).apply { setPadding(0, dp(2), 0, 0) })
                 }
-                cell.addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
+                cell.addView(column, LinearLayout.LayoutParams(0, -2, 1f))
                 parent.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
             }
-
-            fun metricPair(left: Triple<String, String, String>, right: Triple<String, String, String>) {
-                val panel = LinearLayout(this).apply {
+            fun metricRow(items: List<Triple<String, String, String>>) {
+                val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    background = GradientDrawable().apply {
-                        setColor(if (darkTheme) Color.rgb(48, 56, 70) else Color.rgb(255, 255, 255))
-                        cornerRadius = dp(17).toFloat()
-                        setStroke(dp(1), if (darkTheme) Color.rgb(68, 80, 98) else Color.rgb(231, 236, 246))
-                    }
                 }
-                metricCell(panel, left.first, left.second, left.third)
-                divider(panel, vertical = true)
-                metricCell(panel, right.first, right.second, right.third)
-                details.addView(panel, LinearLayout.LayoutParams(-1, -2).apply {
-                    topMargin = dp(7)
-                })
+                items.forEachIndexed { index, item ->
+                    if (index > 0) cardDivider(row, vertical = true, height = 48)
+                    metricCell(row, item.first, item.second, item.third)
+                }
+                details.addView(row)
             }
-
-            metricPair(
-                Triple("🌧", "降水概率", "${day.rain}%"),
-                Triple("💧", "预计降水量", number(day.precipitationSum, " mm", 1))
-            )
-            metricPair(
-                Triple("🌬", "最大风速", "${day.wind} km/h"),
-                Triple("↗", "阵风 · 主导风向", "${number(day.windGustsMax, " km/h")} · ${directionText}")
-            )
-            metricPair(
-                Triple("💧", "相对湿度", number(humidityAverage, "%")),
-                Triple("☀️", "紫外线指数", number(uvMaximum, ""))
-            )
-            metricPair(
-                Triple("☁️", "云量", number(cloudAverage, "%")),
+            metricRow(listOf(
+                Triple("🌧", "降水概率", "$"+"{day.rain}%"),
+                Triple("🌬", "最大风速", "$"+"{day.wind} km/h"),
+                Triple("💧", "相对湿度", number(humidityAverage, "%"))
+            ))
+            cardDivider(details)
+            metricRow(listOf(
+                Triple("🌡", "体感温度", "$"+"{number(day.apparentLow, "°")}~$"+"{number(day.apparentHigh, "°")}"),
+                Triple("☀️", "紫外线", number(uvMaximum, "")),
+                Triple("☁️", "云量", number(cloudAverage, "%"))
+            ))
+            cardDivider(details)
+            metricRow(listOf(
+                Triple("💧", "预计降水", number(day.precipitationSum, " mm", 1)),
+                Triple("↗", "阵风·风向", "$"+"{number(day.windGustsMax, " km/h")} $"+"{directionText}"),
                 Triple("◉", "能见度", visibilityAverage?.let {
                     String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0)
                 } ?: "暂无")
-            )
+            ))
+            cardDivider(details)
 
-            val sunshineHours = day.sunshineDuration?.div(3600.0)
             val sunRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(14), 0, dp(2))
+                setPadding(0, dp(5), 0, dp(2))
             }
             fun sunCell(icon: String, title: String, value: String, weight: Float) {
                 val cell = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(label(icon, 23f), LinearLayout.LayoutParams(dp(34), -2))
+                    addView(cardLabel(icon, 22f), LinearLayout.LayoutParams(dp(31), -2))
                     val column = LinearLayout(this@WeatherDetailActivity).apply {
                         orientation = LinearLayout.VERTICAL
-                        addView(label(title, 11f, color = secondaryText))
-                        addView(label(value, 16f, true).apply { setPadding(0, dp(3), 0, 0) })
+                        addView(label(title, 11f, false, cardSecondary))
+                        addView(cardLabel(value, 16f, true).apply { setPadding(0, dp(2), 0, 0) })
                     }
                     addView(column)
                 }
                 sunRow.addView(cell, LinearLayout.LayoutParams(0, -2, weight))
             }
             sunCell("🌅", "日出", sunrise, 1f)
-            divider(sunRow, vertical = true)
+            cardDivider(sunRow, vertical = true, height = 43)
             sunCell("🌇", "日落", sunset, 1f)
-            divider(sunRow, vertical = true)
-            sunCell("☀️", "日照时长", number(sunshineHours, " 小时", 1), 1.2f)
+            cardDivider(sunRow, vertical = true, height = 43)
+            sunCell("☀️", "日照时长", number(sunshineHours, " 小时", 1), 1.15f)
             details.addView(sunRow)
             content.addView(details)
+
+            section("24小时天气")
 
             section("24小时天气")
             val hours = WeatherRepository.dayHours(data, day.date)
