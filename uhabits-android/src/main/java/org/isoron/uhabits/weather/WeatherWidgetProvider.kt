@@ -284,9 +284,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * First-row layout: side units keep their own fixed-width priority.
-     * The weather description adapts to the remaining width by shrinking first,
-     * then wrapping to at most two lines inside the exact configured row height.
+     * First-row width policy only: restore all optional units, then hide them
+     * in the agreed order when their fixed XML text sizes cannot fit.
+     * No automatic font resizing, wrapping, inset adjustment, or alignment.
      */
     private fun applyHeaderPriorityLayout(
         context: Context,
@@ -306,13 +306,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val fixedHeaderHeightPx = (headerHeightDp * density).roundToInt()
 
-        // The first, third, and fourth units retain their independent 33dp slots.
-        // The weather description in the second unit receives all remaining width.
+        // The first, third, and fourth units have fixed 33dp widths.
+        // The second (description) unit takes all remaining width.
         val cityWidthDp = 33f
         val temperatureWidthDp = 33f
         val detailWidthDp = 33f
 
-        // Restore every optional unit before recalculating the current layout.
+        // Restore all units first; each render recalculates the priority from
+        // the full layout so hidden units return when sufficient width exists.
         views.setViewVisibility(R.id.weather_city_area, View.VISIBLE)
         views.setViewVisibility(R.id.weather_header_divider_left, View.VISIBLE)
         views.setViewVisibility(R.id.weather_detail_info, View.VISIBLE)
@@ -330,13 +331,40 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         var visibleDividers = 3
         var visibleFixedWidth = cityWidthDp + temperatureWidthDp + detailWidthDp
+        fun descriptionAvailableWidthDp(): Float =
+            (widgetWidthDp - 10f - visibleDividers - visibleFixedWidth).coerceAtLeast(0f)
+
+        // The second unit uses its available space first. Only when its actual
+        // description cannot fit do the fixed side units yield, in this order:
+        // fourth unit, first unit, then third unit.
+        val descriptionRequiredWidth = measure(description, 26f, bold = true) + 2f
+        // App-widget hosts can make the real content area slightly narrower than
+        // the width reported in options. Keep an additional safety allowance so
+        // the centered description is never left partially clipped at the edges.
+        val descriptionSafetyWidthDp = 8f
+        fun descriptionNeedsMoreWidth(): Boolean =
+            descriptionAvailableWidthDp() + 0.5f <
+                descriptionRequiredWidth + descriptionSafetyWidthDp
 
         val detailRequiredWidth = maxOf(
             measure("湿", 8f) + measure(humidity, 16f) + 2f,
             measure("降", 8f) + measure(rain, 16f) + 2f,
             measure("风", 8f) + measure(wind, 16f) + 2f
         ) + 1f
-        val hideDetail = detailWidthDp + 0.5f < detailRequiredWidth
+        val descriptionAvailableInitially = descriptionAvailableWidthDp()
+        val detailNeedsMoreWidth = detailWidthDp + 0.5f < detailRequiredWidth
+        val descriptionNeedsMoreInitially = descriptionNeedsMoreWidth()
+        Log.d(
+            "WeatherWidgetLayoutDiag",
+            "headerInput widthDp=$widgetWidthDp description='${description}' " +
+                "descriptionMeasuredDp=$descriptionRequiredWidth " +
+                "descriptionAvailableDp=$descriptionAvailableInitially " +
+                "descriptionSafetyDp=$descriptionSafetyWidthDp " +
+                "detailMeasuredRequiredDp=$detailRequiredWidth detailFixedDp=$detailWidthDp " +
+                "detailNeedsMore=$detailNeedsMoreWidth descriptionNeedsMore=$descriptionNeedsMoreInitially"
+        )
+        // Priority 2: hide the fourth unit first.
+        val hideDetail = detailWidthDp + 0.5f < detailRequiredWidth || descriptionNeedsMoreWidth()
         if (hideDetail) {
             views.setViewVisibility(R.id.weather_detail_info, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_right, View.GONE)
@@ -349,7 +377,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure(updated, 8f),
             measure("999H", 8f)
         ) + 2f
-        val hideCity = cityWidthDp + 0.5f < cityRequiredWidth
+        // Priority 3: hide the first unit only after the fourth has yielded.
+        val hideCity = cityWidthDp + 0.5f < cityRequiredWidth || descriptionNeedsMoreWidth()
         if (hideCity) {
             views.setViewVisibility(R.id.weather_city_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_left, View.GONE)
@@ -361,42 +390,49 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             measure("$high°", 16f, bold = true),
             measure("$low°", 16f, bold = true)
         ) + 2f
-        val hideTemperature = temperatureWidthDp + 0.5f < temperatureRequiredWidth
+        // Priority 4: the third unit is the last one to be hidden.
+        val hideTemperature = temperatureWidthDp + 0.5f < temperatureRequiredWidth || descriptionNeedsMoreWidth()
         if (hideTemperature) {
             views.setViewVisibility(R.id.weather_current_temp_area, View.GONE)
             views.setViewVisibility(R.id.weather_header_divider_temperature, View.GONE)
-            visibleFixedWidth -= temperatureWidthDp
-            visibleDividers--
         }
 
-        // Description width never causes side units to disappear: its font adapts first.
+        // Only after all three side units have yielded does the description
+        // receive any font-size reduction. Preserve 26sp whenever it fits.
+        val onlyDescriptionRemains = hideDetail && hideCity && hideTemperature
         val availableDescriptionWidth = (
-            widgetWidthDp - 10f - visibleFixedWidth - visibleDividers
-        ).coerceAtLeast(0f)
-        val descriptionSafetyWidthDp = 4f
-        val usableDescriptionWidth = (availableDescriptionWidth - descriptionSafetyWidthDp)
-            .coerceAtLeast(0f)
-
-        var fittedSizeSp = 26f
-        while (
-            fittedSizeSp > 14f &&
-            measure(description, fittedSizeSp, bold = true) + 2f > usableDescriptionWidth
-        ) {
-            fittedSizeSp -= 1f
+            widgetWidthDp - 10f -
+                (if (hideCity) 0f else cityWidthDp) -
+                (if (hideDetail) 0f else detailWidthDp) -
+                (if (hideTemperature) 0f else temperatureWidthDp) -
+                (if (hideCity) 0f else 1f) -
+                (if (hideDetail) 0f else 1f) -
+                (if (hideTemperature) 0f else 1f)
+            ).coerceAtLeast(0f)
+        val baseDescriptionWidth = measure(description, 26f, bold = true) + 2f
+        if (onlyDescriptionRemains && availableDescriptionWidth + 0.5f < baseDescriptionWidth) {
+            var fittedSizeSp = 26f
+            while (fittedSizeSp > 14f &&
+                measure(description, fittedSizeSp, bold = true) + 2f > availableDescriptionWidth
+            ) {
+                fittedSizeSp -= 1f
+            }
+            views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, fittedSizeSp)
+            val stillNeedsSecondLine =
+                measure(description, fittedSizeSp, bold = true) + 2f > availableDescriptionWidth
+            // Keep the configured row height. A long name may wrap to two lines,
+            // but it is clipped within the fixed row rather than expanding the widget.
+            views.setInt(R.id.weather_current_desc, "setMaxLines", if (stillNeedsSecondLine) 2 else 1)
+            views.setBoolean(R.id.weather_current_desc, "setSingleLine", !stillNeedsSecondLine)
+            views.setInt(R.id.weather_current_desc, "setHeight", fixedHeaderHeightPx)
+        } else {
+            views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, 26f)
+            views.setInt(R.id.weather_current_desc, "setMaxLines", 1)
+            views.setBoolean(R.id.weather_current_desc, "setSingleLine", true)
+            views.setInt(R.id.weather_current_desc, "setHeight", fixedHeaderHeightPx)
         }
-        val needsSecondLine =
-            measure(description, fittedSizeSp, bold = true) + 2f > usableDescriptionWidth
 
-        views.setTextViewTextSize(
-            R.id.weather_current_desc,
-            TypedValue.COMPLEX_UNIT_SP,
-            fittedSizeSp
-        )
-        views.setInt(R.id.weather_current_desc, "setMaxLines", if (needsSecondLine) 2 else 1)
-        views.setBoolean(R.id.weather_current_desc, "setSingleLine", !needsSecondLine)
-        // Exact child height keeps the description inside the configured header row.
-        views.setInt(R.id.weather_current_desc, "setHeight", fixedHeaderHeightPx)
-
+        // Hide only the painted line, retaining each divider's original 1dp slot.
         val dividerPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val showHeaderDividers = dividerPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_ALL_BORDERS, true) &&
             dividerPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_SHOW_HEADER_DIVIDERS, true)
@@ -407,11 +443,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         Log.d(
             "WeatherWidgetLayoutDiag",
-            "headerResult widthDp=$widgetWidthDp description='$description' " +
-                "availableDp=$availableDescriptionWidth usableDp=$usableDescriptionWidth " +
-                "fontSp=$fittedSizeSp secondLine=$needsSecondLine " +
-                "hiddenUnits=fourth:$hideDetail,first:$hideCity,third:$hideTemperature " +
-                "fixedHeightDp=$headerHeightDp"
+            "headerResult descriptionAvailableDp=${descriptionAvailableWidthDp()} " +
+                "cityRequiredDp=$cityRequiredWidth temperatureRequiredDp=$temperatureRequiredWidth " +
+                "hiddenUnits=fourth:$hideDetail,first:$hideCity,third:$hideTemperature"
         )
     }
 
@@ -471,9 +505,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             defaultHeight: Int
         ) {
             val rowHeightDp = widgetPrefs.getInt(heightKey, defaultHeight).coerceIn(24, 300)
-            // Keep the row's outer boundary aligned with its configured child-height sum.
-            val rowHeightPx = (rowHeightDp * density).roundToInt()
-            views.setInt(rowId, "setMinimumHeight", rowHeightPx)
             val timeHeightDp = (rowHeightDp * 0.25f).roundToInt().coerceAtLeast(1)
             val iconHeightDp = (rowHeightDp * 0.45f).roundToInt().coerceAtLeast(1)
             val tempHeightDp = (rowHeightDp - timeHeightDp - iconHeightDp).coerceAtLeast(1)
@@ -549,7 +580,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Set an exact height, not a minimum: content must never push this row taller.
         val fixedHeaderHeightPx = (headerHeightDp * density).roundToInt()
         views.setInt(R.id.weather_header, "setMinimumHeight", fixedHeaderHeightPx)
-        // Header children are individually height-locked below; text adapts within these bounds.
         setTextHeight(R.id.weather_current_desc, headerHeightDp)
         val temperatureLineHeightDp = (headerHeightDp / 2f).roundToInt().coerceAtLeast(1)
         setTextHeight(R.id.weather_current_high, temperatureLineHeightDp)
@@ -568,12 +598,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val dayLabelHeightDp = (forecastHeightDp * 0.26f).roundToInt().coerceAtLeast(1)
         val dayIconHeightDp = (forecastHeightDp * 0.46f).roundToInt().coerceAtLeast(1)
         val dayTempHeightDp = (forecastHeightDp - dayLabelHeightDp - dayIconHeightDp).coerceAtLeast(1)
-        // The seven forecast cells' three fixed-height bands sum to this exact row height.
-        views.setInt(
-            R.id.weather_day_desc_row,
-            "setMinimumHeight",
-            (forecastHeightDp * density).roundToInt()
-        )
         views.setViewPadding(R.id.weather_day_desc_row, 0, 0, 0, 0)
         fun fitForecastTextSizes() {
             for (index in 0..6) {
@@ -1257,10 +1281,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val heightPx = getChartHeightPx(options, density, prefs)
-        if (!prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)) {
-            val outerHeightPx = heightPx + (CHART_VERTICAL_PADDING_DP * 2f * density).roundToInt()
-            views.setInt(R.id.weather_line_test_area_fixed, "setMinimumHeight", outerHeightPx)
-        }
         val empty = WeatherLineBitmapRenderer.empty(widthPx, heightPx)
         views.setImageViewBitmap(R.id.weather_temperature_chart, empty)
         views.setImageViewBitmap(R.id.weather_temperature_chart_fixed, empty)
