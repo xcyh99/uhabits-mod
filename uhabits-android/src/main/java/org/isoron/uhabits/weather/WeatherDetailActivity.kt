@@ -429,7 +429,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                 ?: visibleDays.first()
             selectedDate = selected.date
 
-            section("未来七天天气")
+            // Keep the seven-day heading centered over the exact same full-width
+            // area used by the seven forecast columns and the temperature chart.
+            content.addView(label("未来七天天气", 17f, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(18), 0, dp(9))
+            }, LinearLayout.LayoutParams(-1, -2))
             val dayStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             visibleDays.forEach { forecast ->
                 val isSelected = forecast.date == selectedDate
@@ -456,7 +461,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            content.addView(dayStrip)
+            // The day columns and chart must occupy identical horizontal bounds.
+            // Each weighted column therefore has one stable center shared by its
+            // weekday, weather icon, high/low values, and the two curve nodes.
+            content.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
 
             val chart = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
