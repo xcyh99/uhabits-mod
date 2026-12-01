@@ -193,6 +193,38 @@ object WeatherRepository {
         }.start()
     }
 
+    /** Forces a network refresh for one saved city and reports actual request success. */
+    fun refreshForCity(context: Context, city: WeatherCity, callback: (WeatherSnapshot?) -> Unit) {
+        val appContext = context.applicationContext
+        Thread {
+            val cachePrefs = appContext.getSharedPreferences("weather_homepage_cache_v1", Context.MODE_PRIVATE)
+            val cacheKey = String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
+            try {
+                val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
+                    "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+                    "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
+                    "&forecast_days=7&timezone=Asia%2FShanghai"
+                val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
+                    .openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = 12000
+                    connection.readTimeout = 12000
+                    connection.requestMethod = "GET"
+                    val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val now = System.currentTimeMillis()
+                    cachePrefs.edit().putString(cacheKey, json.toString())
+                        .putLong(cacheKey + "_time", now).apply()
+                    callback(parse(json, city.name, now))
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Exception) {
+                callback(null)
+            }
+        }.start()
+    }
+
     /** Resolves the last known device location so the detail page can inspect its cache first. */
     fun resolveCurrentLocation(context: Context, callback: (WeatherCity?) -> Unit) {
         val appContext = context.applicationContext
