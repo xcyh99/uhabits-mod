@@ -12,7 +12,7 @@ import androidx.preference.PreferenceManager
 class WeatherPagePreferencesContext(base: Context) : ContextWrapper(base) {
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
         val defaultName = PreferenceManager.getDefaultSharedPreferencesName(this)
-        return if (name == defaultName || name == CITY_PREFS_NAME) {
+        return if (name == defaultName || name == CITY_PREFS_NAME || name == WEATHER_DATA_PREFS_NAME || name == WEATHER_CITY_CACHE_PREFS_NAME) {
             super.getSharedPreferences(PAGE_PREFS_NAME, mode)
         } else {
             super.getSharedPreferences(name, mode)
@@ -22,6 +22,8 @@ class WeatherPagePreferencesContext(base: Context) : ContextWrapper(base) {
     companion object {
         const val PAGE_PREFS_NAME = "weather_page_widget_settings_v1"
         const val CITY_PREFS_NAME = "weather_homepage_cities_v1"
+        const val WEATHER_DATA_PREFS_NAME = "weather_data_v1"
+        const val WEATHER_CITY_CACHE_PREFS_NAME = "weather_homepage_cache_v1"
         const val PREFS_INITIALIZED = "weather_page_settings_initialized"
         private const val UNDO_PREFS_NAME = "weather_page_widget_settings_undo_v1"
         private const val UNDO_VALID = "__weather_page_copy_undo_valid"
@@ -53,11 +55,15 @@ class WeatherPagePreferencesContext(base: Context) : ContextWrapper(base) {
 
             val desktop = PreferenceManager.getDefaultSharedPreferences(context)
             val desktopCities = context.getSharedPreferences(CITY_PREFS_NAME, Context.MODE_PRIVATE)
+            val desktopData = context.getSharedPreferences(WEATHER_DATA_PREFS_NAME, Context.MODE_PRIVATE)
+            val desktopCityCache = context.getSharedPreferences(WEATHER_CITY_CACHE_PREFS_NAME, Context.MODE_PRIVATE)
             val editor = target.edit().clear()
             desktop.all.forEach { (key, value) ->
                 if (key.startsWith("weather_")) putValue(editor, key, value)
             }
             desktopCities.all.forEach { (key, value) -> putValue(editor, key, value) }
+            desktopData.all.forEach { (key, value) -> putValue(editor, key, value) }
+            desktopCityCache.all.forEach { (key, value) -> putValue(editor, key, value) }
             editor.putBoolean(PREFS_INITIALIZED, true).apply()
         }
 
