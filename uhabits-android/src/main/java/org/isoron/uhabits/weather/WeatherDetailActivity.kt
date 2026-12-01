@@ -976,7 +976,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     color = cardSecondary
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = dp(1.7).toFloat()
+                    strokeWidth = 1.7f * resources.displayMetrics.density
                     strokeCap = android.graphics.Paint.Cap.ROUND
                 }
                 override fun onDraw(canvas: android.graphics.Canvas) {
