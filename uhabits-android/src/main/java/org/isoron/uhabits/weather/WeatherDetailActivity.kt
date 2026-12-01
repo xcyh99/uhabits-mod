@@ -1409,8 +1409,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
-                entries.forEachIndexed { index, entry ->
-            val hour = entry.second
+                hours.forEachIndexed { index, hour ->
                     val item = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
@@ -1655,7 +1654,8 @@ private class SpiralWeatherClockView(
 
         val fm = iconPaint.fontMetrics
         val baselineOffset = -(fm.ascent + fm.descent) / 2f
-        hours.forEachIndexed { index, hour ->
+        entries.forEachIndexed { index, entry ->
+            val hour = entry.second
             val point = points[index]
             val selected = index == selectedIndex
             if (selected) canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
