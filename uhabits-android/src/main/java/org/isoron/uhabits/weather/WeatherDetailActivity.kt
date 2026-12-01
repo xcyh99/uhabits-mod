@@ -32,6 +32,8 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var snapshot: WeatherSnapshot? = null
     private var selectedDate: String? = null
     private var selectedCity: WeatherCity? = null
+    private var usingCurrentLocation = false
+    private var staleRunnable: Runnable? = null
     private var isRefreshing = false
     private var refreshStartedAt = 0L
     private var refreshGeneration = 0
@@ -113,8 +115,9 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun chooseCity(city: WeatherCity) {
+    private fun chooseCity(city: WeatherCity, currentLocation: Boolean = false) {
         selectedCity = city
+        usingCurrentLocation = currentLocation
         WeatherCityStore.select(this, city)
         selectedDate = null
         // Show this city's saved forecast immediately. Opening the page does not
@@ -183,7 +186,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             if (city == null) {
                 Toast.makeText(this, "暂时无法获取当前位置，请检查定位服务", Toast.LENGTH_SHORT).show()
             } else {
-                chooseCity(city)
+                chooseCity(city, currentLocation = true)
             }
         }
     }
@@ -296,9 +299,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
             }
 
-        row.addView(chip("当前位置", selectedCity == null) { fetchCurrentLocation() })
+        row.addView(chip("当前位置", usingCurrentLocation) { fetchCurrentLocation() })
         WeatherCityStore.cities(this).forEach { city ->
-            val view = chip(city.name, selectedCity == city) { chooseCity(city) }
+            val view = chip(city.name, !usingCurrentLocation && selectedCity == city) { chooseCity(city) }
             view.setOnLongClickListener {
                 removeCityDialog(city)
                 true
@@ -348,6 +351,15 @@ class WeatherDetailActivity : AppCompatActivity() {
             val stale = data != null && data.fetchedAt > 0L &&
                 age >= staleHours * 60L * 60L * 1000L
             val infoColor = if (stale) 0xFFFF5555.toInt() else primaryText
+            staleRunnable?.let { refreshHandler.removeCallbacks(it) }
+            if (data != null && data.fetchedAt > 0L) {
+                val staleAfter = staleHours * 60L * 60L * 1000L
+                val nextUpdate = if (stale) 60000L else minOf(
+                    (staleAfter - age).coerceAtLeast(1L), 60000L
+                )
+                staleRunnable = Runnable { if (!isFinishing) render() }
+                refreshHandler.postDelayed(staleRunnable!!, nextUpdate)
+            }
             addView(label(cityName, 18f, true, infoColor))
             if (data != null && data.fetchedAt > 0L) {
                 val exactTime = java.text.SimpleDateFormat(
@@ -538,6 +550,12 @@ class WeatherDetailActivity : AppCompatActivity() {
             "天气数据来源：Open-Meteo（CC BY 4.0）",
             10f, color = secondaryText
         ).apply { setPadding(0, dp(22), 0, 0) })
+    }
+
+    override fun onDestroy() {
+        staleRunnable?.let { refreshHandler.removeCallbacks(it) }
+        refreshHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     companion object {
