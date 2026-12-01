@@ -781,6 +781,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                 val values = dayHours.mapNotNull(selector)
                 return values.takeIf { it.isNotEmpty() }?.average()
             }
+            val details = card().apply {
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+            }
             fun metricRow(leftTitle: String, leftValue: String, rightTitle: String, rightValue: String) {
                 val row = LinearLayout(this@WeatherDetailActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -812,9 +815,6 @@ class WeatherDetailActivity : AppCompatActivity() {
             val uvMaximum = day.uvIndexMax ?: dayHours.mapNotNull { it.uvIndex }.maxOrNull()
             val sunrise = day.sunrise.substringAfter('T').take(5)
             val sunset = day.sunset.substringAfter('T').take(5)
-            val details = card().apply {
-                setPadding(dp(11), dp(9), dp(11), dp(9))
-            }
             val heading = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
