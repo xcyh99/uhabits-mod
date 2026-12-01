@@ -85,9 +85,18 @@ object WeatherRepository {
             WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
         ) ?: WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
         val active = if (mode == WeatherWidgetSettingsActivity.LOCATION_MODE_AUTO) {
+            val location = runCatching {
+                val manager = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+                listOf(
+                    android.location.LocationManager.NETWORK_PROVIDER,
+                    android.location.LocationManager.GPS_PROVIDER
+                ).mapNotNull { provider ->
+                    try { manager.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+                }.maxByOrNull { it.time }
+            }.getOrNull()
             val old = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val lat = old.getString("request_latitude", null)?.toDoubleOrNull()
-            val lon = old.getString("request_longitude", null)?.toDoubleOrNull()
+            val lat = location?.latitude ?: old.getString("request_latitude", null)?.toDoubleOrNull()
+            val lon = location?.longitude ?: old.getString("request_longitude", null)?.toDoubleOrNull()
             lat != null && lon != null &&
                 kotlin.math.abs(lat - city.latitude) < 0.01 &&
                 kotlin.math.abs(lon - city.longitude) < 0.01
@@ -279,8 +288,6 @@ object WeatherRepository {
     fun refreshForCity(context: Context, city: WeatherCity, callback: (WeatherSnapshot?) -> Unit) {
         val appContext = context.applicationContext
         Thread {
-            val cachePrefs = appContext.getSharedPreferences(CITY_CACHE_PREFS, Context.MODE_PRIVATE)
-            val cacheKey = cityCacheKey(city)
             try {
                 val includeHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
                     .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
