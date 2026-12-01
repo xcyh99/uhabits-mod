@@ -761,7 +761,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     true
                 } else true
             }
-            content.addView(chart, LinearLayout.LayoutParams(-1, chartHeight))
+            content.addView(chart, LinearLayout.LayoutParams(-1, chartHeight).apply {
+                bottomMargin = dp(13)
+            })
             // Use the same equal-width seven-column grid as the desktop widget:
             // node centers are x = width * (index + 0.5) / 7. No independently
             // measured child positions or coordinate conversion are involved.
@@ -915,7 +917,19 @@ class WeatherDetailActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
                     addView(label(title, 11f, false, cardSecondary))
-                    addView(cardLabel(value, 16f, true).apply { setPadding(0, dp(2), 0, 0) })
+                    val valueView = cardLabel(value, 16f, true).apply {
+                        setPadding(0, dp(2), 0, 0)
+                        setSingleLine(true)
+                    }
+                    val styled = android.text.SpannableString(value)
+                    val unit = Regex("(?: km/h| mm| km| hPa|°C|°|%)$")
+                    unit.find(value)?.let {
+                        styled.setSpan(android.text.style.RelativeSizeSpan(0.72f),
+                            it.range.first, it.range.last + 1,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    valueView.text = styled
+                    addView(valueView)
                 }
                 cell.addView(column, LinearLayout.LayoutParams(0, -2, 1f))
                 parent.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
@@ -931,10 +945,19 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 details.addView(row)
             }
+            // Group moisture-related readings together and wind-related readings together.
             metricRow(listOf(
-                Triple("🌧", "降水概率", "${day.rain}%"),
+                Triple("💧", "相对湿度", number(humidityAverage, "%")),
+                Triple("💧", "预计降水", number(day.precipitationSum, " mm", 1)),
+                Triple("🌧", "降水概率", "${day.rain}%")
+            ))
+            cardDivider(details)
+            metricRow(listOf(
                 Triple("🌬", "最大风速", "${day.wind} km/h"),
-                Triple("💧", "相对湿度", number(humidityAverage, "%"))
+                Triple("↗", "阵风·风向", "${number(day.windGustsMax, " km/h")} ${directionText}"),
+                Triple("◉", "能见度", visibilityAverage?.let {
+                    String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0)
+                } ?: "暂无")
             ))
             cardDivider(details)
             metricRow(listOf(
@@ -943,39 +966,61 @@ class WeatherDetailActivity : AppCompatActivity() {
                 Triple("☁️", "云量", number(cloudAverage, "%"))
             ))
             cardDivider(details)
-            metricRow(listOf(
-                Triple("💧", "预计降水", number(day.precipitationSum, " mm", 1)),
-                Triple("↗", "阵风·风向", "${number(day.windGustsMax, " km/h")} ${directionText}"),
-                Triple("◉", "能见度", visibilityAverage?.let {
-                    String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0)
-                } ?: "暂无")
-            ))
-            cardDivider(details)
 
             val sunRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(5), 0, dp(2))
             }
-            fun sunCell(icon: String, title: String, value: String, weight: Float) {
+            fun sunIcon(isSunrise: Boolean): View = object : View(this) {
+                private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = cardSecondary
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = dp(1.7).toFloat()
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                }
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    val cx = width / 2f
+                    val horizon = height * 0.66f
+                    val radius = dp(6).toFloat()
+                    val cy = if (isSunrise) horizon else horizon - dp(1)
+                    canvas.drawCircle(cx, cy, radius, paint)
+                    // Horizon masks the lower half of the sun, creating a clean
+                    // sunrise/sunset glyph without platform-dependent emoji artwork.
+                    canvas.drawLine(dp(2).toFloat(), horizon, width - dp(2).toFloat(), horizon, paint)
+                    val rayStart = if (isSunrise) horizon - radius - dp(2) else horizon + dp(2)
+                    val direction = if (isSunrise) -1f else 1f
+                    listOf(-1f, 0f, 1f).forEach { offset ->
+                        val x = cx + offset * dp(10)
+                        val y1 = rayStart + if (offset == 0f) 0f else dp(2).toFloat()
+                        val y2 = y1 + direction * dp(4)
+                        canvas.drawLine(x, y1, x, y2, paint)
+                    }
+                }
+            }.apply { contentDescription = if (isSunrise) "日出" else "日落" }
+            fun sunCell(isSunrise: Boolean, title: String, value: String, weight: Float) {
                 val cell = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(cardLabel(icon, 22f), LinearLayout.LayoutParams(dp(31), -2))
+                    addView(sunIcon(isSunrise), LinearLayout.LayoutParams(dp(31), dp(31)))
                     val column = LinearLayout(this@WeatherDetailActivity).apply {
                         orientation = LinearLayout.VERTICAL
                         addView(label(title, 11f, false, cardSecondary))
-                        addView(cardLabel(value, 16f, true).apply { setPadding(0, dp(2), 0, 0) })
+                        addView(cardLabel(value, 16f, true).apply {
+                            setPadding(0, dp(2), 0, 0)
+                            setSingleLine(true)
+                        })
                     }
                     addView(column)
                 }
                 sunRow.addView(cell, LinearLayout.LayoutParams(0, -2, weight))
             }
-            sunCell("🌅", "日出", sunrise, 1f)
+            sunCell(true, "日出", sunrise, 1f)
             cardDivider(sunRow, vertical = true, height = 43)
-            sunCell("🌇", "日落", sunset, 1f)
+            sunCell(false, "日落", sunset, 1f)
             cardDivider(sunRow, vertical = true, height = 43)
-            sunCell("☀️", "日照时长", number(sunshineHours, " 小时", 1), 1.15f)
+            sunCell(true, "日照时长", number(sunshineHours, " 小时", 1), 1.15f)
             details.addView(sunRow)
             content.addView(details)
 
