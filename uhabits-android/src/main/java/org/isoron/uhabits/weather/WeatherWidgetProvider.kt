@@ -177,7 +177,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val snapshot = WeatherRepository.load(context, readHistory)
         val remoteViews = createWeatherViews(context, options, snapshot, isRefreshing)
-        return remoteViews.apply(context, parent)
+        val embeddedView = remoteViews.apply(context, parent)
+        val heightPx = (getWidgetHeightDp(options) * density).toInt().coerceAtLeast(1)
+        embeddedView.layoutParams = android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            heightPx
+        )
+        return embeddedView
     }
 
     private fun staleColorPendingIntent(context: Context): PendingIntent =
