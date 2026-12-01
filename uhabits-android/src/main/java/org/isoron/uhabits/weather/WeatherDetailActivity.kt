@@ -23,6 +23,7 @@ import android.view.ViewConfiguration
 import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -1257,7 +1258,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                 bottomMargin = dp(3)
             })
 
-            section("24小时天气")
+            val hourHeaderTime = label("--时", 16f, true, cardPrimary)
+            val hourHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(14), 0, dp(7))
+                addView(label("24小时天气", 16f, true), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(hourHeaderTime, LinearLayout.LayoutParams(-2, -2))
+            }
+            content.addView(hourHeader)
             val hours = WeatherRepository.dayHours(data, day.date).filter {
                 (it.time.substringAfter('T').take(2).toIntOrNull() ?: 0) in 1..23
             }
@@ -1294,7 +1303,31 @@ class WeatherDetailActivity : AppCompatActivity() {
                     setTextColor(secondaryText)
                     includeFontPadding = false
                 }
-                content.addView(timeline, LinearLayout.LayoutParams(-1, dp(34)))
+                val timelineFrame = FrameLayout(this)
+                val timelineBubble = label("", 11f, true, Color.WHITE).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(7).toFloat()
+                        setColor(Color.rgb(55, 145, 104))
+                    }
+                    visibility = View.GONE
+                }
+                timelineFrame.addView(timeline, FrameLayout.LayoutParams(-1, dp(34), Gravity.BOTTOM))
+                timelineFrame.addView(timelineBubble, FrameLayout.LayoutParams(-2, dp(23), Gravity.TOP or Gravity.START))
+                fun updateTimelineBubble(progress: Int) {
+                    val hour = progress + 1
+                    timelineBubble.text = String.format(java.util.Locale.CHINA, "%02d时", hour)
+                    timelineBubble.post {
+                        val available = (timeline.width - timeline.paddingLeft - timeline.paddingRight).coerceAtLeast(0)
+                        val fraction = if (timeline.max > 0) progress.toFloat() / timeline.max else 0f
+                        val thumbX = timeline.x + timeline.paddingLeft + available * fraction
+                        val left = (thumbX - timelineBubble.width / 2f)
+                            .coerceIn(0f, (timelineFrame.width - timelineBubble.width).coerceAtLeast(0).toFloat())
+                        timelineBubble.translationX = left
+                    }
+                }
+                content.addView(timelineFrame, LinearLayout.LayoutParams(-1, dp(57)))
                 content.addView(ticks, LinearLayout.LayoutParams(-1, dp(15)).apply {
                     bottomMargin = dp(6)
                 })
@@ -1368,7 +1401,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                     val hourNumber = (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 1)
                         .coerceIn(1, 23)
+                    hourHeaderTime.text = String.format(java.util.Locale.CHINA, "%02d时", hourNumber)
                     if (timeline.progress != hourNumber - 1) timeline.progress = hourNumber - 1
+                    updateTimelineBubble(hourNumber - 1)
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
@@ -1411,8 +1446,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                             if (index >= 0) select(index, true)
                         }
                     }
-                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                    override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                        timelineBubble.visibility = View.VISIBLE
+                        updateTimelineBubble(timeline.progress)
+                    }
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        timelineBubble.visibility = View.GONE
+                    }
                 })
                 val snapAfterFling = Runnable { center(selectedIndex) }
                 scroll.setOnScrollChangeListener { _, scrollX, _, _, _ ->
@@ -1452,9 +1492,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                             view.parent?.requestDisallowInterceptTouchEvent(false)
-                            // Let native inertial scrolling finish naturally before snapping.
-                            scroll.removeCallbacks(snapAfterFling)
-                            scroll.postDelayed(snapAfterFling, 180)
+                            // Scroll-change debounce performs the snap only after native fling settles.
+                            // Avoid scheduling a premature snap while momentum is still active.
                         }
                     }
                     false
