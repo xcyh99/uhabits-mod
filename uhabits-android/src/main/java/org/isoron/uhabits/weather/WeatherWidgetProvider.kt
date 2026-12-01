@@ -189,8 +189,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     private fun staleColorPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
             context,
-            STALE_COLOR_REQUEST_CODE,
-            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_UPDATE_STALE_COLOR),
+            STALE_COLOR_REQUEST_CODE + if (context is WeatherPagePreferencesContext) 10000 else 0,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_UPDATE_STALE_COLOR)
+                .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -214,8 +215,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     private fun autoResetPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
-            context, AUTO_RESET_REQUEST_CODE,
-            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_RESET_DAY),
+            context, AUTO_RESET_REQUEST_CODE + if (context is WeatherPagePreferencesContext) 10000 else 0,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_RESET_DAY)
+                .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -247,8 +249,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     private fun autoRefreshPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
-            context, AUTO_REFRESH_REQUEST_CODE,
-            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_REFRESH_WEATHER),
+            context, AUTO_REFRESH_REQUEST_CODE + if (context is WeatherPagePreferencesContext) 10000 else 0,
+            Intent(context, WeatherWidgetProvider::class.java).setAction(ACTION_AUTO_REFRESH_WEATHER)
+                .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -696,8 +699,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // The fourth-priority metadata region refreshes weather immediately.
         val refreshIntent = Intent(context, WeatherWidgetProvider::class.java)
             .setAction(ACTION_REFRESH_WEATHER)
+            .putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext)
         val refreshPendingIntent = PendingIntent.getBroadcast(
-            context, 7002, refreshIntent,
+            context, 7002 + if (context is WeatherPagePreferencesContext) 10000 else 0, refreshIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         views.setOnClickPendingIntent(R.id.weather_city_area, refreshPendingIntent)
@@ -836,10 +840,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val selectDayIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
                     action = ACTION_SELECT_DAY
                     putExtra(EXTRA_SELECTED_DATE, day.date)
+                    putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext)
                 }
                 val selectDayPendingIntent = PendingIntent.getBroadcast(
                     context,
-                    7100 + i,
+                    7100 + i + if (context is WeatherPagePreferencesContext) 10000 else 0,
                     selectDayIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
@@ -1182,9 +1187,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val intent = Intent(context, WeatherWidgetProvider::class.java).apply {
                 action = ACTION_SHIFT_HOURLY_WINDOW
                 putExtra(EXTRA_HOURLY_SHIFT, direction)
+                putExtra(EXTRA_PAGE_EMBEDDED, context is WeatherPagePreferencesContext)
             }
             val pending = PendingIntent.getBroadcast(
-                context, requestCode, intent,
+                context, requestCode + if (context is WeatherPagePreferencesContext) 10000 else 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(viewId, pending)
