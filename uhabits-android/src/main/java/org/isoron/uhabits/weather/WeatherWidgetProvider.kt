@@ -111,7 +111,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     updateWeatherWidgets(context)
                 }
             }
-            ACTION_UPDATE_STALE_COLOR -> {
+            ACTION_SHARED_CACHE_UPDATED, ACTION_UPDATE_STALE_COLOR -> {
                 updateWeatherWidgets(context)
             }
             ACTION_REFRESH_WEATHER -> {
@@ -1320,6 +1320,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val ACTION_AUTO_RESET_DAY = "org.isoron.habits.action.AUTO_RESET_WEATHER_DAY"
         private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"
         private const val ACTION_UPDATE_STALE_COLOR = "org.isoron.habits.action.UPDATE_WEATHER_STALE_COLOR"
+        const val ACTION_SHARED_CACHE_UPDATED = "org.isoron.habits.action.SHARED_WEATHER_CACHE_UPDATED"
         private const val STALE_COLOR_REQUEST_CODE = 7202
         private const val STALE_TEXT_COLOR = 0xFFFF5555.toInt()
         private const val ACTION_RESCHEDULE_AUTO_RESET = "org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET"
