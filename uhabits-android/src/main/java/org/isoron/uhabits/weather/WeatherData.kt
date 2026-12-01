@@ -307,6 +307,69 @@ object WeatherRepository {
         }.start()
     }
 
+    /**
+     * Cities considered active for the shared "currently used cities" update scope:
+     * the desktop widget's selected location plus the detail page's selected city.
+     */
+    fun currentUsingCities(context: Context): List<WeatherCity> {
+        val result = mutableListOf<WeatherCity>()
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val locationMode = prefs.getString(
+            WeatherWidgetSettingsActivity.PREF_LOCATION_MODE,
+            WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
+        ) ?: WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
+
+        if (locationMode == WeatherWidgetSettingsActivity.LOCATION_MODE_AUTO) {
+            val current = runCatching {
+                val manager = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+                val location = listOf(
+                    android.location.LocationManager.NETWORK_PROVIDER,
+                    android.location.LocationManager.GPS_PROVIDER
+                ).mapNotNull { provider ->
+                    try { manager.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+                }.maxByOrNull { it.time } ?: return@runCatching null
+                val name = runCatching {
+                    @Suppress("DEPRECATION")
+                    android.location.Geocoder(context, Locale.CHINA)
+                        .getFromLocation(location.latitude, location.longitude, 1)
+                        ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: "当前位置"
+                WeatherCity(name, location.latitude, location.longitude)
+            }.getOrNull()
+            result.add(current ?: WeatherCity(DEFAULT_CITY, DEFAULT_LAT, DEFAULT_LON))
+        } else {
+            result.add(WeatherCityStore.manualDefault(context))
+        }
+
+        val selectedName = WeatherCityStore.selectedName(context)
+        if (selectedName.isNotBlank()) {
+            WeatherCityStore.cities(context).firstOrNull { it.name == selectedName }?.let(result::add)
+        }
+
+        return result.distinctBy { cityCacheKey(it) }
+    }
+
+    /** Refreshes a list sequentially so a bulk update never launches parallel duplicate requests. */
+    fun refreshCities(
+        context: Context,
+        cities: List<WeatherCity>,
+        callback: (List<WeatherSnapshot?>) -> Unit
+    ) {
+        val unique = cities.distinctBy { cityCacheKey(it) }
+        val results = mutableListOf<WeatherSnapshot?>()
+        fun refreshNext(index: Int) {
+            if (index >= unique.size) {
+                callback(results)
+                return
+            }
+            refreshForCity(context, unique[index]) { snapshot ->
+                results.add(snapshot)
+                refreshNext(index + 1)
+            }
+        }
+        refreshNext(0)
+    }
+
     /** Resolves the last known device location so the detail page can inspect its cache first. */
     fun resolveCurrentLocation(context: Context, callback: (WeatherCity?) -> Unit) {
         val appContext = context.applicationContext
