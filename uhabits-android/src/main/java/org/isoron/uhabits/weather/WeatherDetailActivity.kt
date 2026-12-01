@@ -1322,14 +1322,27 @@ class WeatherDetailActivity : AppCompatActivity() {
                     progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                     thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                 }
-                val ticks = TextView(this).apply {
-                    text = (0..23).joinToString(" ") { it.toString().padStart(2, '0') }
-                    textSize = 6f
-                    gravity = Gravity.CENTER
-                    setTextColor(secondaryText)
-                    includeFontPadding = false
-                    setSingleLine(true)
-                    setHorizontallyScrolling(true)
+                // Draw each hour label at the exact horizontal position of the
+                // corresponding SeekBar thumb, using the SeekBar's real inner track.
+                val ticks = object : View(this) {
+                    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = secondaryText
+                        textAlign = Paint.Align.CENTER
+                        textSize = dp(8f)
+                    }
+                    override fun onDraw(canvas: Canvas) {
+                        super.onDraw(canvas)
+                        tickPaint.color = secondaryText
+                        val fm = tickPaint.fontMetrics
+                        val baseline = height / 2f - (fm.ascent + fm.descent) / 2f
+                        val trackLeft = timeline.paddingLeft.toFloat()
+                        val trackWidth = (timeline.width - timeline.paddingLeft - timeline.paddingRight)
+                            .coerceAtLeast(0).toFloat()
+                        for (hour in 0..23) {
+                            val x = trackLeft + trackWidth * hour / 23f
+                            canvas.drawText(hour.toString().padStart(2, '0'), x, baseline, tickPaint)
+                        }
+                    }
                 }
                 val timelineFrame = FrameLayout(this)
                 val timelineBubble = label("", 11f, true, Color.WHITE).apply {
@@ -1372,8 +1385,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val time = hour.time.substringAfter('T').take(5)
                     detail.addView(label(
                         WeatherRepository.weatherIcon(hour.code) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
-                        17f, true, cardPrimary
-                    ))
+                        15f, true, cardPrimary
+                    ).apply {
+                        layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    })
                     detail.addView(View(this).apply {
                         setBackgroundColor(Color.argb(90, Color.red(cardPrimary), Color.green(cardPrimary), Color.blue(cardPrimary)))
                     }, LinearLayout.LayoutParams(-1, dp(1)).apply {
@@ -1461,20 +1478,19 @@ class WeatherDetailActivity : AppCompatActivity() {
                         marginStart = dp(4); marginEnd = dp(4)
                     })
                 }
+                // Compact, consistent spacing. The timeline and its real-position
+                // tick labels sit between the spiral and the horizontal hour cards.
                 content.addView(spiralClock, LinearLayout.LayoutParams(-1, dp(320)).apply {
                     topMargin = -dp(10)
-                    bottomMargin = dp(5)
+                    bottomMargin = dp(3)
                 })
-                content.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = dp(5)
-                })
-                content.addView(timelineFrame, LinearLayout.LayoutParams(-1, dp(57)))
+                content.addView(timelineFrame, LinearLayout.LayoutParams(-1, dp(52)))
                 content.addView(ticks, LinearLayout.LayoutParams(-1, dp(15)).apply {
-                    bottomMargin = dp(6)
+                    bottomMargin = dp(4)
                 })
-                content.addView(detail, LinearLayout.LayoutParams(-1, -2).apply {
-                    topMargin = dp(2)
-                })
+                content.addView(scroll, LinearLayout.LayoutParams(-1, -2))
+                // No margin: the detailed card directly touches the hourly-card strip.
+                content.addView(detail, LinearLayout.LayoutParams(-1, -2))
                 timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                         if (fromUser) {
