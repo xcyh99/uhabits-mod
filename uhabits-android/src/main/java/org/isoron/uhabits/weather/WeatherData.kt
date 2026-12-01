@@ -193,6 +193,30 @@ object WeatherRepository {
         }.start()
     }
 
+    /** Resolves the last known device location so the detail page can inspect its cache first. */
+    fun resolveCurrentLocation(context: Context, callback: (WeatherCity?) -> Unit) {
+        val appContext = context.applicationContext
+        Thread {
+            val city = runCatching {
+                val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+                val location = listOf(
+                    android.location.LocationManager.NETWORK_PROVIDER,
+                    android.location.LocationManager.GPS_PROVIDER
+                ).mapNotNull { provider ->
+                    try { manager.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+                }.maxByOrNull { it.time } ?: return@runCatching null
+                val name = runCatching {
+                    @Suppress("DEPRECATION")
+                    android.location.Geocoder(appContext, Locale.CHINA)
+                        .getFromLocation(location.latitude, location.longitude, 1)
+                        ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: "当前位置"
+                WeatherCity(name, location.latitude, location.longitude)
+            }.getOrNull()
+            android.os.Handler(android.os.Looper.getMainLooper()).post { callback(city) }
+        }.start()
+    }
+
     /** Resolves the last known device location; the caller must obtain runtime location permission first. */
     fun fetchCurrentLocation(context: Context, callback: (WeatherSnapshot?) -> Unit) {
         val appContext = context.applicationContext
