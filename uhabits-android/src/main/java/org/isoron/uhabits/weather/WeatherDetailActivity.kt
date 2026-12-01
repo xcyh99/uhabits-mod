@@ -25,7 +25,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -476,8 +475,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             val embedded = WeatherWidgetProvider().createEmbeddedWeatherView(
                 this, host, embeddedRefreshing
             )
-            host.addView(embedded, android.widget.FrameLayout.LayoutParams(-1, dp(161)))
-            section.addView(host, LinearLayout.LayoutParams(-1, dp(161)))
+            val embeddedHeight = embedded.layoutParams?.height?.takeIf { it > 0 } ?: dp(161)
+            host.addView(embedded, android.widget.FrameLayout.LayoutParams(-1, embeddedHeight))
+            section.addView(host, LinearLayout.LayoutParams(-1, embeddedHeight))
         }
         content.addView(section, LinearLayout.LayoutParams(-1, -2))
     }
