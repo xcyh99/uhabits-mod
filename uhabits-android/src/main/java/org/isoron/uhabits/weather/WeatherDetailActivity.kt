@@ -37,6 +37,11 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var isRefreshing = false
     private var refreshStartedAt = 0L
     private var refreshGeneration = 0
+    private var bulkRefreshActive = false
+    private var bulkRefreshTotal = 0
+    private var bulkRefreshCompleted = 0
+    private var bulkRefreshSuccess = 0
+    private var bulkRefreshFailed = 0
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var content: LinearLayout
     private var darkTheme = false
@@ -166,6 +171,53 @@ class WeatherDetailActivity : AppCompatActivity() {
     private fun manualRefresh() {
         val city = selectedCity
         if (city == null) fetchCurrentLocation() else refreshCity(city)
+    }
+
+    /** Refreshes saved cities sequentially without changing the selected city. */
+    private fun refreshAllCities() {
+        if (isRefreshing) return
+        val cities = WeatherCityStore.cities(this)
+        if (cities.isEmpty()) {
+            Toast.makeText(this, "没有可刷新的常用城市", Toast.LENGTH_SHORT).show()
+            return
+        }
+        bulkRefreshActive = true
+        bulkRefreshTotal = cities.size
+        bulkRefreshCompleted = 0
+        bulkRefreshSuccess = 0
+        bulkRefreshFailed = 0
+        val generation = beginRefresh()
+
+        fun refreshNext() {
+            if (generation != refreshGeneration || !bulkRefreshActive) return
+            if (bulkRefreshCompleted >= bulkRefreshTotal) {
+                bulkRefreshActive = false
+                finishRefresh(generation)
+                Toast.makeText(
+                    this,
+                    "全部刷新完成：成功 $bulkRefreshSuccess 个，失败 $bulkRefreshFailed 个",
+                    Toast.LENGTH_LONG
+                ).show()
+                render()
+                return
+            }
+            val city = cities[bulkRefreshCompleted]
+            WeatherRepository.refreshForCity(this, city) { fresh ->
+                runOnUiThread {
+                    if (generation != refreshGeneration || !bulkRefreshActive) return@runOnUiThread
+                    if (fresh != null) {
+                        bulkRefreshSuccess++
+                        if (!usingCurrentLocation && selectedCity == city) snapshot = fresh
+                    } else {
+                        bulkRefreshFailed++
+                    }
+                    bulkRefreshCompleted++
+                    render()
+                    refreshNext()
+                }
+            }
+        }
+        refreshNext()
     }
 
     private fun fetchCurrentLocation() {
@@ -392,8 +444,36 @@ class WeatherDetailActivity : AppCompatActivity() {
                 startActivity(Intent(this@WeatherDetailActivity, WeatherPageSettingsActivity::class.java))
             }
         })
-        content.addView(top)
         renderCityBar()
+        content.addView(top)
+
+        val refreshRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val currentRefresh = Button(this).apply {
+            text = "刷新当前城市"
+            isEnabled = !isRefreshing
+            setOnClickListener { manualRefresh() }
+        }
+        val allRefresh = Button(this).apply {
+            text = if (bulkRefreshActive) "全部刷新 ${bulkRefreshCompleted}/${bulkRefreshTotal}" else "全部刷新"
+            isEnabled = !isRefreshing
+            setOnClickListener { refreshAllCities() }
+        }
+        refreshRow.addView(currentRefresh, LinearLayout.LayoutParams(0, -2, 1f))
+        refreshRow.addView(allRefresh, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            marginStart = dp(8)
+        })
+        content.addView(refreshRow, LinearLayout.LayoutParams(-1, -2))
+        val refreshStatus = when {
+            bulkRefreshActive -> "正在刷新常用城市：$bulkRefreshCompleted/$bulkRefreshTotal（成功 $bulkRefreshSuccess，失败 $bulkRefreshFailed）"
+            isRefreshing -> "正在刷新当前城市…"
+            else -> "可刷新当前城市，也可一次刷新全部常用城市"
+        }
+        content.addView(label(refreshStatus, 11f, color = secondaryText).apply {
+            setPadding(0, dp(2), 0, dp(8))
+        })
 
         if (data == null) {
             val loadingRow = LinearLayout(this).apply {
@@ -401,9 +481,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             loadingRow.addView(label("天气数据加载中…", 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
-            loadingRow.addView(refreshIconButton())
             content.addView(loadingRow, LinearLayout.LayoutParams(-1, dp(54)))
-            content.addView(label("页面优先读取本地缓存；可点击右侧按钮手动刷新。", 12f, color = secondaryText))
+            content.addView(label("页面优先读取本地缓存；可使用上方刷新按钮更新数据。", 12f, color = secondaryText))
             return
         }
 
@@ -415,7 +494,6 @@ class WeatherDetailActivity : AppCompatActivity() {
             "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
             30f, true
         ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(0, -2, 1f))
-        currentWeatherRow.addView(refreshIconButton())
         content.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, -2))
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
 
