@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -624,23 +625,23 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 setPadding(dp(1), 0, dp(1), 0)
                 setText(store.getInt(heightKey, defaultHeight).toString())
             }
-            line.addView(heightInput, LinearLayout.LayoutParams(dp(42), dp(34)).apply {
-                rightMargin = dp(2)
+            line.addView(heightInput, LinearLayout.LayoutParams(dp(46), dp(38)).apply {
+                rightMargin = dp(4)
             })
             line.addView(TextView(this@WeatherWidgetSettingsActivity).apply {
                 text = "dp"
                 textSize = 10f
                 setTextColor(secondary)
-            }, LinearLayout.LayoutParams(-2, dp(34)).apply {
-                rightMargin = dp(3)
+            }, LinearLayout.LayoutParams(-2, dp(38)).apply {
+                rightMargin = dp(4)
             })
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "保存"
-                textSize = 8f
+                textSize = 10f
                 minHeight = 0
                 minWidth = 0
                 includeFontPadding = false
-                setPadding(dp(1), 0, dp(1), 0)
+                setPadding(dp(2), 0, dp(2), 0)
                 setOnClickListener {
                     val value = heightInput.text.toString().trim().toIntOrNull()
                     if (value == null || value !in 24..300) {
@@ -653,17 +654,17 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                         }
                     }
                 }
-            }, LinearLayout.LayoutParams(dp(38), dp(30)).apply {
-                rightMargin = dp(2)
+            }, LinearLayout.LayoutParams(dp(48), dp(36)).apply {
+                rightMargin = dp(4)
             })
             var rowVisibilitySwitch: Switch? = null
             line.addView(Button(this@WeatherWidgetSettingsActivity).apply {
                 text = "恢复默认"
-                textSize = 8f
+                textSize = 10f
                 minHeight = 0
                 minWidth = 0
                 includeFontPadding = false
-                setPadding(0, 0, 0, 0)
+                setPadding(dp(2), 0, dp(2), 0)
                 setOnClickListener {
                     store.edit()
                         .putInt(heightKey, defaultHeight)
@@ -678,8 +679,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                     rowVisibilitySwitch?.isChecked = true
                     refreshWeatherWidgets()
                 }
-            }, LinearLayout.LayoutParams(dp(56), dp(30)).apply {
-                rightMargin = dp(1)
+            }, LinearLayout.LayoutParams(dp(72), dp(36)).apply {
+                rightMargin = dp(4)
             })
             rowVisibilitySwitch = Switch(this@WeatherWidgetSettingsActivity).apply {
                 isChecked = store.getBoolean(visibleKey, true)
@@ -1182,6 +1183,78 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             java.util.Locale.CHINA, "%.2f 倍",
             store.getFloat(PREF_CURVE_GAIN, DEFAULT_CURVE_GAIN).coerceAtLeast(MIN_GAIN)
         )
+        // Normalize the settings page after all controls have been created.
+        // This is presentation-only: preferences, listeners and widget behavior stay unchanged.
+        root.setPadding(dp(14), dp(10), dp(14), dp(12))
+        (root.getChildAt(0) as? TextView)?.setPadding(dp(2), dp(4), dp(2), dp(4))
+        (root.getChildAt(1) as? TextView)?.setPadding(dp(2), 0, dp(2), dp(8))
+
+        fun normalizeSettingsControls(view: View) {
+            when (view) {
+                is Button -> {
+                    view.isAllCaps = false
+                    view.textSize = 12f
+                    view.includeFontPadding = false
+                    view.minHeight = dp(36)
+                    val params = view.layoutParams
+                    if (params != null) {
+                        params.height = dp(38)
+                        if (params.width == -2) view.minWidth = dp(72)
+                        view.layoutParams = params
+                    }
+                }
+                is EditText -> {
+                    view.textSize = if (view.inputType == InputType.TYPE_CLASS_NUMBER) 12f else 13f
+                    val params = view.layoutParams
+                    if (params != null) {
+                        params.height = dp(40)
+                        view.layoutParams = params
+                    }
+                }
+                is Spinner -> {
+                    val params = view.layoutParams
+                    if (params != null) {
+                        params.height = dp(40)
+                        view.layoutParams = params
+                    }
+                }
+                is Switch -> {
+                    view.textSize = 12f
+                    view.minHeight = dp(36)
+                }
+                is SeekBar -> view.minimumHeight = dp(28)
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) {
+                    normalizeSettingsControls(view.getChildAt(index))
+                }
+            }
+        }
+
+        // Every top-level settings group uses the same compact card treatment.
+        for (index in 2 until root.childCount) {
+            val cardView = root.getChildAt(index)
+            if (cardView is LinearLayout) {
+                cardView.setPadding(dp(12), dp(9), dp(12), dp(9))
+                cardView.background = GradientDrawable().apply {
+                    setColor(cardColor)
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+                }
+                (cardView.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                    params.bottomMargin = dp(8)
+                    cardView.layoutParams = params
+                }
+                if (cardView.childCount > 1) {
+                    val description = cardView.getChildAt(1)
+                    if (description is TextView && description.textSize / density <= 13f) {
+                        description.setPadding(0, dp(3), 0, dp(6))
+                    }
+                }
+            }
+            normalizeSettingsControls(cardView)
+        }
+
         setContentView(android.widget.ScrollView(this).apply {
             isFillViewport = true
             addView(root)
