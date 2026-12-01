@@ -179,13 +179,11 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedDate = null
         snapshot = null
         render()
-        WeatherRepository.fetchCurrentLocation(this) { fresh ->
-            runOnUiThread {
-                if (selectedCity == null) {
-                    if (fresh != null) snapshot = fresh
-                    else Toast.makeText(this, "暂时无法获取当前位置，请检查定位服务", Toast.LENGTH_SHORT).show()
-                    render()
-                }
+        WeatherRepository.resolveCurrentLocation(this) { city ->
+            if (city == null) {
+                Toast.makeText(this, "暂时无法获取当前位置，请检查定位服务", Toast.LENGTH_SHORT).show()
+            } else {
+                chooseCity(city)
             }
         }
     }
@@ -315,14 +313,17 @@ class WeatherDetailActivity : AppCompatActivity() {
         text = "⟳"
         textSize = 25f
         gravity = Gravity.CENTER
-        setTextColor(if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128))
+        setTextColor(if (isRefreshing) Color.rgb(35, 125, 72)
+            else if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128))
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (darkTheme) Color.rgb(53, 62, 76) else Color.rgb(232, 241, 249))
-            setStroke(dp(1), if (darkTheme) Color.rgb(83, 105, 132) else Color.rgb(199, 216, 231))
+            setColor(if (isRefreshing) Color.rgb(190, 238, 207)
+                else if (darkTheme) Color.rgb(53, 62, 76) else Color.rgb(232, 241, 249))
+            setStroke(dp(1), if (isRefreshing) Color.rgb(67, 170, 105)
+                else if (darkTheme) Color.rgb(83, 105, 132) else Color.rgb(199, 216, 231))
         }
         contentDescription = "刷新天气"
-        setOnClickListener { manualRefresh() }
+        setOnClickListener { if (!isRefreshing) manualRefresh() }
         layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
             marginStart = dp(8)
         }
@@ -336,7 +337,37 @@ class WeatherDetailActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val cityName = data?.city ?: selectedCity?.name ?: "当前位置"
-        top.addView(label("$cityName 天气", 21f, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val cityInfo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val prefs = PreferenceManager.getDefaultSharedPreferences(this@WeatherDetailActivity)
+            val staleHours = prefs.getInt(
+                WeatherWidgetSettingsActivity.PREF_STALE_HOURS,
+                WeatherWidgetSettingsActivity.DEFAULT_STALE_HOURS
+            ).coerceIn(1, 24)
+            val age = (System.currentTimeMillis() - (data?.fetchedAt ?: 0L)).coerceAtLeast(0L)
+            val stale = data != null && data.fetchedAt > 0L &&
+                age >= staleHours * 60L * 60L * 1000L
+            val infoColor = if (stale) 0xFFFF5555.toInt() else primaryText
+            addView(label(cityName, 18f, true, infoColor))
+            if (data != null && data.fetchedAt > 0L) {
+                val exactTime = java.text.SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA
+                ).format(java.util.Date(data.fetchedAt))
+                val minutes = age / 60000L
+                val relative = when {
+                    minutes < 1L -> "刚刚更新"
+                    minutes < 60L -> "${minutes}分钟前更新"
+                    minutes < 1440L -> "${minutes / 60L}小时前更新"
+                    else -> "${minutes / 1440L}天前更新"
+                }
+                addView(label("更新时间：$exactTime", 10f, color = infoColor))
+                addView(label(relative, 10f, color = infoColor))
+            } else {
+                addView(label("更新时间：暂无", 10f, color = infoColor))
+                addView(label("暂无更新时间", 10f, color = infoColor))
+            }
+        }
+        top.addView(cityInfo, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(Button(this).apply {
             text = "组件设置"
             setOnClickListener {
