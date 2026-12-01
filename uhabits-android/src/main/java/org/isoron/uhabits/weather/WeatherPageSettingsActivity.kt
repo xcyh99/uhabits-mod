@@ -121,6 +121,9 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             )
         }
         sourceCard.addView(sourceSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        if (sourceSpinner.selectedItemPosition == 1) {
+            WeatherPagePreferencesContext.ensureInitialized(this)
+        }
         val configurePageSettings = Button(this).apply {
             text = "配置页面天气组件"
             visibility = if (sourceSpinner.selectedItemPosition == 1) android.view.View.VISIBLE else android.view.View.GONE
