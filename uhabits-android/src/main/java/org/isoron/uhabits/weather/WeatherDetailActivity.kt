@@ -74,7 +74,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             else intent.getStringExtra(EXTRA_DATE)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(24))
+            setPadding(dp(16), dp(12), dp(16), 0)
             setBackgroundColor(pageBackground)
         }
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
@@ -632,10 +632,28 @@ class WeatherDetailActivity : AppCompatActivity() {
                     else -> "${minutes / 1440L}天前更新"
                 }
                 addView(label("更新时间：$exactTime", 10f, color = infoColor))
-                addView(label(relative, 10f, color = infoColor))
+                val updateMetaRow = LinearLayout(this@WeatherDetailActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(label(relative, 10f, color = infoColor),
+                        LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(label("(Open-Meteo)", 8f, color = secondaryText).apply {
+                        setSingleLine(true)
+                    }, LinearLayout.LayoutParams(-2, -2))
+                }
+                addView(updateMetaRow)
             } else {
                 addView(label("更新时间：暂无", 10f, color = infoColor))
-                addView(label("暂无更新时间", 10f, color = infoColor))
+                val updateMetaRow = LinearLayout(this@WeatherDetailActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(label("暂无更新时间", 10f, color = infoColor),
+                        LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(label("(Open-Meteo)", 8f, color = secondaryText).apply {
+                        setSingleLine(true)
+                    }, LinearLayout.LayoutParams(-2, -2))
+                }
+                addView(updateMetaRow)
             }
         }
         top.addView(cityInfo, LinearLayout.LayoutParams(0, -2, 1f))
@@ -1305,11 +1323,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                     thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                 }
                 val ticks = TextView(this).apply {
-                    text = (0..23).joinToString("   ") { it.toString().padStart(2, '0') }
-                    textSize = 8f
+                    text = (0..23).joinToString(" ") { it.toString().padStart(2, '0') }
+                    textSize = 6f
                     gravity = Gravity.CENTER
                     setTextColor(secondaryText)
                     includeFontPadding = false
+                    setSingleLine(true)
+                    setHorizontallyScrolling(true)
                 }
                 val timelineFrame = FrameLayout(this)
                 val timelineBubble = label("", 11f, true, Color.WHITE).apply {
@@ -1335,13 +1355,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                         timelineBubble.translationX = left
                     }
                 }
-                content.addView(timelineFrame, LinearLayout.LayoutParams(-1, dp(57)))
-                content.addView(ticks, LinearLayout.LayoutParams(-1, dp(15)).apply {
-                    bottomMargin = dp(6)
-                })
                 val detail = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(dp(13), dp(17), dp(13), dp(11))
+                    setPadding(dp(13), dp(9), dp(13), dp(5))
                     background = HourBubbleDrawable(
                         Color.argb(sharedCardAlpha * 255 / 100, Color.red(sharedCardColor),
                             Color.green(sharedCardColor), Color.blue(sharedCardColor)),
@@ -1361,7 +1377,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     detail.addView(View(this).apply {
                         setBackgroundColor(Color.argb(90, Color.red(cardPrimary), Color.green(cardPrimary), Color.blue(cardPrimary)))
                     }, LinearLayout.LayoutParams(-1, dp(1)).apply {
-                        topMargin = dp(7); bottomMargin = dp(5)
+                        topMargin = dp(4); bottomMargin = dp(3)
                     })
                     val direction = hour.windDirection?.let {
                         val names = arrayOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
@@ -1385,7 +1401,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         }
                         listOf(pair.first, pair.second).forEach { value ->
                             row.addView(label(value, 13.5f, color = cardPrimary).apply {
-                                setPadding(dp(2), dp(5), dp(2), dp(5))
+                                setPadding(dp(2), dp(2), dp(2), dp(2))
                                 setSingleLine(true)
                             }, LinearLayout.LayoutParams(0, -2, 1f))
                         }
@@ -1417,53 +1433,47 @@ class WeatherDetailActivity : AppCompatActivity() {
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
+                spiralClock = SpiralWeatherClockView(this, hours, selectedIndex) { index ->
+                    select(index, true)
+                }
                 hours.forEachIndexed { index, hour ->
-                    // B39: keep all 24 hourly cards compact and uniform so the
-                    // added 00:00 card does not make the strip visually crowded.
+                    // B40: restore content-sized hourly cards and the original
+                    // inner spacing; each card wraps its own weather content.
                     val item = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
-                        setPadding(dp(4), dp(7), dp(4), dp(7))
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
                         background = GradientDrawable().apply {
                             setColor(if (index == selectedIndex) selectedCardColor else cardColor)
                             cornerRadius = dp(11).toFloat()
                             setStroke(dp(1), if (index == selectedIndex) Color.rgb(74, 145, 190) else cardStroke)
                         }
-                        addView(label(hour.time.substringAfter('T').take(5), 9f).apply {
-                            setSingleLine(true)
+                        addView(label(hour.time.substringAfter('T').take(5), 10f))
+                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
+                            setPadding(0, dp(4), 0, dp(4))
                         })
-                        addView(label(WeatherRepository.weatherIcon(hour.code), 19f).apply {
-                            setPadding(0, dp(3), 0, dp(3))
-                        })
-                        addView(label(hour.temperature.toString() + "°", 13f, true).apply {
-                            setSingleLine(true)
-                        })
-                        addView(label("雨" + hour.rain + "%", 8.5f, color = secondaryText).apply {
-                            setSingleLine(true)
-                        })
-                        addView(label("风" + hour.wind, 8.5f, color = secondaryText).apply {
-                            setSingleLine(true)
-                        })
+                        addView(label(hour.temperature.toString() + "°", 14f, true))
+                        addView(label("雨" + hour.rain + "%", 9f, color = secondaryText))
+                        addView(label("风" + hour.wind, 9f, color = secondaryText))
                         setOnClickListener { select(index, true) }
                     }
-                    strip.addView(item, LinearLayout.LayoutParams(dp(58), -2).apply {
-                        marginStart = dp(3); marginEnd = dp(3)
+                    strip.addView(item, LinearLayout.LayoutParams(-2, -2).apply {
+                        marginStart = dp(4); marginEnd = dp(4)
                     })
                 }
+                content.addView(spiralClock, LinearLayout.LayoutParams(-1, dp(320)).apply {
+                    topMargin = -dp(10)
+                    bottomMargin = dp(5)
+                })
                 content.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = dp(5)
                 })
+                content.addView(timelineFrame, LinearLayout.LayoutParams(-1, dp(57)))
+                content.addView(ticks, LinearLayout.LayoutParams(-1, dp(15)).apply {
+                    bottomMargin = dp(6)
+                })
                 content.addView(detail, LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = dp(2)
-                })
-                spiralClock = SpiralWeatherClockView(this, hours, selectedIndex) { index ->
-                    select(index, true)
-                }
-                content.addView(spiralClock, LinearLayout.LayoutParams(-1, dp(320)).apply {
-                    // Lift the clock closer to the selected-hour detail card,
-                    // while preserving a small visual gap before the outer ring.
-                    topMargin = -dp(10)
-                    bottomMargin = dp(5)
                 })
                 timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -1543,10 +1553,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             content.addView(label("未来七天天气数据暂不完整", 13f, color = secondaryText))
         }
 
-        content.addView(label(
-            "天气数据来源：Open-Meteo（CC BY 4.0）",
-            10f, color = secondaryText
-        ).apply { setPadding(0, dp(22), 0, 0) })
+
     }
 
     override fun onDestroy() {
@@ -1564,7 +1571,7 @@ class WeatherDetailActivity : AppCompatActivity() {
 /**
  * B39: all 24 hourly weather icons, including 00:00, on a constant-pitch
  * Archimedean spiral. Twelve rays are spaced evenly at 30-degree intervals.
- * Hour 00 starts partway out on the 1 o'clock ray; each later hour advances
+ * Hour 00 starts partway out on the 12 o'clock ray; each later hour advances
  * clockwise to the next ray while the spiral radius grows at a constant rate.
  */
 private class SpiralWeatherClockView(
@@ -1635,9 +1642,9 @@ private class SpiralWeatherClockView(
         points.clear()
         entries.forEach { (_, hour) ->
             val h = hourOf(hour)
-            // Hour 00 is on the 1 o'clock ray; every next hour advances 30°
-            // clockwise and one equal step along the same Archimedean spiral.
-            val angle = Math.toRadians((-60.0 + h * 30.0))
+            // Hour 00 is on the vertical 12 o'clock ray; every next hour
+            // advances 30° clockwise along the same Archimedean spiral.
+            val angle = Math.toRadians((-90.0 + h * 30.0))
             val radius = spiralRadius(h.toFloat(), outer)
             points.add(android.graphics.PointF(
                 cx + (kotlin.math.cos(angle) * radius).toFloat(),
@@ -1665,7 +1672,7 @@ private class SpiralWeatherClockView(
             alpha = 42
         }
         for (i in 0 until 12) {
-            val angle = Math.toRadians(-60.0 + i * 30.0)
+            val angle = Math.toRadians(-90.0 + i * 30.0)
             canvas.drawLine(
                 cx, cy,
                 cx + (kotlin.math.cos(angle) * outer).toFloat(),
@@ -1684,8 +1691,8 @@ private class SpiralWeatherClockView(
             val path = Path()
             for (step in 0..samples) {
                 val progress = step.toFloat() / samples
-                val angleDegrees = -60.0 + totalDegrees * progress
-                val turns = (angleDegrees + 60.0) / 360.0
+                val angleDegrees = -90.0 + totalDegrees * progress
+                val turns = (angleDegrees + 90.0) / 360.0
                 val radius = spiralRadius(turns.toFloat() * 12f, outer)
                 val angle = Math.toRadians(angleDegrees)
                 val x = cx + (kotlin.math.cos(angle) * radius).toFloat()
