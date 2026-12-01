@@ -296,6 +296,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 ids.forEach { id ->
                     manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), fresh))
                 }
+                context.sendBroadcast(
+                    Intent(ACTION_EMBEDDED_INVALIDATE)
+                        .setPackage(context.packageName)
+                        .putExtra(EXTRA_EMBEDDED_REFRESHING, false)
+                )
             }
         }
     }
