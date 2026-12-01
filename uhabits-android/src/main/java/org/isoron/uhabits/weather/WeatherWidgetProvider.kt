@@ -1365,7 +1365,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_EMBEDDED_INVALIDATE = "org.isoron.habits.action.WEATHER_EMBEDDED_INVALIDATE"
         const val EXTRA_EMBEDDED_REFRESHING = "weather_embedded_refreshing"
-        private const val EXTRA_PAGE_EMBEDDED = "weather_page_embedded_action"
+        const val EXTRA_PAGE_EMBEDDED = "weather_page_embedded_action"
         private const val ACTION_SELECT_DAY = "org.isoron.habits.action.SELECT_WEATHER_DAY"
         private const val ACTION_AUTO_RESET_DAY = "org.isoron.habits.action.AUTO_RESET_WEATHER_DAY"
         private const val ACTION_REFRESH_WEATHER = "org.isoron.habits.action.REFRESH_WEATHER"
