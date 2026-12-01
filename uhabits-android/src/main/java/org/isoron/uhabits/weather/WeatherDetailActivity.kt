@@ -435,7 +435,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(18), 0, dp(9))
             }, LinearLayout.LayoutParams(-1, -2))
-            val dayStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            // Match the desktop weather widget: seven equal-width forecast columns.
+            // The chart below uses the same 1/7-width grid rather than measuring
+            // a second, potentially different set of child coordinates.
+            val dayStrip = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                weightSum = 7f
+            }
             visibleDays.forEach { forecast ->
                 val isSelected = forecast.date == selectedDate
                 val item = LinearLayout(this).apply {
@@ -461,9 +467,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            // The day columns and chart must occupy identical horizontal bounds.
-            // Each weighted column therefore has one stable center shared by its
-            // weekday, weather icon, high/low values, and the two curve nodes.
+            // Like the desktop widget, each of the seven forecast columns
+            // receives exactly one seventh of this full-width row.
             content.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
 
             val chart = ImageView(this).apply {
@@ -486,15 +491,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                 } else true
             }
             content.addView(chart, LinearLayout.LayoutParams(-1, chartHeight))
-            // Render only after layout and read each forecast column's real center.
-            // The curve nodes use these exact positions instead of independently
-            // estimating seven equal-width centers.
+            // Use the same equal-width seven-column grid as the desktop widget:
+            // node centers are x = width * (index + 0.5) / 7. No independently
+            // measured child positions or coordinate conversion are involved.
             chart.post {
                 if (chart.parent != null && chart.width > 0) {
-                    val columnCenters = (0 until 7).map { index ->
-                        val column = dayStrip.getChildAt(index)
-                        dayStrip.left + column.left + column.width / 2f - chart.left
-                    }
                     val bitmap: Bitmap = WeatherLineBitmapRenderer.render(
                         highs = visibleDays.map { it.high },
                         lows = visibleDays.map { it.low },
@@ -502,8 +503,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         heightPx = chart.height.coerceAtLeast(1),
                         density = density,
                         curveGain = curveGain,
-                        selectedIndex = selectedIndex,
-                        columnCentersPx = columnCenters
+                        selectedIndex = selectedIndex
                     )
                     chart.setImageBitmap(bitmap)
                 }
