@@ -158,12 +158,24 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         parent: android.view.ViewGroup,
         isRefreshing: Boolean = false
     ): android.view.View {
-        val density = context.resources.displayMetrics.density
-        val widthDp = (context.resources.displayMetrics.widthPixels / density - 32f)
+        val source = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .getString(
+                WeatherPageSettingsActivity.PREF_WIDGET_SETTINGS_SOURCE,
+                WeatherPageSettingsActivity.SOURCE_DESKTOP
+            )
+        val weatherContext = if (source == WeatherPageSettingsActivity.SOURCE_PAGE) {
+            WeatherPagePreferencesContext.context(context).also {
+                WeatherPagePreferencesContext.ensureInitialized(context)
+            }
+        } else {
+            context
+        }
+        val density = weatherContext.resources.displayMetrics.density
+        val widthDp = (weatherContext.resources.displayMetrics.widthPixels / density - 32f)
             .toInt().coerceAtLeast(180)
-        val manager = AppWidgetManager.getInstance(context)
+        val manager = AppWidgetManager.getInstance(weatherContext)
         val widgetIds = manager.getAppWidgetIds(
-            ComponentName(context, WeatherWidgetProvider::class.java)
+            ComponentName(weatherContext, WeatherWidgetProvider::class.java)
         )
         // Reuse the actual desktop widget's configured height when one exists.
         val options = widgetIds.firstOrNull()?.let { manager.getAppWidgetOptions(it) } ?: Bundle()
@@ -173,11 +185,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
             options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
         }
-        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(weatherContext)
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
-        val snapshot = WeatherRepository.load(context, readHistory)
-        val remoteViews = createWeatherViews(context, options, snapshot, isRefreshing)
-        val embeddedView = remoteViews.apply(context, parent)
+        val snapshot = WeatherRepository.load(weatherContext, readHistory)
+        val remoteViews = createWeatherViews(weatherContext, options, snapshot, isRefreshing)
+        val embeddedView = remoteViews.apply(weatherContext, parent)
         val heightPx = (getWidgetHeightDp(options) * density).toInt().coerceAtLeast(1)
         embeddedView.layoutParams = android.view.ViewGroup.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
