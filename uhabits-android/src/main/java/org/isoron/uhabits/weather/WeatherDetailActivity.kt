@@ -836,6 +836,21 @@ class WeatherDetailActivity : AppCompatActivity() {
             fun number(value: Double?, suffix: String, decimals: Int = 0): String =
                 value?.let { String.format(java.util.Locale.CHINA, "%.${decimals}f%s", it, suffix) } ?: "暂无"
 
+            fun withSmallerUnits(value: String): CharSequence {
+                val styled = android.text.SpannableString(value)
+                // Match units anywhere, including km/h before a wind direction and 小时 at the end.
+                val unitPattern = Regex(" km/h| 小时| hPa|°C| mm| km|°|%")
+                unitPattern.findAll(value).forEach { match ->
+                    styled.setSpan(
+                        android.text.style.RelativeSizeSpan(0.72f),
+                        match.range.first,
+                        match.range.last + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+                return styled
+            }
+
             val month = day.date.substring(5, 7).toIntOrNull() ?: 0
             val dateNumber = day.date.substring(8, 10).toIntOrNull() ?: 0
             val dateText = "${month}月${dateNumber}日"
@@ -850,7 +865,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     dp(178), -2, Gravity.START or Gravity.CENTER_VERTICAL
                 ))
                 // Keep the city in the visual center area, shifted only slightly right.
-                addView(label(cityTitle, 15f, true, cardSecondary).apply {
+                addView(label(cityTitle, 21f, true, cardSecondary).apply {
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER
@@ -956,14 +971,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         setPadding(0, dp(2), 0, 0)
                         setSingleLine(true)
                     }
-                    val styled = android.text.SpannableString(value)
-                    val unit = Regex("(?: km/h| mm| km| hPa|°C|°|%)$")
-                    unit.find(value)?.let {
-                        styled.setSpan(android.text.style.RelativeSizeSpan(0.72f),
-                            it.range.first, it.range.last + 1,
-                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    }
-                    valueView.text = styled
+                    valueView.text = withSmallerUnits(value)
                     addView(valueView)
                 }
                 cell.addView(column, LinearLayout.LayoutParams(0, -2, 1f))
@@ -1007,42 +1015,104 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(5), 0, dp(2))
             }
-            fun sunIcon(isSunrise: Boolean): View = object : View(this) {
-                private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    color = cardSecondary
+            fun weatherTimeIcon(kind: Int): View = object : View(this) {
+                private val sunPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFFD6A94D.toInt()
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = 1.7f * resources.displayMetrics.density
+                    strokeWidth = 1.8f * resources.displayMetrics.density
                     strokeCap = android.graphics.Paint.Cap.ROUND
+                    strokeJoin = android.graphics.Paint.Join.ROUND
                 }
+                private val horizonPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFF89939D.toInt()
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = 1.8f * resources.displayMetrics.density
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                    strokeJoin = android.graphics.Paint.Join.ROUND
+                }
+
+                private fun drawArrow(
+                    canvas: android.graphics.Canvas,
+                    x: Float,
+                    y: Float,
+                    direction: Float
+                ) {
+                    val length = dp(3).toFloat()
+                    val halfWidth = dp(2).toFloat()
+                    val tipY = y + direction * length
+                    canvas.drawLine(x, y, x, tipY, sunPaint)
+                    canvas.drawLine(x, tipY, x - halfWidth, tipY - direction * halfWidth, sunPaint)
+                    canvas.drawLine(x, tipY, x + halfWidth, tipY - direction * halfWidth, sunPaint)
+                }
+
                 override fun onDraw(canvas: android.graphics.Canvas) {
                     super.onDraw(canvas)
+                    if (kind == 2) {
+                        // Sunshine duration: a clock face plus a separate sun at upper right.
+                        val clockRadius = dp(8).toFloat()
+                        val clockCx = width * 0.42f
+                        val clockCy = height * 0.62f
+                        canvas.drawCircle(clockCx, clockCy, clockRadius, horizonPaint)
+                        canvas.drawLine(
+                            clockCx, clockCy, clockCx, clockCy - dp(5).toFloat(), horizonPaint
+                        )
+                        canvas.drawLine(
+                            clockCx, clockCy, clockCx + dp(5).toFloat(), clockCy + dp(2).toFloat(),
+                            horizonPaint
+                        )
+                        val sunCx = width * 0.76f
+                        val sunCy = height * 0.27f
+                        val sunRadius = dp(4).toFloat()
+                        canvas.drawCircle(sunCx, sunCy, sunRadius, sunPaint)
+                        for (index in 0 until 8) {
+                            val angle = Math.toRadians(index * 45.0)
+                            val inner = sunRadius + dp(1).toFloat()
+                            val outer = sunRadius + dp(3).toFloat()
+                            val x1 = sunCx + kotlin.math.cos(angle).toFloat() * inner
+                            val y1 = sunCy + kotlin.math.sin(angle).toFloat() * inner
+                            val x2 = sunCx + kotlin.math.cos(angle).toFloat() * outer
+                            val y2 = sunCy + kotlin.math.sin(angle).toFloat() * outer
+                            canvas.drawLine(x1, y1, x2, y2, sunPaint)
+                        }
+                        return
+                    }
+
                     val cx = width / 2f
-                    val horizon = height * 0.66f
-                    val radius = dp(6).toFloat()
-                    val cy = if (isSunrise) horizon else horizon - dp(1)
-                    canvas.drawCircle(cx, cy, radius, paint)
-                    // Horizon masks the lower half of the sun, creating a clean
-                    // sunrise/sunset glyph without platform-dependent emoji artwork.
-                    canvas.drawLine(dp(2).toFloat(), horizon, width - dp(2).toFloat(), horizon, paint)
-                    val rayStart = if (isSunrise) horizon - radius - dp(2) else horizon + dp(2)
-                    val direction = if (isSunrise) -1f else 1f
+                    val horizon = height * 0.70f
+                    val radius = dp(7).toFloat()
+                    val sunBounds = android.graphics.RectF(
+                        cx - radius, horizon - radius, cx + radius, horizon + radius
+                    )
+                    // Draw only the visible upper semicircle; the horizon forms its flat base.
+                    canvas.drawArc(sunBounds, 180f, 180f, false, sunPaint)
+                    canvas.drawLine(
+                        dp(2).toFloat(), horizon, width - dp(2).toFloat(), horizon, horizonPaint
+                    )
+                    val direction = if (kind == 0) -1f else 1f
+                    val rayBaseY = if (kind == 0) horizon - radius - dp(2) else horizon + radius + dp(2)
                     listOf(-1f, 0f, 1f).forEach { offset ->
-                        val x = cx + offset * dp(10)
-                        val y1 = rayStart + if (offset == 0f) 0f else dp(2).toFloat()
-                        val y2 = y1 + direction * dp(4)
-                        canvas.drawLine(x, y1, x, y2, paint)
+                        val x = cx + offset * dp(10).toFloat()
+                        val baseY = rayBaseY + if (offset == 0f) 0f else direction * dp(1).toFloat()
+                        drawArrow(canvas, x, baseY, direction)
                     }
                 }
-            }.apply { contentDescription = if (isSunrise) "日出" else "日落" }
-            fun sunCell(isSunrise: Boolean, title: String, value: String, weight: Float) {
+            }.apply {
+                contentDescription = when (kind) {
+                    0 -> "日出"
+                    1 -> "日落"
+                    else -> "日照时长"
+                }
+            }
+            fun sunCell(kind: Int, title: String, value: String, weight: Float) {
                 val cell = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(sunIcon(isSunrise), LinearLayout.LayoutParams(dp(31), dp(31)))
+                    addView(weatherTimeIcon(kind), LinearLayout.LayoutParams(dp(31), dp(31)))
                     val column = LinearLayout(this@WeatherDetailActivity).apply {
                         orientation = LinearLayout.VERTICAL
                         addView(label(title, 11f, false, cardSecondary))
                         addView(cardLabel(value, 16f, true).apply {
+                            text = withSmallerUnits(value)
                             setPadding(0, dp(2), 0, 0)
                             setSingleLine(true)
                         })
@@ -1051,11 +1121,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 sunRow.addView(cell, LinearLayout.LayoutParams(0, -2, weight))
             }
-            sunCell(true, "日出", sunrise, 1f)
+            sunCell(0, "日出", sunrise, 1f)
             cardDivider(sunRow, vertical = true, height = 43)
-            sunCell(false, "日落", sunset, 1f)
+            sunCell(1, "日落", sunset, 1f)
             cardDivider(sunRow, vertical = true, height = 43)
-            sunCell(true, "日照时长", number(sunshineHours, " 小时", 1), 1.15f)
+            sunCell(2, "日照时长", number(sunshineHours, " 小时", 1), 1.15f)
             details.addView(sunRow)
             content.addView(details)
 
