@@ -1389,9 +1389,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val child = strip.getChildAt(index)
                     scroll.smoothScrollTo((child.left + child.width / 2 - scroll.width / 2).coerceAtLeast(0), 0)
                 }
+                var spiralClock: SpiralWeatherClockView? = null
                 fun select(index: Int, recenter: Boolean) {
                     if (index !in hours.indices) return
                     selectedIndex = index
+                    spiralClock?.setSelectedIndex(index)
                     for (i in hours.indices) {
                         (strip.getChildAt(i) as? LinearLayout)?.background = GradientDrawable().apply {
                             setColor(if (i == index) selectedCardColor else cardColor)
@@ -1435,6 +1437,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                 })
                 content.addView(detail, LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = dp(2)
+                })
+                content.addView(label("创意24小时天气", 16f, true).apply {
+                    setPadding(0, dp(17), 0, dp(7))
+                })
+                spiralClock = SpiralWeatherClockView(this, hours, selectedIndex) { index ->
+                    select(index, true)
+                }
+                content.addView(spiralClock, LinearLayout.LayoutParams(-1, dp(320)).apply {
+                    bottomMargin = dp(5)
                 })
                 timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -1529,6 +1540,167 @@ class WeatherDetailActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_DATE = "weather_selected_date"
         const val EXTRA_FROM_WIDGET = "weather_opened_from_widget"
+    }
+}
+
+/**
+ * B35: compact spiral view of hourly weather.
+ * Hour 01 starts at the inner clock's 1 o'clock position. Hours 10-13
+ * smoothly expand outward, then hours 13-23 continue around the outer arc.
+ * The clock face contains weather icons only; time is shown by the existing
+ * selected-hour header when a node is tapped.
+ */
+private class SpiralWeatherClockView(
+    context: android.content.Context,
+    hours: List<WeatherHour>,
+    selected: Int,
+    private val onHourSelected: (Int) -> Unit
+) : View(context) {
+    private val entries = hours.mapIndexedNotNull { index, hour ->
+        val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
+        if (hourNumber != null && hourNumber in 1..23) index to hour else null
+    }
+    private val density = resources.displayMetrics.density
+    private fun dp(value: Float) = value * density
+    private var selectedIndex = entries.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(2f)
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = Color.rgb(132, 108, 202)
+    }
+    private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1f)
+        color = Color.GRAY
+        alpha = 105
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(dp(3f), dp(5f)), 0f)
+    }
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = dp(22f)
+    }
+    private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(112, 91, 180)
+        alpha = 35
+    }
+    private val points = mutableListOf<android.graphics.PointF>()
+
+    init {
+        isClickable = true
+        contentDescription = "螺旋天气钟，点击天气图标查看对应时刻"
+    }
+
+    fun setSelectedIndex(index: Int) {
+        val displayIndex = entries.indexOfFirst { it.first == index }
+        if (displayIndex >= 0 && selectedIndex != displayIndex) {
+            selectedIndex = displayIndex
+            invalidate()
+        }
+    }
+
+    private fun hourOf(hour: WeatherHour): Int =
+        (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 1).coerceIn(1, 23)
+
+    private fun buildPoints(cx: Float, cy: Float, outer: Float) {
+        points.clear()
+        val inner = outer * 0.62f
+        entries.forEach { (_, hour) ->
+            val h = hourOf(hour)
+            val t = ((h - 10).toFloat() / 3f).coerceIn(0f, 1f)
+            val eased = t * t * (3f - 2f * t)
+            val radius = inner + (outer - inner) * eased
+            val angle = Math.toRadians((-60.0 + (h - 1) * 30.0))
+            points.add(android.graphics.PointF(
+                cx + (kotlin.math.cos(angle) * radius).toFloat(),
+                cy + (kotlin.math.sin(angle) * radius).toFloat()
+            ))
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val side = minOf(width, height).toFloat()
+        if (side <= 0f || entries.isEmpty()) return
+        val cx = width / 2f
+        val cy = height / 2f
+        val outer = side / 2f - dp(25f)
+        if (outer <= dp(35f)) return
+        buildPoints(cx, cy, outer)
+        val inner = outer * 0.62f
+
+        // Very faint clock-face guides; no hour numerals or labels are drawn.
+        canvas.drawCircle(cx, cy, inner, guidePaint)
+        canvas.drawCircle(cx, cy, outer, guidePaint)
+
+        if (points.size >= 2) {
+            val path = Path()
+            path.moveTo(points[0].x, points[0].y)
+            for (i in 0 until points.size - 1) {
+                val p0 = points[(i - 1).coerceAtLeast(0)]
+                val p1 = points[i]
+                val p2 = points[i + 1]
+                val p3 = points[(i + 2).coerceAtMost(points.lastIndex)]
+                val c1x = p1.x + (p2.x - p0.x) / 6f
+                val c1y = p1.y + (p2.y - p0.y) / 6f
+                val c2x = p2.x - (p3.x - p1.x) / 6f
+                val c2y = p2.y - (p3.y - p1.y) / 6f
+                path.cubicTo(c1x, c1y, c2x, c2y, p2.x, p2.y)
+            }
+            canvas.drawPath(path, linePaint)
+        }
+
+        val fm = iconPaint.fontMetrics
+        val baselineOffset = -(fm.ascent + fm.descent) / 2f
+        entries.forEachIndexed { index, entry ->
+            val hour = entry.second
+            val point = points[index]
+            val selected = index == selectedIndex
+            if (selected) canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
+            iconPaint.textSize = dp(if (selected) 25f else 22f)
+            canvas.drawText(
+                WeatherRepository.weatherIcon(hour.code),
+                point.x,
+                point.y + baselineOffset,
+                iconPaint
+            )
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            if (points.size != entries.size) {
+                val side = minOf(width, height).toFloat()
+                buildPoints(width / 2f, height / 2f, side / 2f - dp(25f))
+            }
+            var nearest = -1
+            var nearestDistance = Float.MAX_VALUE
+            points.forEachIndexed { index, point ->
+                val distance = Math.hypot(
+                    (event.x - point.x).toDouble(),
+                    (event.y - point.y).toDouble()
+                ).toFloat()
+                if (distance < nearestDistance) {
+                    nearestDistance = distance
+                    nearest = index
+                }
+            }
+            if (nearest >= 0 && nearestDistance <= dp(27f)) {
+                selectedIndex = nearest
+                invalidate()
+                onHourSelected(entries[nearest].first)
+                performClick()
+                return true
+            }
+        }
+        return event.actionMasked == MotionEvent.ACTION_DOWN || super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 }
 
