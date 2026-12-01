@@ -1,6 +1,7 @@
 name: Android APK (stable signing)
 # 990B2 validation rerun after Kotlin widget signature fix
 # 111B26 validation includes fixed widget row height and shared weather detail cards
+# 111B26 compile-fix validation
 
 on:
   workflow_dispatch:
