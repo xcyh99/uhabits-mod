@@ -30,6 +30,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 
 /** User-adjustable appearance parameters for the weather home-screen widget. */
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
+    companion object { const val EXTRA_PAGE_SETTINGS = "weather_page_widget_settings_mode" }
     companion object {
         const val PREF_LOCATION_MODE = "weather_location_mode"
         const val LOCATION_MODE_AUTO = "auto"
@@ -83,7 +84,13 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         private const val STEPS = 100
     }
 
-    private val store by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
+    private val pageSettingsMode by lazy {
+        intent.getBooleanExtra(EXTRA_PAGE_SETTINGS, false)
+    }
+    private val settingsContext by lazy {
+        if (pageSettingsMode) WeatherPagePreferencesContext.context(this) else this
+    }
+    private val store by lazy { PreferenceManager.getDefaultSharedPreferences(settingsContext) }
     private var valueLabel: TextView? = null
     private var gainInput: EditText? = null
     private var locationModeSpinner: Spinner? = null
@@ -92,7 +99,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
         val preferences = (application as HabitsApplication).component.preferences
         AndroidThemeSwitcher(this, preferences).apply()
         super.onCreate(savedInstanceState)
-        title = "天气组件设置"
+        title = if (pageSettingsMode) "页面天气组件设置" else "天气组件设置"
 
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
@@ -108,14 +115,14 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setBackgroundColor(page)
         }
         root.addView(TextView(this).apply {
-            text = "天气组件参数"
+            text = if (pageSettingsMode) "页面天气组件参数" else "天气组件参数"
             textSize = 20f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(dp(2), dp(8), dp(2), dp(8))
         })
         root.addView(TextView(this).apply {
-            text = "调整桌面天气组件的显示与提醒参数。修改后会自动应用到已添加的天气组件。"
+            text = if (pageSettingsMode) "调整页面天气组件的独立显示与提醒参数，不影响桌面天气组件。" else "调整桌面天气组件的显示与提醒参数。修改后会自动应用到已添加的天气组件。"
             textSize = 13f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(16))
@@ -167,8 +174,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(primary)
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        val savedCities = WeatherCityStore.cities(this)
-        val manualCity = WeatherCityStore.manualDefault(this)
+        val savedCities = WeatherCityStore.cities(settingsContext)
+        val manualCity = WeatherCityStore.manualDefault(settingsContext)
         val citySpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@WeatherWidgetSettingsActivity,
@@ -222,8 +229,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                     return
                 }
                 val city = savedCities.getOrNull(position) ?: return
-                WeatherCityStore.setManualDefault(this@WeatherWidgetSettingsActivity, city)
-                WeatherRepository.setManualCity(this@WeatherWidgetSettingsActivity, city)
+                WeatherCityStore.setManualDefault(settingsContext, city)
+                WeatherRepository.setManualCity(settingsContext, city)
                 if (store.getString(PREF_LOCATION_MODE, LOCATION_MODE_MANUAL) == LOCATION_MODE_MANUAL) {
                     refreshWeatherWidgets()
                 }
@@ -1236,6 +1243,13 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
     }
 
     private fun refreshWeatherWidgets() {
+        if (pageSettingsMode) {
+            sendBroadcast(
+                Intent(WeatherWidgetProvider.ACTION_EMBEDDED_INVALIDATE)
+                    .setPackage(packageName)
+            )
+            return
+        }
         val manager = AppWidgetManager.getInstance(this)
         val ids = manager.getAppWidgetIds(ComponentName(this, WeatherWidgetProvider::class.java))
         if (ids.isNotEmpty()) {
