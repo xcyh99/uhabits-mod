@@ -313,7 +313,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, checked ->
                 store.edit().putBoolean(PREF_AUTO_UPDATE_ENABLED, checked).apply()
                 sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
-                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE")
+                    .putExtra(WeatherWidgetProvider.EXTRA_PAGE_EMBEDDED, pageSettingsMode))
             }
         }, LinearLayout.LayoutParams(-2, dp(38)))
         autoUpdateCard.addView(autoUpdateTitleRow)
@@ -820,7 +821,8 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
                 if (store.getInt(PREF_AUTO_RESET_MINUTES, 5) != minutes) {
                     store.edit().putInt(PREF_AUTO_RESET_MINUTES, minutes).apply()
                     sendBroadcast(Intent(this@WeatherWidgetSettingsActivity, WeatherWidgetProvider::class.java)
-                        .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET"))
+                        .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_RESET")
+                            .putExtra(WeatherWidgetProvider.EXTRA_PAGE_EMBEDDED, pageSettingsMode))
                     refreshWeatherWidgets()
                 }
             }
