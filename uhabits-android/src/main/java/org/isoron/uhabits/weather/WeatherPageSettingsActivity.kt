@@ -74,7 +74,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         })
         card.addView(row)
         card.addView(TextView(this).apply {
-            text = "关闭时：打开页面先读取上次缓存，不主动请求网络；首次没有缓存时仍会获取一次数据。页面右侧刷新按钮始终可以手动更新。此选项不影响桌面天气组件原有的定时自动刷新设置。"
+            text = "开启时：打开页面直接请求天气数据源。关闭时：优先读取本地缓存；如果没有缓存，则自动请求数据源获取天气。页面右侧刷新按钮始终可以手动更新。此选项不影响桌面天气组件原有的定时自动刷新设置。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(4))
