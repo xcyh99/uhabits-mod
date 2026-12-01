@@ -399,7 +399,12 @@ object WeatherRepository {
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: "当前位置"
                 WeatherCity(name, location.latitude, location.longitude)
             }.getOrNull()
-            result.add(current ?: WeatherCity(DEFAULT_CITY, DEFAULT_LAT, DEFAULT_LON))
+            val legacy = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            result.add(current ?: WeatherCity(
+                legacy.getString("city", DEFAULT_CITY) ?: DEFAULT_CITY,
+                legacy.getString("latitude", null)?.toDoubleOrNull() ?: DEFAULT_LAT,
+                legacy.getString("longitude", null)?.toDoubleOrNull() ?: DEFAULT_LON
+            ))
         } else {
             result.add(WeatherCityStore.manualDefault(context))
         }
