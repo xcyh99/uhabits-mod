@@ -1343,7 +1343,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                             gravity = Gravity.CENTER_VERTICAL
                         }
                         listOf(pair.first, pair.second).forEach { value ->
-                            row.addView(label(value, 12f, color = cardPrimary).apply {
+                            row.addView(label(value, 13.5f, color = cardPrimary).apply {
                                 setPadding(dp(2), dp(5), dp(2), dp(5))
                                 setSingleLine(true)
                             }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -1424,15 +1424,22 @@ class WeatherDetailActivity : AppCompatActivity() {
                         if (d < distance) { distance = d; nearest = i }
                     }
                     if (nearest != selectedIndex) select(nearest, false)
+                    // Wait until the native fling settles, then center the nearest card.
+                    scroll.removeCallbacks(snapAfterFling)
+                    scroll.postDelayed(snapAfterFling, 180)
                 }
                 var touchStartX = 0f
                 var touchStartY = 0f
                 val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+                val snapAfterFling = Runnable { center(selectedIndex) }
                 scroll.setOnTouchListener { view, event ->
                     when (event.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
                             touchStartX = event.x
                             touchStartY = event.y
+                            // HorizontalScrollView's native OverScroller is interrupted
+                            // by a new touch, allowing an immediate user-controlled stop.
+                            scroll.removeCallbacks(snapAfterFling)
                         }
                         MotionEvent.ACTION_MOVE -> {
                             val dx = kotlin.math.abs(event.x - touchStartX)
@@ -1445,9 +1452,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                             view.parent?.requestDisallowInterceptTouchEvent(false)
-                            // After the finger is lifted, snap the nearest hour card
-                            // to the viewport center and keep the seek bar/detail in sync.
-                            scroll.post { center(selectedIndex) }
+                            // Let native inertial scrolling finish naturally before snapping.
+                            scroll.removeCallbacks(snapAfterFling)
+                            scroll.postDelayed(snapAfterFling, 180)
                         }
                     }
                     false
