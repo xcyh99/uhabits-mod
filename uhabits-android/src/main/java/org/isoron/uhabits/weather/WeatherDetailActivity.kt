@@ -864,27 +864,21 @@ class WeatherDetailActivity : AppCompatActivity() {
                 addView(dateLabel, android.widget.FrameLayout.LayoutParams(
                     dp(178), -2, Gravity.START or Gravity.CENTER_VERTICAL
                 ))
-                // Center the city by default; shift it right only when it gets too
-                // close to the date/weekday text on the left. Do not ellipsize it.
+                // B29: right-align the city name against the card's right edge.
+                // Keep the full name visible without ellipsizing.
                 val cityLabel = label(cityTitle, 21f, true, cardSecondary).apply {
                     maxLines = 1
-                    gravity = Gravity.CENTER
+                    gravity = Gravity.END
                 }
                 addView(cityLabel, android.widget.FrameLayout.LayoutParams(
-                    -2, -2, Gravity.CENTER
+                    -2, -2, Gravity.END or Gravity.CENTER_VERTICAL
                 ))
-                addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                    val dateTextWidth = dateLabel.paint.measureText(dateLabel.text.toString()).toInt()
-                    val cityLeftAtCenter = (width - cityLabel.measuredWidth) / 2
-                    val minimumLeft = dateTextWidth + dp(8)
-                    cityLabel.translationX = (minimumLeft - cityLeftAtCenter)
-                        .coerceAtLeast(0).toFloat()
-                }
             }
             details.addView(heading)
             cardDivider(details)
 
             // B28: give every supported weather code its own concise, condition-specific guidance.
+            // B29 only changes the card heading alignment, wind-direction wording, and temperature labels/colors.
             val weatherDescription = when (day.code) {
                 0 -> "晴空少云，日照充足，适合户外活动"
                 1 -> "以晴为主，云量较少，天气较舒适"
@@ -939,15 +933,13 @@ class WeatherDetailActivity : AppCompatActivity() {
             val high = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                addView(cardLabel("${day.high}°", 30f, true))
-                addView(label("高温", 12f, false, cardSecondary))
+                addView(cardLabel("${day.high}°", 30f, true, highTemperatureColor))
             }
             val low = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(dp(8), 0, 0, 0)
-                addView(cardLabel("${day.low}°", 27f, true))
-                addView(label("低温", 12f, false, cardSecondary))
+                addView(cardLabel("${day.low}°", 27f, true, lowTemperatureColor))
             }
             temperatures.addView(high)
             temperatures.addView(View(this).apply {
@@ -959,7 +951,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             cardDivider(details)
 
             val directionText = day.windDirectionDominant?.let {
-                val directions = arrayOf("北风", "东北风", "东风", "东南风", "南风", "西南风", "西风", "西北风")
+                val directions = arrayOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
                 val normalized = ((it % 360.0) + 360.0) % 360.0
                 directions[(normalized / 45.0).toInt() % 8]
             } ?: "暂无"
