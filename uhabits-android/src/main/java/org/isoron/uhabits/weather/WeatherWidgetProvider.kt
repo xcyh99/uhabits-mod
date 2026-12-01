@@ -98,8 +98,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 updateWeatherWidgets(context)
             }
             ACTION_AUTO_REFRESH_WEATHER -> {
-                WeatherRepository.fetch(context, force = true) { fresh ->
-                    updateWeatherWidgets(context, fresh)
+                val scope = prefs.getString(
+                    WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_SCOPE,
+                    WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_CURRENT
+                ) ?: WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_CURRENT
+                val cities = if (scope == WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_ALL) {
+                    WeatherCityStore.cities(context)
+                } else {
+                    WeatherRepository.currentUsingCities(context)
+                }
+                WeatherRepository.refreshCities(context, cities) {
+                    updateWeatherWidgets(context)
                 }
             }
             ACTION_UPDATE_STALE_COLOR -> {
