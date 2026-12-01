@@ -45,6 +45,7 @@ internal object FullBackupModuleRegistry {
         HabitWidgetConfigurationsModule,
         SimpleWidgetInstancesModule,
         WeatherHomepageCitiesModule,
+        WeatherManualLocationModule,
         BigClockStateModule,
         AppPreferencesModule,
         FloatingTimerModule
@@ -542,6 +543,65 @@ internal object FullBackupModuleRegistry {
             val editor = preferences.edit().clear()
             values.keys().forEach { key -> editor.putString(key, values.getString(key)) }
             if (!editor.commit()) throw IOException("天气城市列表恢复失败")
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
+
+    /** Portable manual weather location; forecast payloads and timestamps remain local cache. */
+    private object WeatherManualLocationModule : FullBackupModule {
+        private const val ENTRY = "settings/weather_manual_location.json"
+        private const val PREFS = "weather_data_v1"
+        private val keys = setOf("city", "latitude", "longitude")
+
+        override val id = "weather_manual_location"
+        override val entries = setOf(ENTRY)
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val values = JSONObject()
+            keys.forEach { key -> prefs.getString(key, null)?.let { values.put(key, it) } }
+            writePayload(stagingRoot, ENTRY, JSONObject()
+                .put("format", "SHIZI_WEATHER_MANUAL_LOCATION")
+                .put("version", 1)
+                .put("values", values)
+                .toString())
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            val root = jsonPayload(payloads, ENTRY)
+            val values = root.optJSONObject("values")
+            if (root.optString("format") != "SHIZI_WEATHER_MANUAL_LOCATION" ||
+                root.optInt("version", -1) != 1 || values == null
+            ) throw IOException("天气手动位置备份格式不受支持")
+            values.keys().forEach { key ->
+                if (key !in keys || values.opt(key) !is String) {
+                    throw IOException("天气手动位置备份字段无效：$key")
+                }
+            }
+            if (values.has("city") && values.getString("city").isBlank()) {
+                throw IOException("天气手动位置名称无效")
+            }
+            listOf("latitude" to -90.0..90.0, "longitude" to -180.0..180.0).forEach { (key, range) ->
+                if (values.has(key)) {
+                    val number = values.getString(key).toDoubleOrNull()
+                        ?: throw IOException("天气手动位置坐标无效：$key")
+                    if (!number.isFinite() || number !in range) {
+                        throw IOException("天气手动位置坐标超出范围：$key")
+                    }
+                }
+            }
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
+
+        override fun restore(context: Context, restoreRoot: File) {
+            val values = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONObject("values")
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val editor = prefs.edit().remove("city").remove("latitude").remove("longitude")
+            values.keys().forEach { key -> editor.putString(key, values.getString(key)) }
+            if (!editor.commit()) throw IOException("天气手动位置恢复失败")
         }
 
         override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)

@@ -48,6 +48,7 @@ Before applying a restore, the manager validates the archive and stages it. Befo
 - `time_record_widget_links`: time-record widget association settings.
 - `app_preferences`: portable app preferences.
 - `weather_homepage_cities`: weather homepage city list, manual ordering, selected city, and manual default city; coordinates and names are portable.
+- `weather_manual_location`: the desktop weather widget's manually selected city and coordinates; forecast JSON, request metadata and timestamps remain transient local cache.
 - `big_clock_state`: big-clock mode, stopwatch elapsed value and laps, and countdown duration/remaining value; running timers restore paused and device-specific elapsed-realtime anchors are not migrated.
 - `floating_timer`: portable timer mode and remaining/elapsed value; restored paused. Screen coordinates stay on the current device.
 
