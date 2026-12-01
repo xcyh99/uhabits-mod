@@ -1411,26 +1411,36 @@ class WeatherDetailActivity : AppCompatActivity() {
                     if (recenter) center(index)
                 }
                 hours.forEachIndexed { index, hour ->
+                    // B39: keep all 24 hourly cards compact and uniform so the
+                    // added 00:00 card does not make the strip visually crowded.
                     val item = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
-                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                        setPadding(dp(4), dp(7), dp(4), dp(7))
                         background = GradientDrawable().apply {
                             setColor(if (index == selectedIndex) selectedCardColor else cardColor)
-                            cornerRadius = dp(12).toFloat()
+                            cornerRadius = dp(11).toFloat()
                             setStroke(dp(1), if (index == selectedIndex) Color.rgb(74, 145, 190) else cardStroke)
                         }
-                        addView(label(hour.time.substringAfter('T').take(5), 10f))
-                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
-                            setPadding(0, dp(4), 0, dp(4))
+                        addView(label(hour.time.substringAfter('T').take(5), 9f).apply {
+                            setSingleLine(true)
                         })
-                        addView(label(hour.temperature.toString() + "°", 14f, true))
-                        addView(label("雨" + hour.rain + "%", 9f, color = secondaryText))
-                        addView(label("风" + hour.wind, 9f, color = secondaryText))
+                        addView(label(WeatherRepository.weatherIcon(hour.code), 19f).apply {
+                            setPadding(0, dp(3), 0, dp(3))
+                        })
+                        addView(label(hour.temperature.toString() + "°", 13f, true).apply {
+                            setSingleLine(true)
+                        })
+                        addView(label("雨" + hour.rain + "%", 8.5f, color = secondaryText).apply {
+                            setSingleLine(true)
+                        })
+                        addView(label("风" + hour.wind, 8.5f, color = secondaryText).apply {
+                            setSingleLine(true)
+                        })
                         setOnClickListener { select(index, true) }
                     }
-                    strip.addView(item, LinearLayout.LayoutParams(-2, -2).apply {
-                        marginStart = dp(4); marginEnd = dp(4)
+                    strip.addView(item, LinearLayout.LayoutParams(dp(58), -2).apply {
+                        marginStart = dp(3); marginEnd = dp(3)
                     })
                 }
                 content.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
@@ -1605,11 +1615,13 @@ private class SpiralWeatherClockView(
         (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 0).coerceIn(0, 23)
 
     private fun spiralRadius(hour: Int, outer: Float): Float {
-        // Archimedean spiral: one constant radial pitch per full revolution.
-        // The first icon starts inside the inner reference area, not at center.
+        // B39: uniformly enlarge the existing Archimedean spiral by 10%.
+        // The same scale is applied to the curve and every icon position;
+        // the constant radial pitch and 30-degree hourly progression remain unchanged.
+        val spiralScale = 1.10f
         val startRadius = outer * 0.34f
         val pitchPerTurn = outer * 0.29454545f
-        return startRadius + pitchPerTurn * (hour / 12f)
+        return (startRadius + pitchPerTurn * (hour / 12f)) * spiralScale
     }
 
     private fun buildPoints(cx: Float, cy: Float, outer: Float) {
@@ -1667,7 +1679,7 @@ private class SpiralWeatherClockView(
                 val progress = step.toFloat() / samples
                 val angleDegrees = -60.0 + totalDegrees * progress
                 val turns = (angleDegrees + 60.0) / 360.0
-                val radius = outer * 0.34f + outer * 0.29454545f * turns
+                val radius = (outer * 0.34f + outer * 0.29454545f * turns) * 1.10f
                 val angle = Math.toRadians(angleDegrees)
                 val x = cx + (kotlin.math.cos(angle) * radius).toFloat()
                 val y = cy + (kotlin.math.sin(angle) * radius).toFloat()
