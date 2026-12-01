@@ -16,6 +16,7 @@ import org.isoron.uhabits.activities.AndroidThemeSwitcher
 class WeatherPageSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_AUTO_UPDATE_ON_OPEN = "weather_detail_auto_update_on_open"
+        const val PREF_CITY_AUTO_PACK = "weather_detail_city_auto_pack"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,7 +80,98 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(4))
         })
-        root.addView(card, LinearLayout.LayoutParams(-1, -2))
+        root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+        val layoutCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        val autoPackRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        autoPackRow.addView(TextView(this).apply {
+            text = "城市地址自动补位"
+            textSize = 15f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        autoPackRow.addView(Switch(this).apply {
+            isChecked = prefs.getBoolean(PREF_CITY_AUTO_PACK, true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(PREF_CITY_AUTO_PACK, checked).apply()
+            }
+            contentDescription = "城市地址自动补位"
+        })
+        layoutCard.addView(autoPackRow)
+        layoutCard.addView(TextView(this).apply {
+            text = "开启：尽量利用每行剩余空间，让后面的短地址提前补位；关闭：严格按照手动排序顺序逐个换行。此选项只改变显示排布，不改写保存的城市顺序。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(4), 0, dp(2))
+        })
+        root.addView(layoutCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+        val cityCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        cityCard.addView(TextView(this).apply {
+            text = "常用城市管理"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        WeatherCityStore.cities(this).forEach { city ->
+            val cityRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            cityRow.addView(TextView(this).apply {
+                text = city.name
+                textSize = 14f
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            cityRow.addView(TextView(this).apply {
+                text = "删除"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(if (dark) Color.rgb(255, 160, 160) else Color.rgb(180, 40, 40))
+                setPadding(dp(14), 0, dp(14), 0)
+                setOnClickListener {
+                    val dialog = android.app.AlertDialog.Builder(
+                        this@WeatherPageSettingsActivity,
+                        if (dark) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
+                    ).setTitle("删除常用城市")
+                        .setMessage("确定删除「${city.name}」吗？")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("删除") { _, _ ->
+                            WeatherCityStore.remove(this@WeatherPageSettingsActivity, city)
+                            recreate()
+                        }.create()
+                    dialog.setOnShowListener {
+                        dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(secondary)
+                        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(primary)
+                        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(
+                            if (dark) Color.rgb(255, 160, 160) else Color.rgb(180, 40, 40)
+                        )
+                    }
+                    dialog.show()
+                }
+            }, LinearLayout.LayoutParams(-2, dp(42)))
+            cityCard.addView(cityRow)
+        }
+        root.addView(cityCard, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
     }
 }
