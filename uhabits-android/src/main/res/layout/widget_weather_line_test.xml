@@ -88,7 +88,7 @@
         <LinearLayout
             android:id="@+id/weather_current_temp_area"
             android:layout_width="33dp"
-            android:layout_height="36dp"
+            android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="vertical">
             <TextView
