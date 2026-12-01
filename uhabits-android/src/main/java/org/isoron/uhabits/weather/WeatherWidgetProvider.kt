@@ -41,47 +41,37 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val pageEmbedded = intent.getBooleanExtra(EXTRA_PAGE_EMBEDDED, false)
+        val actionContext = if (pageEmbedded) WeatherPagePreferencesContext.context(context) else context
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(actionContext)
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> {
-                scheduleAutoRefresh(context)
-            }
+            Intent.ACTION_BOOT_COMPLETED -> scheduleAutoRefresh(actionContext)
             ACTION_SELECT_DAY -> {
                 val tappedDate = intent.getStringExtra(EXTRA_SELECTED_DATE) ?: return
                 val currentSelectedDate = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
-                // Tapping the already-selected non-today date toggles the selection off.
-                // Returning to today clears the green selection marker and restores today's data.
                 val selectedDate = if (
                     tappedDate != WeatherRepository.todayDate() && tappedDate == currentSelectedDate
-                ) {
-                    WeatherRepository.todayDate()
-                } else {
-                    tappedDate
-                }
-                val editor = prefs.edit()
-                    .putString(PREF_SELECTED_DATE, selectedDate)
-                    .putInt(PREF_HOURLY_OFFSET, 0)
+                ) WeatherRepository.todayDate() else tappedDate
+                val editor = prefs.edit().putString(PREF_SELECTED_DATE, selectedDate).putInt(PREF_HOURLY_OFFSET, 0)
                 if (selectedDate == WeatherRepository.todayDate()) {
                     editor.remove(PREF_SELECTED_AT).apply()
-                    cancelAutoReset(context)
+                    cancelAutoReset(actionContext)
                 } else {
                     editor.putLong(PREF_SELECTED_AT, System.currentTimeMillis()).apply()
-                    scheduleAutoReset(context)
+                    scheduleAutoReset(actionContext)
                 }
-                updateWeatherWidgets(context)
+                updateWeatherWidgets(actionContext)
             }
-            ACTION_AUTO_RESET_DAY, Intent.ACTION_USER_PRESENT, Intent.ACTION_BOOT_COMPLETED -> {
-                resetSelectedDay(context)
-                if (intent.action == Intent.ACTION_BOOT_COMPLETED) scheduleAutoRefresh(context)
-                updateWeatherWidgets(context)
+            ACTION_AUTO_RESET_DAY, Intent.ACTION_USER_PRESENT -> {
+                resetSelectedDay(actionContext)
+                updateWeatherWidgets(actionContext)
             }
             ACTION_RESCHEDULE_AUTO_RESET -> {
-                scheduleAutoReset(context)
-                updateWeatherWidgets(context)
+                scheduleAutoReset(actionContext)
+                updateWeatherWidgets(actionContext)
             }
             ACTION_SHIFT_HOURLY_WINDOW -> {
                 val direction = intent.getIntExtra(EXTRA_HOURLY_SHIFT, 0).coerceIn(-1, 1)
-                val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                 val current = prefs.getInt(PREF_HOURLY_OFFSET, 0).coerceAtLeast(0)
                 val step = prefs.getInt(PREF_HOURLY_PAGE_STEP, 1).coerceAtLeast(1)
                 val maxOffset = prefs.getInt(PREF_HOURLY_MAX_OFFSET, 0).coerceAtLeast(0)
@@ -91,34 +81,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     else -> current
                 }
                 prefs.edit().putInt(PREF_HOURLY_OFFSET, next).apply()
-                updateWeatherWidgets(context)
+                updateWeatherWidgets(actionContext)
             }
             ACTION_RESCHEDULE_AUTO_UPDATE -> {
-                scheduleAutoRefresh(context)
-                updateWeatherWidgets(context)
+                scheduleAutoRefresh(actionContext)
+                updateWeatherWidgets(actionContext)
             }
-            ACTION_AUTO_REFRESH_WEATHER -> {
-                WeatherRepository.fetch(context, force = true) { fresh ->
-                    updateWeatherWidgets(context, fresh)
-                }
+            ACTION_AUTO_REFRESH_WEATHER -> WeatherRepository.fetch(actionContext, force = true) { fresh ->
+                updateWeatherWidgets(actionContext, fresh)
             }
-            ACTION_UPDATE_STALE_COLOR -> {
-                updateWeatherWidgets(context)
-            }
+            ACTION_UPDATE_STALE_COLOR -> updateWeatherWidgets(actionContext)
             ACTION_REFRESH_WEATHER -> {
-                // Show green feedback immediately, then restore the data-driven color
-                // exactly one second after the tap, independent of network duration.
-                val refreshStartedAt = System.currentTimeMillis()
-                val mainHandler = Handler(Looper.getMainLooper())
-                updateWeatherWidgets(context, isRefreshing = true)
-                WeatherRepository.fetch(context, force = true) { refreshedSnapshot ->
-                    // Keep green for the full second if the request finishes quickly.
-                    // If it takes longer, its result is rendered as soon as it arrives.
-                    val remainingFeedbackMs =
-                        (1_000L - (System.currentTimeMillis() - refreshStartedAt)).coerceAtLeast(0L)
-                    mainHandler.postDelayed({
-                        updateWeatherWidgets(context, refreshedSnapshot, isRefreshing = false)
-                    }, remainingFeedbackMs)
+                val startedAt = System.currentTimeMillis()
+                val handler = Handler(Looper.getMainLooper())
+                updateWeatherWidgets(actionContext, isRefreshing = true)
+                WeatherRepository.fetch(actionContext, force = true) { fresh ->
+                    val delay = (1_000L - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0L)
+                    handler.postDelayed({
+                        updateWeatherWidgets(actionContext, fresh, isRefreshing = false)
+                    }, delay)
                 }
             }
             else -> return
