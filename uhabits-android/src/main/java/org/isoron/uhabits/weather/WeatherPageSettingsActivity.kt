@@ -13,6 +13,7 @@ import androidx.preference.PreferenceManager
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 
 /** Settings that affect only opening and displaying the weather detail page. */
 class WeatherPageSettingsActivity : AppCompatActivity() {
@@ -167,70 +168,25 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setOnClickListener {
                 val initial = prefs.getInt(PREF_SUBCARD_COLOR, DEFAULT_SUBCARD_COLOR)
-                val picker = LinearLayout(this@WeatherPageSettingsActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(20), dp(8), dp(20), dp(8))
-                }
-                val channels = intArrayOf(Color.red(initial), Color.green(initial), Color.blue(initial))
-                val channelNames = listOf("红色", "绿色", "蓝色")
-                val bars = mutableListOf<SeekBar>()
-                val preview = TextView(this@WeatherPageSettingsActivity).apply {
-                    text = "颜色预览"
-                    textSize = 14f
-                    gravity = Gravity.CENTER
-                    setTextColor(if (dark) Color.WHITE else Color.rgb(35, 43, 54))
-                }
-                picker.addView(preview, LinearLayout.LayoutParams(-1, dp(42)).apply {
-                    bottomMargin = dp(8)
-                })
-                fun selectedColor(): Int = Color.rgb(
-                    bars.getOrNull(0)?.progress ?: channels[0],
-                    bars.getOrNull(1)?.progress ?: channels[1],
-                    bars.getOrNull(2)?.progress ?: channels[2]
-                )
-                fun updatePickerPreview() {
-                    preview.background = GradientDrawable().apply {
-                        setColor(selectedColor())
-                        cornerRadius = dp(8).toFloat()
-                    }
-                }
-                channelNames.forEachIndexed { index, name ->
-                    picker.addView(TextView(this@WeatherPageSettingsActivity).apply {
-                        text = name
-                        textSize = 12f
-                        setTextColor(primary)
-                    })
-                    val seek = SeekBar(this@WeatherPageSettingsActivity).apply {
-                        max = 255
-                        progress = channels[index]
-                        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                            override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
-                                updatePickerPreview()
-                            }
-                            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-                        })
-                    }
-                    bars.add(seek)
-                    picker.addView(seek, LinearLayout.LayoutParams(-1, dp(34)))
-                }
-                updatePickerPreview()
-                android.app.AlertDialog.Builder(
-                    this@WeatherPageSettingsActivity,
-                    if (dark) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
-                ).setTitle("选择副卡片背景颜色")
-                    .setView(picker)
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("确定") { _, _ ->
-                        prefs.edit().putInt(PREF_SUBCARD_COLOR, selectedColor()).apply()
-                        val alpha = prefs.getInt(PREF_SUBCARD_ALPHA, DEFAULT_SUBCARD_ALPHA).coerceIn(0, 100)
+                // Reuse the app-wide HSV + HEX color picker used by habit colors.
+                ColorPickerDialog().apply {
+                    setInitialColor(initial)
+                    setDialogTitle("选择副卡片背景颜色")
+                    setListener { paletteColor ->
+                        val selected = paletteColor.argb
+                        prefs.edit().putInt(PREF_SUBCARD_COLOR, selected).apply()
+                        val alpha = prefs.getInt(PREF_SUBCARD_ALPHA, DEFAULT_SUBCARD_ALPHA)
+                            .coerceIn(0, 100)
                         colorPreview.background = GradientDrawable().apply {
-                            setColor(Color.argb(alpha * 255 / 100, Color.red(selectedColor()),
-                                Color.green(selectedColor()), Color.blue(selectedColor())))
+                            setColor(Color.argb(alpha * 255 / 100, Color.red(selected),
+                                Color.green(selected), Color.blue(selected)))
                             cornerRadius = dp(8).toFloat()
-                            setStroke(dp(1), if (dark) Color.rgb(100, 110, 125) else Color.rgb(205, 212, 220))
+                            setStroke(dp(1), if (dark) Color.rgb(100, 110, 125)
+                                else Color.rgb(205, 212, 220))
                         }
-                    }.show()
+                    }
+                    show(supportFragmentManager, "weatherSubcardColorPicker")
+                }
             }
         }, LinearLayout.LayoutParams(0, dp(40), 1f))
         subcardAppearance.addView(colorRow)
