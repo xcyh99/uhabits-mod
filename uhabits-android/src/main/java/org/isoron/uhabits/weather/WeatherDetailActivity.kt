@@ -80,6 +80,11 @@ class WeatherDetailActivity : AppCompatActivity() {
         openInitialCity()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::content.isInitialized) render()
+    }
+
     private fun openInitialCity() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val auto = prefs.getString(
