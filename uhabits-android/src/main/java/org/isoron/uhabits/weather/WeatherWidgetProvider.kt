@@ -161,11 +161,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         val widthDp = (context.resources.displayMetrics.widthPixels / density - 32f)
             .toInt().coerceAtLeast(180)
-        val options = Bundle().apply {
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
+        val manager = AppWidgetManager.getInstance(context)
+        val widgetIds = manager.getAppWidgetIds(
+            ComponentName(context, WeatherWidgetProvider::class.java)
+        )
+        // Reuse the actual desktop widget's configured height when one exists.
+        val options = widgetIds.firstOrNull()?.let { manager.getAppWidgetOptions(it) } ?: Bundle()
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+        if (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) <= 0) {
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_WIDGET_HEIGHT_DP)
         }
         val readHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
