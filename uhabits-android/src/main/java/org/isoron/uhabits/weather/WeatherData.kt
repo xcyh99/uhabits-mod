@@ -151,9 +151,12 @@ object WeatherRepository {
         val key = cityCacheKey(city)
         val raw = cachePrefs.getString(key, null)
         if (raw != null) {
-            if (expectedHistoryMode != null &&
-                cachePrefs.getBoolean(key + "_history", false) != expectedHistoryMode
-            ) return null
+            val storedHistoryMode = if (cachePrefs.contains(key + "_history")) {
+                cachePrefs.getBoolean(key + "_history", false)
+            } else {
+                legacyPrefs.getBoolean(HISTORY_CACHE_KEY, false)
+            }
+            if (expectedHistoryMode != null && storedHistoryMode != expectedHistoryMode) return null
             return runCatching {
                 parse(JSONObject(raw), city.name, cachePrefs.getLong(key + "_time", 0L))
             }.getOrNull()
