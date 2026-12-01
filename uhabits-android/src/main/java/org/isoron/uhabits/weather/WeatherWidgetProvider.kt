@@ -419,24 +419,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, fittedSizeSp)
             val stillNeedsSecondLine =
                 measure(description, fittedSizeSp, bold = true) + 2f > availableDescriptionWidth
-            if (stillNeedsSecondLine) {
-                views.setInt(R.id.weather_current_desc, "setMaxLines", 2)
-                views.setBoolean(R.id.weather_current_desc, "setSingleLine", false)
-                val expandedHeaderHeightDp = maxOf(headerHeightDp, 52)
-                val expandedHeaderHeightPx = (expandedHeaderHeightDp * density).roundToInt()
-                views.setInt(R.id.weather_current_desc, "setHeight", expandedHeaderHeightPx)
-                views.setInt(R.id.weather_header, "setMinimumHeight", expandedHeaderHeightPx)
-                views.setInt(R.id.weather_header_divider_left, "setHeight", expandedHeaderHeightPx)
-                views.setInt(R.id.weather_header_divider_temperature, "setHeight", expandedHeaderHeightPx)
-                views.setInt(R.id.weather_header_divider_right, "setHeight", expandedHeaderHeightPx)
-            } else {
-                views.setInt(R.id.weather_current_desc, "setMaxLines", 1)
-                views.setBoolean(R.id.weather_current_desc, "setSingleLine", true)
-            }
+            // Keep the configured row height. A long name may wrap to two lines,
+            // but it is clipped within the fixed row rather than expanding the widget.
+            views.setInt(R.id.weather_current_desc, "setMaxLines", if (stillNeedsSecondLine) 2 else 1)
+            views.setBoolean(R.id.weather_current_desc, "setSingleLine", !stillNeedsSecondLine)
+            views.setInt(R.id.weather_current_desc, "setHeight", fixedHeaderHeightPx)
         } else {
             views.setTextViewTextSize(R.id.weather_current_desc, TypedValue.COMPLEX_UNIT_SP, 26f)
             views.setInt(R.id.weather_current_desc, "setMaxLines", 1)
             views.setBoolean(R.id.weather_current_desc, "setSingleLine", true)
+            views.setInt(R.id.weather_current_desc, "setHeight", fixedHeaderHeightPx)
         }
 
         // Hide only the painted line, retaining each divider's original 1dp slot.
@@ -543,7 +535,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val readHistory = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = widgetPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val chartAuto = widgetPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)
-        // Lock the header to the height explicitly selected in widget settings.
+        // The header row is fixed to the exact height selected in widget settings.
+        // Long weather names may use two lines inside this height, but can never enlarge it.
         val headerHeightDp = widgetPrefs.getInt(
             WeatherWidgetSettingsActivity.PREF_HEADER_HEIGHT,
             WeatherWidgetSettingsActivity.DEFAULT_HEADER_HEIGHT
@@ -583,8 +576,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Rows 1, 2, 4 and 5 are built to the configured height.
         // The chart remains the special case: it fills remaining space in auto mode.
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
-        // Keep the complete first-row container from collapsing when optional units are hidden.
-        views.setInt(R.id.weather_header, "setMinimumHeight", (headerHeightDp * density).roundToInt())
+        // Set an exact height, not a minimum: content must never push this row taller.
+        val fixedHeaderHeightPx = (headerHeightDp * density).roundToInt()
+        views.setInt(R.id.weather_header, "setHeight", fixedHeaderHeightPx)
+        views.setInt(R.id.weather_header, "setMinimumHeight", fixedHeaderHeightPx)
         setTextHeight(R.id.weather_current_desc, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_temperature, headerHeightDp)
