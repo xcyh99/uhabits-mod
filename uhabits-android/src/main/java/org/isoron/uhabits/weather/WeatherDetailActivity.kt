@@ -816,7 +816,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             val heading = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(cardLabel("$"+"{dateText}  $"+"{weekdayText}", 25f, true),
+                addView(cardLabel("${dateText}  ${weekdayText}", 25f, true),
                     LinearLayout.LayoutParams(0, -2, 1f))
                 addView(label("选中日期", 11f, true, cardSecondary).apply {
                     setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -867,14 +867,14 @@ class WeatherDetailActivity : AppCompatActivity() {
             val high = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                addView(cardLabel("$"+"{day.high}°", 30f, true))
+                addView(cardLabel("${day.high}°", 30f, true))
                 addView(label("高温", 12f, false, cardSecondary))
             }
             val low = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(dp(8), 0, 0, 0)
-                addView(cardLabel("$"+"{day.low}°", 27f, true))
+                addView(cardLabel("${day.low}°", 27f, true))
                 addView(label("低温", 12f, false, cardSecondary))
             }
             temperatures.addView(high)
@@ -927,20 +927,20 @@ class WeatherDetailActivity : AppCompatActivity() {
                 details.addView(row)
             }
             metricRow(listOf(
-                Triple("🌧", "降水概率", "$"+"{day.rain}%"),
-                Triple("🌬", "最大风速", "$"+"{day.wind} km/h"),
+                Triple("🌧", "降水概率", "${day.rain}%"),
+                Triple("🌬", "最大风速", "${day.wind} km/h"),
                 Triple("💧", "相对湿度", number(humidityAverage, "%"))
             ))
             cardDivider(details)
             metricRow(listOf(
-                Triple("🌡", "体感温度", "$"+"{number(day.apparentLow, "°")}~$"+"{number(day.apparentHigh, "°")}"),
+                Triple("🌡", "体感温度", "${number(day.apparentLow, "°")}~${number(day.apparentHigh, "°")}"),
                 Triple("☀️", "紫外线", number(uvMaximum, "")),
                 Triple("☁️", "云量", number(cloudAverage, "%"))
             ))
             cardDivider(details)
             metricRow(listOf(
                 Triple("💧", "预计降水", number(day.precipitationSum, " mm", 1)),
-                Triple("↗", "阵风·风向", "$"+"{number(day.windGustsMax, " km/h")} $"+"{directionText}"),
+                Triple("↗", "阵风·风向", "${number(day.windGustsMax, " km/h")} ${directionText}"),
                 Triple("◉", "能见度", visibilityAverage?.let {
                     String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0)
                 } ?: "暂无")
