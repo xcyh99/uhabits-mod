@@ -61,7 +61,51 @@ object WeatherRepository {
     private const val CACHE_KEY = "forecast_json"
     private const val FETCHED_KEY = "fetched_at"
     private const val HISTORY_CACHE_KEY = "history_cache_enabled"
+    private const val CITY_CACHE_PREFS = "weather_homepage_cache_v1"
     private const val CACHE_TTL = 30 * 60 * 1000L
+
+    private fun cityCacheKey(city: WeatherCity): String =
+        String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
+
+    private fun saveCityCache(context: Context, city: WeatherCity, json: JSONObject, fetchedAt: Long) {
+        val key = cityCacheKey(city)
+        context.getSharedPreferences(CITY_CACHE_PREFS, Context.MODE_PRIVATE).edit()
+            .putString(key, json.toString())
+            .putLong(key + "_time", fetchedAt)
+            .apply()
+    }
+
+    /** Keep the widget's single-city cache synchronized when a detail refresh targets that city. */
+    private fun syncWidgetCacheIfActive(
+        context: Context, city: WeatherCity, json: JSONObject, fetchedAt: Long, includeHistory: Boolean
+    ) {
+        val widgetPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val mode = widgetPrefs.getString(
+            WeatherWidgetSettingsActivity.PREF_LOCATION_MODE,
+            WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
+        ) ?: WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
+        val active = if (mode == WeatherWidgetSettingsActivity.LOCATION_MODE_AUTO) {
+            val old = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val lat = old.getString("request_latitude", null)?.toDoubleOrNull()
+            val lon = old.getString("request_longitude", null)?.toDoubleOrNull()
+            lat != null && lon != null &&
+                kotlin.math.abs(lat - city.latitude) < 0.01 &&
+                kotlin.math.abs(lon - city.longitude) < 0.01
+        } else {
+            val manual = WeatherCityStore.manualDefault(context)
+            kotlin.math.abs(manual.latitude - city.latitude) < 0.01 &&
+                kotlin.math.abs(manual.longitude - city.longitude) < 0.01
+        }
+        if (!active) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(CACHE_KEY, json.toString())
+            .putLong(FETCHED_KEY, fetchedAt)
+            .putString("city", city.name)
+            .putString("request_latitude", city.latitude.toString())
+            .putString("request_longitude", city.longitude.toString())
+            .putBoolean(HISTORY_CACHE_KEY, includeHistory)
+            .apply()
+    }
 
     // Initial city can be changed later from the weather page.
     private const val DEFAULT_CITY = "合肥"
@@ -82,11 +126,24 @@ object WeatherRepository {
 
     /** Reads the page's per-city cache synchronously so the detail screen can render immediately. */
     fun loadForCity(context: Context, city: WeatherCity): WeatherSnapshot? {
-        val cachePrefs = context.getSharedPreferences("weather_homepage_cache_v1", Context.MODE_PRIVATE)
-        val cacheKey = String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
-        val raw = cachePrefs.getString(cacheKey, null) ?: return null
+        val cachePrefs = context.getSharedPreferences(CITY_CACHE_PREFS, Context.MODE_PRIVATE)
+        val cacheKey = cityCacheKey(city)
+        val raw = cachePrefs.getString(cacheKey, null)
+        if (raw != null) {
+            return runCatching {
+                parse(JSONObject(raw), city.name, cachePrefs.getLong(cacheKey + "_time", 0L))
+            }.getOrNull()
+        }
+        // Compatibility fallback for installs that only have the widget's legacy active-city cache.
+        val widgetPrefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val widgetRaw = widgetPrefs.getString(CACHE_KEY, null) ?: return null
+        val lat = widgetPrefs.getString("request_latitude", null)?.toDoubleOrNull() ?: return null
+        val lon = widgetPrefs.getString("request_longitude", null)?.toDoubleOrNull() ?: return null
+        if (kotlin.math.abs(lat - city.latitude) >= 0.01 ||
+            kotlin.math.abs(lon - city.longitude) >= 0.01
+        ) return null
         return runCatching {
-            parse(JSONObject(raw), city.name, cachePrefs.getLong(cacheKey + "_time", 0L))
+            parse(JSONObject(widgetRaw), city.name, widgetPrefs.getLong(FETCHED_KEY, 0L))
         }.getOrNull()
     }
 
@@ -139,6 +196,11 @@ object WeatherRepository {
             if (!force && cached != null && cacheMatchesMode && cacheMatchesLocation &&
                 System.currentTimeMillis() - cached.fetchedAt < CACHE_TTL
             ) {
+                prefs.getString(CACHE_KEY, null)?.let { raw ->
+                    runCatching {
+                        saveCityCache(appContext, WeatherCity(city, lat, lon), JSONObject(raw), cached.fetchedAt)
+                    }
+                }
                 callback(cached)
                 return@Thread
             }
@@ -163,6 +225,7 @@ object WeatherRepository {
                     .putString("request_longitude", lon.toString())
                     .putBoolean(HISTORY_CACHE_KEY, includeHistory)
                     .apply()
+                saveCityCache(appContext, WeatherCity(city, lat, lon), json, now)
                 callback(parse(json, city, now))
             } catch (_: Exception) {
                 callback(if (cacheMatchesMode && cacheMatchesLocation) cached else null)
@@ -176,19 +239,22 @@ object WeatherRepository {
     fun fetchForCity(context: Context, city: WeatherCity, callback: (WeatherSnapshot?) -> Unit) {
         val appContext = context.applicationContext
         Thread {
-            val cachePrefs = appContext.getSharedPreferences("weather_homepage_cache_v1", Context.MODE_PRIVATE)
-            val cacheKey = String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
+            val cachePrefs = appContext.getSharedPreferences(CITY_CACHE_PREFS, Context.MODE_PRIVATE)
+            val cacheKey = cityCacheKey(city)
             val cachedRaw = cachePrefs.getString(cacheKey, null)
             val cached = runCatching {
                 if (cachedRaw == null) null else parse(JSONObject(cachedRaw), city.name,
                     cachePrefs.getLong(cacheKey + "_time", 0L))
             }.getOrNull()
             try {
+                val includeHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+                    .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                     "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
-                    "&forecast_days=7&timezone=Asia%2FShanghai"
+                    "&forecast_days=7" + (if (includeHistory) "&past_days=7" else "") +
+                    "&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
                     .openConnection() as HttpURLConnection
                 try {
@@ -197,8 +263,8 @@ object WeatherRepository {
                     connection.requestMethod = "GET"
                     val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                     val now = System.currentTimeMillis()
-                    cachePrefs.edit().putString(cacheKey, json.toString())
-                        .putLong(cacheKey + "_time", now).apply()
+                    saveCityCache(appContext, city, json, now)
+                    syncWidgetCacheIfActive(appContext, city, json, now, includeHistory)
                     callback(parse(json, city.name, now))
                 } finally {
                     connection.disconnect()
