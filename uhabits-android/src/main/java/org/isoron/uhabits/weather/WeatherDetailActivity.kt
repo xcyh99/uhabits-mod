@@ -394,7 +394,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun refreshIconButton(): View {
-        val refreshing = isRefreshing || embeddedRefreshing
+        val refreshing = isRefreshing
         val accent = if (refreshing) Color.rgb(48, 176, 105)
             else if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128)
         return android.widget.FrameLayout(this).apply {
@@ -454,7 +454,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         ).coerceIn(1, 24)
         val stale = timestamp <= 0L || age >= staleHours * 60L * 60L * 1000L
         val color = when {
-            isRefreshing || embeddedRefreshing -> Color.rgb(48, 176, 105)
+            isRefreshing -> Color.rgb(48, 176, 105)
             stale -> Color.rgb(225, 75, 75)
             else -> secondaryText
         }
