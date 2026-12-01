@@ -17,7 +17,14 @@ data class WeatherDay(
     val rain: Int,
     val wind: Int,
     val sunrise: String,
-    val sunset: String
+    val sunset: String,
+    val apparentHigh: Double? = null,
+    val apparentLow: Double? = null,
+    val precipitationSum: Double? = null,
+    val windGustsMax: Double? = null,
+    val windDirectionDominant: Double? = null,
+    val uvIndexMax: Double? = null,
+    val sunshineDuration: Double? = null
 )
 
 data class WeatherHour(
@@ -138,7 +145,7 @@ object WeatherRepository {
             val query = "latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                 "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
                 "&forecast_days=7" + (if (includeHistory) "&past_days=7" else "") +
                 "&timezone=Asia%2FShanghai"
             val connection = (URL("https://api.open-meteo.com/v1/forecast?$query").openConnection() as HttpURLConnection)
@@ -180,7 +187,7 @@ object WeatherRepository {
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                     "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
-                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
                     "&forecast_days=7&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
                     .openConnection() as HttpURLConnection
@@ -212,7 +219,7 @@ object WeatherRepository {
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                     "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
-                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
                     "&forecast_days=7&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
                     .openConnection() as HttpURLConnection
@@ -300,11 +307,23 @@ object WeatherRepository {
         val winds = daily.getJSONArray("wind_speed_10m_max")
         val sunrises = daily.getJSONArray("sunrise")
         val sunsets = daily.getJSONArray("sunset")
+        fun dailyValue(name: String, index: Int): Double? {
+            val values = daily.optJSONArray(name) ?: return null
+            if (index !in 0 until values.length() || values.isNull(index)) return null
+            return values.optDouble(index).takeIf { it.isFinite() }
+        }
         val days = (0 until dates.length()).map { i ->
             WeatherDay(
                 dates.getString(i), codes.optInt(i), highs.optDouble(i).toInt(),
                 lows.optDouble(i).toInt(), rains.optDouble(i).toInt(),
-                winds.optDouble(i).toInt(), sunrises.optString(i), sunsets.optString(i)
+                winds.optDouble(i).toInt(), sunrises.optString(i), sunsets.optString(i),
+                dailyValue("apparent_temperature_max", i),
+                dailyValue("apparent_temperature_min", i),
+                dailyValue("precipitation_sum", i),
+                dailyValue("wind_gusts_10m_max", i),
+                dailyValue("wind_direction_10m_dominant", i),
+                dailyValue("uv_index_max", i),
+                dailyValue("sunshine_duration", i)
             )
         }
         val times = hourly.getJSONArray("time")
