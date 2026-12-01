@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 /**
  * Routes the weather page's default preferences and city-store preferences into
  * one isolated store. The launcher widget continues using the normal app store.
+ * The default preference filename follows AndroidX PreferenceManager's public naming convention.
  */
 class WeatherPagePreferencesContext(base: Context) : ContextWrapper(base) {
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
