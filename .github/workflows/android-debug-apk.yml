@@ -67,6 +67,7 @@ on:
       - weather-hourly-111b17
       - weather-citybar-111b18
       - weather-111b26
+      - weather-111b27
       - weather-citybar-111b18
   pull_request:
     branches:
