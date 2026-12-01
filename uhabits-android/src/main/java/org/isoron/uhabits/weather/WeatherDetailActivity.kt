@@ -751,11 +751,20 @@ class WeatherDetailActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 weightSum = 7f
             }
+            val chinaTimeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+            val twoDaysAheadDate = java.text.SimpleDateFormat(
+                "yyyy-MM-dd", java.util.Locale.US
+            ).apply { timeZone = chinaTimeZone }.format(
+                java.util.Calendar.getInstance(chinaTimeZone).apply {
+                    add(java.util.Calendar.DAY_OF_YEAR, 2)
+                }.time
+            )
             visibleDays.forEach { forecast ->
                 val isSelected = forecast.date == selectedDate
-                val weekday = WeatherRepository.dayLabel(
-                    forecast.date, compact = true, useWeekdayLabels = true
-                )
+                val weekday = if (forecast.date == twoDaysAheadDate) "后" else
+                    WeatherRepository.dayLabel(
+                        forecast.date, compact = true, useWeekdayLabels = true
+                    )
                 val dateNumber = forecast.date.substring(8, 10).toIntOrNull() ?: 0
                 val dateLabel = label(
                     "$weekday($dateNumber)", 11f, true,
