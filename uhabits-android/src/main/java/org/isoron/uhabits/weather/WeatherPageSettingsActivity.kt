@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +19,10 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_AUTO_UPDATE_ON_OPEN = "weather_detail_auto_update_on_open"
         const val PREF_CITY_AUTO_PACK = "weather_detail_city_auto_pack"
+        const val PREF_SUBCARD_COLOR = "weather_detail_subcard_color"
+        const val PREF_SUBCARD_ALPHA = "weather_detail_subcard_alpha"
+        const val DEFAULT_SUBCARD_COLOR = 0xFF2D76B8.toInt()
+        const val DEFAULT_SUBCARD_ALPHA = 88
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +121,155 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(4), 0, dp(2))
         })
         root.addView(layoutCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+        // B24 supplement-card appearance: custom RGB color plus independent opacity.
+        val subcardAppearance = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        subcardAppearance.addView(TextView(this).apply {
+            text = "副卡片外观"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(8))
+        })
+        val subcardColor = prefs.getInt(PREF_SUBCARD_COLOR, DEFAULT_SUBCARD_COLOR)
+        val subcardAlpha = prefs.getInt(PREF_SUBCARD_ALPHA, DEFAULT_SUBCARD_ALPHA).coerceIn(0, 100)
+        val colorRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val colorPreview = TextView(this).apply {
+            text = "预览"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(if (dark) Color.WHITE else Color.rgb(35, 43, 54))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(subcardAlpha * 255 / 100, Color.red(subcardColor),
+                    Color.green(subcardColor), Color.blue(subcardColor)))
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(100, 110, 125) else Color.rgb(205, 212, 220))
+            }
+        }
+        colorRow.addView(colorPreview, LinearLayout.LayoutParams(dp(68), dp(36)).apply {
+            marginEnd = dp(10)
+        })
+        colorRow.addView(TextView(this).apply {
+            text = "选择背景颜色"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.CENTER_VERTICAL
+            setOnClickListener {
+                val initial = prefs.getInt(PREF_SUBCARD_COLOR, DEFAULT_SUBCARD_COLOR)
+                val picker = LinearLayout(this@WeatherPageSettingsActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(20), dp(8), dp(20), dp(8))
+                }
+                val channels = intArrayOf(Color.red(initial), Color.green(initial), Color.blue(initial))
+                val channelNames = listOf("红色", "绿色", "蓝色")
+                val bars = mutableListOf<SeekBar>()
+                val preview = TextView(this@WeatherPageSettingsActivity).apply {
+                    text = "颜色预览"
+                    textSize = 14f
+                    gravity = Gravity.CENTER
+                    setTextColor(if (dark) Color.WHITE else Color.rgb(35, 43, 54))
+                }
+                picker.addView(preview, LinearLayout.LayoutParams(-1, dp(42)).apply {
+                    bottomMargin = dp(8)
+                })
+                fun selectedColor(): Int = Color.rgb(
+                    bars.getOrNull(0)?.progress ?: channels[0],
+                    bars.getOrNull(1)?.progress ?: channels[1],
+                    bars.getOrNull(2)?.progress ?: channels[2]
+                )
+                fun updatePickerPreview() {
+                    preview.background = GradientDrawable().apply {
+                        setColor(selectedColor())
+                        cornerRadius = dp(8).toFloat()
+                    }
+                }
+                channelNames.forEachIndexed { index, name ->
+                    picker.addView(TextView(this@WeatherPageSettingsActivity).apply {
+                        text = name
+                        textSize = 12f
+                        setTextColor(primary)
+                    })
+                    val seek = SeekBar(this@WeatherPageSettingsActivity).apply {
+                        max = 255
+                        progress = channels[index]
+                        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                            override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                                updatePickerPreview()
+                            }
+                            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+                        })
+                    }
+                    bars.add(seek)
+                    picker.addView(seek, LinearLayout.LayoutParams(-1, dp(34)))
+                }
+                updatePickerPreview()
+                android.app.AlertDialog.Builder(
+                    this@WeatherPageSettingsActivity,
+                    if (dark) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
+                ).setTitle("选择副卡片背景颜色")
+                    .setView(picker)
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("确定") { _, _ ->
+                        prefs.edit().putInt(PREF_SUBCARD_COLOR, selectedColor()).apply()
+                        val alpha = prefs.getInt(PREF_SUBCARD_ALPHA, DEFAULT_SUBCARD_ALPHA).coerceIn(0, 100)
+                        colorPreview.background = GradientDrawable().apply {
+                            setColor(Color.argb(alpha * 255 / 100, Color.red(selectedColor()),
+                                Color.green(selectedColor()), Color.blue(selectedColor())))
+                            cornerRadius = dp(8).toFloat()
+                            setStroke(dp(1), if (dark) Color.rgb(100, 110, 125) else Color.rgb(205, 212, 220))
+                        }
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        subcardAppearance.addView(colorRow)
+        val alphaLabel = TextView(this).apply {
+            text = "背景透明度：$subcardAlpha%"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        subcardAppearance.addView(alphaLabel)
+        subcardAppearance.addView(SeekBar(this).apply {
+            max = 100
+            progress = subcardAlpha
+            contentDescription = "副卡片背景透明度"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                    alphaLabel.text = "背景透明度：$value%"
+                    val selected = prefs.getInt(PREF_SUBCARD_COLOR, DEFAULT_SUBCARD_COLOR)
+                    colorPreview.background = GradientDrawable().apply {
+                        setColor(Color.argb(value * 255 / 100, Color.red(selected),
+                            Color.green(selected), Color.blue(selected)))
+                        cornerRadius = dp(8).toFloat()
+                        setStroke(dp(1), if (dark) Color.rgb(100, 110, 125) else Color.rgb(205, 212, 220))
+                    }
+                    if (fromUser) prefs.edit().putInt(PREF_SUBCARD_ALPHA, value).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        })
+        subcardAppearance.addView(TextView(this).apply {
+            text = "颜色可自定义调整；透明度单独控制，只影响天气详情页的副卡片背景，不改变主卡片和桌面天气组件。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(3), 0, 0)
+        })
+        root.addView(subcardAppearance, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
 
         val cityCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
