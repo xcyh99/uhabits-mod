@@ -82,7 +82,15 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::content.isInitialized) render()
+        if (::content.isInitialized) {
+            selectedCity?.let { city ->
+                val latest = WeatherRepository.loadForCity(this, city)
+                if (latest != null && (snapshot == null || latest.fetchedAt >= snapshot!!.fetchedAt)) {
+                    snapshot = latest
+                }
+            }
+            render()
+        }
     }
 
     private fun openInitialCity() {
