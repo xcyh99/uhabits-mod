@@ -1425,10 +1425,30 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                     if (nearest != selectedIndex) select(nearest, false)
                 }
-                scroll.setOnTouchListener { _, event ->
-                    if (event.actionMasked == MotionEvent.ACTION_UP ||
-                        event.actionMasked == MotionEvent.ACTION_CANCEL) {
-                        scroll.post { center(selectedIndex) }
+                var touchStartX = 0f
+                var touchStartY = 0f
+                val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+                scroll.setOnTouchListener { view, event ->
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            touchStartX = event.x
+                            touchStartY = event.y
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            val dx = kotlin.math.abs(event.x - touchStartX)
+                            val dy = kotlin.math.abs(event.y - touchStartY)
+                            // Let the horizontal hour strip own a horizontal finger
+                            // gesture, while preserving the page's vertical scrolling.
+                            if (dx > touchSlop && dx > dy) {
+                                view.parent?.requestDisallowInterceptTouchEvent(true)
+                            }
+                        }
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                            view.parent?.requestDisallowInterceptTouchEvent(false)
+                            // After the finger is lifted, snap the nearest hour card
+                            // to the viewport center and keep the seek bar/detail in sync.
+                            scroll.post { center(selectedIndex) }
+                        }
                     }
                     false
                 }
