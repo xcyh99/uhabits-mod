@@ -3,7 +3,6 @@ package org.isoron.uhabits.weather
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
-import androidx.preference.PreferenceManager
 
 /**
  * Routes the weather page's default preferences and city-store preferences into
@@ -11,7 +10,7 @@ import androidx.preference.PreferenceManager
  */
 class WeatherPagePreferencesContext(base: Context) : ContextWrapper(base) {
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
-        val defaultName = PreferenceManager.getDefaultSharedPreferencesName(this)
+        val defaultName = "${packageName}_preferences"
         return if (name == defaultName || name == CITY_PREFS_NAME || name == WEATHER_DATA_PREFS_NAME || name == WEATHER_CITY_CACHE_PREFS_NAME) {
             super.getSharedPreferences(PAGE_PREFS_NAME, mode)
         } else {
