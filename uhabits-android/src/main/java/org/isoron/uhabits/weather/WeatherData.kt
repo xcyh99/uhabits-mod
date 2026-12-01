@@ -342,7 +342,7 @@ object WeatherRepository {
                     connection.requestMethod = "GET"
                     val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                     val now = System.currentTimeMillis()
-                    saveCityCache(appContext, city, json, now)
+                    saveCityCache(appContext, city, json, now, includeHistory)
                     syncWidgetCacheIfActive(appContext, city, json, now, includeHistory)
                     callback(parse(json, city.name, now))
                 } finally {
