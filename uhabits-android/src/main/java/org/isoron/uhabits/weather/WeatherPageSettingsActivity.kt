@@ -218,7 +218,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             })
         })
         subcardAppearance.addView(TextView(this).apply {
-            text = "主卡片与气象补充副卡片共用此背景颜色和透明度设置；两张卡片同步变化，不影响桌面天气组件。"
+            text = "主天气卡片、未来七天天气卡片与气象补充副卡片共用此背景颜色和透明度设置，三张卡片同步变化，不影响桌面天气组件。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(3), 0, 0)
