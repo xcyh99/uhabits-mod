@@ -30,8 +30,8 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 
 /** User-adjustable appearance parameters for the weather home-screen widget. */
 class WeatherWidgetSettingsActivity : AppCompatActivity() {
-    companion object { const val EXTRA_PAGE_SETTINGS = "weather_page_widget_settings_mode" }
     companion object {
+        const val EXTRA_PAGE_SETTINGS = "weather_page_widget_settings_mode"
         const val PREF_LOCATION_MODE = "weather_location_mode"
         const val LOCATION_MODE_AUTO = "auto"
         const val LOCATION_MODE_MANUAL = "manual"
