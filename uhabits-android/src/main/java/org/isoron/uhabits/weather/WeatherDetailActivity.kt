@@ -788,20 +788,40 @@ class WeatherDetailActivity : AppCompatActivity() {
                 val values = dayHours.mapNotNull(selector)
                 return values.takeIf { it.isNotEmpty() }?.average()
             }
+            // Main and supplement cards share one background color and opacity setting.
+            // Keep the existing preference keys so users retain their saved B24 color choice.
+            val weatherPagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
+            val sharedCardColor = weatherPagePrefs.getInt(
+                WeatherPageSettingsActivity.PREF_SUBCARD_COLOR,
+                WeatherPageSettingsActivity.DEFAULT_SUBCARD_COLOR
+            )
+            val sharedCardAlpha = weatherPagePrefs.getInt(
+                WeatherPageSettingsActivity.PREF_SUBCARD_ALPHA,
+                WeatherPageSettingsActivity.DEFAULT_SUBCARD_ALPHA
+            ).coerceIn(0, 100)
+            val basePageColor = if (darkTheme) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
+            val compositeCardColor = androidx.core.graphics.ColorUtils.compositeColors(
+                Color.argb(sharedCardAlpha * 255 / 100, Color.red(sharedCardColor),
+                    Color.green(sharedCardColor), Color.blue(sharedCardColor)),
+                basePageColor
+            )
+            val cardPrimary = if (
+                androidx.core.graphics.ColorUtils.calculateLuminance(compositeCardColor) > 0.52
+            ) Color.rgb(35, 43, 54) else Color.WHITE
+            val cardSecondary = if (cardPrimary == Color.WHITE)
+                Color.rgb(224, 232, 241) else Color.rgb(85, 96, 110)
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(13), dp(14), dp(13))
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.rgb(12, 65, 130), Color.rgb(35, 128, 207), Color.rgb(17, 76, 143))
-                ).apply {
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(sharedCardAlpha * 255 / 100,
+                        Color.red(sharedCardColor), Color.green(sharedCardColor), Color.blue(sharedCardColor)))
                     cornerRadius = dp(23).toFloat()
-                    setStroke(dp(1), Color.rgb(112, 174, 229))
+                    setStroke(dp(1), Color.argb(150, Color.red(sharedCardColor),
+                        Color.green(sharedCardColor), Color.blue(sharedCardColor)))
                 }
                 elevation = dp(3).toFloat()
             }
-            val cardPrimary = Color.WHITE
-            val cardSecondary = Color.rgb(218, 234, 250)
             fun cardLabel(text: String, size: Float, bold: Boolean = false): TextView =
                 label(text, size, bold, cardPrimary)
             fun cardDivider(parent: LinearLayout, vertical: Boolean = false, height: Int = 54) {
@@ -820,11 +840,24 @@ class WeatherDetailActivity : AppCompatActivity() {
             val dateNumber = day.date.substring(8, 10).toIntOrNull() ?: 0
             val dateText = "${month}月${dateNumber}日"
             val weekdayText = WeatherRepository.dayLabel(day.date, useWeekdayLabels = true)
-            val heading = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(cardLabel("${dateText}  ${weekdayText}", 25f, true),
-                    LinearLayout.LayoutParams(0, -2, 1f))
+            val cityTitle = selectedCity?.name?.takeIf { it.isNotBlank() } ?: data.city
+            val heading = android.widget.FrameLayout(this).apply {
+                val dateLabel = cardLabel("${dateText}  ${weekdayText}", 21f, true).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                addView(dateLabel, android.widget.FrameLayout.LayoutParams(
+                    dp(178), -2, Gravity.START or Gravity.CENTER_VERTICAL
+                ))
+                // Keep the city in the visual center area, shifted only slightly right.
+                addView(label(cityTitle, 15f, true, cardSecondary).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER
+                    translationX = dp(10).toFloat()
+                }, android.widget.FrameLayout.LayoutParams(
+                    -2, -2, Gravity.CENTER
+                ))
                 addView(label("选中日期", 11f, true, cardSecondary).apply {
                     setPadding(dp(8), dp(5), dp(8), dp(5))
                     background = GradientDrawable().apply {
@@ -832,7 +865,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                         setColor(Color.argb(38, 255, 255, 255))
                         setStroke(dp(1), Color.argb(125, 225, 241, 255))
                     }
-                })
+                }, android.widget.FrameLayout.LayoutParams(
+                    -2, -2, Gravity.END or Gravity.CENTER_VERTICAL
+                ))
             }
             details.addView(heading)
             cardDivider(details)
@@ -1028,36 +1063,18 @@ class WeatherDetailActivity : AppCompatActivity() {
             // Pressure and dew point are daily averages from the selected date's hourly data.
             val pressureAverage = averageOf { it.surfacePressure }
             val dewPointAverage = averageOf { it.dewPoint }
-            val weatherPagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
-            val subcardColor = weatherPagePrefs.getInt(
-                WeatherPageSettingsActivity.PREF_SUBCARD_COLOR,
-                WeatherPageSettingsActivity.DEFAULT_SUBCARD_COLOR
-            )
-            val subcardAlpha = weatherPagePrefs.getInt(
-                WeatherPageSettingsActivity.PREF_SUBCARD_ALPHA,
-                WeatherPageSettingsActivity.DEFAULT_SUBCARD_ALPHA
-            ).coerceIn(0, 100)
-            val basePageColor = if (darkTheme) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
-            val compositeSubcardColor = androidx.core.graphics.ColorUtils.compositeColors(
-                Color.argb(subcardAlpha * 255 / 100, Color.red(subcardColor),
-                    Color.green(subcardColor), Color.blue(subcardColor)),
-                basePageColor
-            )
-            val subcardTextColor = if (
-                androidx.core.graphics.ColorUtils.calculateLuminance(compositeSubcardColor) > 0.52
-            ) Color.rgb(35, 43, 54) else Color.WHITE
-            val subcardSecondary = if (subcardTextColor == Color.WHITE)
-                Color.rgb(224, 232, 241) else Color.rgb(85, 96, 110)
+            val subcardTextColor = cardPrimary
+            val subcardSecondary = cardSecondary
             val subcard = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(9), dp(12), dp(9))
                 background = GradientDrawable().apply {
-                    setColor(Color.argb(subcardAlpha * 255 / 100, Color.red(subcardColor),
-                        Color.green(subcardColor), Color.blue(subcardColor)))
+                    setColor(Color.argb(sharedCardAlpha * 255 / 100, Color.red(sharedCardColor),
+                        Color.green(sharedCardColor), Color.blue(sharedCardColor)))
                     cornerRadius = dp(15).toFloat()
-                    setStroke(dp(1), Color.argb(90, Color.red(subcardColor),
-                        Color.green(subcardColor), Color.blue(subcardColor)))
+                    setStroke(dp(1), Color.argb(150, Color.red(sharedCardColor),
+                        Color.green(sharedCardColor), Color.blue(sharedCardColor)))
                 }
             }
             fun addSubcardMetric(icon: String, title: String, value: Double?, unit: String) {
