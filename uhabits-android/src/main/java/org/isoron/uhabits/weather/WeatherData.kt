@@ -26,7 +26,16 @@ data class WeatherHour(
     val code: Int,
     val humidity: Int,
     val rain: Int,
-    val wind: Int
+    val wind: Int,
+    val apparentTemperature: Double? = null,
+    val precipitation: Double? = null,
+    val windDirection: Double? = null,
+    val windGusts: Double? = null,
+    val uvIndex: Double? = null,
+    val cloudCover: Double? = null,
+    val visibility: Double? = null,
+    val dewPoint: Double? = null,
+    val surfacePressure: Double? = null
 )
 
 data class WeatherSnapshot(
@@ -128,7 +137,7 @@ object WeatherRepository {
             }
             val query = "latitude=$lat&longitude=$lon" +
                 "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
-                "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
+                "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
                 "&forecast_days=7" + (if (includeHistory) "&past_days=7" else "") +
                 "&timezone=Asia%2FShanghai"
@@ -170,7 +179,7 @@ object WeatherRepository {
             try {
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
-                    "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
+                    "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
                     "&forecast_days=7&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
@@ -202,7 +211,7 @@ object WeatherRepository {
             try {
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
-                    "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m" +
+                    "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
                     "&forecast_days=7&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
@@ -304,10 +313,24 @@ object WeatherRepository {
         val humidity = hourly.getJSONArray("relative_humidity_2m")
         val rain = hourly.getJSONArray("precipitation_probability")
         val wind = hourly.getJSONArray("wind_speed_10m")
+        fun optionalValue(name: String, index: Int): Double? {
+            val values = hourly.optJSONArray(name) ?: return null
+            if (index !in 0 until values.length() || values.isNull(index)) return null
+            return values.optDouble(index).takeIf { it.isFinite() }
+        }
         val hours = (0 until times.length()).map { i ->
             WeatherHour(
                 times.getString(i), temperatures.optDouble(i).toInt(), hourCodes.optInt(i),
-                humidity.optDouble(i).toInt(), rain.optDouble(i).toInt(), wind.optDouble(i).toInt()
+                humidity.optDouble(i).toInt(), rain.optDouble(i).toInt(), wind.optDouble(i).toInt(),
+                optionalValue("apparent_temperature", i),
+                optionalValue("precipitation", i),
+                optionalValue("wind_direction_10m", i),
+                optionalValue("wind_gusts_10m", i),
+                optionalValue("uv_index", i),
+                optionalValue("cloud_cover", i),
+                optionalValue("visibility", i),
+                optionalValue("dew_point_2m", i),
+                optionalValue("surface_pressure", i)
             )
         }
         return WeatherSnapshot(

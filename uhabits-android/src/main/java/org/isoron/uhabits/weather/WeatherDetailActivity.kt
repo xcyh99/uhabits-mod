@@ -147,6 +147,47 @@ class WeatherDetailActivity : AppCompatActivity() {
             setStroke(dp(1), cardStroke)
         }
     }
+    
+    private fun formatHourValue(value: Double?, suffix: String, decimals: Int = 0): String =
+        value?.let { String.format(java.util.Locale.CHINA, "%.${decimals}f%s", it, suffix) } ?: "暂无"
+
+    private fun showHourDetails(hour: WeatherHour) {
+        val time = hour.time.substringAfter('T').take(5)
+        val direction = hour.windDirection?.let {
+            val directions = arrayOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
+            val normalized = ((it % 360.0) + 360.0) % 360.0
+            "${it.toInt()}°（${directions[(normalized / 45.0).toInt() % 8]}）"
+        } ?: "暂无"
+        val message = listOf(
+            "天气：${WeatherRepository.weatherText(hour.code)}",
+            "气温：${hour.temperature}°C",
+            "体感温度：${formatHourValue(hour.apparentTemperature, "°C")}",
+            "相对湿度：${hour.humidity}%",
+            "降水概率：${hour.rain}%",
+            "实际降水量：${formatHourValue(hour.precipitation, " mm", 1)}",
+            "风速：${hour.wind} km/h",
+            "风向：$direction",
+            "阵风：${formatHourValue(hour.windGusts, " km/h")}",
+            "紫外线指数：${formatHourValue(hour.uvIndex, "", 1)}",
+            "云量：${formatHourValue(hour.cloudCover, "%")}",
+            "能见度：${hour.visibility?.let { String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0) } ?: "暂无"}",
+            "露点温度：${formatHourValue(hour.dewPoint, "°C", 1)}",
+            "气压：${formatHourValue(hour.surfacePressure, " hPa", 1)}"
+        ).joinToString("\n")
+        val dialog = AlertDialog.Builder(
+            this, if (darkTheme) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
+        ).setTitle("$time 逐小时天气详情")
+            .setMessage(message)
+            .setPositiveButton("关闭", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(secondaryText)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(
+                if (darkTheme) Color.rgb(135, 198, 160) else Color.rgb(45, 120, 82)
+            )
+        }
+        dialog.show()
+    }
 
     private fun chooseCity(city: WeatherCity, currentLocation: Boolean = false) {
         selectedCity = city
@@ -634,26 +675,69 @@ class WeatherDetailActivity : AppCompatActivity() {
                 content.addView(label("暂无逐小时数据", 13f))
             } else {
                 val hourStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                hours.forEach { hour ->
-                    val item = card().apply {
-                        gravity = Gravity.CENTER
-                        addView(label(hour.time.substringAfter('T').take(5), 11f))
-                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
-                            setPadding(0, dp(3), 0, dp(3))
-                        })
-                        addView(label("${hour.temperature}°", 14f, true))
-                        addView(label("湿度 ${hour.humidity}%", 10f))
-                        addView(label("降水 ${hour.rain}%", 10f))
-                        addView(label("风 ${hour.wind}", 10f))
+                val hourScroll = HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    overScrollMode = View.OVER_SCROLL_NEVER
+                    addView(hourStrip)
+                }
+                val jumpRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                listOf(
+                    Triple("00–05时", 0, 5),
+                    Triple("06–11时", 6, 11),
+                    Triple("12–17时", 12, 17),
+                    Triple("18–23时", 18, 23)
+                ).forEachIndexed { index, range ->
+                    val jump = actionButton(range.first) {
+                        var target = hours.indexOfFirst { hour ->
+                            val h = hour.time.substringAfter('T').take(2).toIntOrNull() ?: -1
+                            h in range.second..range.third
+                        }
+                        if (target < 0) {
+                            target = hours.indexOfFirst {
+                                (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) >= range.second
+                            }
+                        }
+                        if (target >= 0) {
+                            hourScroll.post {
+                                hourScroll.smoothScrollTo(hourStrip.getChildAt(target).left, 0)
+                            }
+                        }
                     }
-                    hourStrip.addView(item, LinearLayout.LayoutParams(dp(88), -2).apply {
-                        marginEnd = dp(7)
+                    jumpRow.addView(jump, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+                        if (index > 0) marginStart = dp(4)
                     })
                 }
-                content.addView(HorizontalScrollView(this).apply {
-                    isHorizontalScrollBarEnabled = false
-                    addView(hourStrip)
+                content.addView(jumpRow)
+                content.addView(label("点击任一小时，可查看完整气象信息", 10f, color = secondaryText).apply {
+                    setPadding(0, dp(5), 0, dp(7))
                 })
+                hours.forEach { hour ->
+                    val item = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setPadding(dp(4), dp(7), dp(4), dp(7))
+                        background = GradientDrawable().apply {
+                            setColor(cardColor)
+                            cornerRadius = dp(11).toFloat()
+                            setStroke(dp(1), cardStroke)
+                        }
+                        addView(label(hour.time.substringAfter('T').take(5), 10f))
+                        addView(label(WeatherRepository.weatherIcon(hour.code), 19f).apply {
+                            setPadding(0, dp(3), 0, dp(3))
+                        })
+                        addView(label("${hour.temperature}°", 13f, true))
+                        addView(label("雨${hour.rain}%", 9f, color = secondaryText))
+                        addView(label("风${hour.wind}", 9f, color = secondaryText))
+                        setOnClickListener { showHourDetails(hour) }
+                    }
+                    hourStrip.addView(item, LinearLayout.LayoutParams(dp(68), -2).apply {
+                        marginEnd = dp(6)
+                    })
+                }
+                content.addView(hourScroll)
             }
         } else {
             content.addView(label("未来七天天气数据暂不完整", 13f, color = secondaryText))
