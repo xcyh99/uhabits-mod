@@ -1609,16 +1609,15 @@ private class SpiralWeatherClockView(
         val inner = outer * 0.62f
         entries.forEach { (_, hour) ->
             val h = hourOf(hour)
-            // Keep 01:00–11:00 on the inner circle. Place 12:00
-            // halfway along the radial gap between the two 12-o'clock
-            // circle intersections. Keep 13:00–23:00 on the outer circle.
-            val radius = when {
-                h <= 11 -> inner
-                h == 12 -> (inner + outer) / 2f
-                else -> outer
-            }
-            // Clock convention: 12 at the top, 11 upper-left, 13 upper-right.
-            val angle = Math.toRadians((h - 12) * 30.0 - 90.0)
+            // Let the spiral expand gradually through the upper transition.
+            // This keeps the 11:00 node slightly beyond the inner guide,
+            // the 13:00 node on the outer guide, and avoids a radial step
+            // between adjacent hours. Smoothstep eases the radius change.
+            val t = ((h - 10).toFloat() / 3f).coerceIn(0f, 1f)
+            val eased = t * t * (3f - 2f * t)
+            val radius = inner + (outer - inner) * eased
+            // Preserve the original clockwise hourly positions.
+            val angle = Math.toRadians((-60.0 + (h - 1) * 30.0))
             points.add(android.graphics.PointF(
                 cx + (kotlin.math.cos(angle) * radius).toFloat(),
                 cy + (kotlin.math.sin(angle) * radius).toFloat()
