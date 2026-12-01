@@ -102,19 +102,21 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_SCOPE,
                     WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_CURRENT
                 ) ?: WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_CURRENT
-                val cities = if (scope == WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_ALL) {
-                    WeatherCityStore.cities(context)
-                } else {
-                    WeatherRepository.currentUsingCities(context)
-                }
                 val pendingResult = goAsync()
-                WeatherRepository.refreshCities(context, cities) {
-                    try {
-                        updateWeatherWidgets(context)
-                    } finally {
-                        pendingResult.finish()
+                Thread {
+                    val cities = if (scope == WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_ALL) {
+                        WeatherCityStore.cities(context)
+                    } else {
+                        WeatherRepository.currentUsingCities(context)
                     }
-                }
+                    WeatherRepository.refreshCities(context, cities) {
+                        try {
+                            updateWeatherWidgets(context)
+                        } finally {
+                            pendingResult.finish()
+                        }
+                    }
+                }.start()
             }
             ACTION_SHARED_CACHE_UPDATED, ACTION_UPDATE_STALE_COLOR -> {
                 updateWeatherWidgets(context)
