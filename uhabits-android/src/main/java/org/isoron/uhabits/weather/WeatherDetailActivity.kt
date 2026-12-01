@@ -1438,9 +1438,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                 content.addView(detail, LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = dp(2)
                 })
-                content.addView(label("创意24小时天气", 16f, true).apply {
-                    setPadding(0, dp(17), 0, dp(7))
-                })
                 spiralClock = SpiralWeatherClockView(this, hours, selectedIndex) { index ->
                     select(index, true)
                 }
@@ -1611,8 +1608,13 @@ private class SpiralWeatherClockView(
             val h = hourOf(hour)
             val t = ((h - 10).toFloat() / 3f).coerceIn(0f, 1f)
             val eased = t * t * (3f - 2f * t)
-            val radius = inner + (outer - inner) * eased
-            val angle = Math.toRadians((-60.0 + (h - 1) * 30.0))
+            // Keep 11:00 on its inner-arc position, place 12:00 halfway
+            // between the two 12-o'clock guide points, and let 13:00 reach
+            // the outer arc. The hour-angle mapping aligns 11/12/13 at
+            // 11 o'clock / 12 o'clock / 1 o'clock for a natural transition.
+            val radius = if (h == 12) (inner + outer) / 2f
+                else inner + (outer - inner) * eased
+            val angle = Math.toRadians(h * 30.0)
             points.add(android.graphics.PointF(
                 cx + (kotlin.math.cos(angle) * radius).toFloat(),
                 cy + (kotlin.math.sin(angle) * radius).toFloat()
