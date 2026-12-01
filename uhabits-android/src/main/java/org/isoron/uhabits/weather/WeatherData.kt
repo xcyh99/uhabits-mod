@@ -114,6 +114,10 @@ object WeatherRepository {
             .putString("request_longitude", city.longitude.toString())
             .putBoolean(HISTORY_CACHE_KEY, includeHistory)
             .apply()
+        context.sendBroadcast(
+            android.content.Intent(context, WeatherWidgetProvider::class.java)
+                .setAction(WeatherWidgetProvider.ACTION_SHARED_CACHE_UPDATED)
+        )
     }
 
     // Initial city can be changed later from the weather page.
