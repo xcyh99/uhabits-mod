@@ -974,7 +974,84 @@ class WeatherDetailActivity : AppCompatActivity() {
             details.addView(sunRow)
             content.addView(details)
 
-            section("24小时天气")
+            // B24: only add information that is not already present in the main card.
+            // Pressure and dew point are daily averages from the selected date's hourly data.
+            val pressureAverage = averageOf { it.surfacePressure }
+            val dewPointAverage = averageOf { it.dewPoint }
+            val weatherPagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
+            val subcardColor = weatherPagePrefs.getInt(
+                WeatherPageSettingsActivity.PREF_SUBCARD_COLOR,
+                WeatherPageSettingsActivity.DEFAULT_SUBCARD_COLOR
+            )
+            val subcardAlpha = weatherPagePrefs.getInt(
+                WeatherPageSettingsActivity.PREF_SUBCARD_ALPHA,
+                WeatherPageSettingsActivity.DEFAULT_SUBCARD_ALPHA
+            ).coerceIn(0, 100)
+            val basePageColor = if (darkTheme) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
+            val compositeSubcardColor = androidx.core.graphics.ColorUtils.compositeColors(
+                Color.argb(subcardAlpha * 255 / 100, Color.red(subcardColor),
+                    Color.green(subcardColor), Color.blue(subcardColor)),
+                basePageColor
+            )
+            val subcardTextColor = if (
+                androidx.core.graphics.ColorUtils.calculateLuminance(compositeSubcardColor) > 0.52
+            ) Color.rgb(35, 43, 54) else Color.WHITE
+            val subcardSecondary = if (subcardTextColor == Color.WHITE)
+                Color.rgb(224, 232, 241) else Color.rgb(85, 96, 110)
+            val subcard = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(subcardAlpha * 255 / 100, Color.red(subcardColor),
+                        Color.green(subcardColor), Color.blue(subcardColor)))
+                    cornerRadius = dp(15).toFloat()
+                    setStroke(dp(1), Color.argb(90, Color.red(subcardColor),
+                        Color.green(subcardColor), Color.blue(subcardColor)))
+                }
+            }
+            fun addSubcardMetric(icon: String, title: String, value: Double?, unit: String) {
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(5), dp(1), dp(5), dp(1))
+                }
+                val headingRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(label(icon, 17f, color = subcardTextColor))
+                    addView(label(title, 12f, true, subcardSecondary).apply {
+                        setPadding(dp(5), 0, 0, 0)
+                    })
+                }
+                cell.addView(headingRow)
+                val valueRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(22), dp(3), 0, 0)
+                }
+                val valueText = value?.let {
+                    String.format(java.util.Locale.CHINA, "%.1f", it)
+                } ?: "暂无"
+                valueRow.addView(label(valueText, 23f, true, subcardTextColor).apply {
+                    setSingleLine(true)
+                })
+                if (value != null) {
+                    valueRow.addView(label(unit, 11f, false, subcardSecondary).apply {
+                        setSingleLine(true)
+                        setPadding(dp(3), dp(5), 0, 0)
+                    })
+                }
+                cell.addView(valueRow)
+                subcard.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            addSubcardMetric("◉", "气压", pressureAverage, "hPa")
+            cardDivider(subcard, vertical = true, height = 42)
+            addSubcardMetric("♨", "露点温度", dewPointAverage, "°C")
+            content.addView(subcard, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(9)
+                bottomMargin = dp(3)
+            })
 
             section("24小时天气")
             val hours = WeatherRepository.dayHours(data, day.date)
