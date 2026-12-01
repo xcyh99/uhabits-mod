@@ -1686,7 +1686,7 @@ private class SpiralWeatherClockView(
                 val progress = step.toFloat() / samples
                 val angleDegrees = -60.0 + totalDegrees * progress
                 val turns = (angleDegrees + 60.0) / 360.0
-                val radius = spiralRadius((turns * 12f).toFloat(), outer)
+                val radius = spiralRadius(turns.toFloat() * 12f, outer)
                 val angle = Math.toRadians(angleDegrees)
                 val x = cx + (kotlin.math.cos(angle) * radius).toFloat()
                 val y = cy + (kotlin.math.sin(angle) * radius).toFloat()
