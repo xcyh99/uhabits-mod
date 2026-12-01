@@ -471,6 +471,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             defaultHeight: Int
         ) {
             val rowHeightDp = widgetPrefs.getInt(heightKey, defaultHeight).coerceIn(24, 300)
+            // Keep the row's outer boundary aligned with its configured child-height sum.
+            val rowHeightPx = (rowHeightDp * density).roundToInt()
+            views.setInt(rowId, "setMinimumHeight", rowHeightPx)
             val timeHeightDp = (rowHeightDp * 0.25f).roundToInt().coerceAtLeast(1)
             val iconHeightDp = (rowHeightDp * 0.45f).roundToInt().coerceAtLeast(1)
             val tempHeightDp = (rowHeightDp - timeHeightDp - iconHeightDp).coerceAtLeast(1)
@@ -546,6 +549,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // Set an exact height, not a minimum: content must never push this row taller.
         val fixedHeaderHeightPx = (headerHeightDp * density).roundToInt()
         views.setInt(R.id.weather_header, "setMinimumHeight", fixedHeaderHeightPx)
+        // Header children are individually height-locked below; text adapts within these bounds.
         setTextHeight(R.id.weather_current_desc, headerHeightDp)
         val temperatureLineHeightDp = (headerHeightDp / 2f).roundToInt().coerceAtLeast(1)
         setTextHeight(R.id.weather_current_high, temperatureLineHeightDp)
@@ -564,6 +568,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val dayLabelHeightDp = (forecastHeightDp * 0.26f).roundToInt().coerceAtLeast(1)
         val dayIconHeightDp = (forecastHeightDp * 0.46f).roundToInt().coerceAtLeast(1)
         val dayTempHeightDp = (forecastHeightDp - dayLabelHeightDp - dayIconHeightDp).coerceAtLeast(1)
+        // The seven forecast cells' three fixed-height bands sum to this exact row height.
+        views.setInt(
+            R.id.weather_day_desc_row,
+            "setMinimumHeight",
+            (forecastHeightDp * density).roundToInt()
+        )
         views.setViewPadding(R.id.weather_day_desc_row, 0, 0, 0, 0)
         fun fitForecastTextSizes() {
             for (index in 0..6) {
@@ -1247,6 +1257,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val widthPx = (widgetWidthDp * density).roundToInt().coerceAtLeast(1)
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val heightPx = getChartHeightPx(options, density, prefs)
+        if (!prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_CHART_AUTO_HEIGHT, true)) {
+            val outerHeightPx = heightPx + (CHART_VERTICAL_PADDING_DP * 2f * density).roundToInt()
+            views.setInt(R.id.weather_line_test_area_fixed, "setMinimumHeight", outerHeightPx)
+        }
         val empty = WeatherLineBitmapRenderer.empty(widthPx, heightPx)
         views.setImageViewBitmap(R.id.weather_temperature_chart, empty)
         views.setImageViewBitmap(R.id.weather_temperature_chart_fixed, empty)
