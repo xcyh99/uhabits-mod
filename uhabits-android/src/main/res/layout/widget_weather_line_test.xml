@@ -155,7 +155,7 @@
                     android:maxLines="1"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textSize="17sp"
                     android:textStyle="normal" />
             </FrameLayout>
             <FrameLayout
@@ -185,7 +185,7 @@
                     android:maxLines="1"
                     android:text="--"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textSize="17sp"
                     android:textStyle="normal" />
             </FrameLayout>
             <FrameLayout
