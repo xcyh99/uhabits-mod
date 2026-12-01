@@ -2,10 +2,15 @@ package org.isoron.uhabits.weather
 
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -82,12 +87,174 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         })
         card.addView(row)
         card.addView(TextView(this).apply {
-            text = "开启时：打开页面直接请求天气数据源。关闭时：优先读取本地缓存；如果没有缓存，则自动请求数据源获取天气。页面右侧刷新按钮始终可以手动更新。此选项不影响桌面天气组件原有的定时自动刷新设置。"
+            text = "开启时：打开页面直接请求天气数据源。关闭时：优先读取本地缓存；如果没有缓存，则自动请求数据源获取天气。此选项只控制打开页面时的即时更新；定时更新由下方统一设置管理。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, dp(4))
         })
         root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+        // This is the same global schedule configuration shown in widget settings.
+        val autoUpdateCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        autoUpdateCard.addView(TextView(this).apply {
+            text = "统一定时更新"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(5))
+        })
+        val autoPrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val enabledRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        enabledRow.addView(TextView(this).apply {
+            text = "定时自动更新"
+            textSize = 14f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        enabledRow.addView(Switch(this).apply {
+            isChecked = autoPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_ENABLED, false)
+            setOnCheckedChangeListener { _, checked ->
+                autoPrefs.edit().putBoolean(WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_ENABLED, checked).apply()
+                sendBroadcast(Intent(this@WeatherPageSettingsActivity, WeatherWidgetProvider::class.java)
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+            }
+        })
+        autoUpdateCard.addView(enabledRow)
+
+        val updateOptions = listOf(1, 2, 3, 4, 6, 8, 12, 24)
+        val currentHours = autoPrefs.getInt(
+            WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_HOURS,
+            WeatherWidgetSettingsActivity.DEFAULT_AUTO_UPDATE_HOURS
+        ).coerceIn(1, 168)
+        val intervalRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        intervalRow.addView(TextView(this).apply {
+            text = "更新间隔"
+            textSize = 13f
+            setTextColor(secondary)
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        val intervalSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherPageSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                updateOptions.map { "$it 小时" } + "自定义"
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            val selected = updateOptions.indexOf(currentHours)
+            setSelection(if (selected >= 0) selected else updateOptions.size, false)
+        }
+        intervalRow.addView(intervalSpinner, LinearLayout.LayoutParams(dp(124), dp(40)))
+        autoUpdateCard.addView(intervalRow)
+        val customHours = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+            textSize = 13f
+            setTextColor(primary)
+            hint = "自定义小时数（1～168）"
+            setText(if (currentHours in updateOptions) "" else currentHours.toString())
+            visibility = if (currentHours in updateOptions) View.GONE else View.VISIBLE
+        }
+        autoUpdateCard.addView(customHours, LinearLayout.LayoutParams(-1, dp(38)))
+        fun saveHours(value: Int) {
+            if (value !in 1..168) return
+            if (autoPrefs.getInt(
+                    WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_HOURS,
+                    WeatherWidgetSettingsActivity.DEFAULT_AUTO_UPDATE_HOURS
+                ) != value
+            ) {
+                autoPrefs.edit().putInt(WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_HOURS, value).apply()
+                sendBroadcast(Intent(this@WeatherPageSettingsActivity, WeatherWidgetProvider::class.java)
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+            }
+        }
+        var firstIntervalSelection = true
+        intervalSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (firstIntervalSelection) {
+                    firstIntervalSelection = false
+                    return
+                }
+                if (position < updateOptions.size) {
+                    customHours.visibility = View.GONE
+                    saveHours(updateOptions[position])
+                } else {
+                    customHours.visibility = View.VISIBLE
+                }
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        customHours.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val value = customHours.text.toString().toIntOrNull()
+                if (value == null || value !in 1..168) {
+                    customHours.error = "请输入 1～168 小时"
+                } else {
+                    customHours.error = null
+                    saveHours(value)
+                }
+            }
+        }
+
+        val scopeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        scopeRow.addView(TextView(this).apply {
+            text = "更新城市范围"
+            textSize = 13f
+            setTextColor(secondary)
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        val scopeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherPageSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                listOf("当前使用城市", "所有城市")
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(
+                if (autoPrefs.getString(
+                    WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_SCOPE,
+                    WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_CURRENT
+                ) == WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_ALL) 1 else 0,
+                false
+            )
+        }
+        scopeRow.addView(scopeSpinner, LinearLayout.LayoutParams(dp(150), dp(40)))
+        autoUpdateCard.addView(scopeRow)
+        autoUpdateCard.addView(TextView(this).apply {
+            text = "当前使用城市：桌面组件城市与详情页当前城市，重复城市只更新一次；所有城市：更新天气城市列表中的全部城市。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, dp(2), 0, dp(4))
+        })
+        var firstScopeSelection = true
+        scopeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (firstScopeSelection) {
+                    firstScopeSelection = false
+                    return
+                }
+                autoPrefs.edit().putString(
+                    WeatherWidgetSettingsActivity.PREF_AUTO_UPDATE_SCOPE,
+                    if (position == 1) WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_ALL
+                    else WeatherWidgetSettingsActivity.AUTO_UPDATE_SCOPE_CURRENT
+                ).apply()
+                sendBroadcast(Intent(this@WeatherPageSettingsActivity, WeatherWidgetProvider::class.java)
+                    .setAction("org.isoron.habits.action.RESCHEDULE_WEATHER_AUTO_UPDATE"))
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        root.addView(autoUpdateCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         val layoutCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
