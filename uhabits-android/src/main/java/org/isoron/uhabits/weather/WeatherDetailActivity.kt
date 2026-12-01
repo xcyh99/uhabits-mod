@@ -1433,8 +1433,14 @@ class WeatherDetailActivity : AppCompatActivity() {
                     false
                 }
                 scroll.post {
-                    val side = scroll.width / 2
-                    strip.setPadding(side, 0, side, 0)
+                    // Size the invisible end spacers from the actual end-card
+                    // widths, so the first and last real cards can sit exactly
+                    // on the viewport center just like every card in between.
+                    val firstWidth = strip.getChildAt(0)?.width ?: 0
+                    val lastWidth = strip.getChildAt(strip.childCount - 1)?.width ?: 0
+                    val leftSpace = ((scroll.width - firstWidth) / 2).coerceAtLeast(0)
+                    val rightSpace = ((scroll.width - lastWidth) / 2).coerceAtLeast(0)
+                    strip.setPadding(leftSpace, 0, rightSpace, 0)
                     select(selectedIndex, true)
                 }
             }
