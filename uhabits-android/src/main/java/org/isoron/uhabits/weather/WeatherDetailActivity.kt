@@ -32,6 +32,10 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var snapshot: WeatherSnapshot? = null
     private var selectedDate: String? = null
     private var selectedCity: WeatherCity? = null
+    private var isRefreshing = false
+    private var refreshStartedAt = 0L
+    private var refreshGeneration = 0
+    private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var content: LinearLayout
     private var darkTheme = false
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
@@ -75,9 +79,6 @@ class WeatherDetailActivity : AppCompatActivity() {
             WeatherWidgetSettingsActivity.LOCATION_MODE_MANUAL
         ) == WeatherWidgetSettingsActivity.LOCATION_MODE_AUTO
         if (auto) {
-            selectedCity = null
-            snapshot = null
-            render()
             fetchCurrentLocation()
         } else {
             val city = WeatherCityStore.cities(this).firstOrNull {
@@ -125,13 +126,36 @@ class WeatherDetailActivity : AppCompatActivity() {
         if (autoUpdateOnOpen || snapshot == null) refreshCity(city)
     }
 
+    private fun beginRefresh(): Int {
+        refreshGeneration += 1
+        isRefreshing = true
+        refreshStartedAt = android.os.SystemClock.elapsedRealtime()
+        render()
+        return refreshGeneration
+    }
+
+    private fun finishRefresh(generation: Int) {
+        if (generation != refreshGeneration) return
+        val remaining = (1000L - (android.os.SystemClock.elapsedRealtime() - refreshStartedAt)).coerceAtLeast(0L)
+        refreshHandler.postDelayed({
+            if (generation == refreshGeneration) {
+                isRefreshing = false
+                render()
+            }
+        }, remaining)
+    }
+
     private fun refreshCity(city: WeatherCity) {
+        if (isRefreshing) return
+        val generation = beginRefresh()
         WeatherRepository.fetchForCity(this, city) { fresh ->
             runOnUiThread {
-                if (selectedCity == city && fresh != null) {
-                    snapshot = fresh
+                if (generation == refreshGeneration && selectedCity == city) {
+                    if (fresh != null) snapshot = fresh
+                    else Toast.makeText(this, "天气更新失败，暂时保留已有数据", Toast.LENGTH_SHORT).show()
                     render()
                 }
+                finishRefresh(generation)
             }
         }
     }
