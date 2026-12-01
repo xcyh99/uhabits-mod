@@ -1267,15 +1267,16 @@ class WeatherDetailActivity : AppCompatActivity() {
                 addView(hourHeaderTime, LinearLayout.LayoutParams(-2, -2))
             }
             content.addView(hourHeader)
+            // Keep every hour of the selected calendar day, including 00:00.
             val hours = WeatherRepository.dayHours(data, day.date).filter {
-                (it.time.substringAfter('T').take(2).toIntOrNull() ?: 0) in 1..23
+                (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) in 0..23
             }
             if (hours.isEmpty()) {
                 content.addView(label("暂无逐小时数据", 13f, color = secondaryText))
             } else {
                 val initialHour = if (day.date == WeatherRepository.todayDate())
                     java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
-                        .get(java.util.Calendar.HOUR_OF_DAY).coerceIn(1, 23) else 1
+                        .get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
                 var selectedIndex = hours.indexOfFirst {
                     (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == initialHour
                 }.coerceAtLeast(0)
@@ -1291,13 +1292,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                     addView(strip)
                 }
                 val timeline = SeekBar(this).apply {
-                    max = 22
-                    progress = initialHour - 1
+                    max = 23
+                    progress = initialHour
                     progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                     thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                 }
                 val ticks = TextView(this).apply {
-                    text = (1..23).joinToString("   ") { it.toString() }
+                    text = (0..23).joinToString("   ") { it.toString().padStart(2, '0') }
                     textSize = 8f
                     gravity = Gravity.CENTER
                     setTextColor(secondaryText)
@@ -1316,7 +1317,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 timelineFrame.addView(timeline, FrameLayout.LayoutParams(-1, dp(34), Gravity.BOTTOM))
                 timelineFrame.addView(timelineBubble, FrameLayout.LayoutParams(-2, dp(23), Gravity.TOP or Gravity.START))
                 fun updateTimelineBubble(progress: Int) {
-                    val hour = progress + 1
+                    val hour = progress.coerceIn(0, 23)
                     timelineBubble.text = String.format(java.util.Locale.CHINA, "%02d时", hour)
                     timelineBubble.post {
                         val available = (timeline.width - timeline.paddingLeft - timeline.paddingRight).coerceAtLeast(0)
@@ -1402,10 +1403,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                         }
                     }
                     val hourNumber = (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 1)
-                        .coerceIn(1, 23)
+                        .coerceIn(0, 23)
                     hourHeaderTime.text = String.format(java.util.Locale.CHINA, "%02d时", hourNumber)
-                    if (timeline.progress != hourNumber - 1) timeline.progress = hourNumber - 1
-                    updateTimelineBubble(hourNumber - 1)
+                    if (timeline.progress != hourNumber) timeline.progress = hourNumber
+                    updateTimelineBubble(hourNumber)
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
@@ -1450,7 +1451,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                         if (fromUser) {
-                            val wanted = progress + 1
+                            val wanted = progress.coerceIn(0, 23)
                             val index = hours.indexOfFirst {
                                 (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == wanted
                             }
@@ -1544,11 +1545,10 @@ class WeatherDetailActivity : AppCompatActivity() {
 }
 
 /**
- * B38: hourly weather icons on a constant-pitch Archimedean spiral.
- * Twelve rays are spaced evenly at 30-degree intervals. Hour 01 starts
- * partway out on the 1 o'clock ray; each later hour advances clockwise
- * to the next ray while the spiral radius grows at a constant rate.
- * Hour 00 remains a time reference only and has no weather icon.
+ * B39: all 24 hourly weather icons, including 00:00, on a constant-pitch
+ * Archimedean spiral. Twelve rays are spaced evenly at 30-degree intervals.
+ * Hour 00 starts partway out on the 1 o'clock ray; each later hour advances
+ * clockwise to the next ray while the spiral radius grows at a constant rate.
  */
 private class SpiralWeatherClockView(
     context: android.content.Context,
@@ -1558,7 +1558,7 @@ private class SpiralWeatherClockView(
 ) : View(context) {
     private val entries = hours.mapIndexedNotNull { index, hour ->
         val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
-        if (hourNumber != null && hourNumber in 1..23) index to hour else null
+        if (hourNumber != null && hourNumber in 0..23) index to hour else null
     }
     private val density = resources.displayMetrics.density
     private fun dp(value: Float) = value * density
@@ -1602,23 +1602,23 @@ private class SpiralWeatherClockView(
     }
 
     private fun hourOf(hour: WeatherHour): Int =
-        (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 1).coerceIn(1, 23)
+        (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 0).coerceIn(0, 23)
 
     private fun spiralRadius(hour: Int, outer: Float): Float {
         // Archimedean spiral: one constant radial pitch per full revolution.
         // The first icon starts inside the inner reference area, not at center.
         val startRadius = outer * 0.34f
         val pitchPerTurn = outer * 0.29454545f
-        return startRadius + pitchPerTurn * ((hour - 1) / 12f)
+        return startRadius + pitchPerTurn * (hour / 12f)
     }
 
     private fun buildPoints(cx: Float, cy: Float, outer: Float) {
         points.clear()
         entries.forEach { (_, hour) ->
             val h = hourOf(hour)
-            // Hour 01 is on the 1 o'clock ray; every next hour advances 30°
+            // Hour 00 is on the 1 o'clock ray; every next hour advances 30°
             // clockwise and one equal step along the same Archimedean spiral.
-            val angle = Math.toRadians((-60.0 + (h - 1) * 30.0))
+            val angle = Math.toRadians((-60.0 + h * 30.0))
             val radius = spiralRadius(h, outer)
             points.add(android.graphics.PointF(
                 cx + (kotlin.math.cos(angle) * radius).toFloat(),
