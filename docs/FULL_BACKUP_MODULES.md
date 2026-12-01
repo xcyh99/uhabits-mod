@@ -47,6 +47,7 @@ Before applying a restore, the manager validates the archive and stages it. Befo
 - `time_records`: separate time-record data.
 - `time_record_widget_links`: time-record widget association settings.
 - `app_preferences`: portable app preferences.
+- `weather_homepage_cities`: weather homepage city list, manual ordering, selected city, and manual default city; coordinates and names are portable.
 - `floating_timer`: portable timer mode and remaining/elapsed value; restored paused. Screen coordinates stay on the current device.
 
 The desktop doodle currently has no persisted drawing history to back up. Android Launcher widget placement is owned by the Launcher and is not portable app data.

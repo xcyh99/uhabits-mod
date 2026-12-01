@@ -43,6 +43,7 @@ internal object FullBackupModuleRegistry {
         PictureWidgetConfigurationsModule,
         HabitWidgetConfigurationsModule,
         SimpleWidgetInstancesModule,
+        WeatherHomepageCitiesModule,
         AppPreferencesModule,
         FloatingTimerModule
     )
@@ -479,6 +480,69 @@ internal object FullBackupModuleRegistry {
             org.isoron.uhabits.widgets.WidgetRestoreStore.replaceType(context, "simple", emptyList())
             restore(context, safetyRoot)
         }
+    }
+
+    /** Portable city shortcuts and selection state for the weather homepage. */
+    private object WeatherHomepageCitiesModule : FullBackupModule {
+        private const val ENTRY = "settings/weather_homepage_cities.json"
+        private const val PREFS = "weather_homepage_cities_v1"
+        private val allowedKeys = setOf("cities", "selected_city", "manual_default_city")
+
+        override val id = "weather_homepage_cities"
+        override val entries = setOf(ENTRY)
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val values = JSONObject()
+            preferences.all.toSortedMap().forEach { (key, value) ->
+                if (key in allowedKeys && value is String) values.put(key, value)
+            }
+            writePayload(stagingRoot, ENTRY, JSONObject()
+                .put("format", "SHIZI_WEATHER_HOMEPAGE_CITIES")
+                .put("version", 1)
+                .put("values", values)
+                .toString())
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            val root = jsonPayload(payloads, ENTRY)
+            val values = root.optJSONObject("values")
+            if (root.optString("format") != "SHIZI_WEATHER_HOMEPAGE_CITIES" ||
+                root.optInt("version", -1) != 1 || values == null
+            ) throw IOException("天气城市列表备份格式不受支持")
+            values.keys().forEach { key ->
+                if (key !in allowedKeys || values.opt(key) !is String) {
+                    throw IOException("天气城市列表备份字段无效：$key")
+                }
+            }
+            if (values.has("cities")) {
+                val cities = try { JSONArray(values.getString("cities")) }
+                catch (error: Exception) { throw IOException("天气城市列表数据损坏", error) }
+                for (index in 0 until cities.length()) {
+                    val city = cities.optJSONObject(index)
+                        ?: throw IOException("天气城市列表包含无效项目")
+                    val name = city.optString("name").trim()
+                    val latitude = city.optDouble("lat", Double.NaN)
+                    val longitude = city.optDouble("lon", Double.NaN)
+                    if (name.isBlank() || !latitude.isFinite() || !longitude.isFinite() ||
+                        latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+                    ) throw IOException("天气城市列表包含无效坐标或名称")
+                }
+            }
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
+
+        override fun restore(context: Context, restoreRoot: File) {
+            val values = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONObject("values")
+            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val editor = preferences.edit().clear()
+            values.keys().forEach { key -> editor.putString(key, values.getString(key)) }
+            if (!editor.commit()) throw IOException("天气城市列表恢复失败")
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
     }
 
     private object AppPreferencesModule : FullBackupModule {
