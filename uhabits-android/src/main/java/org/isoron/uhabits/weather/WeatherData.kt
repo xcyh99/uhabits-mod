@@ -67,6 +67,19 @@ object WeatherRepository {
     private fun cityCacheKey(city: WeatherCity): String =
         String.format(Locale.US, "%.3f_%.3f", city.latitude, city.longitude)
 
+    private fun distinctCities(cities: List<WeatherCity>): List<WeatherCity> {
+        val unique = mutableListOf<WeatherCity>()
+        cities.forEach { candidate ->
+            val alreadyPresent = unique.any { existing ->
+                existing.name.equals(candidate.name, ignoreCase = true) ||
+                    (kotlin.math.abs(existing.latitude - candidate.latitude) < 0.01 &&
+                        kotlin.math.abs(existing.longitude - candidate.longitude) < 0.01)
+            }
+            if (!alreadyPresent) unique.add(candidate)
+        }
+        return unique
+    }
+
     private fun saveCityCache(
         context: Context,
         city: WeatherCity,
@@ -396,7 +409,7 @@ object WeatherRepository {
             WeatherCityStore.cities(context).firstOrNull { it.name == selectedName }?.let(result::add)
         }
 
-        return result.distinctBy { cityCacheKey(it) }
+        return distinctCities(result)
     }
 
     /** Refreshes a list sequentially so a bulk update never launches parallel duplicate requests. */
@@ -405,7 +418,7 @@ object WeatherRepository {
         cities: List<WeatherCity>,
         callback: (List<WeatherSnapshot?>) -> Unit
     ) {
-        val unique = cities.distinctBy { cityCacheKey(it) }
+        val unique = distinctCities(cities)
         val results = mutableListOf<WeatherSnapshot?>()
         fun refreshNext(index: Int) {
             if (index >= unique.size) {
