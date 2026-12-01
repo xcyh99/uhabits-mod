@@ -578,9 +578,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         views.setViewPadding(R.id.weather_header, (5f * density).roundToInt(), 0, (5f * density).roundToInt(), 0)
         // Set an exact height, not a minimum: content must never push this row taller.
         val fixedHeaderHeightPx = (headerHeightDp * density).roundToInt()
-        views.setInt(R.id.weather_header, "setHeight", fixedHeaderHeightPx)
         views.setInt(R.id.weather_header, "setMinimumHeight", fixedHeaderHeightPx)
         setTextHeight(R.id.weather_current_desc, headerHeightDp)
+        val temperatureLineHeightDp = (headerHeightDp / 2f).roundToInt().coerceAtLeast(1)
+        setTextHeight(R.id.weather_current_high, temperatureLineHeightDp)
+        setTextHeight(R.id.weather_current_low, temperatureLineHeightDp)
         setTextHeight(R.id.weather_header_divider_left, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_temperature, headerHeightDp)
         setTextHeight(R.id.weather_header_divider_right, headerHeightDp)
