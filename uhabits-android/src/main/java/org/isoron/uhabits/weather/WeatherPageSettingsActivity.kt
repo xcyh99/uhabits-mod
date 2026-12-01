@@ -133,17 +133,16 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             }
         }
         sourceCard.addView(configurePageSettings, LinearLayout.LayoutParams(-1, dp(48)))
-        var firstSourceSelection = true
+        var selectedSource = prefs.getString(PREF_WIDGET_SETTINGS_SOURCE, SOURCE_DESKTOP) ?: SOURCE_DESKTOP
         sourceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 val source = if (position == 1) SOURCE_PAGE else SOURCE_DESKTOP
-                if (firstSourceSelection) {
-                    firstSourceSelection = false
-                } else {
+                if (source != selectedSource) {
                     if (source == SOURCE_PAGE) {
                         WeatherPagePreferencesContext.ensureInitialized(this@WeatherPageSettingsActivity)
                     }
                     prefs.edit().putString(PREF_WIDGET_SETTINGS_SOURCE, source).apply()
+                    selectedSource = source
                     sendBroadcast(Intent(WeatherWidgetProvider.ACTION_EMBEDDED_INVALIDATE).setPackage(packageName))
                 }
                 configurePageSettings.visibility = if (position == 1) android.view.View.VISIBLE else android.view.View.GONE
