@@ -1084,7 +1084,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         cx - radius, horizon - radius, cx + radius, horizon + radius
                     )
                     // Draw only the visible upper semicircle; the horizon forms its flat base.
-                    canvas.drawArc(sunBounds, 180f, 180f, false, sunPaint)
+                    canvas.drawArc(sunBounds, 180f, -180f, false, sunPaint)
                     canvas.drawLine(
                         dp(2).toFloat(), horizon, width - dp(2).toFloat(), horizon, horizonPaint
                     )
