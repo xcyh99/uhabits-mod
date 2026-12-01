@@ -933,13 +933,13 @@ class WeatherDetailActivity : AppCompatActivity() {
             val high = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                addView(cardLabel("${day.high}°", 30f, true, highTemperatureColor))
+                addView(cardLabel("${day.high}°", 30f, true).apply { setTextColor(highTemperatureColor) })
             }
             val low = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(dp(8), 0, 0, 0)
-                addView(cardLabel("${day.low}°", 27f, true, lowTemperatureColor))
+                addView(cardLabel("${day.low}°", 27f, true).apply { setTextColor(lowTemperatureColor) })
             }
             temperatures.addView(high)
             temperatures.addView(View(this).apply {
