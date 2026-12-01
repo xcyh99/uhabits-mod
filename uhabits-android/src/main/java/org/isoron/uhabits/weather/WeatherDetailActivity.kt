@@ -864,25 +864,22 @@ class WeatherDetailActivity : AppCompatActivity() {
                 addView(dateLabel, android.widget.FrameLayout.LayoutParams(
                     dp(178), -2, Gravity.START or Gravity.CENTER_VERTICAL
                 ))
-                // Keep the city in the visual center area, shifted only slightly right.
-                addView(label(cityTitle, 21f, true, cardSecondary).apply {
+                // Center the city by default; shift it right only when it gets too
+                // close to the date/weekday text on the left. Do not ellipsize it.
+                val cityLabel = label(cityTitle, 21f, true, cardSecondary).apply {
                     maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER
-                    translationX = dp(10).toFloat()
-                }, android.widget.FrameLayout.LayoutParams(
+                }
+                addView(cityLabel, android.widget.FrameLayout.LayoutParams(
                     -2, -2, Gravity.CENTER
                 ))
-                addView(label("选中日期", 11f, true, cardSecondary).apply {
-                    setPadding(dp(8), dp(5), dp(8), dp(5))
-                    background = GradientDrawable().apply {
-                        cornerRadius = dp(14).toFloat()
-                        setColor(Color.argb(38, 255, 255, 255))
-                        setStroke(dp(1), Color.argb(125, 225, 241, 255))
-                    }
-                }, android.widget.FrameLayout.LayoutParams(
-                    -2, -2, Gravity.END or Gravity.CENTER_VERTICAL
-                ))
+                addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    val dateTextWidth = dateLabel.paint.measureText(dateLabel.text.toString()).toInt()
+                    val cityLeftAtCenter = (width - cityLabel.measuredWidth) / 2
+                    val minimumLeft = dateTextWidth + dp(8)
+                    cityLabel.translationX = (minimumLeft - cityLeftAtCenter)
+                        .coerceAtLeast(0).toFloat()
+                }
             }
             details.addView(heading)
             cardDivider(details)
@@ -997,7 +994,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             cardDivider(details)
             metricRow(listOf(
                 Triple("🌬", "最大风速", "${day.wind} km/h"),
-                Triple("↗", "阵风·风向", "${number(day.windGustsMax, " km/h")} ${directionText}"),
+                Triple("↗", "阵风·风向", "${directionText} ${number(day.windGustsMax, " km/h")}"),
                 Triple("◉", "能见度", visibilityAverage?.let {
                     String.format(java.util.Locale.CHINA, "%.1f km", it / 1000.0)
                 } ?: "暂无")
