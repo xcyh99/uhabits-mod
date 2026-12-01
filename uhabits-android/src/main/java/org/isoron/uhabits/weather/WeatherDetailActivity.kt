@@ -1318,7 +1318,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         17f, true, cardPrimary
                     ))
                     detail.addView(View(this).apply {
-                        setBackgroundColor(Color.argb(90, cardPrimary))
+                        setBackgroundColor(Color.argb(90, Color.red(cardPrimary), Color.green(cardPrimary), Color.blue(cardPrimary)))
                     }, LinearLayout.LayoutParams(-1, dp(1)).apply {
                         topMargin = dp(7); bottomMargin = dp(5)
                     })
