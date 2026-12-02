@@ -56,9 +56,12 @@ class StreakList {
     fun getLongestUnmarkedIncludingCurrent(limit: Int): List<Streak> {
         if (limit <= 0) return emptyList()
         val today = getToday()
-        val sorted = unmarkedList.sortedWith { s1: Streak, s2: Streak ->
-            s2.compareLonger(s1)
-        }
+        // The cached list may still contain an interval that was current when
+        // recompute() ran. Exclude any interval reaching today: the live interval
+        // below is authoritative and must not be shown alongside that stale copy.
+        val sorted = unmarkedList
+            .filterNot { it.start <= today && today <= it.end }
+            .sortedWith { s1: Streak, s2: Streak -> s2.compareLonger(s1) }
         val selected = sorted.take(limit).toMutableList()
         // Rebuild the in-progress interval from the live original entries at read
         // time. This makes today's UNKNOWN day visible even if the cached streak list
