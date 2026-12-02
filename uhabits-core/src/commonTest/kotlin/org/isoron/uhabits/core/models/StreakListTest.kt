@@ -95,8 +95,8 @@ class StreakListTest : BaseUnitTest() {
 
         val longest = streaks.getLongestUnmarkedIncludingCurrent(10)
         assertEquals(11, longest.size)
-        assertEquals(13, longest.first().length)
-        assertEquals(2, longest.last().length)
+        assertEquals(2, longest.first().length)
+        assertEquals(13, longest.last().length)
         assertEquals(true, longest.any { it.start <= today && today <= it.end })
     }
 
@@ -129,6 +129,37 @@ class StreakListTest : BaseUnitTest() {
         assertEquals(1, longest[0].length)
         assertEquals(today, longest[0].start)
         assertEquals(today, longest[0].end)
+    }
+
+    @Test
+    fun testGetLongestUnmarkedIncludingCurrent_invalidatesCacheAfterEntryChangesOnSameDay() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
+        habit.recompute()
+
+        // First read caches the two-day current interval (yesterday + today).
+        val before = streaks.getLongestUnmarkedIncludingCurrent(10)
+        assertEquals(2, before.single().length)
+
+        // A later check-in on the same day changes the current interval.
+        habit.originalEntries.add(Entry(today.minus(1), Entry.YES_MANUAL))
+        val after = streaks.getLongestUnmarkedIncludingCurrent(10)
+        assertEquals(1, after.single().length)
+        assertEquals(today, after.single().start)
+        assertEquals(today, after.single().end)
+    }
+
+    @Test
+    fun testGetLongestUnmarkedIncludingCurrent_ordersShortestFirstAndNewestTieLast() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today.minus(8), Entry.YES_MANUAL))
+        habit.originalEntries.add(Entry(today.minus(5), Entry.YES_MANUAL))
+        habit.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val ordered = streaks.getLongestUnmarkedIncludingCurrent(10)
+        assertEquals(listOf(today.minus(6), today.minus(3), today), ordered.map { it.end })
+        assertEquals(listOf(2, 2, 2), ordered.map { it.length })
     }
 
     @Test

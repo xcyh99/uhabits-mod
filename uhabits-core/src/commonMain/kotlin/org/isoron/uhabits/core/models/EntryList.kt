@@ -36,6 +36,10 @@ import kotlin.math.min
 open class EntryList {
 
     private val entriesByDate: HashMap<LocalDate, Entry> = HashMap()
+    private var modificationVersion: Long = 0
+
+    @Synchronized
+    fun getModificationVersion(): Long = modificationVersion
 
     /**
      * Returns the entry corresponding to the given date. If no entry with such date
@@ -70,6 +74,7 @@ open class EntryList {
     @Synchronized
     open fun add(entry: Entry) {
         entriesByDate[entry.date] = entry
+        modificationVersion++
     }
 
     /**
@@ -205,6 +210,7 @@ open class EntryList {
     @Synchronized
     open fun clear() {
         entriesByDate.clear()
+        modificationVersion++
     }
 
     /**

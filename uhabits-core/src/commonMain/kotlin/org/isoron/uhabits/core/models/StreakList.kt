@@ -28,6 +28,7 @@ class StreakList {
     private val unmarkedList = ArrayList<Streak>()
     private var sourceOriginalEntries: EntryList? = null
     private var currentUnmarkedCacheDate: LocalDate? = null
+    private var currentUnmarkedCacheVersion: Long? = null
     private var currentUnmarkedCache: Streak? = null
 
     @Synchronized
@@ -50,7 +51,7 @@ class StreakList {
      * Returns the ten longest historical unmarked intervals plus the interval
      * that is still in progress today. The current interval is an additional row,
      * not a replacement for the tenth historical interval. Results are ordered
-     * longest first; ties are ordered by the most recent end date first.
+     * shortest first; ties are ordered by the oldest end date first.
      */
     @Synchronized
     fun getLongestUnmarkedIncludingCurrent(limit: Int): List<Streak> {
@@ -66,7 +67,10 @@ class StreakList {
         // Rebuild the in-progress interval from the live original entries at read
         // time. This makes today's UNKNOWN day visible even if the cached streak list
         // was computed before the logical date rolled over or before a page refresh.
-        val current = if (currentUnmarkedCacheDate == today) {
+        val sourceVersion = sourceOriginalEntries?.getModificationVersion() ?: -1L
+        val current = if (currentUnmarkedCacheDate == today &&
+            currentUnmarkedCacheVersion == sourceVersion
+        ) {
             currentUnmarkedCache
         } else {
             val refreshed = sourceOriginalEntries?.let { entries ->
@@ -98,6 +102,7 @@ class StreakList {
                 }
             } ?: unmarkedList.firstOrNull { it.start <= today && today <= it.end }
             currentUnmarkedCacheDate = today
+            currentUnmarkedCacheVersion = sourceVersion
             currentUnmarkedCache = refreshed
             refreshed
         }
@@ -107,10 +112,10 @@ class StreakList {
             // Keep all top historical rows, then add the active row as an extra.
             selected.add(current)
         }
-        // compareLonger uses the end date as its tie-breaker, so this places the
-        // longest interval first and, for equal lengths, the most recent first.
+        // Shortest intervals come first; compareLonger also orders equal lengths
+        // by end date, so the oldest tied interval comes first and the newest last.
         return selected.sortedWith { s1: Streak, s2: Streak ->
-            s2.compareLonger(s1)
+            s1.compareLonger(s2)
         }
     }
 
@@ -128,6 +133,7 @@ class StreakList {
         unmarkedList.clear()
         sourceOriginalEntries = originalEntries
         currentUnmarkedCacheDate = null
+        currentUnmarkedCacheVersion = null
         currentUnmarkedCache = null
         val today = getToday()
         val dates = computedEntries
