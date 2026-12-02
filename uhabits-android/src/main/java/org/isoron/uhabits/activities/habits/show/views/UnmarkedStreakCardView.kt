@@ -18,6 +18,7 @@ class UnmarkedStreakCardView(context: Context, attrs: AttributeSet) : LinearLayo
         binding.title.setTextColor(androidColor)
         applySectionTitleStyle(binding.title, androidColor)
         binding.streakChart.setColor(androidColor)
+        binding.streakChart.setHighlightCurrentStreak(true)
         binding.streakChart.setStreaks(state.longestUnmarkedStreaks)
         postInvalidate()
     }
