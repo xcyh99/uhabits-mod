@@ -28,9 +28,11 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         const val PREF_SUBCARD_COLOR = "weather_detail_subcard_color"
         const val PREF_SUBCARD_ALPHA = "weather_detail_subcard_alpha"
         const val PREF_DEFAULT_OPEN_SECTION = "weather_detail_default_open_section"
+        const val PREF_MIDNIGHT_AUTO_SWITCH = "weather_detail_midnight_auto_switch"
         const val SECTION_ADDRESS = "address"
         const val SECTION_FORECAST = "forecast"
         const val SECTION_HOURLY = "hourly"
+        const val SECTION_COMBINED = "combined"
         const val DEFAULT_SUBCARD_COLOR = 0xFF2D76B8.toInt()
         const val DEFAULT_SUBCARD_ALPHA = 88
     }
@@ -80,8 +82,8 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(5))
         })
         val sectionPrefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val sectionOptions = listOf("地址更新", "七天天气", "24小时天气")
-        val sectionValues = listOf(SECTION_ADDRESS, SECTION_FORECAST, SECTION_HOURLY)
+        val sectionOptions = listOf("地址更新", "七天天气", "24小时天气", "七天天气 + 24小时天气合并版")
+        val sectionValues = listOf(SECTION_ADDRESS, SECTION_FORECAST, SECTION_HOURLY, SECTION_COMBINED)
         val sectionSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@WeatherPageSettingsActivity,
@@ -111,12 +113,48 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         }
         defaultSectionCard.addView(sectionSpinner)
         defaultSectionCard.addView(TextView(this).apply {
-            text = "下次打开天气详情页时，自动定位到所选板块；不会隐藏其他天气内容。"
+            text = "下次打开天气详情页时，按所选模式进入；前三项保持完整页面，第四项进入七天与24小时天气合并布局。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, 0)
         })
         root.addView(defaultSectionCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
+        val midnightCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        val midnightRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        midnightRow.addView(TextView(this).apply {
+            text = "零点自动切换日期"
+            textSize = 15f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        midnightRow.addView(Switch(this).apply {
+            isChecked = sectionPrefs.getBoolean(PREF_MIDNIGHT_AUTO_SWITCH, false)
+            setOnCheckedChangeListener { _, checked ->
+                sectionPrefs.edit().putBoolean(PREF_MIDNIGHT_AUTO_SWITCH, checked).apply()
+            }
+            contentDescription = "零点自动切换日期"
+        })
+        midnightCard.addView(midnightRow)
+        midnightCard.addView(TextView(this).apply {
+            text = "默认关闭。开启后，仅当当前查看日期仍是当天时，跨越零点才自动切换到新一天；手动选择的历史或未来日期不会被覆盖。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        root.addView(midnightCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
 
