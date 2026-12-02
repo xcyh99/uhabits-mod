@@ -102,11 +102,11 @@ class StreakList {
             intervalCount = 0
         }
 
-        for (entry in computedEntries.getByInterval(firstCheckIn, today)) {
+        for (entry in originalEntries.getByInterval(firstCheckIn, today)) {
             if (entry.date.isNewerThan(today)) continue
             when (originalEntries.get(entry.date).value) {
                 Entry.YES_MANUAL -> finishInterval()
-                else -> if (entry.value == Entry.UNKNOWN && !entry.completed) {
+                else -> if (entry.value == Entry.UNKNOWN) {
                     if (intervalStart == null) intervalStart = entry.date
                     intervalEnd = entry.date
                     intervalCount++
