@@ -107,6 +107,7 @@ on:
       - unmarked-b58
       - unmarked-b59
       - best-streak-recent-highlight
+      - b66-restore-old-unmarked-algorithm
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
