@@ -51,8 +51,8 @@ android {
     }
 
     defaultConfig {
-        versionCode = 20303
-        versionName = "2.3.3"
+        versionCode = 20500
+        versionName = "2.5.0"
         minSdk = 28
         targetSdk = 36
         applicationId = "com.shizi.habits"
