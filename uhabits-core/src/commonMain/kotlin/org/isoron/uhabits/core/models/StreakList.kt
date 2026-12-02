@@ -64,21 +64,23 @@ class StreakList {
             .map { it.date }
             .toTypedArray()
 
-        if (dates.isEmpty()) return
-
-        var begin = dates[0]
-        var end = dates[0]
-        for (i in 1 until dates.size) {
-            val current = dates[i]
-            if (current == begin.minus(1)) {
-                begin = current
-            } else {
-                list.add(Streak(begin, end))
-                begin = current
-                end = current
+        var begin: LocalDate? = null
+        var end: LocalDate? = null
+        if (dates.isNotEmpty()) {
+            begin = dates[0]
+            end = dates[0]
+            for (i in 1 until dates.size) {
+                val current = dates[i]
+                if (current == begin!!.minus(1)) {
+                    begin = current
+                } else {
+                    list.add(Streak(begin!!, end!!))
+                    begin = current
+                    end = current
+                }
             }
+            list.add(Streak(begin!!, end!!))
         }
-        list.add(Streak(begin, end))
 
         // Ignore the blank period before the habit's first actual check-in.
         // Only UNKNOWN entries after that point represent days with no check-in.
