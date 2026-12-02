@@ -169,7 +169,8 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     private fun scheduleNextMidnightCheck() {
         midnightCheckRunnable?.let { refreshHandler.removeCallbacks(it) }
-        val now = java.util.Calendar.getInstance()
+        val weatherTimeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        val now = java.util.Calendar.getInstance(weatherTimeZone)
         val nextMidnight = (now.clone() as java.util.Calendar).apply {
             add(java.util.Calendar.DAY_OF_YEAR, 1)
             set(java.util.Calendar.HOUR_OF_DAY, 0)
