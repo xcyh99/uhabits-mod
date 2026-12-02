@@ -37,8 +37,26 @@ class FloatingTimerService : Service() {
     private val ticker = object : Runnable {
         override fun run() {
             updateText()
-            handler.postDelayed(this, 1000)
+            if (isTimerRunning()) handler.postDelayed(this, 1000)
         }
+    }
+
+    private fun isTimerRunning(): Boolean {
+        if (syncEnabled()) {
+            val shared = bigClockPrefs()
+            return when (shared.getString("mode", "clock")) {
+                "clock" -> true
+                "down" -> shared.getBoolean("down_running", false)
+                "up" -> shared.getBoolean("up_running", false)
+                else -> false
+            }
+        }
+        return prefs.getBoolean("running", false)
+    }
+
+    private fun updateTickerState() {
+        handler.removeCallbacks(ticker)
+        if (isTimerRunning()) handler.post(ticker) else updateText()
     }
 
     override fun onBind(intent: Intent?) = null
@@ -69,8 +87,7 @@ class FloatingTimerService : Service() {
             startActivity(Intent(this, FloatingTimerManagementActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
         }
-        handler.removeCallbacks(ticker)
-        handler.post(ticker)
+        updateTickerState()
         return START_STICKY
     }
 
@@ -132,7 +149,7 @@ class FloatingTimerService : Service() {
                     if (moved) prefs.edit().putInt("x", p.x).putInt("y", p.y).apply()
                     else if (longPress) showMenu()
                     else togglePause()
-                    handler.post(ticker)
+                    updateTickerState()
                     true
                 }
                 else -> true
@@ -218,6 +235,7 @@ class FloatingTimerService : Service() {
                 else org.isoron.uhabits.notifications.BigClockAlarmReceiver.cancel(this)
             }
             updateText()
+            updateTickerState()
             BigClockWidgetProvider.updateAll(this)
             return
         }
@@ -228,6 +246,7 @@ class FloatingTimerService : Service() {
             .putLong("anchor", SystemClock.elapsedRealtime())
             .putBoolean("running", !running).apply()
         updateText()
+        updateTickerState()
     }
 
     private fun showMenu() {
