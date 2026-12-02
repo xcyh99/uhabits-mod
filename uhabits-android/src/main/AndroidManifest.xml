@@ -451,7 +451,7 @@
         <receiver
             android:name="org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider"
             android:exported="true"
-            android:label="@string/longest_unmarked_streaks">
+            android:label="@string/unmarked_streaks">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
