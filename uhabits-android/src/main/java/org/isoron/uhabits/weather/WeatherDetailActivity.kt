@@ -69,6 +69,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var pendingSectionTopScroll: String? = null
     private var mergeEntrySection: String? = null
     private var renderedCrossDayMidnight: Boolean? = null
+    private var lastAppliedDefaultOpenSection: String? = null
     private var renderedMergedInfoCard: Boolean? = null
     private var mergedHourTimeView: TextView? = null
     private var mergedHourWeatherView: TextView? = null
@@ -97,10 +98,12 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedDate = if (intent.getBooleanExtra(EXTRA_FROM_WIDGET, false)) null
             else intent.getStringExtra(EXTRA_DATE)
         val pagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
-        combinedLayout = pagePrefs.getString(
+        val defaultOpenSection = pagePrefs.getString(
             WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
             WeatherPageSettingsActivity.SECTION_ADDRESS
-        ) == WeatherPageSettingsActivity.SECTION_COMBINED
+        ) ?: WeatherPageSettingsActivity.SECTION_ADDRESS
+        lastAppliedDefaultOpenSection = defaultOpenSection
+        combinedLayout = defaultOpenSection == WeatherPageSettingsActivity.SECTION_COMBINED
         observedWeatherDate = WeatherRepository.todayDate()
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -120,10 +123,12 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedHourlyTime = null
         hourlyScrollView = null
         preservedForecastDates = null
-        combinedLayout = PreferenceManager.getDefaultSharedPreferences(this).getString(
+        val defaultOpenSection = PreferenceManager.getDefaultSharedPreferences(this).getString(
             WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
             WeatherPageSettingsActivity.SECTION_ADDRESS
-        ) == WeatherPageSettingsActivity.SECTION_COMBINED
+        ) ?: WeatherPageSettingsActivity.SECTION_ADDRESS
+        lastAppliedDefaultOpenSection = defaultOpenSection
+        combinedLayout = defaultOpenSection == WeatherPageSettingsActivity.SECTION_COMBINED
         observedWeatherDate = WeatherRepository.todayDate()
         initialSectionPending = true
         openInitialCity()
@@ -133,6 +138,18 @@ class WeatherDetailActivity : AppCompatActivity() {
         super.onResume()
         if (::content.isInitialized) {
             val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+            val defaultOpenSection = prefs.getString(
+                WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
+                WeatherPageSettingsActivity.SECTION_ADDRESS
+            ) ?: WeatherPageSettingsActivity.SECTION_ADDRESS
+            val defaultOpenSectionChanged = lastAppliedDefaultOpenSection != defaultOpenSection
+            if (defaultOpenSectionChanged) {
+                lastAppliedDefaultOpenSection = defaultOpenSection
+                combinedLayout = defaultOpenSection == WeatherPageSettingsActivity.SECTION_COMBINED
+                initialSectionPending = true
+                pendingSectionTopScroll = null
+                mergeEntrySection = null
+            }
             val crossDayMidnightEnabled = prefs.getBoolean(
                 WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false
             )
@@ -147,7 +164,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             if (newerWeatherData) snapshot = latest
             // A display preference change rebuilds from the already-loaded snapshot;
             // it must never require a network refresh to take effect.
-            if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData) render()
+            if (defaultOpenSectionChanged || crossDaySettingChanged ||
+                mergedInfoCardSettingChanged || newerWeatherData
+            ) render()
         }
         checkDateRollover()
         registerTimeTickReceiver()
@@ -288,9 +307,14 @@ class WeatherDetailActivity : AppCompatActivity() {
                 else -> forecastSectionAnchor
             }
             if (target != null) {
-                pendingSectionTopScroll = null
-                // Restore the exact section that was used to enter combined mode.
-                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
+                // Wait until the target is still attached after layout before consuming
+                // the pending request; a concurrent render may replace the old view.
+                scroll.post {
+                    if (target.parent === content) {
+                        pendingSectionTopScroll = null
+                        scroll.scrollTo(0, target.top.coerceAtLeast(0))
+                    }
+                }
             }
         } else if (initialSectionPending) {
             val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
@@ -306,9 +330,14 @@ class WeatherDetailActivity : AppCompatActivity() {
             // The hourly section may not exist until forecast data has loaded.
             // Keep the initial positioning pending rather than incorrectly jumping to the top.
             if (target != null) {
-                initialSectionPending = false
                 // The selected section starts at the top edge of the visible scroll area.
-                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
+                // Keep the request pending until the laid-out target is still attached.
+                scroll.post {
+                    if (target.parent === content) {
+                        initialSectionPending = false
+                        scroll.scrollTo(0, target.top.coerceAtLeast(0))
+                    }
+                }
             }
         } else {
             // Rebuilds preserve the user's page position. Hour selection is stored
