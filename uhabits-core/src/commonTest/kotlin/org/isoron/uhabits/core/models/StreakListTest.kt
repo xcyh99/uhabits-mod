@@ -94,7 +94,9 @@ class StreakListTest : BaseUnitTest() {
         habit.recompute()
 
         val longest = streaks.getLongestUnmarkedIncludingCurrent(10)
-        assertEquals(10, longest.size)
+        assertEquals(11, longest.size)
+        assertEquals(13, longest.first().length)
+        assertEquals(2, longest.last().length)
         assertEquals(true, longest.any { it.start <= today && today <= it.end })
     }
 
