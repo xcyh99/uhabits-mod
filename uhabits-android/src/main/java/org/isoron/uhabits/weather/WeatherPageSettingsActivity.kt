@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.ScrollView
+import android.view.ViewGroup
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
@@ -634,9 +635,9 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             isFillViewport = true
             clipToPadding = false
             setBackgroundColor(page)
-            addView(root, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(root, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
         setContentView(scrollView)
