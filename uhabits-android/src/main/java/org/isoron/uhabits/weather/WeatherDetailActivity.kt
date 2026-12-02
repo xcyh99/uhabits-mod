@@ -1147,6 +1147,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         else selected.date
                     val targetTime = "${targetDate}T${rememberedClock}"
                     mergedHours.firstOrNull { it.time == targetTime }
+                        ?: mergedHours.firstOrNull { it.time == "${selected.date}T${rememberedClock}" }
                 }
                 val currentMergedHour = if (selected.date == WeatherRepository.todayDate()) {
                     val nowHour = java.util.Calendar.getInstance(
@@ -1791,16 +1792,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                 )
                 val currentHour = if (day.date == WeatherRepository.todayDate())
                     systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
-                val rememberedTime = selectedHourlyTime?.let { remembered ->
+                val rememberedIndex = selectedHourlyTime?.let { remembered ->
                     val rememberedClock = remembered.substringAfter('T').take(5)
                     val wasCrossDay = selectedHourlyDate != null &&
                         remembered.substringBefore('T') != selectedHourlyDate
                     val targetDate = if (wasCrossDay) nextWeatherDate(day.date) ?: day.date else day.date
-                    "${targetDate}T${rememberedClock}"
-                }
-                var selectedIndex = rememberedTime?.let { remembered ->
-                    hours.indexOfFirst { it.time == remembered }
-                }?.takeIf { it >= 0 } ?: hours.indexOfFirst {
+                    val preferred = hours.indexOfFirst { it.time == "${targetDate}T${rememberedClock}" }
+                    if (preferred >= 0) preferred else {
+                        hours.indexOfFirst { it.time == "${day.date}T${rememberedClock}" }
+                    }
+                }?.takeIf { it >= 0 }
+                var selectedIndex = rememberedIndex ?: hours.indexOfFirst {
                     it.time == "${day.date}T" + currentHour.toString().padStart(2, '0') + ":00"
                 }.coerceAtLeast(0)
                 val strip = LinearLayout(this).apply {
