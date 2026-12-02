@@ -82,29 +82,37 @@ class StreakList {
             list.add(Streak(begin!!, end!!))
         }
 
-        // Ignore the blank period before the habit's first actual check-in.
-        // Only UNKNOWN entries after that point represent days with no check-in.
+        // Only real manual YES entries represent the behavior event. The blank
+        // period before the first such event is excluded entirely.
         val firstCheckIn = originalEntries.getKnown()
-            .lastOrNull { it.value != Entry.UNKNOWN }
+            .lastOrNull { it.value == Entry.YES_MANUAL }
             ?.date ?: return
-        val unmarkedDates = computedEntries
-            .getByInterval(firstCheckIn, today)
-            .filter { it.value == Entry.UNKNOWN && !it.completed }
-            .map { it.date }
-        if (unmarkedDates.isEmpty()) return
 
-        var unmarkedBegin = unmarkedDates[0]
-        var unmarkedEnd = unmarkedDates[0]
-        for (i in 1 until unmarkedDates.size) {
-            val current = unmarkedDates[i]
-            if (current == unmarkedBegin.minus(1)) {
-                unmarkedBegin = current
-            } else {
-                unmarkedList.add(Streak(unmarkedBegin, unmarkedEnd))
-                unmarkedBegin = current
-                unmarkedEnd = current
+        // UNKNOWN days count. SKIP and explicit NO days are neutral: they do not
+        // count, but they also do not split the interval. A later YES_MANUAL ends it.
+        var intervalStart: LocalDate? = null
+        var intervalEnd: LocalDate? = null
+        var intervalCount = 0
+        fun finishInterval() {
+            if (intervalCount > 0 && intervalStart != null && intervalEnd != null) {
+                unmarkedList.add(Streak(intervalStart!!, intervalEnd!!, intervalCount))
+            }
+            intervalStart = null
+            intervalEnd = null
+            intervalCount = 0
+        }
+
+        for (entry in computedEntries.getByInterval(firstCheckIn, today)) {
+            if (entry.date.isNewerThan(today)) continue
+            when (originalEntries.get(entry.date).value) {
+                Entry.YES_MANUAL -> finishInterval()
+                else -> if (entry.value == Entry.UNKNOWN && !entry.completed) {
+                    if (intervalStart == null) intervalStart = entry.date
+                    intervalEnd = entry.date
+                    intervalCount++
+                }
             }
         }
-        unmarkedList.add(Streak(unmarkedBegin, unmarkedEnd))
+        finishInterval()
     }
 }
