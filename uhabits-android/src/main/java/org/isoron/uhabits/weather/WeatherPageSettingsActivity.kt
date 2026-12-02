@@ -27,6 +27,10 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         const val PREF_CITY_AUTO_PACK = "weather_detail_city_auto_pack"
         const val PREF_SUBCARD_COLOR = "weather_detail_subcard_color"
         const val PREF_SUBCARD_ALPHA = "weather_detail_subcard_alpha"
+        const val PREF_DEFAULT_OPEN_SECTION = "weather_detail_default_open_section"
+        const val SECTION_ADDRESS = "address"
+        const val SECTION_FORECAST = "forecast"
+        const val SECTION_HOURLY = "hourly"
         const val DEFAULT_SUBCARD_COLOR = 0xFF2D76B8.toInt()
         const val DEFAULT_SUBCARD_ALPHA = 88
     }
@@ -57,6 +61,63 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(dp(2), dp(4), dp(2), dp(12))
+        })
+
+        val defaultSectionCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        defaultSectionCard.addView(TextView(this).apply {
+            text = "打开天气详情页时默认显示"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(5))
+        })
+        val sectionPrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val sectionOptions = listOf("地址更新", "七天天气", "24小时天气")
+        val sectionValues = listOf(SECTION_ADDRESS, SECTION_FORECAST, SECTION_HOURLY)
+        val sectionSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherPageSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                sectionOptions
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            val current = sectionValues.indexOf(
+                sectionPrefs.getString(PREF_DEFAULT_OPEN_SECTION, SECTION_ADDRESS)
+            ).coerceAtLeast(0)
+            setSelection(current, false)
+        }
+        var firstSectionSelection = true
+        sectionSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?, view: android.view.View?,
+                position: Int, id: Long
+            ) {
+                if (firstSectionSelection) {
+                    firstSectionSelection = false
+                    return
+                }
+                sectionPrefs.edit().putString(
+                    PREF_DEFAULT_OPEN_SECTION, sectionValues[position.coerceIn(sectionValues.indices)]
+                ).apply()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        defaultSectionCard.addView(sectionSpinner)
+        defaultSectionCard.addView(TextView(this).apply {
+            text = "下次打开天气详情页时，自动定位到所选板块；不会隐藏其他天气内容。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, 0)
+        })
+        root.addView(defaultSectionCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
         })
 
         val card = LinearLayout(this).apply {
