@@ -33,6 +33,7 @@ class StreakCardView(context: Context, attrs: AttributeSet) : LinearLayout(conte
         binding.title.setTextColor(androidColor)
         applySectionTitleStyle(binding.title, androidColor)
         binding.streakChart.setColor(androidColor)
+        binding.streakChart.setHighlightRecentEndDate(true)
         binding.streakChart.setStreaks(state.bestStreaks)
         postInvalidate()
     }

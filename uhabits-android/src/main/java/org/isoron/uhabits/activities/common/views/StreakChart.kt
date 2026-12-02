@@ -54,6 +54,7 @@ class StreakChart : View {
     private var isDarkTheme = true
     private var isWidget = false
     private var highlightCurrentStreak = false
+    private var highlightRecentEndDate = false
     private var streaks: List<Streak>? = null
     private var isBackgroundTransparent = false
     private var dateFormatter: JavaLocalDateFormatter? = null
@@ -100,6 +101,11 @@ class StreakChart : View {
 
     fun setHighlightCurrentStreak(enabled: Boolean) {
         highlightCurrentStreak = enabled
+        postInvalidate()
+    }
+
+    fun setHighlightRecentEndDate(enabled: Boolean) {
+        highlightRecentEndDate = enabled
         postInvalidate()
     }
 
@@ -218,7 +224,12 @@ class StreakChart : View {
             // The right-hand label is the end of this interval. Highlight it whenever
             // this row is the active unmarked interval containing today; do not depend
             // on a separately cached endpoint comparison.
-            paint!!.color = if (isCurrentUnmarkedStreak) currentStreakColor else textColors[1]
+            val isRecentEndDate = streak.end == today || streak.end == today.minus(1)
+            paint!!.color = when {
+                isCurrentUnmarkedStreak -> currentStreakColor
+                highlightRecentEndDate && isRecentEndDate -> Color.rgb(76, 175, 80)
+                else -> textColors[1]
+            }
             canvas.drawText(endLabel, internalWidth - gap + textMargin, yOffset, paint!!)
         }
     }

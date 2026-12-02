@@ -43,6 +43,27 @@ class StreakList {
         }
     }
 
+    /**
+     * Returns the unchanged top [limit] best streaks, plus the most recent
+     * streak ending today or yesterday when it is not already in that list.
+     * The recent streak is an additional display row, not part of the ranking.
+     */
+    @Synchronized
+    fun getBestIncludingRecent(limit: Int): List<Streak> {
+        if (limit <= 0) return emptyList()
+        val selected = getBest(limit).toMutableList()
+        val today = getToday()
+        val recent = list
+            .filter { it.end == today || it.end == today.minus(1) }
+            .maxByOrNull { it.end.daysSince2000 }
+        if (recent != null && selected.none {
+                it.start == recent.start && it.end == recent.end
+            }) {
+            selected.add(recent)
+        }
+        return selected
+    }
+
     @Synchronized
     fun getLongestUnmarked(limit: Int): List<Streak> {
         unmarkedList.sortWith { s1: Streak, s2: Streak -> s2.compareLonger(s1) }

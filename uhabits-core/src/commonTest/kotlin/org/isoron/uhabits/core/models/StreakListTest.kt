@@ -44,14 +44,49 @@ class StreakListTest : BaseUnitTest() {
     fun testGetBest() {
         var best = streaks.getBest(4)
         assertEquals(4, best.size)
-        assertEquals(4, best[0].length)
-        assertEquals(3, best[1].length)
+        assertEquals(3, best[0].length)
+        assertEquals(4, best[1].length)
         assertEquals(5, best[2].length)
         assertEquals(6, best[3].length)
         best = streaks.getBest(2)
         assertEquals(2, best.size)
         assertEquals(5, best[0].length)
         assertEquals(6, best[1].length)
+    }
+
+    @Test
+    fun testGetBestIncludingRecent_addsRecentStreakAfterTopRankedRows() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))
+        // A longer historical streak remains the only ranked result.
+        for (offset in 3..7) {
+            habit.originalEntries.add(Entry(today.minus(offset), Entry.YES_MANUAL))
+        }
+        habit.recompute()
+
+        val ranked = streaks.getBest(1)
+        val displayed = streaks.getBestIncludingRecent(1)
+
+        assertEquals(1, ranked.size)
+        assertEquals(5, ranked.single().length)
+        assertEquals(2, displayed.size)
+        assertEquals(ranked.single(), displayed.first())
+        assertEquals(today, displayed.last().end)
+        assertEquals(1, displayed.last().length)
+    }
+
+    @Test
+    fun testGetBestIncludingRecent_doesNotDuplicateRecentStreakAlreadyInTopRows() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))
+        habit.originalEntries.add(Entry(today.minus(1), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val displayed = streaks.getBestIncludingRecent(10)
+
+        assertEquals(1, displayed.size)
+        assertEquals(today, displayed.single().end)
+        assertEquals(2, displayed.single().length)
     }
 
     @Test
