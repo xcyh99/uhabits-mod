@@ -33,10 +33,14 @@ class StreakList {
 
     @Synchronized
     fun getBest(limit: Int): List<Streak> {
-        list.sortWith { s1: Streak, s2: Streak -> s2.compareLonger(s1) }
-        return list.subList(0, min(list.size, limit)).apply {
-            sortWith { s1: Streak, s2: Streak -> s2.compareNewer(s1) }
-        }.toList()
+        if (limit <= 0) return emptyList()
+        // Keep the longest historical streaks, then display them shortest-first.
+        // For equal lengths, older end dates come first and newer ones last.
+        return list.sortedWith { s1: Streak, s2: Streak ->
+            s2.compareLonger(s1)
+        }.take(limit).sortedWith { s1: Streak, s2: Streak ->
+            s1.compareLonger(s2)
+        }
     }
 
     @Synchronized
