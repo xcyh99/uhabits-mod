@@ -105,6 +105,7 @@ on:
       - habits-b55
       - unmarked-b57
       - unmarked-b58
+      - unmarked-b59
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
