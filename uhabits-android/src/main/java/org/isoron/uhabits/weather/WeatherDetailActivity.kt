@@ -1073,18 +1073,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             )
             visibleDays.forEachIndexed { index, forecast ->
                 val isSelected = forecast.date == selectedDate
-                val weekday = when (index) {                    0 -> "今"
-                    1 -> "明"
-                    else -> {
-                        val parsedDate = java.text.SimpleDateFormat(
-                            "yyyy-MM-dd", java.util.Locale.US
-                        ).apply { timeZone = chinaTimeZone }.parse(forecast.date)
-                        val dayOfWeek = java.util.Calendar.getInstance(chinaTimeZone).apply {
-                            if (parsedDate != null) time = parsedDate
-                        }.get(java.util.Calendar.DAY_OF_WEEK)
-                        arrayOf("日", "一", "二", "三", "四", "五", "六")[dayOfWeek - 1]
-                    }
-                }
+                val weekday = WeatherRepository.dayLabel(
+                    forecast.date, useWeekdayLabels = true
+                )
                 val dateNumber = forecast.date.substring(8, 10).toIntOrNull() ?: 0
                 val dateLabel = label(
                     "$weekday($dateNumber)", 13f, true,
