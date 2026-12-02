@@ -27,6 +27,8 @@ class StreakList {
     private val list = ArrayList<Streak>()
     private val unmarkedList = ArrayList<Streak>()
     private var sourceOriginalEntries: EntryList? = null
+    private var currentUnmarkedCacheDate: LocalDate? = null
+    private var currentUnmarkedCache: Streak? = null
 
     @Synchronized
     fun getBest(limit: Int): List<Streak> {
@@ -60,34 +62,41 @@ class StreakList {
         // Rebuild the in-progress interval from the live original entries at read
         // time. This makes today's UNKNOWN day visible even if the cached streak list
         // was computed before the logical date rolled over or before a page refresh.
-        val current = sourceOriginalEntries?.let { entries ->
-            val firstCheckIn = entries.getKnown().lastOrNull {
-                it.value == Entry.YES_MANUAL
-            }?.date
-            if (firstCheckIn == null || firstCheckIn.isNewerThan(today)) null
-            else {
-                var start: LocalDate? = null
-                var end: LocalDate? = null
-                var count = 0
-                for (entry in entries.getByInterval(firstCheckIn, today).asReversed()) {
-                    when (entry.value) {
-                        Entry.YES_MANUAL -> {
-                            start = null
-                            end = null
-                            count = 0
-                        }
-                        Entry.UNKNOWN -> {
-                            if (start == null) start = entry.date
-                            end = entry.date
-                            count++
+        val current = if (currentUnmarkedCacheDate == today) {
+            currentUnmarkedCache
+        } else {
+            val refreshed = sourceOriginalEntries?.let { entries ->
+                val firstCheckIn = entries.getKnown().lastOrNull {
+                    it.value == Entry.YES_MANUAL
+                }?.date
+                if (firstCheckIn == null || firstCheckIn.isNewerThan(today)) null
+                else {
+                    var start: LocalDate? = null
+                    var end: LocalDate? = null
+                    var count = 0
+                    for (entry in entries.getByInterval(firstCheckIn, today).asReversed()) {
+                        when (entry.value) {
+                            Entry.YES_MANUAL -> {
+                                start = null
+                                end = null
+                                count = 0
+                            }
+                            Entry.UNKNOWN -> {
+                                if (start == null) start = entry.date
+                                end = entry.date
+                                count++
+                            }
                         }
                     }
+                    if (count > 0 && start != null && end != null) {
+                        Streak(start!!, end!!, count)
+                    } else null
                 }
-                if (count > 0 && start != null && end != null) {
-                    Streak(start!!, end!!, count)
-                } else null
-            }
-        } ?: unmarkedList.firstOrNull { it.start <= today && today <= it.end }
+            } ?: unmarkedList.firstOrNull { it.start <= today && today <= it.end }
+            currentUnmarkedCacheDate = today
+            currentUnmarkedCache = refreshed
+            refreshed
+        }
         if (current != null) {
             selected.removeAll { it.start <= today && today <= it.end }
             if (current !in selected) {
@@ -113,6 +122,8 @@ class StreakList {
         list.clear()
         unmarkedList.clear()
         sourceOriginalEntries = originalEntries
+        currentUnmarkedCacheDate = null
+        currentUnmarkedCache = null
         val today = getToday()
         val dates = computedEntries
             .getByInterval(from, to)
