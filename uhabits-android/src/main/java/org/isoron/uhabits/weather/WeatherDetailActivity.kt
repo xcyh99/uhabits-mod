@@ -66,6 +66,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var initialSectionPending = true
     private var darkTheme = false
     private var combinedLayout = false
+    private var pendingForecastTopScroll = false
     private var observedWeatherDate: String? = null
     private var midnightCheckRunnable: Runnable? = null
     private var preservedForecastDates: List<String>? = null
@@ -262,7 +263,14 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
-        if (initialSectionPending) {
+        if (pendingForecastTopScroll) {
+            val target = forecastSectionAnchor
+            if (target != null) {
+                pendingForecastTopScroll = false
+                // Align the forecast/combined section's own start with the top of the scroll viewport.
+                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
+            }
+        } else if (initialSectionPending) {
             val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
                 WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
                 WeatherPageSettingsActivity.SECTION_ADDRESS
@@ -277,7 +285,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             // Keep the initial positioning pending rather than incorrectly jumping to the top.
             if (target != null) {
                 initialSectionPending = false
-                scroll.post { scroll.scrollTo(0, target.top) }
+                // The selected section starts at the top edge of the visible scroll area.
+                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
             }
         } else {
             // Rebuilds preserve the user's page position. Hour selection is stored
@@ -947,6 +956,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             if (combinedLayout) "完整" else "合并"
         ) {
             combinedLayout = !combinedLayout
+            pendingForecastTopScroll = true
             render()
         }.apply {
             minHeight = dp(30)
@@ -1051,8 +1061,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             // configurable background as the selected-day weather card below.
             val forecastCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                if (combinedLayout) setPadding(dp(14), dp(4), dp(14), dp(2))
-                else setPadding(dp(14), dp(13), dp(14), dp(10))
+                // The first forecast card remains visually and functionally complete in both modes.
+                setPadding(dp(14), dp(13), dp(14), dp(10))
                 background = weatherCardBackground()
                 elevation = dp(3).toFloat()
             }
@@ -1116,7 +1126,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            if (combinedLayout) dayStrip.visibility = View.GONE
             forecastCard.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
 
             val chart = ImageView(this).apply {
@@ -1554,22 +1563,25 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
 
             if (!combinedLayout) addSectionDivider()
-            val hourHeaderTime = label("--:--", 16f, true, cardPrimary)
-            val hourHeader = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, if (combinedLayout) 0 else dp(8), 0, dp(8))
-                if (!combinedLayout) {
+            if (!combinedLayout) {
+                val hourHeader = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(8), 0, dp(8))
                     addView(label("24小时天气", 12f, false, sectionTitleColor),
                         LinearLayout.LayoutParams(0, -2, 1f))
-                } else {
-                    addView(View(this@WeatherDetailActivity),
-                        LinearLayout.LayoutParams(0, 1, 1f))
+                    addView(actionButton("合并") {
+                        combinedLayout = true
+                        pendingForecastTopScroll = true
+                        render()
+                    }.apply {
+                        minHeight = dp(30)
+                        setPadding(dp(10), 0, dp(10), 0)
+                    }, LinearLayout.LayoutParams(-2, dp(30)))
                 }
-                addView(hourHeaderTime, LinearLayout.LayoutParams(-2, -2))
+                content.addView(hourHeader)
+                hourlySectionAnchor = hourHeader
             }
-            content.addView(hourHeader)
-            hourlySectionAnchor = hourHeader
             // B39: normalize the selected day's hourly records into one chronological
             // 00:00–23:00 sequence. Keeping the hour number alongside each record
             // makes midnight a real first entry and prevents slider/index drift.
@@ -1742,7 +1754,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                     val hourNumber = (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 1)
                         .coerceIn(0, 23)
-                    hourHeaderTime.text = String.format(java.util.Locale.CHINA, "%02d:00", hourNumber)
                     if (timeline.progress != hourNumber) timeline.progress = hourNumber
                     updateTimelineBubble(hourNumber)
                     renderDetail(hours[index])

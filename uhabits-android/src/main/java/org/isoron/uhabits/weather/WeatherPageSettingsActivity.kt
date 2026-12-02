@@ -75,7 +75,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             }
         }
         defaultSectionCard.addView(TextView(this).apply {
-            text = "打开天气详情页时默认显示"
+            text = "打开天气详情页时进入哪个板块"
             textSize = 15f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
@@ -113,7 +113,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         }
         defaultSectionCard.addView(sectionSpinner)
         defaultSectionCard.addView(TextView(this).apply {
-            text = "下次打开天气详情页时，按所选模式进入；前三项保持完整页面，第四项进入七天与24小时天气合并布局。"
+            text = "四选一。下次打开天气详情页时，所选板块的起始位置置顶显示，不在屏幕中间定位；选择第四项则进入合并布局。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, 0)
