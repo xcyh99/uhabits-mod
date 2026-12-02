@@ -49,6 +49,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.notesCard.setState(data.notes)
         binding.targetCard.setState(data.target)
         binding.streakCard.setState(data.streaks)
+        binding.unmarkedStreakCard.setState(data.streaks)
         binding.scoreCard.setState(data.scores)
         binding.frequencyCard.setState(data.frequency)
         binding.historyCard.setState(data.history)
