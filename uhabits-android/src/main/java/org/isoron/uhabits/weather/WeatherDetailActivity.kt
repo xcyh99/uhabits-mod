@@ -175,6 +175,11 @@ class WeatherDetailActivity : AppCompatActivity() {
             hasResumedOnce = true
             stoppedSinceResume = false
         }
+        staleRunnable?.let {
+            refreshHandler.removeCallbacks(it)
+            val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
+            refreshHandler.postDelayed(it, nextMinute)
+        }
         checkDateRollover()
         registerTimeTickReceiver()
     }
@@ -213,6 +218,8 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     override fun onPause() {
         unregisterTimeTickReceiver()
+        staleRunnable?.let { refreshHandler.removeCallbacks(it) }
+        midnightCheckRunnable?.let { refreshHandler.removeCallbacks(it) }
         super.onPause()
     }
 
