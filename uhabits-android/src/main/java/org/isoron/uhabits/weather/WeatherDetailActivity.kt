@@ -727,9 +727,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             staleRunnable?.let { refreshHandler.removeCallbacks(it) }
             if (data != null && data.fetchedAt > 0L) {
                 val staleAfter = staleHours * 60L * 60L * 1000L
-                // Update only the relative-time label each minute. Rebuild the page
-                // once, exactly when the stale threshold is crossed, so the hourly
-                // selection and vertical scroll position are not disturbed.
+                // Update only the relative-time label each minute. When the stale
+                // threshold is crossed, change the affected text colors in place;
+                // never rebuild the page merely because data became stale.
                 var staleColorApplied = stale
                 staleRunnable = object : Runnable {
                         override fun run() {
@@ -970,6 +970,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         selectedDate = forecast.date
                         selectedHourlyDate = null
                         selectedHourlyTime = null
+                        hourlyScrollView = null
                         render()
                     }
                 }
@@ -994,6 +995,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     selectedDate = visibleDays[index].date
                     selectedHourlyDate = null
                     selectedHourlyTime = null
+                    hourlyScrollView = null
                     render()
                     true
                 } else true
