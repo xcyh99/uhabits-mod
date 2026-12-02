@@ -82,6 +82,10 @@
                 android:id="@+id/streakCard"
                 style="@style/Card" />
 
+            <org.isoron.uhabits.activities.habits.show.views.UnmarkedStreakCardView
+                android:id="@+id/unmarkedStreakCard"
+                style="@style/Card" />
+
             <org.isoron.uhabits.activities.habits.show.views.FrequencyCardView
                 android:id="@+id/frequencyCard"
                 style="@style/Card" />

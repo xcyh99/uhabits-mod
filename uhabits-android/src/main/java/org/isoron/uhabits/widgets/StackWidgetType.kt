@@ -28,7 +28,7 @@ import java.lang.IllegalStateException
 
 enum class StackWidgetType(val value: Int) {
     CHECKMARK(0), FREQUENCY(1), SCORE(2), // habit strength widget
-    HISTORY(3), STREAKS(4), TARGET(5);
+    HISTORY(3), STREAKS(4), TARGET(5), UNMARKED_STREAKS(6);
 
     companion object {
         fun getWidgetTypeFromValue(value: Int): StackWidgetType? {
@@ -39,6 +39,7 @@ enum class StackWidgetType(val value: Int) {
                 HISTORY.value -> HISTORY
                 STREAKS.value -> STREAKS
                 TARGET.value -> TARGET
+                UNMARKED_STREAKS.value -> UNMARKED_STREAKS
                 else -> null
             }
         }
@@ -49,7 +50,7 @@ enum class StackWidgetType(val value: Int) {
                 FREQUENCY -> R.layout.frequency_stackview_widget
                 SCORE -> R.layout.score_stackview_widget
                 HISTORY -> R.layout.history_stackview_widget
-                STREAKS -> R.layout.streak_stackview_widget
+                STREAKS, UNMARKED_STREAKS -> R.layout.streak_stackview_widget
                 TARGET -> R.layout.target_stackview_widget
                 else -> throw IllegalStateException()
             }
@@ -61,7 +62,7 @@ enum class StackWidgetType(val value: Int) {
                 FREQUENCY -> R.id.frequencyStackWidgetView
                 SCORE -> R.id.scoreStackWidgetView
                 HISTORY -> R.id.historyStackWidgetView
-                STREAKS -> R.id.streakStackWidgetView
+                STREAKS, UNMARKED_STREAKS -> R.id.streakStackWidgetView
                 TARGET -> R.id.targetStackWidgetView
                 else -> throw IllegalStateException()
             }
@@ -73,7 +74,7 @@ enum class StackWidgetType(val value: Int) {
                 FREQUENCY -> R.id.frequencyStackWidgetEmptyView
                 SCORE -> R.id.scoreStackWidgetEmptyView
                 HISTORY -> R.id.historyStackWidgetEmptyView
-                STREAKS -> R.id.streakStackWidgetEmptyView
+                STREAKS, UNMARKED_STREAKS -> R.id.streakStackWidgetEmptyView
                 TARGET -> R.id.targetStackWidgetEmptyView
                 else -> throw IllegalStateException()
             }
@@ -91,7 +92,7 @@ enum class StackWidgetType(val value: Int) {
                 } else {
                     factory.toggleCheckmarkTemplate()
                 }
-                FREQUENCY, SCORE, HISTORY, STREAKS, TARGET -> factory.showHabitTemplate()
+                FREQUENCY, SCORE, HISTORY, STREAKS, UNMARKED_STREAKS, TARGET -> factory.showHabitTemplate()
             }
         }
 
@@ -109,7 +110,7 @@ enum class StackWidgetType(val value: Int) {
                 } else {
                     factory.toggleCheckmarkFillIn(habit, today)
                 }
-                FREQUENCY, SCORE, HISTORY, STREAKS, TARGET -> factory.showHabitFillIn(habit)
+                FREQUENCY, SCORE, HISTORY, STREAKS, UNMARKED_STREAKS, TARGET -> factory.showHabitFillIn(habit)
             }
         }
     }

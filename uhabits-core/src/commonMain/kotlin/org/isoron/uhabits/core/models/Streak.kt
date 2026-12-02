@@ -22,7 +22,8 @@ import org.isoron.platform.time.LocalDate
 
 data class Streak(
     val start: LocalDate,
-    val end: LocalDate
+    val end: LocalDate,
+    private val lengthOverride: Int? = null
 ) {
     fun compareLonger(other: Streak): Int {
         return if (length != other.length) {
@@ -37,5 +38,5 @@ data class Streak(
     }
 
     val length: Int
-        get() = start.daysUntil(end) + 1
+        get() = lengthOverride ?: (start.daysUntil(end) + 1)
 }

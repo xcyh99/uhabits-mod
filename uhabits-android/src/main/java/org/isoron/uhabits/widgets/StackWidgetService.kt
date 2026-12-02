@@ -126,6 +126,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
             StackWidgetType.SCORE -> ScoreWidget(context, widgetId, habit, true)
             StackWidgetType.HISTORY -> HistoryWidget(context, widgetId, habit, true)
             StackWidgetType.STREAKS -> StreakWidget(context, widgetId, habit, true)
+            StackWidgetType.UNMARKED_STREAKS -> UnmarkedStreakWidget(context, widgetId, habit, true)
             StackWidgetType.TARGET -> TargetWidget(context, widgetId, habit, true)
         }
     }

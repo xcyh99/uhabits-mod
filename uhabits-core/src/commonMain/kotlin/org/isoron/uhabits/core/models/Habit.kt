@@ -105,6 +105,7 @@ data class Habit(
 
         streaks.recompute(
             computedEntries,
+            originalEntries,
             from,
             to,
             isNumerical,

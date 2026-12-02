@@ -335,4 +335,6 @@
     <string name="shortcut_order_title">调整快捷入口顺序</string>
     <string name="shortcut_move_up">上移</string>
     <string name="shortcut_move_down">下移</string>
+    <string name="longest_unmarked_streaks">最长连续未打卡次数</string>
+    <string name="unmarked_streaks">连续未打卡次数</string>
 </resources>

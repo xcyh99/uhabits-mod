@@ -25,6 +25,7 @@ import kotlin.math.min
 
 class StreakList {
     private val list = ArrayList<Streak>()
+    private val unmarkedList = ArrayList<Streak>()
 
     @Synchronized
     fun getBest(limit: Int): List<Streak> {
@@ -35,8 +36,17 @@ class StreakList {
     }
 
     @Synchronized
+    fun getLongestUnmarked(limit: Int): List<Streak> {
+        unmarkedList.sortWith { s1: Streak, s2: Streak -> s2.compareLonger(s1) }
+        return unmarkedList.subList(0, min(unmarkedList.size, limit)).apply {
+            sortWith { s1: Streak, s2: Streak -> s2.compareNewer(s1) }
+        }.toList()
+    }
+
+    @Synchronized
     fun recompute(
         computedEntries: EntryList,
+        originalEntries: EntryList,
         from: LocalDate,
         to: LocalDate,
         isNumerical: Boolean,
@@ -44,6 +54,7 @@ class StreakList {
         targetType: NumericalHabitType
     ) {
         list.clear()
+        unmarkedList.clear()
         val today = getToday()
         val dates = computedEntries
             .getByInterval(from, to)
@@ -53,20 +64,57 @@ class StreakList {
             .map { it.date }
             .toTypedArray()
 
-        if (dates.isEmpty()) return
+        var begin: LocalDate? = null
+        var end: LocalDate? = null
+        if (dates.isNotEmpty()) {
+            begin = dates[0]
+            end = dates[0]
+            for (i in 1 until dates.size) {
+                val current = dates[i]
+                if (current == begin!!.minus(1)) {
+                    begin = current
+                } else {
+                    list.add(Streak(begin!!, end!!))
+                    begin = current
+                    end = current
+                }
+            }
+            list.add(Streak(begin!!, end!!))
+        }
 
-        var begin = dates[0]
-        var end = dates[0]
-        for (i in 1 until dates.size) {
-            val current = dates[i]
-            if (current == begin.minus(1)) {
-                begin = current
-            } else {
-                list.add(Streak(begin, end))
-                begin = current
-                end = current
+        // Only real manual YES entries represent the behavior event. The blank
+        // period before the first such event is excluded entirely.
+        val firstCheckIn = originalEntries.getKnown()
+            .lastOrNull { it.value == Entry.YES_MANUAL }
+            ?.date ?: return
+
+        // UNKNOWN days count. SKIP and explicit NO days are neutral: they do not
+        // count, but they also do not split the interval. A later YES_MANUAL ends it.
+        var intervalStart: LocalDate? = null
+        var intervalEnd: LocalDate? = null
+        var intervalCount = 0
+        fun finishInterval() {
+            if (intervalCount > 0 && intervalStart != null && intervalEnd != null) {
+                unmarkedList.add(Streak(intervalStart!!, intervalEnd!!, intervalCount))
+            }
+            intervalStart = null
+            intervalEnd = null
+            intervalCount = 0
+        }
+
+        // EntryList returns newest-first; process chronologically so Streak.start is
+        // the older date and Streak.end is the newer date, as chart rendering expects.
+        for (entry in originalEntries.getByInterval(firstCheckIn, today).asReversed()) {
+            if (entry.date.isNewerThan(today)) continue
+            when (originalEntries.get(entry.date).value) {
+                Entry.YES_MANUAL -> finishInterval()
+                else -> if (entry.value == Entry.UNKNOWN) {
+                    if (intervalStart == null) intervalStart = entry.date
+                    intervalEnd = entry.date
+                    intervalCount++
+                }
             }
         }
-        list.add(Streak(begin, end))
+        finishInterval()
     }
 }

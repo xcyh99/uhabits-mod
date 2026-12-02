@@ -78,4 +78,61 @@ class StreakListTest : BaseUnitTest() {
         assertEquals(1, best.size)
         assertEquals(3, best[0].length)
     }
+
+    @Test
+    fun testGetLongestUnmarked_betweenCheckins() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))
+        habit.originalEntries.add(Entry(today.minus(5), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val longest = streaks.getLongestUnmarked(10)
+        assertEquals(1, longest.size)
+        assertEquals(4, longest[0].length)
+        assertEquals(today.minus(4), longest[0].start)
+        assertEquals(today.minus(1), longest[0].end)
+    }
+
+    @Test
+    fun testGetLongestUnmarked_excludesDaysBeforeFirstCheckin() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today.minus(5), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val longest = streaks.getLongestUnmarked(10)
+        assertEquals(1, longest.size)
+        assertEquals(5, longest[0].length)
+        assertEquals(today.minus(4), longest[0].start)
+        assertEquals(today, longest[0].end)
+    }
+
+    @Test
+    fun testGetLongestUnmarked_skipIsNeutralAndNotCounted() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))
+        habit.originalEntries.add(Entry(today.minus(1), Entry.UNKNOWN))
+        habit.originalEntries.add(Entry(today.minus(2), Entry.SKIP))
+        habit.originalEntries.add(Entry(today.minus(3), Entry.UNKNOWN))
+        habit.originalEntries.add(Entry(today.minus(4), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val longest = streaks.getLongestUnmarked(10)
+        assertEquals(1, longest.size)
+        assertEquals(2, longest[0].length)
+        assertEquals(today.minus(3), longest[0].start)
+        assertEquals(today.minus(1), longest[0].end)
+    }
+
+    @Test
+    fun testGetLongestUnmarked_skipBeforeFirstCheckinDoesNotStartHistory() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today, Entry.SKIP))
+        habit.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val longest = streaks.getLongestUnmarked(10)
+        assertEquals(1, longest.size)
+        assertEquals(1, longest[0].length)
+        assertEquals(today.minus(1), longest[0].start)
+    }
 }

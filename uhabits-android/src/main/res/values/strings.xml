@@ -349,4 +349,6 @@
     <string name="shortcut_order_title">Reorder shortcuts</string>
     <string name="shortcut_move_up">Move up</string>
     <string name="shortcut_move_down">Move down</string>
+    <string name="longest_unmarked_streaks">Longest unmarked intervals</string>
+    <string name="unmarked_streaks">Unmarked streaks</string>
 </resources>
