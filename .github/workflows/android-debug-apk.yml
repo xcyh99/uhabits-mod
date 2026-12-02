@@ -5,6 +5,7 @@ name: Android APK (stable signing)
 # B33 compile-fix validation retry
 # B50 scroll settings and app version 2.5.0
 # B51 longest unmarked intervals chart and desktop widget
+# B51 nullable date compile-fix validation
 
 on:
   workflow_dispatch:
