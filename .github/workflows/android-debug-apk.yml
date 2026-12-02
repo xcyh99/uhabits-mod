@@ -4,6 +4,7 @@ name: Android APK (stable signing)
 # 111B26 compile-fix validation
 # B33 compile-fix validation retry
 # B50 scroll settings and app version 2.5.0
+# B51 longest unmarked intervals chart and desktop widget
 
 on:
   workflow_dispatch:
@@ -92,6 +93,7 @@ on:
       - weather-111b48
       - weather-111b49
       - weather-111b50
+      - habits-b51
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
