@@ -3,6 +3,7 @@ name: Android APK (stable signing)
 # 111B26 validation includes fixed widget row height and shared weather detail cards
 # 111B26 compile-fix validation
 # B33 compile-fix validation retry
+# B50 scroll settings and app version 2.5.0
 
 on:
   workflow_dispatch:
