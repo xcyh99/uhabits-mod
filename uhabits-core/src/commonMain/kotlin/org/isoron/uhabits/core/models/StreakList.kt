@@ -81,12 +81,14 @@ class StreakList {
                 val latestCheckIn = entries.getKnown().firstOrNull {
                     it.value == Entry.YES_MANUAL
                 }?.date
-                if (latestCheckIn == null || !latestCheckIn.isNewerThan(today)) {
+                if (latestCheckIn == null || latestCheckIn.isNewerThan(today)) {
+                    null
+                } else {
                     var start: LocalDate? = null
                     var end: LocalDate? = null
                     var count = 0
                     var date = today
-                    while (latestCheckIn == null || date.isNewerThan(latestCheckIn)) {
+                    while (date.isNewerThan(latestCheckIn)) {
                         when (entries.get(date).value) {
                             Entry.YES_MANUAL -> break
                             Entry.UNKNOWN -> {
@@ -100,7 +102,7 @@ class StreakList {
                     if (count > 0 && start != null && end != null) {
                         Streak(start, end, count)
                     } else null
-                } else null
+                }
             } ?: unmarkedList.firstOrNull { it.start <= today && today <= it.end }
             currentUnmarkedCacheDate = today
             currentUnmarkedCacheVersion = sourceVersion
