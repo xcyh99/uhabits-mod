@@ -136,6 +136,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
     override fun onResume() {
         super.onResume()
         (application as HabitsApplication).refreshTodayIfNeeded()
+        // Rebuild this habit's derived streak intervals whenever its detail page
+        // becomes active. This prevents a cached interval ending yesterday from
+        // surviving when today's UNKNOWN day should extend it.
+        habit.recompute()
         commandRunner.addListener(this)
         supportFragmentManager.findFragmentByTag("historyEditor")?.let {
             (it as HistoryEditorDialog).setOnDateClickedListener(presenter.historyCardPresenter)

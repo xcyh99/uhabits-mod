@@ -100,6 +100,7 @@ on:
       - habits-b51
       - habits-b52
       - habits-b53
+      - habits-b54
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
