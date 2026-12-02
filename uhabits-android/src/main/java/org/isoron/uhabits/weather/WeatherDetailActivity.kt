@@ -705,6 +705,15 @@ class WeatherDetailActivity : AppCompatActivity() {
             val stale = data != null && data.fetchedAt > 0L &&
                 age >= staleHours * 60L * 60L * 1000L
             val infoColor = if (stale) 0xFFFF5555.toInt() else primaryText
+            fun relativeText(ageMillis: Long): String {
+                val minutes = ageMillis / 60000L
+                return when {
+                    minutes < 1L -> "刚刚更新"
+                    minutes < 60L -> "${minutes}分钟前更新"
+                    minutes < 1440L -> "${minutes / 60L}小时前更新"
+                    else -> "${minutes / 1440L}天前更新"
+                }
+            }
             staleRunnable?.let { refreshHandler.removeCallbacks(it) }
             if (data != null && data.fetchedAt > 0L) {
                 val staleAfter = staleHours * 60L * 60L * 1000L
@@ -735,15 +744,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                 val exactTime = java.text.SimpleDateFormat(
                     "yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA
                 ).format(java.util.Date(data.fetchedAt))
-                fun relativeText(ageMillis: Long): String {
-                    val minutes = ageMillis / 60000L
-                    return when {
-                        minutes < 1L -> "刚刚更新"
-                        minutes < 60L -> "${minutes}分钟前更新"
-                        minutes < 1440L -> "${minutes / 60L}小时前更新"
-                        else -> "${minutes / 1440L}天前更新"
-                    }
-                }
                 addView(label("更新时间：$exactTime", 10f, color = infoColor))
                 val relativeLabel = label(relativeText(age), 10f, color = infoColor)
                 relativeTimeView = relativeLabel
