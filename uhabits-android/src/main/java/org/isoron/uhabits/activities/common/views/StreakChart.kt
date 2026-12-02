@@ -169,7 +169,8 @@ class StreakChart : View {
         barWidth = max(barWidth, minBarWidth)
         val gap = (internalWidth - barWidth) / 2
         val paddingTopBottom = baseSize * 0.05f
-        val barColor = percentageToColor(percentage)
+        val isCurrentUnmarkedStreak = streak.start <= getToday() && getToday() <= streak.end
+        val barColor = if (isCurrentUnmarkedStreak) Color.rgb(229, 57, 53) else percentageToColor(percentage)
         val round = dpToPixels(context, 2f)
         val left = rect!!.left + gap
         val top = rect.top + paddingTopBottom
@@ -188,7 +189,7 @@ class StreakChart : View {
             paint!!.style = Paint.Style.FILL
         }
         val yOffset = rect.centerY() + 0.3f * em
-        paint!!.color = percentageToTextColor(percentage)
+        paint!!.color = if (isCurrentUnmarkedStreak) Color.WHITE else percentageToTextColor(percentage)
         paint!!.textAlign = Paint.Align.CENTER
         canvas.drawText(
             streak.length.toLong().toString(),
