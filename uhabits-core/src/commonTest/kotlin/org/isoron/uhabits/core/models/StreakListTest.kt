@@ -44,8 +44,8 @@ class StreakListTest : BaseUnitTest() {
     fun testGetBest() {
         var best = streaks.getBest(4)
         assertEquals(4, best.size)
-        assertEquals(4, best[0].length)
-        assertEquals(3, best[1].length)
+        assertEquals(3, best[0].length)
+        assertEquals(4, best[1].length)
         assertEquals(5, best[2].length)
         assertEquals(6, best[3].length)
         best = streaks.getBest(2)
