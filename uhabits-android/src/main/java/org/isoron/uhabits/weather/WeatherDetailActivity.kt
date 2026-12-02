@@ -211,10 +211,13 @@ class WeatherDetailActivity : AppCompatActivity() {
             return
         }
         val previousSelection = selectedDate
-        WeatherRepository.fetchForCity(this, city) { fresh ->
+        WeatherRepository.refreshForCity(this, city) { fresh ->
             runOnUiThread {
-                if (isFinishing) return@runOnUiThread
-                // Do not present yesterday's cached forecast as the new day.
+                if (isFinishing || selectedCity != city ||
+                    observedWeatherDate != today || selectedDate != previousSelection
+                ) return@runOnUiThread
+                // refreshForCity reports null on network failure; unlike the cache-first
+                // fetch path, it cannot mistake yesterday's saved response for new data.
                 if (fresh != null && fresh.days.any { it.date == today }) {
                     snapshot = fresh
                     selectedDate = today
