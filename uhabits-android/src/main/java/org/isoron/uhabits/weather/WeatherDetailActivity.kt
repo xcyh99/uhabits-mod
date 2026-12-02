@@ -1662,7 +1662,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                 })
                 val snapAfterFling = Runnable { center(selectedIndex) }
+                // Programmatic restoration must not be mistaken for a user swipe:
+                // otherwise the scroll listener can overwrite the remembered hour
+                // and schedule a snap that changes the saved horizontal position.
+                var restoringHourlyScroll = false
                 scroll.setOnScrollChangeListener { _, scrollX, _, _, _ ->
+                    if (restoringHourlyScroll) return@setOnScrollChangeListener
                     val centerX = scrollX + scroll.width / 2
                     var nearest = selectedIndex
                     var distance = Int.MAX_VALUE
@@ -1717,8 +1722,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val savedScrollX = pendingHourlyScrollX
                     pendingHourlyScrollX = null
                     if (savedScrollX != null) {
+                        // Rebuild the selected-hour header, timeline and detail card
+                        // independently from restoring the strip's exact scroll offset.
+                        select(selectedIndex, false)
                         val maxScroll = (strip.width - scroll.width).coerceAtLeast(0)
+                        restoringHourlyScroll = true
                         scroll.scrollTo(savedScrollX.coerceIn(0, maxScroll), 0)
+                        scroll.post { restoringHourlyScroll = false }
                     } else {
                         select(selectedIndex, true)
                     }
