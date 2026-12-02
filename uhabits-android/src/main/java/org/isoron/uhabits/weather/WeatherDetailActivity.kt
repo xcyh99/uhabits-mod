@@ -54,6 +54,9 @@ class WeatherDetailActivity : AppCompatActivity() {
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var content: LinearLayout
     private var weatherScrollView: ScrollView? = null
+    private var hourlyScrollView: HorizontalScrollView? = null
+    private var pendingHourlyScrollX: Int? = null
+    private val staleStatusViews = mutableListOf<TextView>()
     private var activeSpiralClock: SpiralWeatherClockView? = null
     private var addressSectionAnchor: View? = null
     private var forecastSectionAnchor: View? = null
@@ -98,6 +101,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedDate = null
         selectedHourlyDate = null
         selectedHourlyTime = null
+        hourlyScrollView = null
         initialSectionPending = true
         openInitialCity()
     }
@@ -304,6 +308,9 @@ class WeatherDetailActivity : AppCompatActivity() {
         usingCurrentLocation = currentLocation
         WeatherCityStore.select(this, city)
         selectedDate = null
+        selectedHourlyDate = null
+        selectedHourlyTime = null
+        hourlyScrollView = null
         // Show this city's saved forecast immediately. Opening the page does not
         // automatically request the network unless the page option is enabled.
         snapshot = WeatherRepository.loadForCity(this, city)
@@ -680,6 +687,9 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     private fun render() {
         val previousScrollY = weatherScrollView?.scrollY ?: 0
+        pendingHourlyScrollX = hourlyScrollView?.scrollX
+        hourlyScrollView = null
+        staleStatusViews.clear()
         activeSpiralClock = null
         addressSectionAnchor = null
         forecastSectionAnchor = null
@@ -720,32 +730,35 @@ class WeatherDetailActivity : AppCompatActivity() {
                 // Update only the relative-time label each minute. Rebuild the page
                 // once, exactly when the stale threshold is crossed, so the hourly
                 // selection and vertical scroll position are not disturbed.
-                if (!stale) {
-                    staleRunnable = object : Runnable {
+                var staleColorApplied = stale
+                staleRunnable = object : Runnable {
                         override fun run() {
                             if (isFinishing) return
                             val currentAge = (System.currentTimeMillis() - data.fetchedAt).coerceAtLeast(0L)
-                            if (currentAge >= staleAfter) {
-                                render()
-                                return
-                            }
                             relativeTimeView?.text = relativeText(currentAge)
+                            if (!staleColorApplied && currentAge >= staleAfter) {
+                                staleStatusViews.forEach { it.setTextColor(0xFFFF5555.toInt()) }
+                                staleColorApplied = true
+                            }
                             val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
-                            val untilStale = (staleAfter - currentAge).coerceAtLeast(1L)
-                            refreshHandler.postDelayed(this, minOf(nextMinute, untilStale))
+                            refreshHandler.postDelayed(this, nextMinute)
                         }
-                    }
-                    val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
-                    refreshHandler.postDelayed(staleRunnable!!, minOf(nextMinute, (staleAfter - age).coerceAtLeast(1L)))
                 }
+                val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
+                refreshHandler.postDelayed(staleRunnable!!, nextMinute)
             }
-            addView(label(cityName, 18f, true, infoColor))
+            val cityNameLabel = label(cityName, 18f, true, infoColor)
+            staleStatusViews.add(cityNameLabel)
+            addView(cityNameLabel)
             if (data != null && data.fetchedAt > 0L) {
                 val exactTime = java.text.SimpleDateFormat(
                     "yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA
                 ).format(java.util.Date(data.fetchedAt))
-                addView(label("更新时间：$exactTime", 10f, color = infoColor))
+                val exactTimeLabel = label("更新时间：$exactTime", 10f, color = infoColor)
+                staleStatusViews.add(exactTimeLabel)
+                addView(exactTimeLabel)
                 val relativeLabel = label(relativeText(age), 10f, color = infoColor)
+                staleStatusViews.add(relativeLabel)
                 relativeTimeView = relativeLabel
                 val updateMetaRow = LinearLayout(this@WeatherDetailActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1446,6 +1459,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     clipToPadding = false
                     addView(strip)
                 }
+                hourlyScrollView = scroll
                 val timeline = SeekBar(this).apply {
                     max = 23
                     progress = initialHour
@@ -1698,7 +1712,14 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val leftSpace = ((scroll.width - firstWidth) / 2).coerceAtLeast(0)
                     val rightSpace = ((scroll.width - lastWidth) / 2).coerceAtLeast(0)
                     strip.setPadding(leftSpace, 0, rightSpace, 0)
-                    select(selectedIndex, true)
+                    val savedScrollX = pendingHourlyScrollX
+                    pendingHourlyScrollX = null
+                    if (savedScrollX != null) {
+                        val maxScroll = (strip.width - scroll.width).coerceAtLeast(0)
+                        scroll.scrollTo(savedScrollX.coerceIn(0, maxScroll), 0)
+                    } else {
+                        select(selectedIndex, true)
+                    }
                 }
             }
         } else {
@@ -1758,10 +1779,26 @@ private class SpiralWeatherClockView(
         textAlign = Paint.Align.CENTER
         textSize = dp(22f)
     }
+    private val selectedGlowOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(167, 139, 250)
+        alpha = 18
+    }
+    private val selectedGlowInnerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(167, 139, 250)
+        alpha = 34
+    }
     private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.rgb(112, 91, 180)
-        alpha = 35
+        color = Color.rgb(167, 139, 250)
+        alpha = 42
+    }
+    private val selectedRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1.2f)
+        color = Color.rgb(167, 139, 250)
+        alpha = 170
     }
     private val currentTimePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -1884,8 +1921,15 @@ private class SpiralWeatherClockView(
             val hour = entry.second
             val point = points[index]
             val selected = index == selectedIndex
-            if (selected) canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
-            iconPaint.textSize = dp(if (selected) 25f else 22f)
+            if (selected) {
+                // Soft lavender halo and a subtle ring identify the user's selected hour.
+                // The red time ray remains an independent marker of the real current time.
+                canvas.drawCircle(point.x, point.y, dp(25f), selectedGlowOuterPaint)
+                canvas.drawCircle(point.x, point.y, dp(22f), selectedGlowInnerPaint)
+                canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
+                canvas.drawCircle(point.x, point.y, dp(20f), selectedRingPaint)
+            }
+            iconPaint.textSize = dp(if (selected) 26f else 22f)
             canvas.drawText(
                 WeatherRepository.weatherIcon(hour.code),
                 point.x,
