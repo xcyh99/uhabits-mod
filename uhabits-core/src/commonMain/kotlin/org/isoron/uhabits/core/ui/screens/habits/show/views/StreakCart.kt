@@ -27,6 +27,7 @@ import org.isoron.uhabits.core.ui.views.Theme
 data class StreakCardState(
     val color: PaletteColor,
     val bestStreaks: List<Streak>,
+    val longestUnmarkedStreaks: List<Streak>,
     val theme: Theme
 )
 
@@ -36,6 +37,7 @@ class StreakCartPresenter {
             return StreakCardState(
                 color = habit.color,
                 bestStreaks = habit.streaks.getBest(10),
+                longestUnmarkedStreaks = habit.streaks.getLongestUnmarked(10),
                 theme = theme
             )
         }
