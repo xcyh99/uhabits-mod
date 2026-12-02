@@ -93,18 +93,18 @@ class StreakList {
             .map { it.date }
         if (unmarkedDates.isEmpty()) return
 
-        begin = unmarkedDates[0]
-        end = unmarkedDates[0]
+        var unmarkedBegin = unmarkedDates[0]
+        var unmarkedEnd = unmarkedDates[0]
         for (i in 1 until unmarkedDates.size) {
             val current = unmarkedDates[i]
-            if (current == begin.minus(1)) {
-                begin = current
+            if (current == unmarkedBegin.minus(1)) {
+                unmarkedBegin = current
             } else {
-                unmarkedList.add(Streak(begin, end))
-                begin = current
-                end = current
+                unmarkedList.add(Streak(unmarkedBegin, unmarkedEnd))
+                unmarkedBegin = current
+                unmarkedEnd = current
             }
         }
-        unmarkedList.add(Streak(begin, end))
+        unmarkedList.add(Streak(unmarkedBegin, unmarkedEnd))
     }
 }
