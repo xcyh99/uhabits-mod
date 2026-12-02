@@ -114,6 +114,22 @@ class StreakListTest : BaseUnitTest() {
     }
 
     @Test
+    fun testGetLongestUnmarkedIncludingCurrent_readsTodayFromLiveEntriesWithoutRecompute() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
+        habit.recompute()
+        // Add a newer manual check-in without rebuilding the cached streak list.
+        habit.originalEntries.add(Entry(today.minus(1), Entry.YES_MANUAL))
+
+        // The live interval must replace the stale cached interval and include today.
+        val longest = streaks.getLongestUnmarkedIncludingCurrent(10)
+        assertEquals(1, longest.size)
+        assertEquals(1, longest[0].length)
+        assertEquals(today, longest[0].start)
+        assertEquals(today, longest[0].end)
+    }
+
+    @Test
     fun testGetLongestUnmarked_betweenCheckins() {
         habit.originalEntries.clear()
         habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))

@@ -215,7 +215,10 @@ class StreakChart : View {
             paint!!.color = if (highlightCurrentStreak && streak.start == today) currentStreakColor else textColors[1]
             canvas.drawText(startLabel, gap - textMargin, yOffset, paint!!)
             paint!!.textAlign = Paint.Align.LEFT
-            paint!!.color = if (highlightCurrentStreak && streak.end == today) currentStreakColor else textColors[1]
+            // The right-hand label is the end of this interval. Highlight it whenever
+            // this row is the active unmarked interval containing today; do not depend
+            // on a separately cached endpoint comparison.
+            paint!!.color = if (isCurrentUnmarkedStreak) currentStreakColor else textColors[1]
             canvas.drawText(endLabel, internalWidth - gap + textMargin, yOffset, paint!!)
         }
     }
