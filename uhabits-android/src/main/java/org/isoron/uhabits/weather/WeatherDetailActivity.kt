@@ -53,7 +53,13 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var bulkRefreshFailed = 0
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var content: LinearLayout
+    private var weatherScrollView: ScrollView? = null
+    private var activeSpiralClock: SpiralWeatherClockView? = null
+    private var timeTickReceiver: android.content.BroadcastReceiver? = null
+    private var initialSectionPending = true
     private var darkTheme = false
+    private var selectedHourlyDate: String? = null
+    private var selectedHourlyTime: String? = null
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
     private val cardColor: Int get() = if (darkTheme) Color.rgb(38, 42, 50) else Color.WHITE
@@ -77,7 +83,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), 0)
             setBackgroundColor(pageBackground)
         }
-        setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
+        weatherScrollView = ScrollView(this).apply { isFillViewport = true; addView(content) }
+        setContentView(weatherScrollView)
         openInitialCity()
     }
 
@@ -93,11 +100,72 @@ class WeatherDetailActivity : AppCompatActivity() {
         if (::content.isInitialized) {
             selectedCity?.let { city ->
                 val latest = WeatherRepository.loadForCity(this, city)
-                if (latest != null && (snapshot == null || latest.fetchedAt >= snapshot!!.fetchedAt)) {
+                var changed = false
+            selectedCity?.let { city ->
+                val latest = WeatherRepository.loadForCity(this, city)
+                if (latest != null && (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)) {
                     snapshot = latest
+                    changed = true
                 }
             }
-            render()
+            if (changed) render()
+        }
+        registerTimeTickReceiver()
+    }
+
+    override fun onPause() {
+        unregisterTimeTickReceiver()
+        super.onPause()
+    }
+
+    private fun registerTimeTickReceiver() {
+        if (timeTickReceiver != null) return
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: Intent?) {
+                // Android sends ACTION_TIME_TICK once per minute. Only redraw the
+                // lightweight clock hand; do not rebuild the page or fetch weather.
+                activeSpiralClock?.invalidate()
+            }
+        }
+        timeTickReceiver = receiver
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        registerReceiver(receiver, filter)
+        activeSpiralClock?.invalidate()
+    }
+
+    private fun unregisterTimeTickReceiver() {
+        timeTickReceiver?.let { receiver ->
+            runCatching { unregisterReceiver(receiver) }
+        }
+        timeTickReceiver = null
+    }
+
+    private fun restorePagePositionAfterRender(previousScrollY: Int) {
+        val scroll = weatherScrollView ?: return
+        if (initialSectionPending) {
+            initialSectionPending = false
+            val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
+                WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
+                WeatherPageSettingsActivity.SECTION_ADDRESS
+            )
+            val title = when (section) {
+                WeatherPageSettingsActivity.SECTION_FORECAST -> "七天天气"
+                WeatherPageSettingsActivity.SECTION_HOURLY -> "24小时天气"
+                else -> "地址更新"
+            }
+            scroll.post {
+                val target = (0 until content.childCount)
+                    .map { content.getChildAt(it) }
+                    .filterIsInstance<TextView>()
+                    .firstOrNull { it.text.toString() == title }
+                scroll.scrollTo(0, target?.top ?: 0)
+            }
+        } else {
+            scroll.post { scroll.scrollTo(0, previousScrollY) }
         }
     }
 
@@ -605,6 +673,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        val previousScrollY = weatherScrollView?.scrollY ?: 0
         content.removeAllViews()
         addSectionTitle("地址更新")
         val data = snapshot
@@ -721,6 +790,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             loadingRow.addView(label("天气数据加载中…", 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
             content.addView(loadingRow, LinearLayout.LayoutParams(-1, dp(54)))
             content.addView(label("页面优先读取本地缓存；可使用上方刷新按钮更新数据。", 12f, color = secondaryText))
+            restorePagePositionAfterRender(previousScrollY)
             return
         }
 
@@ -851,7 +921,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                     addView(label("${forecast.low}°", 13f, false, lowTemperatureColor).apply {
                         gravity = Gravity.CENTER
                     }, LinearLayout.LayoutParams(-1, dp(18)))
-                    setOnClickListener { selectedDate = forecast.date; render() }
+                    setOnClickListener {
+                        selectedDate = forecast.date
+                        selectedHourlyDate = null
+                        selectedHourlyTime = null
+                        render()
+                    }
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
@@ -872,6 +947,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val index = ((event.x / chart.width.coerceAtLeast(1)) * 7f)
                         .toInt().coerceIn(0, 6)
                     selectedDate = visibleDays[index].date
+                    selectedHourlyDate = null
+                    selectedHourlyTime = null
                     render()
                     true
                 } else true
@@ -1311,11 +1388,19 @@ class WeatherDetailActivity : AppCompatActivity() {
             if (hours.isEmpty()) {
                 content.addView(label("暂无逐小时数据", 13f, color = secondaryText))
             } else {
-                val initialHour = if (day.date == WeatherRepository.todayDate())
-                    java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
-                        .get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
+                val systemCalendar = java.util.Calendar.getInstance(
+                    java.util.TimeZone.getTimeZone("Asia/Shanghai")
+                )
+                val currentHour = if (day.date == WeatherRepository.todayDate())
+                    systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
+                val rememberedHour = if (selectedHourlyDate == day.date) {
+                    selectedHourlyTime?.substringBefore(':')?.toIntOrNull()
+                } else null
+                val initialHour = rememberedHour ?: currentHour
                 var selectedIndex = hours.indexOfFirst {
                     (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == initialHour
+                }.takeIf { it >= 0 } ?: hours.indexOfFirst {
+                    (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == currentHour
                 }.coerceAtLeast(0)
                 val strip = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1448,6 +1533,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 fun select(index: Int, recenter: Boolean) {
                     if (index !in hours.indices) return
                     selectedIndex = index
+                    selectedHourlyDate = day.date
+                    selectedHourlyTime = hours[index].time.substringAfter('T').take(5)
                     spiralClock?.setSelectedIndex(index)
                     for (i in hours.indices) {
                         (strip.getChildAt(i) as? LinearLayout)?.background = GradientDrawable().apply {
@@ -1466,6 +1553,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 spiralClock = SpiralWeatherClockView(this, hours, selectedIndex) { index ->
                     select(index, true)
+                }.also {
+                    activeSpiralClock = it
                 }
                 hours.forEachIndexed { index, hour ->
                     // B40: restore content-sized hourly cards and the original
@@ -1583,10 +1672,12 @@ class WeatherDetailActivity : AppCompatActivity() {
             content.addView(label("未来七天天气数据暂不完整", 13f, color = secondaryText))
         }
 
-
+        restorePagePositionAfterRender(previousScrollY)
     }
 
     override fun onDestroy() {
+        unregisterTimeTickReceiver()
+        activeSpiralClock = null
         staleRunnable?.let { refreshHandler.removeCallbacks(it) }
         refreshHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -1638,6 +1729,16 @@ private class SpiralWeatherClockView(
         style = Paint.Style.FILL
         color = Color.rgb(112, 91, 180)
         alpha = 35
+    }
+    private val currentTimePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(2.8f)
+        strokeCap = Paint.Cap.ROUND
+        color = Color.rgb(229, 57, 53)
+    }
+    private val currentTimeTipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(229, 57, 53)
     }
     private val points = mutableListOf<android.graphics.PointF>()
 
@@ -1730,6 +1831,21 @@ private class SpiralWeatherClockView(
             }
             canvas.drawPath(path, linePaint)
         }
+
+        // Current-time hand: use the forecast's Asia/Shanghai clock and the
+        // system minute tick broadcast. The hand moves continuously by minute,
+        // following the spiral between hourly weather icons without snapping.
+        val clock = java.util.Calendar.getInstance(
+            java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        )
+        val hourProgress = clock.get(java.util.Calendar.HOUR_OF_DAY) +
+            clock.get(java.util.Calendar.MINUTE) / 60f
+        val angle = Math.toRadians(-90.0 + hourProgress * 30.0)
+        val handRadius = spiralRadius(hourProgress, outer)
+        val handX = cx + (kotlin.math.cos(angle) * handRadius)
+        val handY = cy + (kotlin.math.sin(angle) * handRadius)
+        canvas.drawLine(cx, cy, handX.toFloat(), handY.toFloat(), currentTimePaint)
+        canvas.drawCircle(handX.toFloat(), handY.toFloat(), dp(3.4f), currentTimeTipPaint)
 
         val fm = iconPaint.fontMetrics
         val baselineOffset = -(fm.ascent + fm.descent) / 2f
