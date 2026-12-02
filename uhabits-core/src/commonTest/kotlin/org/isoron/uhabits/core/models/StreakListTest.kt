@@ -99,6 +99,21 @@ class StreakListTest : BaseUnitTest() {
     }
 
     @Test
+    fun testGetLongestUnmarkedIncludingCurrent_extendsThroughTodayWhenNoEntryExists() {
+        habit.originalEntries.clear()
+        // The last manual check-in was two days ago. Neither yesterday nor today
+        // has a stored entry, so both dates must be represented as UNKNOWN.
+        habit.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val longest = streaks.getLongestUnmarkedIncludingCurrent(10)
+        assertEquals(1, longest.size)
+        assertEquals(2, longest[0].length)
+        assertEquals(today.minus(1), longest[0].start)
+        assertEquals(today, longest[0].end)
+    }
+
+    @Test
     fun testGetLongestUnmarked_betweenCheckins() {
         habit.originalEntries.clear()
         habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))
