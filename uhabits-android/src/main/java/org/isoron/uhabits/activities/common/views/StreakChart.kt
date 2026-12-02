@@ -175,8 +175,11 @@ class StreakChart : View {
         barWidth = max(barWidth, minBarWidth)
         val gap = (internalWidth - barWidth) / 2
         val paddingTopBottom = baseSize * 0.05f
-        val isCurrentUnmarkedStreak = highlightCurrentStreak && streak.start <= getToday() && getToday() <= streak.end
-        val barColor = if (isCurrentUnmarkedStreak) Color.rgb(229, 57, 53) else percentageToColor(percentage)
+        val today = getToday()
+        val isCurrentUnmarkedStreak =
+            highlightCurrentStreak && streak.start <= today && today <= streak.end
+        val currentStreakColor = Color.rgb(229, 57, 53)
+        val barColor = if (isCurrentUnmarkedStreak) currentStreakColor else percentageToColor(percentage)
         val round = dpToPixels(context, 2f)
         val left = rect!!.left + gap
         val top = rect.top + paddingTopBottom
@@ -207,7 +210,8 @@ class StreakChart : View {
             val df = dateFormatter!!
             val startLabel = df.longFormat(streak.start)
             val endLabel = df.longFormat(streak.end)
-            paint!!.color = textColors[1]
+            // Highlight both date labels together with the active unmarked bar.
+            paint!!.color = if (isCurrentUnmarkedStreak) currentStreakColor else textColors[1]
             paint!!.textAlign = Paint.Align.RIGHT
             canvas.drawText(startLabel, gap - textMargin, yOffset, paint!!)
             paint!!.textAlign = Paint.Align.LEFT
