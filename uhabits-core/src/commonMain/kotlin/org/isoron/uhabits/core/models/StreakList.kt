@@ -155,7 +155,11 @@ class StreakList {
         // period before the first such event is excluded entirely.
         val firstCheckIn = originalEntries.getKnown()
             .lastOrNull { it.value == Entry.YES_MANUAL }
-            ?.date ?: return
+            ?.date ?: run {
+                currentUnmarkedCacheDate = today
+                currentUnmarkedCache = null
+                return
+            }
 
         // UNKNOWN days count. SKIP and explicit NO days are neutral: they do not
         // count, but they also do not split the interval. A later YES_MANUAL ends it.
