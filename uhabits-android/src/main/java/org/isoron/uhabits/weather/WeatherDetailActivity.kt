@@ -53,7 +53,24 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var bulkRefreshFailed = 0
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var content: LinearLayout
+    private var weatherScrollView: ScrollView? = null
+    private var hourlyScrollView: HorizontalScrollView? = null
+    private var pendingHourlyScrollX: Int? = null
+    private val staleStatusViews = mutableListOf<TextView>()
+    private var activeSpiralClock: SpiralWeatherClockView? = null
+    private var addressSectionAnchor: View? = null
+    private var forecastSectionAnchor: View? = null
+    private var hourlySectionAnchor: View? = null
+    private var relativeTimeView: TextView? = null
+    private var timeTickReceiver: android.content.BroadcastReceiver? = null
+    private var initialSectionPending = true
     private var darkTheme = false
+    private var combinedLayout = false
+    private var observedWeatherDate: String? = null
+    private var midnightCheckRunnable: Runnable? = null
+    private var preservedForecastDates: List<String>? = null
+    private var selectedHourlyDate: String? = null
+    private var selectedHourlyTime: String? = null
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
     private val cardColor: Int get() = if (darkTheme) Color.rgb(38, 42, 50) else Color.WHITE
@@ -72,12 +89,19 @@ class WeatherDetailActivity : AppCompatActivity() {
         title = "天气"
         selectedDate = if (intent.getBooleanExtra(EXTRA_FROM_WIDGET, false)) null
             else intent.getStringExtra(EXTRA_DATE)
+        val pagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        combinedLayout = pagePrefs.getString(
+            WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
+            WeatherPageSettingsActivity.SECTION_ADDRESS
+        ) == WeatherPageSettingsActivity.SECTION_COMBINED
+        observedWeatherDate = WeatherRepository.todayDate()
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), 0)
             setBackgroundColor(pageBackground)
         }
-        setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
+        weatherScrollView = ScrollView(this).apply { isFillViewport = true; addView(content) }
+        setContentView(weatherScrollView)
         openInitialCity()
     }
 
@@ -85,19 +109,180 @@ class WeatherDetailActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         selectedDate = null
+        selectedHourlyDate = null
+        selectedHourlyTime = null
+        hourlyScrollView = null
+        preservedForecastDates = null
+        combinedLayout = PreferenceManager.getDefaultSharedPreferences(this).getString(
+            WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
+            WeatherPageSettingsActivity.SECTION_ADDRESS
+        ) == WeatherPageSettingsActivity.SECTION_COMBINED
+        observedWeatherDate = WeatherRepository.todayDate()
+        initialSectionPending = true
         openInitialCity()
     }
 
     override fun onResume() {
         super.onResume()
         if (::content.isInitialized) {
-            selectedCity?.let { city ->
-                val latest = WeatherRepository.loadForCity(this, city)
-                if (latest != null && (snapshot == null || latest.fetchedAt >= snapshot!!.fetchedAt)) {
-                    snapshot = latest
+            val latest = selectedCity?.let { city -> WeatherRepository.loadForCity(this, city) }
+            if (latest != null && (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)) {
+                snapshot = latest
+                render()
+            }
+        }
+        checkDateRollover()
+        registerTimeTickReceiver()
+    }
+
+    override fun onPause() {
+        unregisterTimeTickReceiver()
+        super.onPause()
+    }
+
+    private fun registerTimeTickReceiver() {
+        if (timeTickReceiver != null) return
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: Intent?) {
+                // Time broadcasts update the lightweight clock and detect a local
+                // weather-date rollover without rebuilding the page every minute.
+                checkDateRollover()
+                activeSpiralClock?.invalidate()
+            }
+        }
+        timeTickReceiver = receiver
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(receiver, filter)
+        }
+        activeSpiralClock?.invalidate()
+        scheduleNextMidnightCheck()
+    }
+
+    private fun scheduleNextMidnightCheck() {
+        midnightCheckRunnable?.let { refreshHandler.removeCallbacks(it) }
+        val weatherTimeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        val now = java.util.Calendar.getInstance(weatherTimeZone)
+        val nextMidnight = (now.clone() as java.util.Calendar).apply {
+            add(java.util.Calendar.DAY_OF_YEAR, 1)
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val delay = (nextMidnight.timeInMillis - now.timeInMillis).coerceAtLeast(1000L)
+        midnightCheckRunnable = Runnable {
+            checkDateRollover()
+            if (timeTickReceiver != null) scheduleNextMidnightCheck()
+        }
+        refreshHandler.postDelayed(midnightCheckRunnable!!, delay)
+    }
+
+    private fun checkDateRollover() {
+        val today = WeatherRepository.todayDate()
+        val previous = observedWeatherDate ?: today
+        if (today == previous) return
+        observedWeatherDate = today
+
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val autoSwitch = prefs.getBoolean(
+            WeatherPageSettingsActivity.PREF_MIDNIGHT_AUTO_SWITCH, false
+        )
+        // Only follow midnight when the user was still viewing the previous
+        // current day. A manually selected historical/future date is respected.
+        if (!autoSwitch || selectedDate != previous) {
+            preserveForecastWindow(previous)
+            render()
+            return
+        }
+
+        preserveForecastWindow(previous)
+        val city = selectedCity
+        if (city == null) {
+            render()
+            return
+        }
+        val previousSelection = selectedDate
+        WeatherRepository.refreshForCity(this, city) { fresh ->
+            runOnUiThread {
+                if (isFinishing || selectedCity != city ||
+                    observedWeatherDate != today || selectedDate != previousSelection
+                ) return@runOnUiThread
+                // refreshForCity reports null on network failure; unlike the cache-first
+                // fetch path, it cannot mistake yesterday's saved response for new data.
+                if (fresh != null && fresh.days.any { it.date == today }) {
+                    snapshot = fresh
+                    selectedDate = today
+                    preservedForecastDates = null
+                    selectedHourlyDate = null
+                    selectedHourlyTime = null
+                    hourlyScrollView = null
+                    render()
+                } else {
+                    selectedDate = previousSelection
+                    render()
+                    Toast.makeText(
+                        this, "新一天天气数据暂不可用，已保留原有显示",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
-            render()
+        }
+    }
+
+    private fun preserveForecastWindow(anchorDate: String) {
+        if (preservedForecastDates != null) return
+        val data = snapshot ?: return
+        val anchorIndex = data.days.indexOfFirst { it.date == anchorDate }
+        if (anchorIndex < 0) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val readHistory = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val historyStartDays = prefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
+        val offset = if (readHistory) historyStartDays.coerceIn(1, 7) else 0
+        val start = (anchorIndex - offset).coerceAtLeast(0)
+        preservedForecastDates = data.days.drop(start).take(7).map { it.date }
+    }
+
+    private fun unregisterTimeTickReceiver() {
+        timeTickReceiver?.let { receiver ->
+            runCatching { unregisterReceiver(receiver) }
+        }
+        timeTickReceiver = null
+        midnightCheckRunnable?.let { refreshHandler.removeCallbacks(it) }
+        midnightCheckRunnable = null
+    }
+
+    private fun restorePagePositionAfterRender(previousScrollY: Int) {
+        val scroll = weatherScrollView ?: return
+        if (initialSectionPending) {
+            val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
+                WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
+                WeatherPageSettingsActivity.SECTION_ADDRESS
+            )
+            val target = when (section) {
+                WeatherPageSettingsActivity.SECTION_FORECAST -> forecastSectionAnchor
+                WeatherPageSettingsActivity.SECTION_HOURLY -> hourlySectionAnchor
+                WeatherPageSettingsActivity.SECTION_COMBINED -> forecastSectionAnchor
+                else -> addressSectionAnchor
+            }
+            // The hourly section may not exist until forecast data has loaded.
+            // Keep the initial positioning pending rather than incorrectly jumping to the top.
+            if (target != null) {
+                initialSectionPending = false
+                scroll.post { scroll.scrollTo(0, target.top) }
+            }
+        } else {
+            // Rebuilds preserve the user's page position. Hour selection is stored
+            // separately by date/time and is restored when the hourly views are recreated.
+            scroll.post { scroll.scrollTo(0, previousScrollY) }
         }
     }
 
@@ -230,6 +415,10 @@ class WeatherDetailActivity : AppCompatActivity() {
         usingCurrentLocation = currentLocation
         WeatherCityStore.select(this, city)
         selectedDate = null
+        selectedHourlyDate = null
+        selectedHourlyTime = null
+        hourlyScrollView = null
+        preservedForecastDates = null
         // Show this city's saved forecast immediately. Opening the page does not
         // automatically request the network unless the page option is enabled.
         snapshot = WeatherRepository.loadForCity(this, city)
@@ -605,8 +794,18 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        val previousScrollY = weatherScrollView?.scrollY ?: 0
+        pendingHourlyScrollX = hourlyScrollView?.scrollX
+        hourlyScrollView = null
+        staleStatusViews.clear()
+        activeSpiralClock = null
+        addressSectionAnchor = null
+        forecastSectionAnchor = null
+        hourlySectionAnchor = null
+        relativeTimeView = null
         content.removeAllViews()
         addSectionTitle("地址更新")
+        addressSectionAnchor = content.getChildAt(content.childCount - 1)
         val data = snapshot
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -624,33 +823,55 @@ class WeatherDetailActivity : AppCompatActivity() {
             val stale = data != null && data.fetchedAt > 0L &&
                 age >= staleHours * 60L * 60L * 1000L
             val infoColor = if (stale) 0xFFFF5555.toInt() else primaryText
-            staleRunnable?.let { refreshHandler.removeCallbacks(it) }
-            if (data != null && data.fetchedAt > 0L) {
-                val staleAfter = staleHours * 60L * 60L * 1000L
-                val nextUpdate = if (stale) 60000L else minOf(
-                    (staleAfter - age).coerceAtLeast(1L), 60000L
-                )
-                staleRunnable = Runnable { if (!isFinishing) render() }
-                refreshHandler.postDelayed(staleRunnable!!, nextUpdate)
-            }
-            addView(label(cityName, 18f, true, infoColor))
-            if (data != null && data.fetchedAt > 0L) {
-                val exactTime = java.text.SimpleDateFormat(
-                    "yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA
-                ).format(java.util.Date(data.fetchedAt))
-                val minutes = age / 60000L
-                val relative = when {
+            fun relativeText(ageMillis: Long): String {
+                val minutes = ageMillis / 60000L
+                return when {
                     minutes < 1L -> "刚刚更新"
                     minutes < 60L -> "${minutes}分钟前更新"
                     minutes < 1440L -> "${minutes / 60L}小时前更新"
                     else -> "${minutes / 1440L}天前更新"
                 }
-                addView(label("更新时间：$exactTime", 10f, color = infoColor))
+            }
+            staleRunnable?.let { refreshHandler.removeCallbacks(it) }
+            if (data != null && data.fetchedAt > 0L) {
+                val staleAfter = staleHours * 60L * 60L * 1000L
+                // Update only the relative-time label each minute. When the stale
+                // threshold is crossed, change the affected text colors in place;
+                // never rebuild the page merely because data became stale.
+                var staleColorApplied = stale
+                staleRunnable = object : Runnable {
+                        override fun run() {
+                            if (isFinishing) return
+                            val currentAge = (System.currentTimeMillis() - data.fetchedAt).coerceAtLeast(0L)
+                            relativeTimeView?.text = relativeText(currentAge)
+                            if (!staleColorApplied && currentAge >= staleAfter) {
+                                staleStatusViews.forEach { it.setTextColor(0xFFFF5555.toInt()) }
+                                staleColorApplied = true
+                            }
+                            val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
+                            refreshHandler.postDelayed(this, nextMinute)
+                        }
+                }
+                val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
+                refreshHandler.postDelayed(staleRunnable!!, nextMinute)
+            }
+            val cityNameLabel = label(cityName, 18f, true, infoColor)
+            staleStatusViews.add(cityNameLabel)
+            addView(cityNameLabel)
+            if (data != null && data.fetchedAt > 0L) {
+                val exactTime = java.text.SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA
+                ).format(java.util.Date(data.fetchedAt))
+                val exactTimeLabel = label("更新时间：$exactTime", 10f, color = infoColor)
+                staleStatusViews.add(exactTimeLabel)
+                addView(exactTimeLabel)
+                val relativeLabel = label(relativeText(age), 10f, color = infoColor)
+                staleStatusViews.add(relativeLabel)
+                relativeTimeView = relativeLabel
                 val updateMetaRow = LinearLayout(this@WeatherDetailActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(label(relative, 10f, color = infoColor),
-                        LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(relativeLabel, LinearLayout.LayoutParams(0, -2, 1f))
                     addView(label("(Open-Meteo)", 8f, color = secondaryText).apply {
                         setSingleLine(true)
                     }, LinearLayout.LayoutParams(-2, -2))
@@ -711,7 +932,28 @@ class WeatherDetailActivity : AppCompatActivity() {
         })
 
         addSectionDivider()
-        addSectionTitle("七天天气")
+        val forecastHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        forecastHeader.addView(
+            label(
+                if (combinedLayout) "七天天气 + 24小时天气" else "七天天气",
+                12f, false, sectionTitleColor
+            ),
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+        forecastHeader.addView(actionButton(
+            if (combinedLayout) "完整" else "合并"
+        ) {
+            combinedLayout = !combinedLayout
+            render()
+        }.apply {
+            minHeight = dp(30)
+            setPadding(dp(10), 0, dp(10), 0)
+        }, LinearLayout.LayoutParams(-2, dp(30)))
+        content.addView(forecastHeader)
+        forecastSectionAnchor = forecastHeader
 
         if (data == null) {
             val loadingRow = LinearLayout(this).apply {
@@ -721,25 +963,42 @@ class WeatherDetailActivity : AppCompatActivity() {
             loadingRow.addView(label("天气数据加载中…", 20f, true), LinearLayout.LayoutParams(0, -2, 1f))
             content.addView(loadingRow, LinearLayout.LayoutParams(-1, dp(54)))
             content.addView(label("页面优先读取本地缓存；可使用上方刷新按钮更新数据。", 12f, color = secondaryText))
+            restorePagePositionAfterRender(previousScrollY)
             return
         }
 
-        val currentWeatherRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        // Show the selected city's name immediately before the current
-        // temperature/condition. Keep the existing top city/update-time area
-        // untouched and use the same typography as the weather description.
-        currentWeatherRow.addView(label(
+        val currentWeatherRow = FrameLayout(this)
+        // Keep the live current-weather reading at left and the city at right.
+        // The compact date in the center always reflects today's date, never the
+        // seven-day forecast selection.
+        val liveWeatherLabel = label(
             "${data.currentTemperature}°  ${WeatherRepository.weatherText(data.currentCode)}",
             30f, true
-        ).apply { setPadding(0, dp(8), 0, dp(2)) }, LinearLayout.LayoutParams(0, -2, 1f))
+        ).apply {
+            setSingleLine(true)
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        currentWeatherRow.addView(liveWeatherLabel, FrameLayout.LayoutParams(
+            -2, -2, Gravity.START or Gravity.CENTER_VERTICAL
+        ))
+        val today = WeatherRepository.todayDate()
+        val todayMonthDay = today.substring(5, 7) + "/" + today.substring(8, 10)
+        val todayWeekday = java.util.Calendar.getInstance(
+            java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        ).get(java.util.Calendar.DAY_OF_WEEK)
+        val weekdayCharacter = arrayOf("日", "一", "二", "三", "四", "五", "六")[todayWeekday - 1]
+        currentWeatherRow.addView(label(
+            "$todayMonthDay $weekdayCharacter", 14f, true, secondaryText
+        ).apply {
+            gravity = Gravity.CENTER
+            setSingleLine(true)
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         currentWeatherRow.addView(label(cityName, 30f, true).apply {
             gravity = Gravity.END
             textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            setSingleLine(true)
             setPadding(dp(8), dp(8), 0, dp(2))
-        }, LinearLayout.LayoutParams(-2, -2))
+        }, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
         content.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, -2))
         content.addView(label("湿度 ${data.humidity}%    风速 ${data.wind} km/h", 13f, color = secondaryText))
 
@@ -777,7 +1036,11 @@ class WeatherDetailActivity : AppCompatActivity() {
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
-        val visibleDays = WeatherRepository.displayDays(data, readHistory, historyStartDays).take(7)
+        val visibleDays = preservedForecastDates
+            ?.mapNotNull { date -> data.days.firstOrNull { it.date == date } }
+            ?.take(7)
+            ?.takeIf { it.isNotEmpty() }
+            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays).take(7)
         if (visibleDays.size == 7) {
             val selected = visibleDays.firstOrNull { it.date == selectedDate }
                 ?: visibleDays.firstOrNull { it.date == WeatherRepository.todayDate() }
@@ -788,7 +1051,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             // configurable background as the selected-day weather card below.
             val forecastCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), dp(13), dp(14), dp(10))
+                if (combinedLayout) setPadding(dp(14), dp(4), dp(14), dp(2))
+                else setPadding(dp(14), dp(13), dp(14), dp(10))
                 background = weatherCardBackground()
                 elevation = dp(3).toFloat()
             }
@@ -809,18 +1073,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             )
             visibleDays.forEachIndexed { index, forecast ->
                 val isSelected = forecast.date == selectedDate
-                val weekday = when (index) {                    0 -> "今"
-                    1 -> "明"
-                    else -> {
-                        val parsedDate = java.text.SimpleDateFormat(
-                            "yyyy-MM-dd", java.util.Locale.US
-                        ).apply { timeZone = chinaTimeZone }.parse(forecast.date)
-                        val dayOfWeek = java.util.Calendar.getInstance(chinaTimeZone).apply {
-                            if (parsedDate != null) time = parsedDate
-                        }.get(java.util.Calendar.DAY_OF_WEEK)
-                        arrayOf("日", "一", "二", "三", "四", "五", "六")[dayOfWeek - 1]
-                    }
-                }
+                val weekday = WeatherRepository.dayLabel(
+                    forecast.date, useWeekdayLabels = true
+                )
                 val dateNumber = forecast.date.substring(8, 10).toIntOrNull() ?: 0
                 val dateLabel = label(
                     "$weekday($dateNumber)", 13f, true,
@@ -851,10 +1106,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                     addView(label("${forecast.low}°", 13f, false, lowTemperatureColor).apply {
                         gravity = Gravity.CENTER
                     }, LinearLayout.LayoutParams(-1, dp(18)))
-                    setOnClickListener { selectedDate = forecast.date; render() }
+                    setOnClickListener {
+                        selectedDate = forecast.date
+                        selectedHourlyDate = null
+                        selectedHourlyTime = null
+                        hourlyScrollView = null
+                        render()
+                    }
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
+            if (combinedLayout) dayStrip.visibility = View.GONE
             forecastCard.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
 
             val chart = ImageView(this).apply {
@@ -872,6 +1134,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val index = ((event.x / chart.width.coerceAtLeast(1)) * 7f)
                         .toInt().coerceIn(0, 6)
                     selectedDate = visibleDays[index].date
+                    selectedHourlyDate = null
+                    selectedHourlyTime = null
+                    hourlyScrollView = null
                     render()
                     true
                 } else true
@@ -881,7 +1146,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             })
             content.addView(forecastCard, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(14)
-                bottomMargin = dp(12)
+                bottomMargin = if (combinedLayout) 0 else dp(12)
             })
             // Use the same equal-width seven-column grid as the desktop widget:
             // node centers are x = width * (index + 0.5) / 7. No independently
@@ -1223,7 +1488,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             cardDivider(sunRow, vertical = true, height = 43)
             sunCell(2, "日照时长", number(sunshineHours, " 小时", 1), 1.15f)
             details.addView(sunRow)
-            content.addView(details)
+            if (!combinedLayout) content.addView(details)
 
             // B24: only add information that is not already present in the main card.
             // Pressure and dew point are daily averages from the selected date's hourly data.
@@ -1281,22 +1546,30 @@ class WeatherDetailActivity : AppCompatActivity() {
             addSubcardMetric("◉", "气压", pressureAverage, "hPa")
             cardDivider(subcard, vertical = true, height = 42)
             addSubcardMetric("♨", "露点温度", dewPointAverage, "°C")
-            content.addView(subcard, LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(9)
-                bottomMargin = dp(3)
-            })
+            if (!combinedLayout) {
+                content.addView(subcard, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(9)
+                    bottomMargin = dp(3)
+                })
+            }
 
-            addSectionDivider()
+            if (!combinedLayout) addSectionDivider()
             val hourHeaderTime = label("--:--", 16f, true, cardPrimary)
             val hourHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, dp(8))
-                addView(label("24小时天气", 12f, false, sectionTitleColor),
-                    LinearLayout.LayoutParams(0, -2, 1f))
+                setPadding(0, if (combinedLayout) 0 else dp(8), 0, dp(8))
+                if (!combinedLayout) {
+                    addView(label("24小时天气", 12f, false, sectionTitleColor),
+                        LinearLayout.LayoutParams(0, -2, 1f))
+                } else {
+                    addView(View(this@WeatherDetailActivity),
+                        LinearLayout.LayoutParams(0, 1, 1f))
+                }
                 addView(hourHeaderTime, LinearLayout.LayoutParams(-2, -2))
             }
             content.addView(hourHeader)
+            hourlySectionAnchor = hourHeader
             // B39: normalize the selected day's hourly records into one chronological
             // 00:00–23:00 sequence. Keeping the hour number alongside each record
             // makes midnight a real first entry and prevents slider/index drift.
@@ -1311,11 +1584,19 @@ class WeatherDetailActivity : AppCompatActivity() {
             if (hours.isEmpty()) {
                 content.addView(label("暂无逐小时数据", 13f, color = secondaryText))
             } else {
-                val initialHour = if (day.date == WeatherRepository.todayDate())
-                    java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
-                        .get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
+                val systemCalendar = java.util.Calendar.getInstance(
+                    java.util.TimeZone.getTimeZone("Asia/Shanghai")
+                )
+                val currentHour = if (day.date == WeatherRepository.todayDate())
+                    systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
+                val rememberedHour = if (selectedHourlyDate == day.date) {
+                    selectedHourlyTime?.substringBefore(':')?.toIntOrNull()
+                } else null
+                val initialHour = rememberedHour ?: currentHour
                 var selectedIndex = hours.indexOfFirst {
                     (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == initialHour
+                }.takeIf { it >= 0 } ?: hours.indexOfFirst {
+                    (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == currentHour
                 }.coerceAtLeast(0)
                 val strip = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1328,6 +1609,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     clipToPadding = false
                     addView(strip)
                 }
+                hourlyScrollView = scroll
                 val timeline = SeekBar(this).apply {
                     max = 23
                     progress = initialHour
@@ -1448,6 +1730,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 fun select(index: Int, recenter: Boolean) {
                     if (index !in hours.indices) return
                     selectedIndex = index
+                    selectedHourlyDate = day.date
+                    selectedHourlyTime = hours[index].time.substringAfter('T').take(5)
                     spiralClock?.setSelectedIndex(index)
                     for (i in hours.indices) {
                         (strip.getChildAt(i) as? LinearLayout)?.background = GradientDrawable().apply {
@@ -1466,6 +1750,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 spiralClock = SpiralWeatherClockView(this, hours, selectedIndex) { index ->
                     select(index, true)
+                }.also {
+                    activeSpiralClock = it
                 }
                 hours.forEachIndexed { index, hour ->
                     // B40: restore content-sized hourly cards and the original
@@ -1495,7 +1781,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 // Compact, consistent spacing. The timeline and its real-position
                 // tick labels sit between the spiral and the horizontal hour cards.
                 content.addView(spiralClock, LinearLayout.LayoutParams(-1, dp(320)).apply {
-                    topMargin = -dp(10)
+                    topMargin = if (combinedLayout) -dp(20) else -dp(10)
                     bottomMargin = dp(3)
                 })
                 content.addView(timelineFrame, LinearLayout.LayoutParams(-1, dp(52)))
@@ -1524,7 +1810,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                 })
                 val snapAfterFling = Runnable { center(selectedIndex) }
+                // Programmatic restoration must not be mistaken for a user swipe:
+                // otherwise the scroll listener can overwrite the remembered hour
+                // and schedule a snap that changes the saved horizontal position.
+                var restoringHourlyScroll = false
                 scroll.setOnScrollChangeListener { _, scrollX, _, _, _ ->
+                    if (restoringHourlyScroll) return@setOnScrollChangeListener
                     val centerX = scrollX + scroll.width / 2
                     var nearest = selectedIndex
                     var distance = Int.MAX_VALUE
@@ -1576,18 +1867,33 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val leftSpace = ((scroll.width - firstWidth) / 2).coerceAtLeast(0)
                     val rightSpace = ((scroll.width - lastWidth) / 2).coerceAtLeast(0)
                     strip.setPadding(leftSpace, 0, rightSpace, 0)
-                    select(selectedIndex, true)
+                    val savedScrollX = pendingHourlyScrollX
+                    pendingHourlyScrollX = null
+                    if (savedScrollX != null) {
+                        // Rebuild the selected-hour header, timeline and detail card
+                        // independently from restoring the strip's exact scroll offset.
+                        select(selectedIndex, false)
+                        val maxScroll = (strip.width - scroll.width).coerceAtLeast(0)
+                        restoringHourlyScroll = true
+                        scroll.scrollTo(savedScrollX.coerceIn(0, maxScroll), 0)
+                        scroll.post { restoringHourlyScroll = false }
+                    } else {
+                        select(selectedIndex, true)
+                    }
                 }
             }
         } else {
             content.addView(label("未来七天天气数据暂不完整", 13f, color = secondaryText))
         }
 
-
+        restorePagePositionAfterRender(previousScrollY)
     }
 
     override fun onDestroy() {
+        unregisterTimeTickReceiver()
+        activeSpiralClock = null
         staleRunnable?.let { refreshHandler.removeCallbacks(it) }
+        midnightCheckRunnable?.let { refreshHandler.removeCallbacks(it) }
         refreshHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -1634,10 +1940,36 @@ private class SpiralWeatherClockView(
         textAlign = Paint.Align.CENTER
         textSize = dp(22f)
     }
+    private val selectedGlowOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(167, 139, 250)
+        alpha = 18
+    }
+    private val selectedGlowInnerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(167, 139, 250)
+        alpha = 34
+    }
     private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.rgb(112, 91, 180)
-        alpha = 35
+        color = Color.rgb(167, 139, 250)
+        alpha = 42
+    }
+    private val selectedRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1.2f)
+        color = Color.rgb(167, 139, 250)
+        alpha = 170
+    }
+    private val currentTimePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(2.8f)
+        strokeCap = Paint.Cap.ROUND
+        color = Color.rgb(229, 57, 53)
+    }
+    private val currentTimeTipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(229, 57, 53)
     }
     private val points = mutableListOf<android.graphics.PointF>()
 
@@ -1731,14 +2063,34 @@ private class SpiralWeatherClockView(
             canvas.drawPath(path, linePaint)
         }
 
+        // Current-time hand follows the device's local system clock, moving
+        // between hourly icons at minute precision without changing selection.
+        // ACTION_TIME_TICK redraws only this view while the activity is visible.
+        val clock = java.util.Calendar.getInstance()
+        val hourProgress = clock.get(java.util.Calendar.HOUR_OF_DAY) +
+            clock.get(java.util.Calendar.MINUTE) / 60f
+        val angle = Math.toRadians(-90.0 + hourProgress * 30.0)
+        val handRadius = spiralRadius(hourProgress, outer)
+        val handX = cx + (kotlin.math.cos(angle) * handRadius)
+        val handY = cy + (kotlin.math.sin(angle) * handRadius)
+        canvas.drawLine(cx, cy, handX.toFloat(), handY.toFloat(), currentTimePaint)
+        canvas.drawCircle(handX.toFloat(), handY.toFloat(), dp(3.4f), currentTimeTipPaint)
+
         val fm = iconPaint.fontMetrics
         val baselineOffset = -(fm.ascent + fm.descent) / 2f
         entries.forEachIndexed { index, entry ->
             val hour = entry.second
             val point = points[index]
             val selected = index == selectedIndex
-            if (selected) canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
-            iconPaint.textSize = dp(if (selected) 25f else 22f)
+            if (selected) {
+                // Soft lavender halo and a subtle ring identify the user's selected hour.
+                // The red time ray remains an independent marker of the real current time.
+                canvas.drawCircle(point.x, point.y, dp(25f), selectedGlowOuterPaint)
+                canvas.drawCircle(point.x, point.y, dp(22f), selectedGlowInnerPaint)
+                canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
+                canvas.drawCircle(point.x, point.y, dp(20f), selectedRingPaint)
+            }
+            iconPaint.textSize = dp(if (selected) 26f else 22f)
             canvas.drawText(
                 WeatherRepository.weatherIcon(hour.code),
                 point.x,
