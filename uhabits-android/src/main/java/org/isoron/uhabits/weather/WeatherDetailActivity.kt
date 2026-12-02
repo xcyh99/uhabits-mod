@@ -1986,10 +1986,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                         detail.addView(row)
                     }
                 }
-                fun center(index: Int) {
+                // Programmatic initial positioning must not be interpreted as a
+                // user swipe. Otherwise intermediate scroll callbacks can replace the
+                // requested current hour with whichever card happens to pass the center.
+                var restoringHourlyScroll = false
+                fun center(index: Int, smooth: Boolean = true) {
                     if (index !in hours.indices || scroll.width <= 0) return
                     val child = strip.getChildAt(index)
-                    scroll.smoothScrollTo((child.left + child.width / 2 - scroll.width / 2).coerceAtLeast(0), 0)
+                    val targetX = (child.left + child.width / 2 - scroll.width / 2).coerceAtLeast(0)
+                    if (smooth) scroll.smoothScrollTo(targetX, 0) else scroll.scrollTo(targetX, 0)
                 }
                 var spiralClock: SpiralWeatherClockView? = null
                 fun select(index: Int, recenter: Boolean) {
@@ -2088,10 +2093,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                 })
                 val snapAfterFling = Runnable { center(selectedIndex) }
-                // Programmatic restoration must not be mistaken for a user swipe:
-                // otherwise the scroll listener can overwrite the remembered hour
-                // and schedule a snap that changes the saved horizontal position.
-                var restoringHourlyScroll = false
+                // Ignore scroll callbacks while restoring a saved or initial position.
+                // Only real user-driven scrolling may change the selected hour.
                 scroll.setOnScrollChangeListener { _, scrollX, _, _, _ ->
                     if (restoringHourlyScroll) return@setOnScrollChangeListener
                     val centerX = scrollX + scroll.width / 2
@@ -2156,7 +2159,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                         scroll.scrollTo(savedScrollX.coerceIn(0, maxScroll), 0)
                         scroll.post { restoringHourlyScroll = false }
                     } else {
-                        select(selectedIndex, true)
+                        // Set the requested hour and center it without an animated
+                        // intermediate path. The scroll listener stays suppressed until
+                        // the layout has settled, so it cannot overwrite 17:00 with 14:00.
+                        restoringHourlyScroll = true
+                        select(selectedIndex, false)
+                        center(selectedIndex, smooth = false)
+                        scroll.post { restoringHourlyScroll = false }
                     }
                 }
             }
