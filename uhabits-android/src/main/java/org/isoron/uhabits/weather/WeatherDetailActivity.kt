@@ -173,6 +173,10 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun locateCurrentWeatherTime() {
+        // Current-time navigation must leave any previously preserved historical
+        // forecast window; otherwise render() can replace today's date with the
+        // first date in that stale window before building the hourly timeline.
+        preservedForecastDates = null
         val zone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
         val clock = java.util.Calendar.getInstance(zone)
         // Round to the nearest whole hour: 16:45 selects 17:00, not 16:00.
