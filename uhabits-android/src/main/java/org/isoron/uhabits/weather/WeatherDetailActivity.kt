@@ -1754,7 +1754,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                     val hourNumber = (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 1)
                         .coerceIn(0, 23)
-                    hourHeaderTime.text = String.format(java.util.Locale.CHINA, "%02d:00", hourNumber)
                     if (timeline.progress != hourNumber) timeline.progress = hourNumber
                     updateTimelineBubble(hourNumber)
                     renderDetail(hours[index])
