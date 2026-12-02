@@ -311,6 +311,19 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
     }
 
+    private fun nextWeatherDate(date: String): String? = runCatching {
+        val zone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        val format = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+            timeZone = zone
+            isLenient = false
+        }
+        val parsed = format.parse(date) ?: return@runCatching null
+        format.format(java.util.Calendar.getInstance(zone).apply {
+            time = parsed
+            add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }.time)
+    }.getOrNull()
+
     private fun label(text: String, size: Float = 14f, bold: Boolean = false, color: Int = primaryText): TextView =
         TextView(this).apply {
             this.text = text
@@ -1759,7 +1772,18 @@ class WeatherDetailActivity : AppCompatActivity() {
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
-                spiralClock = SpiralWeatherClockView(this, hours, selectedIndex) { index ->
+                val showCrossDayMidnight = PreferenceManager.getDefaultSharedPreferences(this)
+                    .getBoolean(WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false)
+                val nextMidnightHour = if (showCrossDayMidnight &&
+                    hours.any { it.time.substringAfter('T').take(2) == "23" }
+                ) {
+                    nextWeatherDate(day.date)?.let { nextDate ->
+                        data.hours.firstOrNull { it.time == "${nextDate}T00:00" }
+                    }
+                } else null
+                spiralClock = SpiralWeatherClockView(
+                    this, hours, selectedIndex, nextMidnightHour
+                ) { index ->
                     select(index, true)
                 }.also {
                     activeSpiralClock = it
@@ -1925,8 +1949,10 @@ private class SpiralWeatherClockView(
     context: android.content.Context,
     hours: List<WeatherHour>,
     selected: Int,
+    private val nextDayMidnight: WeatherHour?,
     private val onHourSelected: (Int) -> Unit
-) : View(context) {    private val entries = hours.mapIndexedNotNull { index, hour ->
+) : View(context) {
+    private val entries = hours.mapIndexedNotNull { index, hour ->
         val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
         if (hourNumber != null && hourNumber in 0..23) index to hour else null
     }
@@ -1983,6 +2009,7 @@ private class SpiralWeatherClockView(
         color = Color.rgb(229, 57, 53)
     }
     private val points = mutableListOf<android.graphics.PointF>()
+    private var nextMidnightPoint: android.graphics.PointF? = null
 
     init {
         isClickable = true
@@ -2023,6 +2050,16 @@ private class SpiralWeatherClockView(
                 cy + (kotlin.math.sin(angle) * radius).toFloat()
             ))
         }
+        nextMidnightPoint = if (nextDayMidnight != null &&
+            entries.any { hourOf(it.second) == 23 }
+        ) {
+            val angle = Math.toRadians(-90.0 + 24.0 * 30.0)
+            val radius = spiralRadius(24f, outer)
+            android.graphics.PointF(
+                cx + (kotlin.math.cos(angle) * radius).toFloat(),
+                cy + (kotlin.math.sin(angle) * radius).toFloat()
+            )
+        } else null
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -2057,7 +2094,7 @@ private class SpiralWeatherClockView(
         // placed at its intersections with the twelve 30-degree rays.
         if (points.size >= 2) {
             val firstHour = hourOf(entries.first().second)
-            val lastHour = hourOf(entries.last().second)
+            val lastHour = if (nextMidnightPoint != null) 24 else hourOf(entries.last().second)
             val totalDegrees = ((lastHour - firstHour) * 30).coerceAtLeast(0)
             val samples = (totalDegrees / 5).coerceAtLeast(1)
             val path = Path()
@@ -2104,6 +2141,17 @@ private class SpiralWeatherClockView(
             iconPaint.textSize = dp(if (selected) 26f else 22f)
             canvas.drawText(
                 WeatherRepository.weatherIcon(hour.code),
+                point.x,
+                point.y + baselineOffset,
+                iconPaint
+            )
+        }
+        // Visual-only 25th node: it uses the actual next date's 00:00 forecast
+        // and does not alter the existing 24-hour selection controls.
+        nextMidnightPoint?.let { point ->
+            iconPaint.textSize = dp(22f)
+            canvas.drawText(
+                WeatherRepository.weatherIcon(nextDayMidnight!!.code),
                 point.x,
                 point.y + baselineOffset,
                 iconPaint
