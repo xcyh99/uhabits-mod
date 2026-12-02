@@ -151,6 +151,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onResume() {
+        (application as HabitsApplication).refreshTodayIfNeeded()
         // Refresh configurable drawing thresholds and widths after returning from Settings.
         component.themeSwitcher.apply()
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)

@@ -80,6 +80,25 @@ class StreakListTest : BaseUnitTest() {
     }
 
     @Test
+    fun testGetLongestUnmarkedIncludingCurrent_keepsCurrentEvenWhenNotInTopTen() {
+        habit.originalEntries.clear()
+        // The current unmarked interval is only two days long.
+        habit.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
+        // Create eleven older unmarked intervals, each longer than the current one.
+        var newerCheckIn = today.minus(2)
+        for (length in 3..13) {
+            val olderCheckIn = newerCheckIn.minus(length + 1)
+            habit.originalEntries.add(Entry(olderCheckIn, Entry.YES_MANUAL))
+            newerCheckIn = olderCheckIn
+        }
+        habit.recompute()
+
+        val longest = streaks.getLongestUnmarkedIncludingCurrent(10)
+        assertEquals(10, longest.size)
+        assertEquals(true, longest.any { it.start <= today && today <= it.end })
+    }
+
+    @Test
     fun testGetLongestUnmarked_betweenCheckins() {
         habit.originalEntries.clear()
         habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))

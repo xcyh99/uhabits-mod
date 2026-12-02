@@ -43,6 +43,31 @@ class StreakList {
         }.toList()
     }
 
+    /**
+     * Returns the longest unmarked intervals while always retaining the interval
+     * that is still in progress today. The chart needs this row so it can visibly
+     * distinguish the active unmarked run even when older intervals are longer.
+     */
+    @Synchronized
+    fun getLongestUnmarkedIncludingCurrent(limit: Int): List<Streak> {
+        if (limit <= 0) return emptyList()
+        val today = getToday()
+        val sorted = unmarkedList.sortedWith { s1: Streak, s2: Streak ->
+            s2.compareLonger(s1)
+        }
+        val selected = sorted.take(limit).toMutableList()
+        val current = unmarkedList.firstOrNull {
+            it.start <= today && today <= it.end
+        }
+        if (current != null && current !in selected) {
+            if (selected.isNotEmpty()) selected[selected.lastIndex] = current
+            else selected.add(current)
+        }
+        return selected.sortedWith { s1: Streak, s2: Streak ->
+            s2.compareNewer(s1)
+        }
+    }
+
     @Synchronized
     fun recompute(
         computedEntries: EntryList,

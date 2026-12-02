@@ -152,7 +152,12 @@ class ListHabitsScreen(
     }
 
     override fun atMidnight() {
-        activity.runOnUiThread { refresh() }
+        activity.runOnUiThread {
+            // MidnightTimer has already advanced the logical date. Rebuild derived
+            // completion and unmarked-streak data for every habit before drawing.
+            allHabits.forEach { it.recompute() }
+            refresh()
+        }
     }
 
     override fun onCommandFinished(command: Command) {

@@ -25,6 +25,7 @@ import android.util.Log
 import org.isoron.platform.time.computeToday
 import org.isoron.platform.time.setFirstWeekday
 import org.isoron.platform.time.setToday
+import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.database.UnsupportedDatabaseVersionException
 import org.isoron.uhabits.core.reminders.ReminderScheduler
 import org.isoron.uhabits.core.ui.NotificationTray
@@ -109,6 +110,20 @@ class HabitsApplication : Application() {
             TimeRecordWidgetProvider.updateAll(this)
             StatusBarDaysNotifier.update(this)
         }
+    }
+
+
+    /**
+     * Refreshes the app-wide logical date after returning from background.
+     * Derived habit statistics must be recomputed when the logical day changes;
+     * otherwise charts can remain one day behind while headers show the new date.
+     */
+    fun refreshTodayIfNeeded(): Boolean {
+        val nextToday = computeToday(component.preferences.midnightDelayHours, 0)
+        if (nextToday == getToday()) return false
+        setToday(nextToday)
+        component.habitList.toList().forEach { it.recompute() }
+        return true
     }
 
     override fun onTerminate() {

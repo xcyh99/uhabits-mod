@@ -80,6 +80,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var selectedHourlyTime: String? = null
     private var hasResumedOnce = false
     private var stoppedSinceResume = false
+    private var pendingCurrentTimeLocate = false
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
     private val cardColor: Int get() = if (darkTheme) Color.rgb(38, 42, 50) else Color.WHITE
@@ -172,9 +173,18 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun locateCurrentWeatherTime() {
-        val today = WeatherRepository.todayDate()
-        val clock = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
+        val zone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
+        val clock = java.util.Calendar.getInstance(zone)
+        // Round to the nearest whole hour: 16:45 selects 17:00, not 16:00.
+        if (clock.get(java.util.Calendar.MINUTE) >= 30) {
+            clock.add(java.util.Calendar.HOUR_OF_DAY, 1)
+        }
+        val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+            timeZone = zone
+        }
+        val today = dateFormat.format(clock.time)
         val hour = clock.get(java.util.Calendar.HOUR_OF_DAY).toString().padStart(2, '0')
+        pendingCurrentTimeLocate = selectedCity == null
         selectedDate = today
         selectedHourlyDate = today
         selectedHourlyTime = "${today}T${hour}:00"
@@ -498,7 +508,13 @@ class WeatherDetailActivity : AppCompatActivity() {
         // Show this city's saved forecast immediately. Opening the page does not
         // automatically request the network unless the page option is enabled.
         snapshot = WeatherRepository.loadForCity(this, city)
-        render()
+        if (pendingCurrentTimeLocate) {
+            // Initial automatic location can resolve asynchronously after onResume.
+            // Reapply the requested current-hour selection once the city is available.
+            locateCurrentWeatherTime()
+        } else {
+            render()
+        }
         val autoUpdateOnOpen = PreferenceManager.getDefaultSharedPreferences(this)
             .getBoolean(WeatherPageSettingsActivity.PREF_AUTO_UPDATE_ON_OPEN, false)
         if (autoUpdateOnOpen || snapshot == null) refreshCity(city)
@@ -1824,19 +1840,21 @@ class WeatherDetailActivity : AppCompatActivity() {
                 )
                 val currentHour = if (day.date == WeatherRepository.todayDate())
                     systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
-                val rememberedIndex = selectedHourlyTime?.let { remembered ->
-                    val rememberedClock = remembered.substringAfter('T').take(5)
+                val rememberedClock = selectedHourlyTime?.substringAfter('T')?.take(5)
+                val rememberedIndex = rememberedClock?.let { clock ->
                     val wasCrossDay = selectedHourlyDate != null &&
-                        remembered.substringBefore('T') != selectedHourlyDate
+                        selectedHourlyTime?.substringBefore('T') != selectedHourlyDate
                     val targetDate = if (wasCrossDay) nextWeatherDate(day.date) ?: day.date else day.date
-                    val preferred = hours.indexOfFirst { it.time == "${targetDate}T${rememberedClock}" }
+                    val preferred = hours.indexOfFirst { it.time == "${targetDate}T${clock}" }
                     if (preferred >= 0) preferred else {
-                        hours.indexOfFirst { it.time == "${day.date}T${rememberedClock}" }
+                        hours.indexOfFirst { it.time == "${day.date}T${clock}" }
                     }
                 }?.takeIf { it >= 0 }
-                var selectedIndex = rememberedIndex ?: hours.indexOfFirst {
-                    it.time == "${day.date}T" + currentHour.toString().padStart(2, '0') + ":00"
-                }.coerceAtLeast(0)
+                val targetHour = rememberedClock?.take(2)?.toIntOrNull() ?: currentHour
+                var selectedIndex = rememberedIndex ?: hours.indices.minByOrNull { index ->
+                    val hour = hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 0
+                    kotlin.math.abs(hour - targetHour)
+                } ?: 0
                 val strip = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     clipChildren = false

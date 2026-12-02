@@ -175,8 +175,11 @@ class StreakChart : View {
         barWidth = max(barWidth, minBarWidth)
         val gap = (internalWidth - barWidth) / 2
         val paddingTopBottom = baseSize * 0.05f
-        val isCurrentUnmarkedStreak = highlightCurrentStreak && streak.start <= getToday() && getToday() <= streak.end
-        val barColor = if (isCurrentUnmarkedStreak) Color.rgb(229, 57, 53) else percentageToColor(percentage)
+        val today = getToday()
+        val isCurrentUnmarkedStreak =
+            highlightCurrentStreak && streak.start <= today && today <= streak.end
+        val currentStreakColor = Color.rgb(229, 57, 53)
+        val barColor = percentageToColor(percentage)
         val round = dpToPixels(context, 2f)
         val left = rect!!.left + gap
         val top = rect.top + paddingTopBottom
@@ -195,7 +198,7 @@ class StreakChart : View {
             paint!!.style = Paint.Style.FILL
         }
         val yOffset = rect.centerY() + 0.3f * em
-        paint!!.color = if (isCurrentUnmarkedStreak) Color.WHITE else percentageToTextColor(percentage)
+        paint!!.color = percentageToTextColor(percentage)
         paint!!.textAlign = Paint.Align.CENTER
         canvas.drawText(
             streak.length.toLong().toString(),
@@ -207,10 +210,12 @@ class StreakChart : View {
             val df = dateFormatter!!
             val startLabel = df.longFormat(streak.start)
             val endLabel = df.longFormat(streak.end)
-            paint!!.color = textColors[1]
+            // Highlight only the label that represents today; keep the bar and count in their original colors.
             paint!!.textAlign = Paint.Align.RIGHT
+            paint!!.color = if (highlightCurrentStreak && streak.start == today) currentStreakColor else textColors[1]
             canvas.drawText(startLabel, gap - textMargin, yOffset, paint!!)
             paint!!.textAlign = Paint.Align.LEFT
+            paint!!.color = if (highlightCurrentStreak && streak.end == today) currentStreakColor else textColors[1]
             canvas.drawText(endLabel, internalWidth - gap + textMargin, yOffset, paint!!)
         }
     }
