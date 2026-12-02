@@ -68,6 +68,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var combinedLayout = false
     private var observedWeatherDate: String? = null
     private var midnightCheckRunnable: Runnable? = null
+    private var preservedForecastDates: List<String>? = null
     private var selectedHourlyDate: String? = null
     private var selectedHourlyTime: String? = null
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
@@ -111,6 +112,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedHourlyDate = null
         selectedHourlyTime = null
         hourlyScrollView = null
+        preservedForecastDates = null
         combinedLayout = PreferenceManager.getDefaultSharedPreferences(this).getString(
             WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
             WeatherPageSettingsActivity.SECTION_ADDRESS
@@ -196,10 +198,12 @@ class WeatherDetailActivity : AppCompatActivity() {
         // Only follow midnight when the user was still viewing the previous
         // current day. A manually selected historical/future date is respected.
         if (!autoSwitch || selectedDate != previous) {
+            preserveForecastWindow(previous)
             render()
             return
         }
 
+        preserveForecastWindow(previous)
         val city = selectedCity
         if (city == null) {
             render()
@@ -213,6 +217,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 if (fresh != null && fresh.days.any { it.date == today }) {
                     snapshot = fresh
                     selectedDate = today
+                    preservedForecastDates = null
                     selectedHourlyDate = null
                     selectedHourlyTime = null
                     hourlyScrollView = null
@@ -227,6 +232,19 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun preserveForecastWindow(anchorDate: String) {
+        if (preservedForecastDates != null) return
+        val data = snapshot ?: return
+        val anchorIndex = data.days.indexOfFirst { it.date == anchorDate }
+        if (anchorIndex < 0) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val readHistory = prefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+        val historyStartDays = prefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
+        val offset = if (readHistory) historyStartDays.coerceIn(1, 7) else 0
+        val start = (anchorIndex - offset).coerceAtLeast(0)
+        preservedForecastDates = data.days.drop(start).take(7).map { it.date }
     }
 
     private fun unregisterTimeTickReceiver() {
@@ -396,6 +414,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedHourlyDate = null
         selectedHourlyTime = null
         hourlyScrollView = null
+        preservedForecastDates = null
         // Show this city's saved forecast immediately. Opening the page does not
         // automatically request the network unless the page option is enabled.
         snapshot = WeatherRepository.loadForCity(this, city)
@@ -1013,7 +1032,11 @@ class WeatherDetailActivity : AppCompatActivity() {
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
-        val visibleDays = WeatherRepository.displayDays(data, readHistory, historyStartDays).take(7)
+        val visibleDays = preservedForecastDates
+            ?.mapNotNull { date -> data.days.firstOrNull { it.date == date } }
+            ?.take(7)
+            ?.takeIf { it.isNotEmpty() }
+            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays).take(7)
         if (visibleDays.size == 7) {
             val selected = visibleDays.firstOrNull { it.date == selectedDate }
                 ?: visibleDays.firstOrNull { it.date == WeatherRepository.todayDate() }
