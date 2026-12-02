@@ -66,7 +66,9 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var initialSectionPending = true
     private var darkTheme = false
     private var combinedLayout = false
-    private var pendingForecastTopScroll = false
+    private var pendingSectionTopScroll: String? = null
+    private var mergeEntrySection: String? = null
+    private var renderedCrossDayMidnight: Boolean? = null
     private var observedWeatherDate: String? = null
     private var midnightCheckRunnable: Runnable? = null
     private var preservedForecastDates: List<String>? = null
@@ -126,11 +128,18 @@ class WeatherDetailActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::content.isInitialized) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+            val crossDayMidnightEnabled = prefs.getBoolean(
+                WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false
+            )
+            val crossDaySettingChanged = renderedCrossDayMidnight != crossDayMidnightEnabled
             val latest = selectedCity?.let { city -> WeatherRepository.loadForCity(this, city) }
-            if (latest != null && (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)) {
-                snapshot = latest
-                render()
-            }
+            val newerWeatherData = latest != null &&
+                (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)
+            if (newerWeatherData) snapshot = latest
+            // A display preference change rebuilds from the already-loaded snapshot;
+            // it must never require a network refresh to take effect.
+            if (crossDaySettingChanged || newerWeatherData) render()
         }
         checkDateRollover()
         registerTimeTickReceiver()
@@ -263,11 +272,16 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
-        if (pendingForecastTopScroll) {
-            val target = forecastSectionAnchor
+        val pendingSection = pendingSectionTopScroll
+        if (pendingSection != null) {
+            val target = when (pendingSection) {
+                WeatherPageSettingsActivity.SECTION_HOURLY -> hourlySectionAnchor
+                WeatherPageSettingsActivity.SECTION_FORECAST -> forecastSectionAnchor
+                else -> forecastSectionAnchor
+            }
             if (target != null) {
-                pendingForecastTopScroll = false
-                // Align the forecast/combined section's own start with the top of the scroll viewport.
+                pendingSectionTopScroll = null
+                // Restore the exact section that was used to enter combined mode.
                 scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
             }
         } else if (initialSectionPending) {
@@ -816,6 +830,8 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        renderedCrossDayMidnight = PreferenceManager.getDefaultSharedPreferences(this)
+            .getBoolean(WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false)
         val previousScrollY = weatherScrollView?.scrollY ?: 0
         pendingHourlyScrollX = hourlyScrollView?.scrollX
         hourlyScrollView = null
@@ -968,8 +984,16 @@ class WeatherDetailActivity : AppCompatActivity() {
         forecastHeader.addView(actionButton(
             if (combinedLayout) "完整" else "合并"
         ) {
-            combinedLayout = !combinedLayout
-            pendingForecastTopScroll = true
+            if (combinedLayout) {
+                combinedLayout = false
+                pendingSectionTopScroll = mergeEntrySection
+                    ?: WeatherPageSettingsActivity.SECTION_FORECAST
+                mergeEntrySection = null
+            } else {
+                mergeEntrySection = WeatherPageSettingsActivity.SECTION_FORECAST
+                combinedLayout = true
+                pendingSectionTopScroll = WeatherPageSettingsActivity.SECTION_FORECAST
+            }
             render()
         }.apply {
             minHeight = dp(30)
@@ -1584,8 +1608,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     addView(label("24小时天气", 12f, false, sectionTitleColor),
                         LinearLayout.LayoutParams(0, -2, 1f))
                     addView(actionButton("合并") {
+                        mergeEntrySection = WeatherPageSettingsActivity.SECTION_HOURLY
                         combinedLayout = true
-                        pendingForecastTopScroll = true
+                        pendingSectionTopScroll = WeatherPageSettingsActivity.SECTION_FORECAST
                         render()
                     }.apply {
                         minHeight = dp(30)
@@ -1606,6 +1631,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                 .distinctBy { it.first }
                 .sortedBy { it.first }
                 .map { it.second }
+                .toMutableList()
+            val showCrossDayMidnight = PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean(WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false)
+            val nextMidnightHour = if (showCrossDayMidnight &&
+                hours.any { it.time.substringAfter('T').take(2) == "23" }
+            ) {
+                nextWeatherDate(day.date)?.let { nextDate ->
+                    data.hours.firstOrNull { it.time == "${nextDate}T00:00" }
+                }
+            } else null
+            if (nextMidnightHour != null) hours.add(nextMidnightHour)
             if (hours.isEmpty()) {
                 content.addView(label("暂无逐小时数据", 13f, color = secondaryText))
             } else {
@@ -1614,14 +1650,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                 )
                 val currentHour = if (day.date == WeatherRepository.todayDate())
                     systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
-                val rememberedHour = if (selectedHourlyDate == day.date) {
-                    selectedHourlyTime?.substringBefore(':')?.toIntOrNull()
-                } else null
-                val initialHour = rememberedHour ?: currentHour
-                var selectedIndex = hours.indexOfFirst {
-                    (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == initialHour
-                }.takeIf { it >= 0 } ?: hours.indexOfFirst {
-                    (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == currentHour
+                val rememberedTime = if (selectedHourlyDate == day.date) selectedHourlyTime else null
+                var selectedIndex = rememberedTime?.let { remembered ->
+                    hours.indexOfFirst { it.time == remembered }
+                }?.takeIf { it >= 0 } ?: hours.indexOfFirst {
+                    it.time == "${day.date}T" + currentHour.toString().padStart(2, '0') + ":00"
                 }.coerceAtLeast(0)
                 val strip = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1636,8 +1669,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 hourlyScrollView = scroll
                 val timeline = SeekBar(this).apply {
-                    max = 23
-                    progress = initialHour
+                    max = if (nextMidnightHour != null) 24 else 23
+                    progress = if (nextMidnightHour != null &&
+                        hours[selectedIndex].time == nextMidnightHour.time) 24
+                    else (hours[selectedIndex].time.substringAfter('T').take(2).toIntOrNull() ?: 0)
+                        .coerceIn(0, 23)
                     progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                     thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                 }
@@ -1657,9 +1693,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                         val trackLeft = timeline.paddingLeft.toFloat()
                         val trackWidth = (timeline.width - timeline.paddingLeft - timeline.paddingRight)
                             .coerceAtLeast(0).toFloat()
-                        for (hour in 0..23) {
-                            val x = trackLeft + trackWidth * hour / 23f
-                            canvas.drawText(hour.toString().padStart(2, '0'), x, baseline, tickPaint)
+                        val last = if (nextMidnightHour != null) 24 else 23
+                        for (hour in 0..last) {
+                            val x = trackLeft + trackWidth * hour / last.toFloat()
+                            val text = if (hour == 24) "00" else hour.toString().padStart(2, '0')
+                            canvas.drawText(text, x, baseline, tickPaint)
                         }
                     }
                 }
@@ -1676,8 +1714,11 @@ class WeatherDetailActivity : AppCompatActivity() {
                 timelineFrame.addView(timeline, FrameLayout.LayoutParams(-1, dp(34), Gravity.BOTTOM))
                 timelineFrame.addView(timelineBubble, FrameLayout.LayoutParams(-2, dp(23), Gravity.TOP or Gravity.START))
                 fun updateTimelineBubble(progress: Int) {
-                    val hour = progress.coerceIn(0, 23)
-                    timelineBubble.text = String.format(java.util.Locale.CHINA, "%02d:00", hour)
+                    timelineBubble.text = if (progress == 24 && nextMidnightHour != null) {
+                        "次日 00:00"
+                    } else {
+                        String.format(java.util.Locale.CHINA, "%02d:00", progress.coerceIn(0, 23))
+                    }
                     timelineBubble.post {
                         val available = (timeline.width - timeline.paddingLeft - timeline.paddingRight).coerceAtLeast(0)
                         val fraction = if (timeline.max > 0) progress.toFloat() / timeline.max else 0f
@@ -1756,7 +1797,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     if (index !in hours.indices) return
                     selectedIndex = index
                     selectedHourlyDate = day.date
-                    selectedHourlyTime = hours[index].time.substringAfter('T').take(5)
+                    selectedHourlyTime = hours[index].time
                     spiralClock?.setSelectedIndex(index)
                     for (i in hours.indices) {
                         (strip.getChildAt(i) as? LinearLayout)?.background = GradientDrawable().apply {
@@ -1765,24 +1806,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                             setStroke(dp(1), if (i == index) Color.rgb(74, 145, 190) else cardStroke)
                         }
                     }
-                    val hourNumber = (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 1)
+                    val timelinePosition = if (nextMidnightHour != null &&
+                        hours[index].time == nextMidnightHour.time) 24
+                    else (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 0)
                         .coerceIn(0, 23)
-                    if (timeline.progress != hourNumber) timeline.progress = hourNumber
-                    updateTimelineBubble(hourNumber)
+                    if (timeline.progress != timelinePosition) timeline.progress = timelinePosition
+                    updateTimelineBubble(timelinePosition)
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
-                val showCrossDayMidnight = PreferenceManager.getDefaultSharedPreferences(this)
-                    .getBoolean(WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false)
-                val nextMidnightHour = if (showCrossDayMidnight &&
-                    hours.any { it.time.substringAfter('T').take(2) == "23" }
-                ) {
-                    nextWeatherDate(day.date)?.let { nextDate ->
-                        data.hours.firstOrNull { it.time == "${nextDate}T00:00" }
-                    }
-                } else null
                 spiralClock = SpiralWeatherClockView(
-                    this, hours, selectedIndex, nextMidnightHour
+                    this, hours, selectedIndex, day.date, nextMidnightHour
                 ) { index ->
                     select(index, true)
                 }.also {
@@ -1829,9 +1863,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                 timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                         if (fromUser) {
-                            val wanted = progress.coerceIn(0, 23)
-                            val index = hours.indexOfFirst {
-                                (it.time.substringAfter('T').take(2).toIntOrNull() ?: -1) == wanted
+                            val index = if (progress == 24 && nextMidnightHour != null) {
+                                hours.indexOfFirst { it.time == nextMidnightHour.time }
+                            } else {
+                                val wantedTime = "${day.date}T" + progress.coerceIn(0, 23)
+                                    .toString().padStart(2, '0') + ":00"
+                                hours.indexOfFirst { it.time == wantedTime }
                             }
                             if (index >= 0) select(index, true)
                         }
@@ -1949,12 +1986,17 @@ private class SpiralWeatherClockView(
     context: android.content.Context,
     hours: List<WeatherHour>,
     selected: Int,
+    private val baseDate: String,
     private val nextDayMidnight: WeatherHour?,
     private val onHourSelected: (Int) -> Unit
 ) : View(context) {
     private val entries = hours.mapIndexedNotNull { index, hour ->
         val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
-        if (hourNumber != null && hourNumber in 0..23) index to hour else null
+        when {
+            hour.time.startsWith("${baseDate}T") && hourNumber != null && hourNumber in 0..23 -> index to hour
+            nextDayMidnight != null && hour.time == nextDayMidnight.time -> index to hour
+            else -> null
+        }
     }
     private val density = resources.displayMetrics.density
     private fun dp(value: Float) = value * density
@@ -2025,7 +2067,8 @@ private class SpiralWeatherClockView(
     }
 
     private fun hourOf(hour: WeatherHour): Int =
-        (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 0).coerceIn(0, 23)
+        if (nextDayMidnight != null && hour.time == nextDayMidnight.time) 24
+        else (hour.time.substringAfter('T').take(2).toIntOrNull() ?: 0).coerceIn(0, 23)
 
     private fun spiralRadius(hourProgress: Float, outer: Float): Float {
         // B39: uniformly enlarge the complete Archimedean spiral by 10%.
@@ -2141,17 +2184,6 @@ private class SpiralWeatherClockView(
             iconPaint.textSize = dp(if (selected) 26f else 22f)
             canvas.drawText(
                 WeatherRepository.weatherIcon(hour.code),
-                point.x,
-                point.y + baselineOffset,
-                iconPaint
-            )
-        }
-        // Visual-only 25th node: it uses the actual next date's 00:00 forecast
-        // and does not alter the existing 24-hour selection controls.
-        nextMidnightPoint?.let { point ->
-            iconPaint.textSize = dp(22f)
-            canvas.drawText(
-                WeatherRepository.weatherIcon(nextDayMidnight!!.code),
                 point.x,
                 point.y + baselineOffset,
                 iconPaint
