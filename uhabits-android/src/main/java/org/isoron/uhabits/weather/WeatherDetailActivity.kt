@@ -55,6 +55,9 @@ class WeatherDetailActivity : AppCompatActivity() {
     private lateinit var content: LinearLayout
     private var weatherScrollView: ScrollView? = null
     private var activeSpiralClock: SpiralWeatherClockView? = null
+    private var addressSectionAnchor: View? = null
+    private var forecastSectionAnchor: View? = null
+    private var hourlySectionAnchor: View? = null
     private var timeTickReceiver: android.content.BroadcastReceiver? = null
     private var initialSectionPending = true
     private var darkTheme = false
@@ -92,23 +95,20 @@ class WeatherDetailActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         selectedDate = null
+        selectedHourlyDate = null
+        selectedHourlyTime = null
+        initialSectionPending = true
         openInitialCity()
     }
 
     override fun onResume() {
         super.onResume()
         if (::content.isInitialized) {
-            selectedCity?.let { city ->
-                val latest = WeatherRepository.loadForCity(this, city)
-                var changed = false
-            selectedCity?.let { city ->
-                val latest = WeatherRepository.loadForCity(this, city)
-                if (latest != null && (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)) {
-                    snapshot = latest
-                    changed = true
-                }
+            val latest = selectedCity?.let { city -> WeatherRepository.loadForCity(this, city) }
+            if (latest != null && (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)) {
+                snapshot = latest
+                render()
             }
-            if (changed) render()
         }
         registerTimeTickReceiver()
     }
@@ -147,24 +147,24 @@ class WeatherDetailActivity : AppCompatActivity() {
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
         if (initialSectionPending) {
-            initialSectionPending = false
             val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
                 WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
                 WeatherPageSettingsActivity.SECTION_ADDRESS
             )
-            val title = when (section) {
-                WeatherPageSettingsActivity.SECTION_FORECAST -> "七天天气"
-                WeatherPageSettingsActivity.SECTION_HOURLY -> "24小时天气"
-                else -> "地址更新"
+            val target = when (section) {
+                WeatherPageSettingsActivity.SECTION_FORECAST -> forecastSectionAnchor
+                WeatherPageSettingsActivity.SECTION_HOURLY -> hourlySectionAnchor
+                else -> addressSectionAnchor
             }
-            scroll.post {
-                val target = (0 until content.childCount)
-                    .map { content.getChildAt(it) }
-                    .filterIsInstance<TextView>()
-                    .firstOrNull { it.text.toString() == title }
-                scroll.scrollTo(0, target?.top ?: 0)
+            // The hourly section may not exist until forecast data has loaded.
+            // Keep the initial positioning pending rather than incorrectly jumping to the top.
+            if (target != null) {
+                initialSectionPending = false
+                scroll.post { scroll.scrollTo(0, target.top) }
             }
         } else {
+            // Rebuilds preserve the user's page position. Hour selection is stored
+            // separately by date/time and is restored when the hourly views are recreated.
             scroll.post { scroll.scrollTo(0, previousScrollY) }
         }
     }
@@ -674,8 +674,13 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     private fun render() {
         val previousScrollY = weatherScrollView?.scrollY ?: 0
+        activeSpiralClock = null
+        addressSectionAnchor = null
+        forecastSectionAnchor = null
+        hourlySectionAnchor = null
         content.removeAllViews()
         addSectionTitle("地址更新")
+        addressSectionAnchor = content.getChildAt(content.childCount - 1)
         val data = snapshot
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -696,11 +701,14 @@ class WeatherDetailActivity : AppCompatActivity() {
             staleRunnable?.let { refreshHandler.removeCallbacks(it) }
             if (data != null && data.fetchedAt > 0L) {
                 val staleAfter = staleHours * 60L * 60L * 1000L
-                val nextUpdate = if (stale) 60000L else minOf(
-                    (staleAfter - age).coerceAtLeast(1L), 60000L
-                )
-                staleRunnable = Runnable { if (!isFinishing) render() }
-                refreshHandler.postDelayed(staleRunnable!!, nextUpdate)
+                // Re-render only when the stale threshold is crossed. Rebuilding
+                // the entire page every minute changed measured child heights and
+                // nudged the user's vertical scroll position while viewing hourly data.
+                if (!stale) {
+                    val untilStale = (staleAfter - age).coerceAtLeast(1L)
+                    staleRunnable = Runnable { if (!isFinishing) render() }
+                    refreshHandler.postDelayed(staleRunnable!!, untilStale)
+                }
             }
             addView(label(cityName, 18f, true, infoColor))
             if (data != null && data.fetchedAt > 0L) {
@@ -781,6 +789,7 @@ class WeatherDetailActivity : AppCompatActivity() {
 
         addSectionDivider()
         addSectionTitle("七天天气")
+        forecastSectionAnchor = content.getChildAt(content.childCount - 1)
 
         if (data == null) {
             val loadingRow = LinearLayout(this).apply {
@@ -1374,6 +1383,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 addView(hourHeaderTime, LinearLayout.LayoutParams(-2, -2))
             }
             content.addView(hourHeader)
+            hourlySectionAnchor = hourHeader
             // B39: normalize the selected day's hourly records into one chronological
             // 00:00–23:00 sequence. Keeping the hour number alongside each record
             // makes midnight a real first entry and prevents slider/index drift.
@@ -1835,9 +1845,10 @@ private class SpiralWeatherClockView(
         // Current-time hand: use the forecast's Asia/Shanghai clock and the
         // system minute tick broadcast. The hand moves continuously by minute,
         // following the spiral between hourly weather icons without snapping.
-        val clock = java.util.Calendar.getInstance(
-            java.util.TimeZone.getTimeZone("Asia/Shanghai")
-        )
+        // Use the device's actual local system clock, independent of the
+        // forecast provider's timezone. ACTION_TIME_TICK refreshes this hand
+        // once per minute while the activity is visible.
+        val clock = java.util.Calendar.getInstance()
         val hourProgress = clock.get(java.util.Calendar.HOUR_OF_DAY) +
             clock.get(java.util.Calendar.MINUTE) / 60f
         val angle = Math.toRadians(-90.0 + hourProgress * 30.0)
