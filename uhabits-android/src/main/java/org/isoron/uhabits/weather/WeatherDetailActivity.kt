@@ -1670,7 +1670,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                 hourlyScrollView = scroll
                 val timeline = SeekBar(this).apply {
                     max = if (nextMidnightHour != null) 24 else 23
-                    progress = selectedIndex.coerceIn(0, max)
+                    progress = if (nextMidnightHour != null &&
+                        hours[selectedIndex].time == nextMidnightHour.time) 24
+                    else (hours[selectedIndex].time.substringAfter('T').take(2).toIntOrNull() ?: 0)
+                        .coerceIn(0, 23)
                     progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                     thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                 }
@@ -1711,11 +1714,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                 timelineFrame.addView(timeline, FrameLayout.LayoutParams(-1, dp(34), Gravity.BOTTOM))
                 timelineFrame.addView(timelineBubble, FrameLayout.LayoutParams(-2, dp(23), Gravity.TOP or Gravity.START))
                 fun updateTimelineBubble(progress: Int) {
-                    timelineBubble.text = if (progress == hours.lastIndex && nextMidnightHour != null) {
+                    timelineBubble.text = if (progress == 24 && nextMidnightHour != null) {
                         "次日 00:00"
                     } else {
-                        String.format(java.util.Locale.CHINA, "%02d:00",
-                            hours[progress.coerceIn(0, hours.lastIndex)].time.substringAfter('T').take(2).toIntOrNull() ?: 0)
+                        String.format(java.util.Locale.CHINA, "%02d:00", progress.coerceIn(0, 23))
                     }
                     timelineBubble.post {
                         val available = (timeline.width - timeline.paddingLeft - timeline.paddingRight).coerceAtLeast(0)
@@ -1804,8 +1806,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                             setStroke(dp(1), if (i == index) Color.rgb(74, 145, 190) else cardStroke)
                         }
                     }
-                    if (timeline.progress != index) timeline.progress = index
-                    updateTimelineBubble(index)
+                    val timelinePosition = if (nextMidnightHour != null &&
+                        hours[index].time == nextMidnightHour.time) 24
+                    else (hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 0)
+                        .coerceIn(0, 23)
+                    if (timeline.progress != timelinePosition) timeline.progress = timelinePosition
+                    updateTimelineBubble(timelinePosition)
                     renderDetail(hours[index])
                     if (recenter) center(index)
                 }
@@ -1857,8 +1863,14 @@ class WeatherDetailActivity : AppCompatActivity() {
                 timeline.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                         if (fromUser) {
-                            val index = progress.coerceIn(0, hours.lastIndex)
-                            select(index, true)
+                            val index = if (progress == 24 && nextMidnightHour != null) {
+                                hours.indexOfFirst { it.time == nextMidnightHour.time }
+                            } else {
+                                val wantedTime = "${day.date}T" + progress.coerceIn(0, 23)
+                                    .toString().padStart(2, '0') + ":00"
+                                hours.indexOfFirst { it.time == wantedTime }
+                            }
+                            if (index >= 0) select(index, true)
                         }
                     }
                     override fun onStartTrackingTouch(seekBar: SeekBar?) {
