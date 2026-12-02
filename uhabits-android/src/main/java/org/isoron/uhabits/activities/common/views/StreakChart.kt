@@ -225,9 +225,11 @@ class StreakChart : View {
             // this row is the active unmarked interval containing today; do not depend
             // on a separately cached endpoint comparison.
             val isRecentEndDate = streak.end == today || streak.end == today.minus(1)
-            paint!!.color = if (isCurrentUnmarkedStreak || (highlightRecentEndDate && isRecentEndDate)) {
-                Color.rgb(76, 175, 80)
-            } else textColors[1]
+            paint!!.color = when {
+                isCurrentUnmarkedStreak -> currentStreakColor
+                highlightRecentEndDate && isRecentEndDate -> Color.rgb(76, 175, 80)
+                else -> textColors[1]
+            }
             canvas.drawText(endLabel, internalWidth - gap + textMargin, yOffset, paint!!)
         }
     }
