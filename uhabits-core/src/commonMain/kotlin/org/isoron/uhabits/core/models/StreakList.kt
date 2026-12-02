@@ -99,33 +99,30 @@ class StreakList {
             currentUnmarkedCache
         } else {
             val refreshed = sourceOriginalEntries?.let { entries ->
-                // getKnown() is newest-first. Use the latest manual check-in as
-                // the boundary, then walk backward from today. This makes the
-                // active interval's right edge explicit for every habit and
-                // avoids depending on interval-list ordering/densification.
-                val latestCheckIn = entries.getKnown().firstOrNull {
+                val firstCheckIn = entries.getKnown().lastOrNull {
                     it.value == Entry.YES_MANUAL
                 }?.date
-                if (latestCheckIn == null || latestCheckIn.isNewerThan(today)) {
-                    null
-                } else {
+                if (firstCheckIn == null || firstCheckIn.isNewerThan(today)) null
+                else {
                     var start: LocalDate? = null
                     var end: LocalDate? = null
                     var count = 0
-                    var date = today
-                    while (date.isNewerThan(latestCheckIn)) {
-                        when (entries.get(date).value) {
-                            Entry.YES_MANUAL -> break
+                    for (entry in entries.getByInterval(firstCheckIn, today).asReversed()) {
+                        when (entry.value) {
+                            Entry.YES_MANUAL -> {
+                                start = null
+                                end = null
+                                count = 0
+                            }
                             Entry.UNKNOWN -> {
-                                if (end == null) end = date
-                                start = date
+                                if (start == null) start = entry.date
+                                end = entry.date
                                 count++
                             }
                         }
-                        date = date.minus(1)
                     }
                     if (count > 0 && start != null && end != null) {
-                        Streak(start, end, count)
+                        Streak(start!!, end!!, count)
                     } else null
                 }
             } ?: unmarkedList.firstOrNull { it.start <= today && today <= it.end }
