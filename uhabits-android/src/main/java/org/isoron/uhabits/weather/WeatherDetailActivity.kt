@@ -80,6 +80,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var selectedHourlyTime: String? = null
     private var hasResumedOnce = false
     private var stoppedSinceResume = false
+    private var lastCurrentTimeLocateMode: Int? = null
     private var pendingCurrentTimeLocate = false
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
@@ -153,13 +154,22 @@ class WeatherDetailActivity : AppCompatActivity() {
             ).coerceIn(0, 2)
             val shouldLocateNow = (!hasResumedOnce && locateMode >= 1) ||
                 (hasResumedOnce && stoppedSinceResume && locateMode >= 2)
+            val locateModeChanged = lastCurrentTimeLocateMode?.let { it != locateMode } ?: false
             if (shouldLocateNow) {
                 locateCurrentWeatherTime()
+            } else if (locateModeChanged && locateMode == 0) {
+                // Turning automatic positioning off must restore the last manual hour,
+                // not leave the page at the hour selected by the previous auto-locate.
+                selectedHourlyDate = null
+                selectedHourlyTime = null
+                restoreRememberedHourlyTime()
+                render()
             } else if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData) {
                 // A display preference change rebuilds from the already-loaded snapshot;
                 // it must never require a network refresh to take effect.
                 render()
             }
+            lastCurrentTimeLocateMode = locateMode
             hasResumedOnce = true
             stoppedSinceResume = false
         }
