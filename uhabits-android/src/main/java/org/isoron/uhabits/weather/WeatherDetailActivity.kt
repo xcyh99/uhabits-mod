@@ -162,6 +162,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 // not leave the page at the hour selected by the previous auto-locate.
                 selectedHourlyDate = null
                 selectedHourlyTime = null
+                pendingHourlyScrollX = null
+                hourlyScrollView = null
                 restoreRememberedHourlyTime()
                 render()
             } else if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData) {
@@ -528,6 +530,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedHourlyDate = null
         selectedHourlyTime = null
         hourlyScrollView = null
+        pendingHourlyScrollX = null
         preservedForecastDates = null
         restoreRememberedHourlyTime()
         // Show this city's saved forecast immediately. Opening the page does not
