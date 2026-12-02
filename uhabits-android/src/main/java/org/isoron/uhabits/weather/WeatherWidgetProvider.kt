@@ -70,9 +70,21 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 }
                 updateWeatherWidgets(context)
             }
-            ACTION_AUTO_RESET_DAY, Intent.ACTION_USER_PRESENT, Intent.ACTION_BOOT_COMPLETED -> {
+            ACTION_AUTO_RESET_DAY -> {
                 resetSelectedDay(context)
-                if (intent.action == Intent.ACTION_BOOT_COMPLETED) scheduleAutoRefresh(context)
+                updateWeatherWidgets(context)
+            }
+            Intent.ACTION_USER_PRESENT -> {
+                val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                val selectedDate = prefs.getString(PREF_SELECTED_DATE, WeatherRepository.todayDate())
+                if (selectedDate != WeatherRepository.todayDate()) {
+                    resetSelectedDay(context)
+                    updateWeatherWidgets(context)
+                }
+            }
+            Intent.ACTION_BOOT_COMPLETED -> {
+                resetSelectedDay(context)
+                scheduleAutoRefresh(context)
                 updateWeatherWidgets(context)
             }
             ACTION_RESCHEDULE_AUTO_RESET -> {
