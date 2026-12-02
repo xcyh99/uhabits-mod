@@ -51,7 +51,7 @@ class StreakList {
      * Returns the ten longest historical unmarked intervals plus the interval
      * that is still in progress today. The current interval is an additional row,
      * not a replacement for the tenth historical interval. Results are ordered
-     * longest first; ties are ordered by the most recent end date first.
+     * shortest first; ties are ordered by the oldest end date first.
      */
     @Synchronized
     fun getLongestUnmarkedIncludingCurrent(limit: Int): List<Streak> {
