@@ -1098,9 +1098,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            forecastCard.addView(dayStrip, LinearLayout.LayoutParams(-1, -2).apply {
-                if (combinedLayout) visibility = View.GONE
-            })
+            if (combinedLayout) dayStrip.visibility = View.GONE
+            forecastCard.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
 
             val chart = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
