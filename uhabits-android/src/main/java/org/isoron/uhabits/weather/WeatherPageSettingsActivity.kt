@@ -150,7 +150,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         })
         crossDayCard.addView(crossDayRow)
         crossDayCard.addView(TextView(this).apply {
-            text = "默认关闭。开启后，只有天气数据中存在所选日期次日00:00的真实预报时，才在螺旋末端显示该节点及23:00至次日00:00的连接曲线。"
+            text = "默认关闭。开启后，只有天气数据中存在所选日期次日00:00的真实预报时，才在螺旋时钟、时间滑动条和逐小时卡片中增加次日零点；选中后，下方详细卡片同步显示该时刻数据。返回天气详情页后立即按现有缓存更新显示，无需刷新数据源。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(3), 0, dp(2))
