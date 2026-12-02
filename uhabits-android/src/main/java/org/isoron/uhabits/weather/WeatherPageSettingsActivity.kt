@@ -29,6 +29,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         const val PREF_SUBCARD_ALPHA = "weather_detail_subcard_alpha"
         const val PREF_DEFAULT_OPEN_SECTION = "weather_detail_default_open_section"
         const val PREF_MIDNIGHT_AUTO_SWITCH = "weather_detail_midnight_auto_switch"
+        const val PREF_SHOW_CROSS_DAY_MIDNIGHT = "weather_detail_show_cross_day_midnight"
         const val SECTION_ADDRESS = "address"
         const val SECTION_FORECAST = "forecast"
         const val SECTION_HOURLY = "hourly"
@@ -75,7 +76,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             }
         }
         defaultSectionCard.addView(TextView(this).apply {
-            text = "打开天气详情页时进入哪个板块"
+            text = "打开天气详情页时默认显示"
             textSize = 15f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
@@ -113,12 +114,48 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         }
         defaultSectionCard.addView(sectionSpinner)
         defaultSectionCard.addView(TextView(this).apply {
-            text = "四选一。下次打开天气详情页时，所选板块的起始位置置顶显示，不在屏幕中间定位；选择第四项则进入合并布局。"
+            text = "打开页面后，自动定位到所选板块的起始位置；受页面底部滚动范围限制时，以实际可滚动位置为准。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, 0)
         })
         root.addView(defaultSectionCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
+        val crossDayCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        val crossDayRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        crossDayRow.addView(TextView(this).apply {
+            text = "螺旋时钟跨日补点"
+            textSize = 15f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        crossDayRow.addView(Switch(this).apply {
+            isChecked = sectionPrefs.getBoolean(PREF_SHOW_CROSS_DAY_MIDNIGHT, false)
+            setOnCheckedChangeListener { _, checked ->
+                sectionPrefs.edit().putBoolean(PREF_SHOW_CROSS_DAY_MIDNIGHT, checked).apply()
+            }
+            contentDescription = "螺旋时钟跨日补点"
+        })
+        crossDayCard.addView(crossDayRow)
+        crossDayCard.addView(TextView(this).apply {
+            text = "默认关闭。开启后，只有天气数据中存在所选日期次日00:00的真实预报时，才在螺旋末端显示该节点及23:00至次日00:00的连接曲线。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        root.addView(crossDayCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
 
