@@ -58,6 +58,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var addressSectionAnchor: View? = null
     private var forecastSectionAnchor: View? = null
     private var hourlySectionAnchor: View? = null
+    private var relativeTimeView: TextView? = null
     private var timeTickReceiver: android.content.BroadcastReceiver? = null
     private var initialSectionPending = true
     private var darkTheme = false
@@ -683,6 +684,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         addressSectionAnchor = null
         forecastSectionAnchor = null
         hourlySectionAnchor = null
+        relativeTimeView = null
         content.removeAllViews()
         addSectionTitle("地址更新")
         addressSectionAnchor = content.getChildAt(content.childCount - 1)
@@ -706,13 +708,26 @@ class WeatherDetailActivity : AppCompatActivity() {
             staleRunnable?.let { refreshHandler.removeCallbacks(it) }
             if (data != null && data.fetchedAt > 0L) {
                 val staleAfter = staleHours * 60L * 60L * 1000L
-                // Re-render only when the stale threshold is crossed. Rebuilding
-                // the entire page every minute changed measured child heights and
-                // nudged the user's vertical scroll position while viewing hourly data.
+                // Update only the relative-time label each minute. Rebuild the page
+                // once, exactly when the stale threshold is crossed, so the hourly
+                // selection and vertical scroll position are not disturbed.
                 if (!stale) {
-                    val untilStale = (staleAfter - age).coerceAtLeast(1L)
-                    staleRunnable = Runnable { if (!isFinishing) render() }
-                    refreshHandler.postDelayed(staleRunnable!!, untilStale)
+                    staleRunnable = object : Runnable {
+                        override fun run() {
+                            if (isFinishing) return
+                            val currentAge = (System.currentTimeMillis() - data.fetchedAt).coerceAtLeast(0L)
+                            if (currentAge >= staleAfter) {
+                                render()
+                                return
+                            }
+                            relativeTimeView?.text = relativeText(currentAge)
+                            val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
+                            val untilStale = (staleAfter - currentAge).coerceAtLeast(1L)
+                            refreshHandler.postDelayed(this, minOf(nextMinute, untilStale))
+                        }
+                    }
+                    val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
+                    refreshHandler.postDelayed(staleRunnable!!, minOf(nextMinute, (staleAfter - age).coerceAtLeast(1L)))
                 }
             }
             addView(label(cityName, 18f, true, infoColor))
@@ -720,19 +735,22 @@ class WeatherDetailActivity : AppCompatActivity() {
                 val exactTime = java.text.SimpleDateFormat(
                     "yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA
                 ).format(java.util.Date(data.fetchedAt))
-                val minutes = age / 60000L
-                val relative = when {
-                    minutes < 1L -> "刚刚更新"
-                    minutes < 60L -> "${minutes}分钟前更新"
-                    minutes < 1440L -> "${minutes / 60L}小时前更新"
-                    else -> "${minutes / 1440L}天前更新"
+                fun relativeText(ageMillis: Long): String {
+                    val minutes = ageMillis / 60000L
+                    return when {
+                        minutes < 1L -> "刚刚更新"
+                        minutes < 60L -> "${minutes}分钟前更新"
+                        minutes < 1440L -> "${minutes / 60L}小时前更新"
+                        else -> "${minutes / 1440L}天前更新"
+                    }
                 }
                 addView(label("更新时间：$exactTime", 10f, color = infoColor))
+                val relativeLabel = label(relativeText(age), 10f, color = infoColor)
+                relativeTimeView = relativeLabel
                 val updateMetaRow = LinearLayout(this@WeatherDetailActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(label(relative, 10f, color = infoColor),
-                        LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(relativeLabel, LinearLayout.LayoutParams(0, -2, 1f))
                     addView(label("(Open-Meteo)", 8f, color = secondaryText).apply {
                         setSingleLine(true)
                     }, LinearLayout.LayoutParams(-2, -2))
