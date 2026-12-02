@@ -47,9 +47,10 @@ class StreakList {
     }
 
     /**
-     * Returns the longest unmarked intervals while always retaining the interval
-     * that is still in progress today. The chart needs this row so it can visibly
-     * distinguish the active unmarked run even when older intervals are longer.
+     * Returns the ten longest historical unmarked intervals plus the interval
+     * that is still in progress today. The current interval is an additional row,
+     * not a replacement for the tenth historical interval. Results are ordered
+     * longest first; ties are ordered by the most recent end date first.
      */
     @Synchronized
     fun getLongestUnmarkedIncludingCurrent(limit: Int): List<Streak> {
@@ -97,15 +98,16 @@ class StreakList {
             currentUnmarkedCache = refreshed
             refreshed
         }
-        if (current != null) {
-            selected.removeAll { it.start <= today && today <= it.end }
-            if (current !in selected) {
-                if (selected.size >= limit && selected.isNotEmpty()) selected[selected.lastIndex] = current
-                else selected.add(current)
-            }
+        if (current != null && selected.none {
+                it.start == current.start && it.end == current.end
+            }) {
+            // Keep all top historical rows, then add the active row as an extra.
+            selected.add(current)
         }
+        // compareLonger uses the end date as its tie-breaker, so this places the
+        // longest interval first and, for equal lengths, the most recent first.
         return selected.sortedWith { s1: Streak, s2: Streak ->
-            s2.compareNewer(s1)
+            s2.compareLonger(s1)
         }
     }
 
