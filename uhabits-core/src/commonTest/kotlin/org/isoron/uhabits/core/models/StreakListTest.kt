@@ -101,6 +101,27 @@ class StreakListTest : BaseUnitTest() {
     }
 
     @Test
+    fun testGetLongestUnmarkedIncludingCurrent_includesTodayForHabitsWithDifferentHistories() {
+        val secondHabit = fixtures.createLongHabit()
+        secondHabit.frequency = Frequency.DAILY
+        secondHabit.originalEntries.clear()
+        secondHabit.originalEntries.add(Entry(today.minus(10), Entry.YES_MANUAL))
+        secondHabit.recompute()
+
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today.minus(1), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val firstCurrent = habit.streaks.getLongestUnmarkedIncludingCurrent(10).single()
+        val secondCurrent = secondHabit.streaks.getLongestUnmarkedIncludingCurrent(10).single()
+
+        assertEquals(today, firstCurrent.end)
+        assertEquals(today, secondCurrent.end)
+        assertEquals(1, firstCurrent.length)
+        assertEquals(10, secondCurrent.length)
+    }
+
+    @Test
     fun testGetLongestUnmarkedIncludingCurrent_extendsThroughTodayWhenNoEntryExists() {
         habit.originalEntries.clear()
         // The last manual check-in was two days ago. Neither yesterday nor today
