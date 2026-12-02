@@ -69,6 +69,10 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var pendingSectionTopScroll: String? = null
     private var mergeEntrySection: String? = null
     private var renderedCrossDayMidnight: Boolean? = null
+    private var renderedMergedInfoCard: Boolean? = null
+    private var mergedHourTimeView: TextView? = null
+    private var mergedHourWeatherView: TextView? = null
+    private var mergedHourTemperatureView: TextView? = null
     private var observedWeatherDate: String? = null
     private var midnightCheckRunnable: Runnable? = null
     private var preservedForecastDates: List<String>? = null
@@ -133,13 +137,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                 WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false
             )
             val crossDaySettingChanged = renderedCrossDayMidnight != crossDayMidnightEnabled
+            val mergedInfoCardEnabled = prefs.getBoolean(
+                WeatherPageSettingsActivity.PREF_SHOW_MERGED_INFO_CARD, true
+            )
+            val mergedInfoCardSettingChanged = renderedMergedInfoCard != mergedInfoCardEnabled
             val latest = selectedCity?.let { city -> WeatherRepository.loadForCity(this, city) }
             val newerWeatherData = latest != null &&
                 (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)
             if (newerWeatherData) snapshot = latest
             // A display preference change rebuilds from the already-loaded snapshot;
             // it must never require a network refresh to take effect.
-            if (crossDaySettingChanged || newerWeatherData) render()
+            if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData) render()
         }
         checkDateRollover()
         registerTimeTickReceiver()
@@ -830,8 +838,16 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        renderedCrossDayMidnight = PreferenceManager.getDefaultSharedPreferences(this)
-            .getBoolean(WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false)
+        val renderPrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        renderedCrossDayMidnight = renderPrefs.getBoolean(
+            WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false
+        )
+        renderedMergedInfoCard = renderPrefs.getBoolean(
+            WeatherPageSettingsActivity.PREF_SHOW_MERGED_INFO_CARD, true
+        )
+        mergedHourTimeView = null
+        mergedHourWeatherView = null
+        mergedHourTemperatureView = null
         val previousScrollY = weatherScrollView?.scrollY ?: 0
         pendingHourlyScrollX = hourlyScrollView?.scrollX
         hourlyScrollView = null
@@ -1096,6 +1112,132 @@ class WeatherDetailActivity : AppCompatActivity() {
 
             // B30: the seven-day forecast is one card, styled with the same
             // configurable background as the selected-day weather card below.
+            // B49: a compact dual summary belongs only to the merged layout.
+            // Its date selection follows the seven-day forecast; its hour selection
+            // follows the independent hourly selection state.
+            val showMergedInfoCard = renderPrefs.getBoolean(
+                WeatherPageSettingsActivity.PREF_SHOW_MERGED_INFO_CARD, true
+            )
+            if (combinedLayout && showMergedInfoCard) {
+                val mergedHours = WeatherRepository.dayHours(data, selected.date)
+                    .mapNotNull { hour ->
+                        val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
+                        if (hourNumber != null && hourNumber in 0..23) hourNumber to hour else null
+                    }
+                    .distinctBy { it.first }
+                    .sortedBy { it.first }
+                    .map { it.second }
+                    .toMutableList()
+                val mergedCrossDayEnabled = renderPrefs.getBoolean(
+                    WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false
+                )
+                val mergedNextMidnight = if (mergedCrossDayEnabled &&
+                    mergedHours.any { it.time.substringAfter('T').take(2) == "23" }
+                ) {
+                    nextWeatherDate(selected.date)?.let { nextDate ->
+                        data.hours.firstOrNull { it.time == "${nextDate}T00:00" }
+                    }
+                } else null
+                if (mergedNextMidnight != null) mergedHours.add(mergedNextMidnight)
+                val rememberedMergedHour = selectedHourlyTime?.let { remembered ->
+                    val rememberedClock = remembered.substringAfter('T').take(5)
+                    val wasCrossDay = selectedHourlyDate != null &&
+                        remembered.substringBefore('T') != selectedHourlyDate
+                    val targetDate = if (wasCrossDay) nextWeatherDate(selected.date) ?: selected.date
+                        else selected.date
+                    val targetTime = "${targetDate}T${rememberedClock}"
+                    mergedHours.firstOrNull { it.time == targetTime }
+                        ?: mergedHours.firstOrNull { it.time == "${selected.date}T${rememberedClock}" }
+                }
+                val currentMergedHour = if (selected.date == WeatherRepository.todayDate()) {
+                    val nowHour = java.util.Calendar.getInstance(
+                        java.util.TimeZone.getTimeZone("Asia/Shanghai")
+                    ).get(java.util.Calendar.HOUR_OF_DAY).toString().padStart(2, '0')
+                    mergedHours.firstOrNull { it.time == "${selected.date}T${nowHour}:00" }
+                } else null
+                val initialMergedHour = rememberedMergedHour ?: currentMergedHour ?: mergedHours.firstOrNull()
+                val mergedSummary = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(13), dp(11), dp(13), dp(11))
+                    background = weatherCardBackground()
+                    elevation = dp(3).toFloat()
+                }
+                val leftSummary = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                }
+                val selectedWeekday = WeatherRepository.dayLabel(
+                    selected.date, useWeekdayLabels = true
+                )
+                val selectedDayNumber = selected.date.substring(8, 10).toIntOrNull() ?: 0
+                val mergedDateLabel = label(
+                    "${selectedWeekday}(${selectedDayNumber})", 13f, true, Color.rgb(75, 160, 110)
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setSingleLine(true)
+                    val styledDate = android.text.SpannableString(text)
+                    styledDate.setSpan(
+                        android.text.style.RelativeSizeSpan(0.78f),
+                        selectedWeekday.length,
+                        styledDate.length,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    text = styledDate
+                }
+                leftSummary.addView(mergedDateLabel)
+                leftSummary.addView(label(
+                    WeatherRepository.weatherText(selected.code), 13f, true, cardPrimary
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(4), 0, dp(3))
+                    maxLines = 1
+                })
+                val dailyTemperature = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                }
+                dailyTemperature.addView(label("${selected.high}°", 16f, true, highTemperatureColor))
+                dailyTemperature.addView(label(" / ", 12f, color = cardSecondary))
+                dailyTemperature.addView(label("${selected.low}°", 16f, true, lowTemperatureColor))
+                leftSummary.addView(dailyTemperature)
+                mergedSummary.addView(leftSummary, LinearLayout.LayoutParams(0, -2, 1f))
+                mergedSummary.addView(View(this).apply {
+                    setBackgroundColor(cardStroke)
+                }, LinearLayout.LayoutParams(dp(1), dp(48)))
+                val rightSummary = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                }
+                val initialTime = initialMergedHour?.let { hour ->
+                    if (hour.time.substring(0, 10) != selected.date) "次日 00:00"
+                    else hour.time.substringAfter('T').take(5)
+                } ?: "暂无时刻"
+                mergedHourTimeView = label(initialTime, 13f, true, cardPrimary).apply {
+                    gravity = Gravity.CENTER
+                }
+                mergedHourWeatherView = label(
+                    initialMergedHour?.let { WeatherRepository.weatherText(it.code) } ?: "暂无天气",
+                    13f, true, cardPrimary
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(4), 0, dp(3))
+                    maxLines = 1
+                }
+                mergedHourTemperatureView = label(
+                    initialMergedHour?.let { "${it.temperature}°" } ?: "暂无",
+                    16f, true, highTemperatureColor
+                ).apply { gravity = Gravity.CENTER }
+                rightSummary.addView(mergedHourTimeView)
+                rightSummary.addView(mergedHourWeatherView)
+                rightSummary.addView(mergedHourTemperatureView)
+                mergedSummary.addView(rightSummary, LinearLayout.LayoutParams(0, -2, 1f))
+                content.addView(mergedSummary, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(14)
+                    bottomMargin = dp(8)
+                })
+            }
+
             val forecastCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 // The first forecast card remains visually and functionally complete in both modes.
@@ -1155,8 +1297,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }, LinearLayout.LayoutParams(-1, dp(18)))
                     setOnClickListener {
                         selectedDate = forecast.date
-                        selectedHourlyDate = null
-                        selectedHourlyTime = null
+                        // The hourly selection is independent of the forecast-day selection.
+                        // Keep its clock slot; the new day's matching record is resolved below.
                         hourlyScrollView = null
                         render()
                     }
@@ -1180,8 +1322,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val index = ((event.x / chart.width.coerceAtLeast(1)) * 7f)
                         .toInt().coerceIn(0, 6)
                     selectedDate = visibleDays[index].date
-                    selectedHourlyDate = null
-                    selectedHourlyTime = null
+                    // Keep the hourly clock selection when the forecast date changes.
                     hourlyScrollView = null
                     render()
                     true
@@ -1191,7 +1332,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 topMargin = dp(3)
             })
             content.addView(forecastCard, LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(14)
+                val mergedCardVisible = combinedLayout && showMergedInfoCard
+                topMargin = if (mergedCardVisible) 0 else dp(14)
                 bottomMargin = if (combinedLayout) 0 else dp(12)
             })
             // Use the same equal-width seven-column grid as the desktop widget:
@@ -1650,10 +1792,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                 )
                 val currentHour = if (day.date == WeatherRepository.todayDate())
                     systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
-                val rememberedTime = if (selectedHourlyDate == day.date) selectedHourlyTime else null
-                var selectedIndex = rememberedTime?.let { remembered ->
-                    hours.indexOfFirst { it.time == remembered }
-                }?.takeIf { it >= 0 } ?: hours.indexOfFirst {
+                val rememberedIndex = selectedHourlyTime?.let { remembered ->
+                    val rememberedClock = remembered.substringAfter('T').take(5)
+                    val wasCrossDay = selectedHourlyDate != null &&
+                        remembered.substringBefore('T') != selectedHourlyDate
+                    val targetDate = if (wasCrossDay) nextWeatherDate(day.date) ?: day.date else day.date
+                    val preferred = hours.indexOfFirst { it.time == "${targetDate}T${rememberedClock}" }
+                    if (preferred >= 0) preferred else {
+                        hours.indexOfFirst { it.time == "${day.date}T${rememberedClock}" }
+                    }
+                }?.takeIf { it >= 0 }
+                var selectedIndex = rememberedIndex ?: hours.indexOfFirst {
                     it.time == "${day.date}T" + currentHour.toString().padStart(2, '0') + ":00"
                 }.coerceAtLeast(0)
                 val strip = LinearLayout(this).apply {
@@ -1813,6 +1962,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                     if (timeline.progress != timelinePosition) timeline.progress = timelinePosition
                     updateTimelineBubble(timelinePosition)
                     renderDetail(hours[index])
+                    mergedHourTimeView?.text = if (hours[index].time.substring(0, 10) != day.date) {
+                        "次日 00:00"
+                    } else {
+                        hours[index].time.substringAfter('T').take(5)
+                    }
+                    mergedHourWeatherView?.text = WeatherRepository.weatherText(hours[index].code)
+                    mergedHourTemperatureView?.text = "${hours[index].temperature}°"
                     if (recenter) center(index)
                 }
                 spiralClock = SpiralWeatherClockView(

@@ -30,6 +30,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         const val PREF_DEFAULT_OPEN_SECTION = "weather_detail_default_open_section"
         const val PREF_MIDNIGHT_AUTO_SWITCH = "weather_detail_midnight_auto_switch"
         const val PREF_SHOW_CROSS_DAY_MIDNIGHT = "weather_detail_show_cross_day_midnight"
+        const val PREF_SHOW_MERGED_INFO_CARD = "weather_detail_show_merged_info_card"
         const val SECTION_ADDRESS = "address"
         const val SECTION_FORECAST = "forecast"
         const val SECTION_HOURLY = "hourly"
@@ -156,6 +157,42 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(3), 0, dp(2))
         })
         root.addView(crossDayCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
+        val mergedInfoCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        val mergedInfoRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        mergedInfoRow.addView(TextView(this).apply {
+            text = "合并布局双栏天气信息卡片"
+            textSize = 15f
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        mergedInfoRow.addView(Switch(this).apply {
+            isChecked = sectionPrefs.getBoolean(PREF_SHOW_MERGED_INFO_CARD, true)
+            setOnCheckedChangeListener { _, checked ->
+                sectionPrefs.edit().putBoolean(PREF_SHOW_MERGED_INFO_CARD, checked).apply()
+            }
+            contentDescription = "合并布局双栏天气信息卡片"
+        })
+        mergedInfoCard.addView(mergedInfoRow)
+        mergedInfoCard.addView(TextView(this).apply {
+            text = "仅控制合并布局中双栏天气信息卡片的显示。关闭后合并布局仍可正常使用，七天天气卡片直接显示；完整布局始终隐藏此卡片。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        root.addView(mergedInfoCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
 

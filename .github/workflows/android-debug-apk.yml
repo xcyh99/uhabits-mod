@@ -89,6 +89,7 @@ on:
       - weather-111b46
       - weather-111b47
       - weather-111b48
+      - weather-111b49
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
