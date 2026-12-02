@@ -1139,9 +1139,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                 } else null
                 if (mergedNextMidnight != null) mergedHours.add(mergedNextMidnight)
-                val rememberedMergedHour = if (selectedHourlyDate == selected.date) {
-                    selectedHourlyTime?.let { time -> mergedHours.firstOrNull { it.time == time } }
-                } else null
+                val rememberedMergedHour = selectedHourlyTime?.let { remembered ->
+                    val rememberedClock = remembered.substringAfter('T').take(5)
+                    val wasCrossDay = selectedHourlyDate != null &&
+                        remembered.substringBefore('T') != selectedHourlyDate
+                    val targetDate = if (wasCrossDay) nextWeatherDate(selected.date) ?: selected.date
+                        else selected.date
+                    val targetTime = "${targetDate}T${rememberedClock}"
+                    mergedHours.firstOrNull { it.time == targetTime }
+                }
                 val currentMergedHour = if (selected.date == WeatherRepository.todayDate()) {
                     val nowHour = java.util.Calendar.getInstance(
                         java.util.TimeZone.getTimeZone("Asia/Shanghai")
@@ -1290,8 +1296,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }, LinearLayout.LayoutParams(-1, dp(18)))
                     setOnClickListener {
                         selectedDate = forecast.date
-                        selectedHourlyDate = null
-                        selectedHourlyTime = null
+                        // The hourly selection is independent of the forecast-day selection.
+                        // Keep its clock slot; the new day's matching record is resolved below.
                         hourlyScrollView = null
                         render()
                     }
@@ -1315,8 +1321,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val index = ((event.x / chart.width.coerceAtLeast(1)) * 7f)
                         .toInt().coerceIn(0, 6)
                     selectedDate = visibleDays[index].date
-                    selectedHourlyDate = null
-                    selectedHourlyTime = null
+                    // Keep the hourly clock selection when the forecast date changes.
                     hourlyScrollView = null
                     render()
                     true
@@ -1786,7 +1791,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                 )
                 val currentHour = if (day.date == WeatherRepository.todayDate())
                     systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
-                val rememberedTime = if (selectedHourlyDate == day.date) selectedHourlyTime else null
+                val rememberedTime = selectedHourlyTime?.let { remembered ->
+                    val rememberedClock = remembered.substringAfter('T').take(5)
+                    val wasCrossDay = selectedHourlyDate != null &&
+                        remembered.substringBefore('T') != selectedHourlyDate
+                    val targetDate = if (wasCrossDay) nextWeatherDate(day.date) ?: day.date else day.date
+                    "${targetDate}T${rememberedClock}"
+                }
                 var selectedIndex = rememberedTime?.let { remembered ->
                     hours.indexOfFirst { it.time == remembered }
                 }?.takeIf { it >= 0 } ?: hours.indexOfFirst {
