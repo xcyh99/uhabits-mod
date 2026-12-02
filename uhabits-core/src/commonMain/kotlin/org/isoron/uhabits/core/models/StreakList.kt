@@ -102,7 +102,9 @@ class StreakList {
             intervalCount = 0
         }
 
-        for (entry in originalEntries.getByInterval(firstCheckIn, today)) {
+        // EntryList returns newest-first; process chronologically so Streak.start is
+        // the older date and Streak.end is the newer date, as chart rendering expects.
+        for (entry in originalEntries.getByInterval(firstCheckIn, today).asReversed()) {
             if (entry.date.isNewerThan(today)) continue
             when (originalEntries.get(entry.date).value) {
                 Entry.YES_MANUAL -> finishInterval()
