@@ -1840,9 +1840,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 )
                 val currentHour = if (day.date == WeatherRepository.todayDate())
                     systemCalendar.get(java.util.Calendar.HOUR_OF_DAY).coerceIn(0, 23) else 0
-                val rememberedClock = selectedHourlyTime?.takeIf {
-                    selectedHourlyDate == day.date || selectedHourlyDate != null
-                }?.substringAfter('T')?.take(5)
+                val rememberedClock = selectedHourlyTime?.substringAfter('T')?.take(5)
                 val rememberedIndex = rememberedClock?.let { clock ->
                     val wasCrossDay = selectedHourlyDate != null &&
                         selectedHourlyTime?.substringBefore('T') != selectedHourlyDate
