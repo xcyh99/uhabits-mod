@@ -133,7 +133,12 @@ class WeatherDetailActivity : AppCompatActivity() {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
-        registerReceiver(receiver, filter)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(receiver, filter)
+        }
         activeSpiralClock?.invalidate()
     }
 
@@ -1842,12 +1847,9 @@ private class SpiralWeatherClockView(
             canvas.drawPath(path, linePaint)
         }
 
-        // Current-time hand: use the forecast's Asia/Shanghai clock and the
-        // system minute tick broadcast. The hand moves continuously by minute,
-        // following the spiral between hourly weather icons without snapping.
-        // Use the device's actual local system clock, independent of the
-        // forecast provider's timezone. ACTION_TIME_TICK refreshes this hand
-        // once per minute while the activity is visible.
+        // Current-time hand follows the device's local system clock, moving
+        // between hourly icons at minute precision without changing selection.
+        // ACTION_TIME_TICK redraws only this view while the activity is visible.
         val clock = java.util.Calendar.getInstance()
         val hourProgress = clock.get(java.util.Calendar.HOUR_OF_DAY) +
             clock.get(java.util.Calendar.MINUTE) / 60f
