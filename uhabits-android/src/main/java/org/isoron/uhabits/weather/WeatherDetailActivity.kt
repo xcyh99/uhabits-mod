@@ -126,9 +126,23 @@ class WeatherDetailActivity : AppCompatActivity() {
             includeFontPadding = false
         }
 
-    private fun section(title: String) {
-        content.addView(label(title, 16f, true).apply {
-            setPadding(0, dp(14), 0, dp(7))
+    private val sectionTitleColor: Int
+        get() = if (darkTheme) Color.rgb(151, 158, 169) else Color.rgb(145, 151, 160)
+    private val sectionDividerColor: Int
+        get() = if (darkTheme) Color.rgb(66, 72, 82) else Color.rgb(225, 228, 233)
+
+    private fun addSectionTitle(title: String) {
+        content.addView(label(title, 12f, false, sectionTitleColor).apply {
+            setPadding(0, dp(8), 0, dp(8))
+        })
+    }
+
+    private fun addSectionDivider() {
+        content.addView(View(this).apply {
+            setBackgroundColor(sectionDividerColor)
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(8)
         })
     }
 
@@ -397,8 +411,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             )
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(
                 if (darkTheme) Color.rgb(135, 198, 160) else Color.rgb(45, 120, 82)
-            )
-        }
+            )        }
         dialog.show()
     }
 
@@ -593,6 +606,7 @@ class WeatherDetailActivity : AppCompatActivity() {
 
     private fun render() {
         content.removeAllViews()
+        addSectionTitle("地址更新")
         val data = snapshot
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -696,6 +710,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             setPadding(0, dp(2), 0, dp(8))
         })
 
+        addSectionDivider()
+        addSectionTitle("七天天气")
+
         if (data == null) {
             val loadingRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -775,11 +792,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                 background = weatherCardBackground()
                 elevation = dp(3).toFloat()
             }
-            forecastCard.addView(label("未来七天天气", 17f, true, cardPrimary).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, 0, 0, dp(10))
-            }, LinearLayout.LayoutParams(-1, -2))
-
             // All forecast rows use one shared seven-column grid. The chart below
             // has exactly the same inner width, so each curve node sits on its
             // corresponding date/icon/high/low column center.
@@ -797,8 +809,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             )
             visibleDays.forEachIndexed { index, forecast ->
                 val isSelected = forecast.date == selectedDate
-                val weekday = when (index) {
-                    0 -> "今"
+                val weekday = when (index) {                    0 -> "今"
                     1 -> "明"
                     else -> {
                         val parsedDate = java.text.SimpleDateFormat(
@@ -1197,8 +1208,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val column = LinearLayout(this@WeatherDetailActivity).apply {
                         orientation = LinearLayout.VERTICAL
                         addView(label(title, 11f, false, cardSecondary))
-                        addView(cardLabel(value, 16f, true).apply {
-                            text = withSmallerUnits(value)
+                        addView(cardLabel(value, 16f, true).apply {                            text = withSmallerUnits(value)
                             setPadding(0, dp(2), 0, 0)
                             setSingleLine(true)
                         })
@@ -1276,12 +1286,14 @@ class WeatherDetailActivity : AppCompatActivity() {
                 bottomMargin = dp(3)
             })
 
+            addSectionDivider()
             val hourHeaderTime = label("--:--", 16f, true, cardPrimary)
             val hourHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(14), 0, dp(7))
-                addView(label("24小时天气", 16f, true), LinearLayout.LayoutParams(0, -2, 1f))
+                setPadding(0, dp(8), 0, dp(8))
+                addView(label("24小时天气", 12f, false, sectionTitleColor),
+                    LinearLayout.LayoutParams(0, -2, 1f))
                 addView(hourHeaderTime, LinearLayout.LayoutParams(-2, -2))
             }
             content.addView(hourHeader)
@@ -1597,8 +1609,7 @@ private class SpiralWeatherClockView(
     hours: List<WeatherHour>,
     selected: Int,
     private val onHourSelected: (Int) -> Unit
-) : View(context) {
-    private val entries = hours.mapIndexedNotNull { index, hour ->
+) : View(context) {    private val entries = hours.mapIndexedNotNull { index, hour ->
         val hourNumber = hour.time.substringAfter('T').take(2).toIntOrNull()
         if (hourNumber != null && hourNumber in 0..23) index to hour else null
     }
