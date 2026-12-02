@@ -1,4 +1,5 @@
 name: Android APK (stable signing)
+# B52 branch build trigger
 # 990B2 validation rerun after Kotlin widget signature fix
 # 111B26 validation includes fixed widget row height and shared weather detail cards
 # 111B26 compile-fix validation
@@ -95,6 +96,7 @@ on:
       - weather-111b49
       - weather-111b50
       - habits-b51
+      - habits-b52
       - weather-111b43
       - weather-citybar-111b18
   pull_request:

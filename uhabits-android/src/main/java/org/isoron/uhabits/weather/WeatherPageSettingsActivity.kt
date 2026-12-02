@@ -30,6 +30,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         const val PREF_SUBCARD_COLOR = "weather_detail_subcard_color"
         const val PREF_SUBCARD_ALPHA = "weather_detail_subcard_alpha"
         const val PREF_DEFAULT_OPEN_SECTION = "weather_detail_default_open_section"
+        const val PREF_CURRENT_TIME_AUTO_LOCATE = "weather_detail_current_time_auto_locate"
         const val PREF_MIDNIGHT_AUTO_SWITCH = "weather_detail_midnight_auto_switch"
         const val PREF_SHOW_CROSS_DAY_MIDNIGHT = "weather_detail_show_cross_day_midnight"
         const val PREF_SHOW_MERGED_INFO_CARD = "weather_detail_show_merged_info_card"
@@ -123,6 +124,66 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(5), 0, 0)
         })
         root.addView(defaultSectionCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
+        val currentTimeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        currentTimeCard.addView(TextView(this).apply {
+            text = "当前时间自动定位"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(5))
+        })
+        val currentTimeOptions = listOf(
+            "始终不改变",
+            "页面关闭后重开定位当前时间",
+            "页面重开或后台返回均定位当前时间"
+        )
+        val currentTimeValues = listOf(0, 1, 2)
+        val currentTimeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherPageSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                currentTimeOptions
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(
+                currentTimeValues.indexOf(sectionPrefs.getInt(PREF_CURRENT_TIME_AUTO_LOCATE, 0))
+                    .coerceAtLeast(0), false
+            )
+        }
+        var firstCurrentTimeSelection = true
+        currentTimeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?, view: android.view.View?,
+                position: Int, id: Long
+            ) {
+                if (firstCurrentTimeSelection) {
+                    firstCurrentTimeSelection = false
+                    return
+                }
+                sectionPrefs.edit().putInt(
+                    PREF_CURRENT_TIME_AUTO_LOCATE, currentTimeValues[position.coerceIn(currentTimeValues.indices)]
+                ).apply()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        currentTimeCard.addView(currentTimeSpinner)
+        currentTimeCard.addView(TextView(this).apply {
+            text = "自动定位时同步选中今天、当前小时，并将24小时天气区域滚动到当前时刻。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, 0)
+        })
+        root.addView(currentTimeCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
 

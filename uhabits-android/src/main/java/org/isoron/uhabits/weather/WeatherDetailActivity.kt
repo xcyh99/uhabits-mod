@@ -78,6 +78,8 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var preservedForecastDates: List<String>? = null
     private var selectedHourlyDate: String? = null
     private var selectedHourlyTime: String? = null
+    private var hasResumedOnce = false
+    private var stoppedSinceResume = false
     private val primaryText: Int get() = if (darkTheme) Color.rgb(240, 242, 246) else Color.rgb(35, 43, 54)
     private val secondaryText: Int get() = if (darkTheme) Color.rgb(184, 191, 202) else Color.DKGRAY
     private val cardColor: Int get() = if (darkTheme) Color.rgb(38, 42, 50) else Color.WHITE
@@ -145,12 +147,42 @@ class WeatherDetailActivity : AppCompatActivity() {
             val newerWeatherData = latest != null &&
                 (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)
             if (newerWeatherData) snapshot = latest
-            // A display preference change rebuilds from the already-loaded snapshot;
-            // it must never require a network refresh to take effect.
-            if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData) render()
+            val locateMode = prefs.getInt(
+                WeatherPageSettingsActivity.PREF_CURRENT_TIME_AUTO_LOCATE, 0
+            ).coerceIn(0, 2)
+            val shouldLocateNow = (!hasResumedOnce && locateMode >= 1) ||
+                (hasResumedOnce && stoppedSinceResume && locateMode >= 2)
+            if (shouldLocateNow) {
+                locateCurrentWeatherTime()
+            } else if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData) {
+                // A display preference change rebuilds from the already-loaded snapshot;
+                // it must never require a network refresh to take effect.
+                render()
+            }
+            hasResumedOnce = true
+            stoppedSinceResume = false
         }
         checkDateRollover()
         registerTimeTickReceiver()
+    }
+
+    override fun onStop() {
+        if (hasResumedOnce) stoppedSinceResume = true
+        super.onStop()
+    }
+
+    private fun locateCurrentWeatherTime() {
+        val today = WeatherRepository.todayDate()
+        val clock = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
+        val hour = clock.get(java.util.Calendar.HOUR_OF_DAY).toString().padStart(2, '0')
+        selectedDate = today
+        selectedHourlyDate = today
+        selectedHourlyTime = "${today}T${hour}:00"
+        pendingHourlyScrollX = null
+        hourlyScrollView = null
+        pendingSectionTopScroll = WeatherPageSettingsActivity.SECTION_HOURLY
+        initialSectionPending = false
+        render()
     }
 
     override fun onPause() {
