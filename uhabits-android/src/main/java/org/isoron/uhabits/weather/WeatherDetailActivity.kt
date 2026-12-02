@@ -68,6 +68,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var combinedLayout = false
     private var pendingSectionTopScroll: String? = null
     private var mergeEntrySection: String? = null
+    private var renderedCrossDayMidnight: Boolean? = null
     private var observedWeatherDate: String? = null
     private var midnightCheckRunnable: Runnable? = null
     private var preservedForecastDates: List<String>? = null
@@ -127,11 +128,18 @@ class WeatherDetailActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::content.isInitialized) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+            val crossDayMidnightEnabled = prefs.getBoolean(
+                WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false
+            )
+            val crossDaySettingChanged = renderedCrossDayMidnight != crossDayMidnightEnabled
             val latest = selectedCity?.let { city -> WeatherRepository.loadForCity(this, city) }
-            if (latest != null && (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)) {
-                snapshot = latest
-                render()
-            }
+            val newerWeatherData = latest != null &&
+                (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)
+            if (newerWeatherData) snapshot = latest
+            // A display preference change rebuilds from the already-loaded snapshot;
+            // it must never require a network refresh to take effect.
+            if (crossDaySettingChanged || newerWeatherData) render()
         }
         checkDateRollover()
         registerTimeTickReceiver()
@@ -822,6 +830,8 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        renderedCrossDayMidnight = PreferenceManager.getDefaultSharedPreferences(this)
+            .getBoolean(WeatherPageSettingsActivity.PREF_SHOW_CROSS_DAY_MIDNIGHT, false)
         val previousScrollY = weatherScrollView?.scrollY ?: 0
         pendingHourlyScrollX = hourlyScrollView?.scrollX
         hourlyScrollView = null
