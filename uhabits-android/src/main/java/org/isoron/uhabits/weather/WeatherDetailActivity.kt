@@ -1669,8 +1669,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 hourlyScrollView = scroll
                 val timeline = SeekBar(this).apply {
-                    max = hours.lastIndex.coerceAtLeast(23)
-                    progress = selectedIndex
+                    max = if (nextMidnightHour != null) 24 else 23
+                    progress = selectedIndex.coerceIn(0, max)
                     progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                     thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 104))
                 }
