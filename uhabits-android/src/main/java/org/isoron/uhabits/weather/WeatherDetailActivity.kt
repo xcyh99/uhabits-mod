@@ -500,6 +500,16 @@ class WeatherDetailActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun restoreRememberedHourlyTime() {
+        val remembered = PreferenceManager.getDefaultSharedPreferences(this)
+            .getString(PREF_LAST_HOURLY_TIME, null)
+            ?.takeIf { it.matches(Regex("\\d{2}:\\d{2}")) }
+            ?: return
+        val date = selectedDate ?: WeatherRepository.todayDate()
+        selectedHourlyDate = date
+        selectedHourlyTime = "${date}T${remembered}"
+    }
+
     private fun chooseCity(city: WeatherCity, currentLocation: Boolean = false) {
         selectedCity = city
         usingCurrentLocation = currentLocation
@@ -509,6 +519,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedHourlyTime = null
         hourlyScrollView = null
         preservedForecastDates = null
+        restoreRememberedHourlyTime()
         // Show this city's saved forecast immediately. Opening the page does not
         // automatically request the network unless the page option is enabled.
         snapshot = WeatherRepository.loadForCity(this, city)
@@ -2001,11 +2012,17 @@ class WeatherDetailActivity : AppCompatActivity() {
                     if (smooth) scroll.smoothScrollTo(targetX, 0) else scroll.scrollTo(targetX, 0)
                 }
                 var spiralClock: SpiralWeatherClockView? = null
-                fun select(index: Int, recenter: Boolean) {
+                fun select(index: Int, recenter: Boolean, remember: Boolean = true) {
                     if (index !in hours.indices) return
                     selectedIndex = index
                     selectedHourlyDate = day.date
                     selectedHourlyTime = hours[index].time
+                    if (remember) {
+                        PreferenceManager.getDefaultSharedPreferences(this)
+                            .edit()
+                            .putString(PREF_LAST_HOURLY_TIME, hours[index].time.substringAfter('T').take(5))
+                            .apply()
+                    }
                     spiralClock?.setSelectedIndex(index)
                     for (i in hours.indices) {
                         (strip.getChildAt(i) as? LinearLayout)?.background = GradientDrawable().apply {
@@ -2157,7 +2174,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     if (savedScrollX != null) {
                         // Rebuild the selected-hour header, timeline and detail card
                         // independently from restoring the strip's exact scroll offset.
-                        select(selectedIndex, false)
+                        select(selectedIndex, false, remember = false)
                         val maxScroll = (strip.width - scroll.width).coerceAtLeast(0)
                         restoringHourlyScroll = true
                         scroll.scrollTo(savedScrollX.coerceIn(0, maxScroll), 0)
@@ -2167,7 +2184,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         // intermediate path. The scroll listener stays suppressed until
                         // the layout has settled, so it cannot overwrite 17:00 with 14:00.
                         restoringHourlyScroll = true
-                        select(selectedIndex, false)
+                        select(selectedIndex, false, remember = false)
                         center(selectedIndex, smooth = false)
                         scroll.post { restoringHourlyScroll = false }
                     }
@@ -2190,6 +2207,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val PREF_LAST_HOURLY_TIME = "weather_last_selected_hour"
         const val EXTRA_DATE = "weather_selected_date"
         const val EXTRA_FROM_WIDGET = "weather_opened_from_widget"
     }
