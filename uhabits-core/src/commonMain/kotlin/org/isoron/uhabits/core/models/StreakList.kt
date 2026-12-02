@@ -25,6 +25,7 @@ import kotlin.math.min
 
 class StreakList {
     private val list = ArrayList<Streak>()
+    private val unmarkedList = ArrayList<Streak>()
 
     @Synchronized
     fun getBest(limit: Int): List<Streak> {
@@ -35,8 +36,17 @@ class StreakList {
     }
 
     @Synchronized
+    fun getLongestUnmarked(limit: Int): List<Streak> {
+        unmarkedList.sortWith { s1: Streak, s2: Streak -> s2.compareLonger(s1) }
+        return unmarkedList.subList(0, min(unmarkedList.size, limit)).apply {
+            sortWith { s1: Streak, s2: Streak -> s2.compareNewer(s1) }
+        }.toList()
+    }
+
+    @Synchronized
     fun recompute(
         computedEntries: EntryList,
+        originalEntries: EntryList,
         from: LocalDate,
         to: LocalDate,
         isNumerical: Boolean,
@@ -44,6 +54,7 @@ class StreakList {
         targetType: NumericalHabitType
     ) {
         list.clear()
+        unmarkedList.clear()
         val today = getToday()
         val dates = computedEntries
             .getByInterval(from, to)
@@ -68,5 +79,30 @@ class StreakList {
             }
         }
         list.add(Streak(begin, end))
+
+        // Ignore the blank period before the habit's first actual check-in.
+        // Only UNKNOWN entries after that point represent days with no check-in.
+        val firstCheckIn = originalEntries.getKnown()
+            .lastOrNull { it.value != Entry.UNKNOWN }
+            ?.date ?: return
+        val unmarkedDates = computedEntries
+            .getByInterval(firstCheckIn, today)
+            .filter { it.value == Entry.UNKNOWN && !it.completed }
+            .map { it.date }
+        if (unmarkedDates.isEmpty()) return
+
+        begin = unmarkedDates[0]
+        end = unmarkedDates[0]
+        for (i in 1 until unmarkedDates.size) {
+            val current = unmarkedDates[i]
+            if (current == begin.minus(1)) {
+                begin = current
+            } else {
+                unmarkedList.add(Streak(begin, end))
+                begin = current
+                end = current
+            }
+        }
+        unmarkedList.add(Streak(begin, end))
     }
 }
