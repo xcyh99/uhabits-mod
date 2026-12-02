@@ -46,7 +46,7 @@ class FloatingTimerService : Service() {
             val shared = bigClockPrefs()
             return when (shared.getString("mode", "clock")) {
                 "clock" -> true
-                "down" -> shared.getBoolean("down_running", false)
+                "down" -> shared.getBoolean("down_running", false) && remainingMs() > 0L
                 "up" -> shared.getBoolean("up_running", false)
                 else -> false
             }
