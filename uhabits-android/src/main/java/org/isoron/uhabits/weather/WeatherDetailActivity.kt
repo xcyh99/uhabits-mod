@@ -2167,24 +2167,6 @@ private class SpiralWeatherClockView(
                 iconPaint
             )
         }
-        // The actual next-day 00:00 record is now a selectable 25th entry.
-        // Its index, hourly card and detail panel share the same source record.
-        nextMidnightPoint?.let { point ->
-            val selected = entries.getOrNull(selectedIndex)?.second?.time == nextDayMidnight?.time
-            if (selected) {
-                canvas.drawCircle(point.x, point.y, dp(25f), selectedGlowOuterPaint)
-                canvas.drawCircle(point.x, point.y, dp(22f), selectedGlowInnerPaint)
-                canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
-                canvas.drawCircle(point.x, point.y, dp(20f), selectedRingPaint)
-            }
-            iconPaint.textSize = dp(if (selected) 26f else 22f)
-            canvas.drawText(
-                WeatherRepository.weatherIcon(nextDayMidnight!!.code),
-                point.x,
-                point.y + baselineOffset,
-                iconPaint
-            )
-        }
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
