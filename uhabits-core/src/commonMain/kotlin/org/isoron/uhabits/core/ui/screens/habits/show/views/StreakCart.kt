@@ -37,7 +37,7 @@ class StreakCartPresenter {
             return StreakCardState(
                 color = habit.color,
                 bestStreaks = habit.streaks.getBest(10),
-                longestUnmarkedStreaks = habit.streaks.getLongestUnmarked(10),
+                longestUnmarkedStreaks = habit.streaks.getLongestUnmarkedIncludingCurrent(10),
                 theme = theme
             )
         }
