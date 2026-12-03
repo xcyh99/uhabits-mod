@@ -85,14 +85,18 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val density = resources.displayMetrics.density
-        // Render with the original square-widget layout algorithm, then stretch the
-        // completed drawing independently on X/Y to match the launcher's widget bounds.
-        // This keeps the existing 2/3/4-digit fitting and spacing logic unchanged.
-        val logicalSize = min(width, height).coerceAtLeast(1).toFloat()
+
+        // The original 1x1 widget is an 80dp x 80dp drawing surface.
+        // Always draw that complete, unchanged layout first, then scale the whole
+        // canvas to the actual widget bounds. This transforms title, digits, footer,
+        // card, padding and spacing together (including non-uniform X/Y resizing).
+        val referenceWidth = 80f * density
+        val referenceHeight = 80f * density
         canvas.save()
-        canvas.scale(width / logicalSize, height / logicalSize)
-        val layoutWidth = logicalSize
-        val layoutHeight = logicalSize
+        canvas.scale(width / referenceWidth, height / referenceHeight)
+
+        val layoutWidth = referenceWidth
+        val layoutHeight = referenceHeight
         val inset = 2f * density
         cardRect.set(inset, inset, layoutWidth - inset, layoutHeight - inset)
         val bg = (cardBackgroundColor and 0x00FFFFFF) or
@@ -115,7 +119,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val titleBaseline = layoutHeight * 0.18f
         canvas.drawText(title, layoutWidth / 2f, titleBaseline, titlePaint)
 
-        // Use the actual single-line title boundary so the number can grow vertically.
+        // Keep the original title/number/footer layout calculations intact.
         val titleBottom = titleBaseline + titlePaint.descent()
         labelPaint.textSize = 7f * density
         labelPaint.color = footerColor
@@ -127,18 +131,13 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
 
         val baseNumberSize = min(layoutWidth * 0.86f, layoutHeight * 0.94f)
-        // Let the enlarged digits use nearly the full vertical space between the title and label.
         var numberSize = min(baseNumberSize, availableNumberHeight / 1.0f)
-        // Keep each digit at the same natural width regardless of digit count.
-        // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
         val digitWidthScale = 1.18f
         numberPaint.textScaleX = digitWidthScale
         outlinePaint.textScaleX = digitWidthScale
         numberPaint.textSize = numberSize
         var glyphWidths = number.map { numberPaint.measureText(it.toString()) }
         val gapCount = (number.length - 1).coerceAtLeast(0)
-        // Keep digits visually separated, while reducing the gap as digit count grows.
-        // This gives wider glyphs priority, especially for three- and four-digit values.
         val digitSpacingDp = when (number.length) {
             2 -> 0.4f
             3 -> 0.3f
@@ -169,7 +168,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         number.forEachIndexed { index, character ->
             val glyph = character.toString()
             if (drawOutline) canvas.drawText(glyph, numberX, numberBaseline, outlinePaint)
-            // A restrained same-color glow adds depth without changing the digit fill.
             val glowColor = (activeColor and 0x00FFFFFF) or (96 shl 24)
             numberPaint.setShadowLayer(2.2f * density, 0f, 0f, glowColor)
             canvas.drawText(glyph, numberX, numberBaseline, numberPaint)
