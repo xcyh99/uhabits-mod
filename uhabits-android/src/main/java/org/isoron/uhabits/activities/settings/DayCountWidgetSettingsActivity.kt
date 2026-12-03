@@ -8,6 +8,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.EditText
 import android.widget.Button
 import android.text.Editable
@@ -36,6 +38,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val unmarkedWeight = "widget_unmarked_digit_spacing_weight"
     private val positiveWidthScale = "widget_positive_digit_width_scale"
     private val unmarkedWidthScale = "widget_unmarked_digit_width_scale"
+    private val positiveFillMode = "widget_positive_digit_horizontal_fill_mode"
+    private val unmarkedFillMode = "widget_unmarked_digit_horizontal_fill_mode"
     private var livePreview: DaysSinceLastCheckinView? = null
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -131,6 +135,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                         .putBoolean(unmarkedEqual, preferences.getBoolean(positiveEqual, false))
                         .putFloat(unmarkedWeight, preferences.getFloat(positiveWeight, 1f))
                         .putFloat(unmarkedWidthScale, preferences.getFloat(positiveWidthScale, 1.18f))
+                        .putInt(unmarkedFillMode, preferences.getInt(positiveFillMode, 0))
                         .apply()
                 }
                 updateDayCountWidgets()
@@ -207,6 +212,11 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (isPositive) positiveWeight else unmarkedWeight,
             if (isPositive) unmarkedWeight else positiveWeight
         )
+        addHorizontalFillModeControl(
+            content,
+            if (isPositive) positiveFillMode else unmarkedFillMode,
+            if (isPositive) unmarkedFillMode else positiveFillMode
+        )
         addDigitWidthScaleControl(
             content,
             if (isPositive) positiveWidthScale else unmarkedWidthScale,
@@ -225,12 +235,12 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), dp(18), dp(2), dp(4))
         })
         parent.addView(TextView(this).apply {
-            text = "默认 100% 保持原有间距；0%取消额外间距；负值进一步压缩字体自带留白。范围 -20%–500%。"
+            text = "默认 100% 保持原有间距；0%取消额外间距；负值进一步压缩数字间距。范围 -20%–100%。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(6))
         })
-        val initial = (preferences.getFloat(key, 1f) * 100f).toInt().coerceIn(-20, 500)
+        val initial = (preferences.getFloat(key, 1f) * 100f).toInt().coerceIn(-20, 100)
         val valueLabel = TextView(this).apply {
             text = "$initial%"
             textSize = 13f
@@ -246,11 +256,11 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         }
         var updatingInput = false
         val seek = SeekBar(this).apply {
-            max = 520
+            max = 120
             progress = initial + 20
         }
         fun saveWeight(value: Int) {
-            val bounded = value.coerceIn(-20, 500)
+            val bounded = value.coerceIn(-20, 100)
             val editor = preferences.edit().putFloat(key, bounded / 100f)
             if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded / 100f)
             editor.apply()
@@ -280,7 +290,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (updatingInput) return
                 val value = s?.toString()?.toIntOrNull() ?: return
-                val bounded = value.coerceIn(-20, 500)
+                val bounded = value.coerceIn(-20, 100)
                 if (seek.progress != bounded + 20) seek.progress = bounded + 20
                 saveWeight(bounded)
             }
@@ -309,6 +319,53 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         })
     }
 
+
+
+    private fun addHorizontalFillModeControl(parent: LinearLayout, key: String, mirroredKey: String) {
+        parent.addView(TextView(this).apply {
+            text = "充分利用横向空间"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(dp(2), dp(16), dp(2), dp(4))
+        })
+        parent.addView(TextView(this).apply {
+            text = "关闭：正负值均保留两侧空白；正负值：两者都自动填充；仅负值：只有负值自动填充。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(6))
+        })
+        val options = listOf("关闭", "正负值", "仅负值")
+        val selected = preferences.getInt(key, 0).coerceIn(0, 2)
+        val group = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            options.forEachIndexed { index, label ->
+                addView(RadioButton(this@DayCountWidgetSettingsActivity).apply {
+                    id = index + 1
+                    text = label
+                    textSize = 13f
+                    setTextColor(primary)
+                    isChecked = selected == index
+                    buttonTintList = android.content.res.ColorStateList.valueOf(
+                        if (dark) Color.rgb(190, 160, 255) else Color.rgb(105, 70, 170)
+                    )
+                    setPadding(dp(2), dp(4), dp(6), dp(4))
+                }, RadioGroup.LayoutParams(0, -2, 1f))
+            }
+        }
+        group.setOnCheckedChangeListener { _, checkedId ->
+            val mode = (checkedId - 1).coerceIn(0, 2)
+            val editor = preferences.edit().putInt(key, mode)
+            if (preferences.getBoolean(syncKey, false)) editor.putInt(mirroredKey, mode)
+            editor.apply()
+            livePreview?.digitHorizontalFillModeOverride = mode
+            livePreview?.invalidate()
+            updateDayCountWidgets()
+        }
+        parent.addView(group, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(8)
+        })
+    }
 
     private fun addDigitWidthScaleControl(parent: LinearLayout, key: String, mirroredKey: String) {
         parent.addView(TextView(this).apply {
@@ -375,7 +432,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (updatingInput) return
                 val value = s?.toString()?.toIntOrNull() ?: return
-                val bounded = value.coerceIn(50, 200)
+                val bounded = value.coerceIn(50, 500)
                 if (seek.progress != bounded - 50) seek.progress = bounded - 50
                 saveScale(bounded)
             }
@@ -432,6 +489,10 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             lowerSpacingPreferenceKey = if (isPositive) positiveLower else unmarkedLower
             digitSpacingWeightPreferenceKey = if (isPositive) positiveWeight else unmarkedWeight
             digitWidthScalePreferenceKey = if (isPositive) positiveWidthScale else unmarkedWidthScale
+            digitHorizontalFillModePreferenceKey = if (isPositive) positiveFillMode else unmarkedFillMode
+            digitHorizontalFillModeOverride = preferences.getInt(
+                if (isPositive) positiveFillMode else unmarkedFillMode, 0
+            )
             digitSpacingWeightOverride = preferences.getFloat(
                 if (isPositive) positiveWeight else unmarkedWeight, 1f
             )

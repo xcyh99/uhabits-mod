@@ -65,9 +65,11 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var lowerSpacingPreferenceKey: String = "widget_unmarked_lower_spacing_ratio"
     var digitSpacingWeightPreferenceKey: String = "widget_unmarked_digit_spacing_weight"
     var digitWidthScalePreferenceKey: String = "widget_unmarked_digit_width_scale"
+    var digitHorizontalFillModePreferenceKey: String = "widget_unmarked_digit_horizontal_fill_mode"
     // Explicit overrides keep the settings preview in lockstep with the values being edited.
     var digitSpacingWeightOverride: Float? = null
     var digitWidthScaleOverride: Float? = null
+    var digitHorizontalFillModeOverride: Int? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -165,7 +167,12 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         // into the previous digit's advance width (up to 20%).
         val digitSpacingWeight = (digitSpacingWeightOverride
             ?: spacingPreferences.getFloat(digitSpacingWeightPreferenceKey, 1f))
-            .coerceIn(-0.2f, 5f)
+            .coerceIn(-0.2f, 1f)
+        val horizontalFillMode = digitHorizontalFillModeOverride
+            ?: spacingPreferences.getInt(digitHorizontalFillModePreferenceKey, 0)
+        // 0: never fill; 1: fill for every weight; 2: fill only for negative weights.
+        val shouldFillHorizontalSpace = horizontalFillMode == 1 ||
+            (horizontalFillMode == 2 && digitSpacingWeight < 0f)
 
         fun fitNumberSize(rowHeight: Float): Float {
             val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
@@ -229,13 +236,20 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
-        val digitWidthScale = (digitWidthScaleOverride
+        // The configured width scale is the maximum glyph width when filling is enabled.
+        val digitWidthScaleLimit = (digitWidthScaleOverride
             ?: spacingPreferences.getFloat(digitWidthScalePreferenceKey, 1.18f))
             .coerceIn(0.5f, 5f)
-        numberPaint.textScaleX = digitWidthScale
-        outlinePaint.textScaleX = digitWidthScale
+        val initialDigitWidthScale = if (shouldFillHorizontalSpace) {
+            min(1f, digitWidthScaleLimit)
+        } else {
+            digitWidthScaleLimit
+        }
+        numberPaint.textScaleX = initialDigitWidthScale
+        outlinePaint.textScaleX = initialDigitWidthScale
         numberPaint.textSize = numberSize
-        var glyphWidths = number.map { numberPaint.measureText(it.toString()) }
+        fun measureGlyphWidths(): List<Float> =
+            number.map { numberPaint.measureText(it.toString()) }
         fun calculateDigitGaps(widths: List<Float>): List<Float> =
             (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
                 if (digitSpacingWeight >= 0f) {
@@ -244,15 +258,43 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
                     -((widths[index] + widths[index + 1]) / 2f) * -digitSpacingWeight
                 }
             }
+        var glyphWidths = measureGlyphWidths()
         var digitGaps = calculateDigitGaps(glyphWidths)
         var totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
+
+        // Use side whitespace to widen digits, up to the configured width-scale ceiling.
+        // Binary search prevents the group from exceeding its safe horizontal area.
+        if (shouldFillHorizontalSpace &&
+            totalNumberWidth < maxTextWidth &&
+            digitWidthScaleLimit > initialDigitWidthScale
+        ) {
+            var lowScale = initialDigitWidthScale
+            var highScale = digitWidthScaleLimit
+            repeat(24) {
+                val candidate = (lowScale + highScale) / 2f
+                numberPaint.textScaleX = candidate
+                outlinePaint.textScaleX = candidate
+                val candidateWidths = measureGlyphWidths()
+                val candidateGaps = calculateDigitGaps(candidateWidths)
+                val candidateTotal = candidateWidths.sum() + candidateGaps.sum()
+                if (candidateTotal <= maxTextWidth) lowScale = candidate
+                else highScale = candidate
+            }
+            numberPaint.textScaleX = lowScale
+            outlinePaint.textScaleX = lowScale
+            glyphWidths = measureGlyphWidths()
+            digitGaps = calculateDigitGaps(glyphWidths)
+            totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
+        }
+
+        // Preserve the original safety-fit and centering behavior.
         if (totalNumberWidth > maxTextWidth) {
             val positiveGapWidth = digitGaps.filter { it > 0f }.sum()
             val availableGlyphWidth = (maxTextWidth - positiveGapWidth).coerceAtLeast(1f)
             val fitScale = availableGlyphWidth / glyphWidths.sum().coerceAtLeast(1f)
             numberPaint.textScaleX *= fitScale
             outlinePaint.textScaleX *= fitScale
-            glyphWidths = number.map { numberPaint.measureText(it.toString()) }
+            glyphWidths = measureGlyphWidths()
             digitGaps = calculateDigitGaps(glyphWidths)
             totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
         }
