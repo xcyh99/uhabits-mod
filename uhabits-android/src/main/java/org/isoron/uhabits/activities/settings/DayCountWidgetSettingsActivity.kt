@@ -524,11 +524,12 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                     try {
                         val font = android.graphics.fonts.Font.Builder(file).build()
                         // Only expose upright faces. Never relabel an italic/oblique face as normal.
-                        if (font.style.slant != android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT) return@forEach
-                        val rawName = file.nameWithoutExtension
-                        val family = rawName.replace(suffix, "").ifBlank { rawName }
-                        val faces = groups.getOrPut(family) { mutableListOf() }
-                        if (faces.none { it.weight == font.style.weight }) faces.add(NativeFontFace(file, font.style.weight))
+                        if (font.style.slant == android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT) {
+                            val rawName = file.nameWithoutExtension
+                            val family = rawName.replace(suffix, "").ifBlank { rawName }
+                            val faces = groups.getOrPut(family) { mutableListOf() }
+                            if (faces.none { it.weight == font.style.weight }) faces.add(NativeFontFace(file, font.style.weight))
+                        }
                     } catch (_: Exception) {
                     }
                 }
@@ -633,6 +634,10 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
         })
+
+        if (savedPath.isNotBlank() && savedFamily >= 0) {
+            applyFace(savedFamily, savedPath)
+        }
 
         parent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
