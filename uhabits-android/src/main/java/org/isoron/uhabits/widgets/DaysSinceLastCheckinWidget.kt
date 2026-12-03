@@ -149,7 +149,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         var numberSize = if (useDefaultFootprint) {
             min(baseNumberSize, availableHeight / 1.0f)
         } else {
-            min(baseNumberSize, availableHeight / fontHeightRatio)
+            // Do not cap enlarged-widget text by the old coarse width percentage;
+            // B81 calculates the actual glyph-width limit below.
+            availableHeight / fontHeightRatio
         }
 
         if (!useDefaultFootprint) {
@@ -163,7 +165,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             // Measuring at 1px keeps the width calculation proportional to Paint textSize.
             numberPaint.textSize = 1f
             numberPaint.textScaleX = 1.18f
-            val unitGlyphWidth = number.sumOf { numberPaint.measureText(it.toString()).toDouble() }.toFloat()
+            val unitGlyphWidth = number.fold(0f) { total, character ->
+                total + numberPaint.measureText(character.toString())
+            }
             val gapCount = (number.length - 1).coerceAtLeast(0)
             val digitSpacingDp = when (number.length) {
                 2 -> 0.4f
