@@ -205,6 +205,10 @@
             android:exported="false"
             android:label="参数中心" />
         <activity
+            android:name="org.isoron.uhabits.activities.settings.DayCountWidgetSettingsActivity"
+            android:exported="false"
+            android:label="天数组件参数" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.ComponentAddActivity"
             android:exported="false"
             android:label="添加组件" />

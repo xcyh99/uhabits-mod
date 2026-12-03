@@ -1,0 +1,208 @@
+package org.isoron.uhabits.activities.settings
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Switch
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.preference.PreferenceManager
+import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.widgets.DaysSinceLastCheckinWidgetProvider
+
+class DayCountWidgetSettingsActivity : AppCompatActivity() {
+    private val positiveUpper = "widget_positive_upper_spacing_ratio"
+    private val positiveLower = "widget_positive_lower_spacing_ratio"
+    private val unmarkedUpper = "widget_unmarked_upper_spacing_ratio"
+    private val unmarkedLower = "widget_unmarked_lower_spacing_ratio"
+    private val syncKey = "widget_day_count_spacing_sync"
+
+    private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
+    private val density by lazy { resources.displayMetrics.density }
+    private fun dp(value: Int) = (value * density).toInt()
+    private val dark: Boolean
+        get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+    private val primary: Int get() = if (dark) Color.WHITE else Color.BLACK
+    private val secondary: Int get() = if (dark) Color.LTGRAY else Color.DKGRAY
+    private val pageBackground: Int get() = if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val appPreferences = (application as HabitsApplication).component.preferences
+        AndroidThemeSwitcher(this, appPreferences).apply()
+        super.onCreate(savedInstanceState)
+        val group = intent.getStringExtra(EXTRA_GROUP)
+        if (group == null) showGroupMenu() else showGroupSettings(group)
+    }
+
+    private fun root(titleText: String): LinearLayout {
+        title = titleText
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(24))
+            setBackgroundColor(pageBackground)
+            addView(TextView(this@DayCountWidgetSettingsActivity).apply {
+                text = titleText
+                textSize = 20f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+                setPadding(dp(2), dp(8), dp(2), dp(14))
+            })
+        }
+    }
+
+    private fun card(parent: LinearLayout, titleText: String, summary: String, action: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(16), dp(14), dp(16))
+            background = GradientDrawable().apply {
+                setColor(if (dark) Color.rgb(45, 48, 55) else Color.WHITE)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(TextView(this).apply {
+            text = titleText
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        labels.addView(TextView(this).apply {
+            text = summary
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(4), 0, 0)
+        })
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = 26f
+            setTextColor(secondary)
+        })
+        parent.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+    private fun showGroupMenu() {
+        val content = root("天数组件参数")
+        content.addView(TextView(this).apply {
+            text = "上下间距分别按组件内部可用高度的比例计算。两个数值设为相同，即为上下对称。"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(14))
+        })
+        content.addView(Switch(this).apply {
+            text = "两组参数同步"
+            textSize = 15f
+            setTextColor(primary)
+            isChecked = preferences.getBoolean(syncKey, false)
+            setPadding(dp(2), dp(8), dp(2), dp(12))
+            setOnCheckedChangeListener { _, checked ->
+                preferences.edit().putBoolean(syncKey, checked).apply()
+                if (checked) {
+                    preferences.edit()
+                        .putFloat(unmarkedUpper, preferences.getFloat(positiveUpper, 0f))
+                        .putFloat(unmarkedLower, preferences.getFloat(positiveLower, 0f))
+                        .apply()
+                }
+                updateDayCountWidgets()
+            }
+        })
+        content.addView(TextView(this).apply {
+            text = "开启后，任一组参数发生变化，另一组会同步为相同数值。首次开启时以正计天和倒计天组件参数为准。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(14))
+        })
+        card(content, "正计天和倒计天组件参数", "分别调整第二行数字的上间距与下间距") {
+            startActivity(Intent(this, DayCountWidgetSettingsActivity::class.java).putExtra(EXTRA_GROUP, GROUP_POSITIVE))
+        }
+        card(content, "未打卡天数组件参数", "分别调整第二行数字的上间距与下间距") {
+            startActivity(Intent(this, DayCountWidgetSettingsActivity::class.java).putExtra(EXTRA_GROUP, GROUP_UNMARKED))
+        }
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
+    }
+
+    private fun showGroupSettings(group: String) {
+        val isPositive = group == GROUP_POSITIVE
+        val upperKey = if (isPositive) positiveUpper else unmarkedUpper
+        val lowerKey = if (isPositive) positiveLower else unmarkedLower
+        val content = root(if (isPositive) "正计天和倒计天组件参数" else "未打卡天数组件参数")
+        content.addView(TextView(this).apply {
+            text = "数值范围：0%–25%。比例越大，第二行数字与对应文字行之间的留白越大，数字可用高度越小。"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(14))
+        })
+        addSpacingControl(content, "第二行上间距", upperKey, lowerKey)
+        addSpacingControl(content, "第二行下间距", lowerKey, upperKey)
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
+    }
+
+    private fun addSpacingControl(parent: LinearLayout, label: String, key: String, otherKey: String) {
+        parent.addView(TextView(this).apply {
+            text = label
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(dp(2), dp(16), dp(2), dp(4))
+        })
+        val value = TextView(this).apply {
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, 0, dp(4))
+        }
+        parent.addView(value)
+        val seek = SeekBar(this).apply {
+            max = 25
+            progress = (preferences.getFloat(key, 0f) * 100f).toInt().coerceIn(0, 25)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    value.text = progress.toString() + "%"
+                    if (fromUser) {
+                        val editor = preferences.edit().putFloat(key, progress / 100f)
+                        if (preferences.getBoolean(syncKey, false)) editor.putFloat(otherKey, progress / 100f)
+                        editor.apply()
+                        updateDayCountWidgets()
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }
+        value.text = seek.progress.toString() + "%"
+        parent.addView(seek, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(2)
+            bottomMargin = dp(12)
+        })
+    }
+
+    private fun updateDayCountWidgets() {
+        val manager = AppWidgetManager.getInstance(this)
+        val ids = manager.getAppWidgetIds(ComponentName(this, DaysSinceLastCheckinWidgetProvider::class.java))
+        if (ids.isNotEmpty()) {
+            sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
+                component = ComponentName(this@DayCountWidgetSettingsActivity, DaysSinceLastCheckinWidgetProvider::class.java)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            })
+        }
+    }
+
+    companion object {
+        const val EXTRA_GROUP = "day_count_widget_parameter_group"
+        const val GROUP_POSITIVE = "positive_negative"
+        const val GROUP_UNMARKED = "unmarked"
+    }
+}
