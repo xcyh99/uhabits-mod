@@ -257,7 +257,7 @@ object FeatureShortcutCatalog {
                     )
                 }
             }.getOrDefault(emptyList())
-            val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings") }
+            val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings", "digitalClockShortcutManagement") }
                 .map { Entry(it.key, it.title, "", it.category) }
             return (cached + directEntries).distinctBy { it.key }
         }
