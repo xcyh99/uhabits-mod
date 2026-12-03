@@ -489,6 +489,108 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         livePreviews.forEach { update(it); it.invalidate() }
     }
 
+    private data class NativeFontFace(val file: File, val weight: Int)
+
+    private data class NativeFontFamily(val name: String, val faces: List<NativeFontFace>)
+
+    private fun loadNativeFontFamilies(): List<NativeFontFamily> {
+        if (android.os.Build.VERSION.SDK_INT < 29) return emptyList()
+        val groups = linkedMapOf<String, MutableList<NativeFontFace>>()
+        val suffix = Regex("(?i)([-_ ](thin|extralight|ultralight|light|regular|normal|medium|semibold|demibold|bold|extrabold|ultrabold|black|heavy|italic|oblique))+$")
+        listOf("/system/fonts", "/product/fonts", "/system_ext/fonts").map(::File)
+            .filter { it.isDirectory }.forEach { directory ->
+                directory.listFiles()?.filter { it.isFile && it.extension.lowercase() in setOf("ttf", "otf", "ttc") }?.forEach { file ->
+                    try {
+                        val font = android.graphics.fonts.Font.Builder(file).build()
+                        val rawName = file.nameWithoutExtension
+                        val family = rawName.replace(suffix, "").ifBlank { rawName }
+                        val faces = groups.getOrPut(family) { mutableListOf() }
+                        if (faces.none { it.weight == font.style.weight }) faces.add(NativeFontFace(file, font.style.weight))
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        return groups.map { (name, faces) -> NativeFontFamily(name, faces.sortedBy { it.weight }) }
+            .sortedBy { it.name.lowercase() }
+    }
+
+    private fun addNumberFontControls(parent: LinearLayout, isPositive: Boolean) {
+        val key = if (isPositive) positiveFontPath else unmarkedFontPath
+        val mirroredKey = if (isPositive) unmarkedFontPath else positiveFontPath
+        val families = loadNativeFontFamilies()
+        parent.addView(TextView(this).apply {
+            text = "第二行数字字体"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(dp(2), dp(16), dp(2), dp(4))
+        })
+        if (families.isEmpty()) {
+            parent.addView(TextView(this).apply {
+                text = "当前系统未能读取字体文件，字体选择暂不可用。"
+                textSize = 12f
+                setTextColor(secondary)
+            })
+            return
+        }
+        val savedPath = preferences.getString(key, "").orEmpty()
+        val savedFamily = families.indexOfFirst { family -> family.faces.any { it.file.absolutePath == savedPath } }
+            .let { if (it >= 0) it else 0 }
+        val spinner = Spinner(this)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, families.map { it.name })
+        spinner.setSelection(savedFamily)
+        parent.addView(spinner, LinearLayout.LayoutParams(-1, dp(44)))
+        val weightLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+        val weightSeek = SeekBar(this)
+        parent.addView(weightLabel)
+        parent.addView(weightSeek, LinearLayout.LayoutParams(-1, -2))
+        var updating = true
+        fun applyFace(index: Int, preferredPath: String = "") {
+            val faces = families[index.coerceIn(0, families.lastIndex)].faces
+            val faceIndex = faces.indexOfFirst { it.file.absolutePath == preferredPath }
+                .let { if (it >= 0) it else faces.indexOfFirst { face -> face.weight == 400 }.let { if (it >= 0) it else 0 } }
+            updating = true
+            weightSeek.max = (faces.size - 1).coerceAtLeast(0)
+            weightSeek.progress = faceIndex
+            weightSeek.visibility = if (faces.size > 1) android.view.View.VISIBLE else android.view.View.GONE
+            weightLabel.visibility = if (faces.size > 1) android.view.View.VISIBLE else android.view.View.GONE
+            weightLabel.text = if (faces.size > 1) "原生字重 " + faces[faceIndex].weight else "该字体只有一种可检测字重"
+            val path = faces[faceIndex].file.absolutePath
+            preferences.edit().putString(key, path).apply()
+            if (preferences.getBoolean(syncKey, false)) preferences.edit().putString(mirroredKey, path).apply()
+            val selected = try { android.graphics.Typeface.createFromFile(path) } catch (_: Exception) { null }
+            refreshLivePreviews { it.numberTypefaceOverride = selected }
+            updating = false
+        }
+        spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parentView: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                applyFace(position)
+            }
+        }
+        weightSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (updating) return
+                val faces = families[spinner.selectedItemPosition].faces
+                val face = faces[progress.coerceIn(0, faces.lastIndex)]
+                weightLabel.text = "原生字重 " + face.weight
+                val path = face.file.absolutePath
+                preferences.edit().putString(key, path).apply()
+                if (preferences.getBoolean(syncKey, false)) preferences.edit().putString(mirroredKey, path).apply()
+                val selected = try { android.graphics.Typeface.createFromFile(path) } catch (_: Exception) { null }
+                refreshLivePreviews { it.numberTypefaceOverride = selected }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
+        })
+        applyFace(savedFamily, savedPath)
+        parent.addView(TextView(this).apply {
+            text = "只使用系统字体文件；仅当同一字体存在多个原生字重时，才显示粗细滑动条。"
+            textSize = 11f
+            setTextColor(secondary)
+        })
+    }
+
     private fun addSpacingControl(
         parent: LinearLayout,
         label: String,
