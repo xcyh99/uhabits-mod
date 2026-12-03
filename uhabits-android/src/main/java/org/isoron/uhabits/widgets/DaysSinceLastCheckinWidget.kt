@@ -100,16 +100,14 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val horizontalPadding = 7f * density
         val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
 
-        // B87: all widget sizes, including 1x1, use one shared vertical layout:
-        // the title ink is anchored to the top, the footer ink to the bottom,
-        // and the number receives the entire space left between them.
-        val baseNumberSize = min(width * 0.86f, height * 0.94f)
+        // B87: preserve B86 number rendering and fitting rules, changing only
+        // the vertical layout. The title ink sits at the top, the footer ink at
+        // the bottom, and the number uses all remaining middle space.
         val referenceNumberSize = min(
             defaultFootprintWidth * density * 0.86f,
             defaultFootprintHeight * density * 0.94f
         ).coerceAtLeast(1f)
-        var titleScaleFactor =
-            (1f + 0.2f * (baseNumberSize / referenceNumberSize - 1f)).coerceAtLeast(1f)
+        var titleScaleFactor = 1f
 
         titlePaint.color = activeColor
         labelPaint.color = footerColor
@@ -120,13 +118,21 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             labelPaint.textSize = 7f * density * scale
         }
 
-        // Fit the title to one centered line before measuring its actual ink bounds.
         var title = habitName
         updateLineSizes(titleScaleFactor)
         while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
             title = title.dropLast(1)
         }
         if (title != habitName) title += "…"
+
+        val gapCount = (number.length - 1).coerceAtLeast(0)
+        val digitSpacingDp = when (number.length) {
+            2 -> 0.4f
+            3 -> 0.3f
+            4 -> 0.2f
+            else -> 0f
+        }
+        val digitSpacing = digitSpacingDp * density
 
         fun fitNumberSize(rowHeight: Float): Float {
             val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
@@ -147,22 +153,22 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             val footerBounds = android.graphics.Rect()
             titlePaint.getTextBounds(title, 0, title.length, titleBounds)
             labelPaint.getTextBounds(footerText, 0, footerText.length, footerBounds)
-
-            // Position actual glyph ink against the widget's top and bottom edges.
             val titleBaseline = -titleBounds.top.toFloat()
             val labelBaseline = height - footerBounds.bottom.toFloat()
             val titleInkBottom = titleBaseline + titleBounds.bottom
-            val labelInkTop = labelBaseline + footerBounds.top
+            val footerInkTop = labelBaseline + footerBounds.top
             val numberTop = titleInkBottom + verticalGap
-            val numberBottom = labelInkTop - verticalGap
-            return Triple(titleBaseline, labelBaseline, (numberBottom - numberTop).coerceAtLeast(1f))
+            val numberBottom = footerInkTop - verticalGap
+            return Triple(
+                titleBaseline,
+                labelBaseline,
+                (numberBottom - numberTop).coerceAtLeast(1f)
+            )
         }
 
         var vertical = measureVerticalSpace()
         var numberSize = fitNumberSize(vertical.third)
 
-        // Preserve the gentle B80 title/footer growth on larger footprints,
-        // then recalculate the remaining middle space using the final line sizes.
         titleScaleFactor =
             (1f + 0.2f * (numberSize / referenceNumberSize - 1f)).coerceAtLeast(1f)
         updateLineSizes(titleScaleFactor)
@@ -174,6 +180,12 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         vertical = measureVerticalSpace()
         numberSize = fitNumberSize(vertical.third)
 
+        // Keep the habit title on one centered line; truncate with an ellipsis if needed.
+        var title = habitName
+        while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
+            title = title.dropLast(1)
+        }
+        if (title != habitName) title += "…"
         val titleBaseline = vertical.first
         val labelBaseline = vertical.second
         val titleBoundsForCenter = android.graphics.Rect()
@@ -183,9 +195,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val numberTopLimit = titleBaseline + titleBoundsForCenter.bottom + verticalGap
         val numberBottomLimit = labelBaseline + footerBoundsForCenter.top - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
+        numberSize = fitNumberSize(availableNumberHeight)
 
         canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
-
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
         val digitWidthScale = 1.18f
