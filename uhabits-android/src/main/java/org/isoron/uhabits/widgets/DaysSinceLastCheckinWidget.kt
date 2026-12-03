@@ -32,6 +32,9 @@ class DaysSinceLastCheckinWidget(
     override fun refreshData(widgetView: View) {
         (widgetView as DaysSinceLastCheckinView).apply {
             habitName = habit.name
+            isDefaultFootprint = isDefaultWidgetDimensions
+            defaultFootprintWidth = defaultWidth.toFloat()
+            defaultFootprintHeight = defaultHeight.toFloat()
             dayCount = habit.computedEntries.getKnown()
                 .filter { it.completed && it.value != Entry.SKIP }
                 .maxByOrNull { it.date }
@@ -57,6 +60,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var footerText: String = "天未打卡"
     var cardBackgroundColor: Int = Color.DKGRAY
     var backgroundAlpha: Int = 255
+    var isDefaultFootprint: Boolean = true
+    var defaultFootprintWidth: Float = 80f
+    var defaultFootprintHeight: Float = 80f
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -96,31 +102,71 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val horizontalPadding = 7f * density
         val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
 
-        // Keep the habit title on one centered line; truncate with an ellipsis if needed.
-        titlePaint.textSize = 9f * density
+        // The default 1x1 footprint keeps the verified B66 drawing sizes and positions.
+        // Larger footprints scale the title/footer gently while reserving the visual emphasis
+        // for the number. All three lines remain native Paint text.
+        val baseNumberSize = min(width * 0.86f, height * 0.94f)
+        val referenceNumberSize = min(
+            defaultFootprintWidth * density * 0.86f,
+            defaultFootprintHeight * density * 0.94f
+        ).coerceAtLeast(1f)
+        var titleScaleFactor = if (isDefaultFootprint) 1f else
+            (1f + 0.2f * (baseNumberSize / referenceNumberSize - 1f)).coerceAtLeast(1f)
+
         titlePaint.color = activeColor
+        labelPaint.color = footerColor
+        val titleBaseline = height * 0.18f
+        val labelBaseline = height * 0.97f + 0.5f * density
+        val verticalGap = 0.5f * density
+
+        fun updateLineSizes(scale: Float) {
+            titlePaint.textSize = 9f * density * scale
+            labelPaint.textSize = 7f * density * scale
+        }
+
+        fun availableNumberHeight(): Float {
+            val titleBottom = titleBaseline + titlePaint.descent()
+            val labelTop = labelBaseline + labelPaint.ascent()
+            return (labelTop - titleBottom - verticalGap * 2f).coerceAtLeast(1f)
+        }
+
+        updateLineSizes(titleScaleFactor)
+        // Use the real font metrics, not a fixed multiplier, to fit the number vertically.
+        val numberMetricsAtUnitSize = numberPaint.fontMetrics
+        val fontHeightRatio = (numberMetricsAtUnitSize.descent -
+            numberMetricsAtUnitSize.ascent).coerceAtLeast(1f)
+        var availableHeight = availableNumberHeight()
+        var numberSize = if (isDefaultFootprint) {
+            min(baseNumberSize, availableHeight / 1.0f)
+        } else {
+            min(baseNumberSize, availableHeight / fontHeightRatio)
+        }
+
+        if (!isDefaultFootprint) {
+            // D ratio: the first and third lines grow by 20% of the number's growth.
+            titleScaleFactor = (1f + 0.2f * (numberSize / referenceNumberSize - 1f))
+                .coerceAtLeast(1f)
+            updateLineSizes(titleScaleFactor)
+            availableHeight = availableNumberHeight()
+            numberSize = min(baseNumberSize, availableHeight / fontHeightRatio)
+        }
+
+        // Keep the habit title on one centered line; truncate with an ellipsis if needed.
         var title = habitName
         while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
             title = title.dropLast(1)
         }
         if (title != habitName) title += "…"
-        val titleBaseline = height * 0.18f
         canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
 
-        // Use the actual single-line title boundary so the number can grow vertically.
         val titleBottom = titleBaseline + titlePaint.descent()
-        labelPaint.textSize = 7f * density
-        labelPaint.color = footerColor
-        val labelBaseline = height * 0.97f + 0.5f * density
         val labelTop = labelBaseline + labelPaint.ascent()
-        val verticalGap = 0.5f * density
         val numberTopLimit = titleBottom + verticalGap
         val numberBottomLimit = labelTop - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
-
-        val baseNumberSize = min(width * 0.86f, height * 0.94f)
-        // Let the enlarged digits use nearly the full vertical space between the title and label.
-        var numberSize = min(baseNumberSize, availableNumberHeight / 1.0f)
+        if (!isDefaultFootprint) {
+            numberSize = min(baseNumberSize, availableNumberHeight / fontHeightRatio)
+        }
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
         val digitWidthScale = 1.18f
