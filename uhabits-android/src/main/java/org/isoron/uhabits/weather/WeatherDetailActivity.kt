@@ -297,6 +297,41 @@ class WeatherDetailActivity : AppCompatActivity() {
         midnightCheckRunnable = null
     }
 
+    private fun scrollSectionToTop(
+        scroll: ScrollView,
+        target: View,
+        onPositioned: () -> Unit
+    ) {
+        scroll.post {
+            if (target.parent !== content) return@post
+
+            // ScrollView clamps scrollY to contentHeight - viewportHeight. When the
+            // hourly section is near the bottom, that clamp prevents its header from
+            // reaching the top edge. Add only the bottom space needed for exact alignment.
+            val requiredBottomPadding =
+                (target.top + scroll.height - content.height).coerceAtLeast(0)
+            if (requiredBottomPadding > content.paddingBottom) {
+                content.setPadding(
+                    content.paddingLeft,
+                    content.paddingTop,
+                    content.paddingRight,
+                    requiredBottomPadding
+                )
+                content.post {
+                    scroll.post {
+                        if (target.parent === content) {
+                            scroll.scrollTo(0, target.top.coerceAtLeast(0))
+                            onPositioned()
+                        }
+                    }
+                }
+            } else {
+                scroll.scrollTo(0, target.top.coerceAtLeast(0))
+                onPositioned()
+            }
+        }
+    }
+
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
         val pendingSection = pendingSectionTopScroll
@@ -307,13 +342,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 else -> forecastSectionAnchor
             }
             if (target != null) {
-                // Wait until the target is still attached after layout before consuming
-                // the pending request; a concurrent render may replace the old view.
-                scroll.post {
-                    if (target.parent === content) {
-                        pendingSectionTopScroll = null
-                        scroll.scrollTo(0, target.top.coerceAtLeast(0))
-                    }
+                scrollSectionToTop(scroll, target) {
+                    pendingSectionTopScroll = null
                 }
             }
         } else if (initialSectionPending) {
@@ -330,13 +360,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             // The hourly section may not exist until forecast data has loaded.
             // Keep the initial positioning pending rather than incorrectly jumping to the top.
             if (target != null) {
-                // The selected section starts at the top edge of the visible scroll area.
-                // Keep the request pending until the laid-out target is still attached.
-                scroll.post {
-                    if (target.parent === content) {
-                        initialSectionPending = false
-                        scroll.scrollTo(0, target.top.coerceAtLeast(0))
-                    }
+                scrollSectionToTop(scroll, target) {
+                    initialSectionPending = false
                 }
             }
         } else {
@@ -878,6 +903,9 @@ class WeatherDetailActivity : AppCompatActivity() {
         mergedHourWeatherView = null
         mergedHourTemperatureView = null
         val previousScrollY = weatherScrollView?.scrollY ?: 0
+        // B68: clear prior alignment space before rebuilding; the next initial
+        // section positioning will calculate the exact amount required.
+        content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, 0)
         pendingHourlyScrollX = hourlyScrollView?.scrollX
         hourlyScrollView = null
         staleStatusViews.clear()
