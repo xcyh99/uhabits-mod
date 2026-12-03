@@ -339,8 +339,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         }
         var updatingInput = false
         val seek = SeekBar(this).apply {
-            max = 200
-            progress = initial
+            max = 150
+            progress = initial - 50
         }
         fun saveScale(value: Int) {
             val bounded = value.coerceIn(50, 200)
@@ -355,9 +355,10 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                valueLabel.text = "$progress%"
+                val value = progress + 50
+                valueLabel.text = "$value%"
                 if (fromUser) {
-                    saveScale(progress)
+                    saveScale(value)
                     if (!input.hasFocus()) {
                         updatingInput = true
                         input.setText(progress.toString())
@@ -374,7 +375,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 if (updatingInput) return
                 val value = s?.toString()?.toIntOrNull() ?: return
                 val bounded = value.coerceIn(50, 200)
-                if (seek.progress != bounded) seek.progress = bounded
+                if (seek.progress != bounded - 50) seek.progress = bounded - 50
                 saveScale(bounded)
             }
             override fun afterTextChanged(s: Editable?) = Unit
@@ -395,7 +396,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                     updatingInput = true
                     input.setText("118")
                     updatingInput = false
-                    seek.progress = 118
+                    seek.progress = 68
                     saveScale(118)
                 }
             })
