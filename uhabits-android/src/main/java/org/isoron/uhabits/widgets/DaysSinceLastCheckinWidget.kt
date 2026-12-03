@@ -289,9 +289,15 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         // Preserve the original safety-fit and centering behavior.
         if (totalNumberWidth > maxTextWidth) {
-            val positiveGapWidth = digitGaps.filter { it > 0f }.sum()
-            val availableGlyphWidth = (maxTextWidth - positiveGapWidth).coerceAtLeast(1f)
-            val fitScale = availableGlyphWidth / glyphWidths.sum().coerceAtLeast(1f)
+            // Negative gaps are proportional to glyph advances. The previous
+            // fit calculation compressed glyphs against the full available
+            // width but ignored the negative gaps, leaving unused side space
+            // after compression. Include negative gaps in the scalable width.
+            val fitScale = calculateDigitFitScale(
+                glyphWidths,
+                digitGaps,
+                maxTextWidth
+            )
             numberPaint.textScaleX *= fitScale
             outlinePaint.textScaleX *= fitScale
             glyphWidths = measureGlyphWidths()
