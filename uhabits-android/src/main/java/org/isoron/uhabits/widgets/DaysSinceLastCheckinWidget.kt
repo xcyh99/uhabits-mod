@@ -86,17 +86,20 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         super.onDraw(canvas)
         val density = resources.displayMetrics.density
 
-        // The original 1x1 widget is an 80dp x 80dp drawing surface.
-        // Always draw that complete, unchanged layout first, then scale the whole
-        // canvas to the actual widget bounds. This transforms title, digits, footer,
-        // card, padding and spacing together (including non-uniform X/Y resizing).
+        // Keep the original B66 drawing path for the 1x1 footprint: use the
+        // actual measured width/height directly, without a Canvas transform.
+        // Only when the widget grows beyond the default 80dp footprint do we
+        // draw the original layout on its reference surface and scale it as a whole.
         val referenceWidth = 80f * density
         val referenceHeight = 80f * density
-        canvas.save()
-        canvas.scale(width / referenceWidth, height / referenceHeight)
+        val isSingleCell = width <= referenceWidth && height <= referenceHeight
+        if (!isSingleCell) {
+            canvas.save()
+            canvas.scale(width / referenceWidth, height / referenceHeight)
+        }
 
-        val layoutWidth = referenceWidth
-        val layoutHeight = referenceHeight
+        val layoutWidth = if (isSingleCell) width.toFloat() else referenceWidth
+        val layoutHeight = if (isSingleCell) height.toFloat() else referenceHeight
         val inset = 2f * density
         cardRect.set(inset, inset, layoutWidth - inset, layoutHeight - inset)
         val bg = (cardBackgroundColor and 0x00FFFFFF) or
@@ -175,6 +178,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             numberX += glyphWidths[index] + digitSpacing
         }
         canvas.drawText(footerText, layoutWidth / 2f, labelBaseline, labelPaint)
-        canvas.restore()
+        if (!isSingleCell) canvas.restore()
     }
 }
