@@ -1266,7 +1266,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     setSingleLine(true)
                     val styledDate = android.text.SpannableString(text)
                     styledDate.setSpan(
-                        android.text.style.RelativeSizeSpan(0.78f),
+                        android.text.style.RelativeSizeSpan(0.85f),
                         selectedWeekday.length,
                         styledDate.length,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -1287,6 +1287,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(4), 0, dp(3))
                     maxLines = 1
+                    includeFontPadding = false
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
                         this, 16, 22, 1, TypedValue.COMPLEX_UNIT_SP
@@ -1338,6 +1339,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(4), 0, dp(3))
                     maxLines = 1
+                    includeFontPadding = false
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
                         this, 16, 22, 1, TypedValue.COMPLEX_UNIT_SP
