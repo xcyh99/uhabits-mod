@@ -221,7 +221,6 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (isPositive) positiveWidthScale else unmarkedWidthScale,
             if (isPositive) unmarkedWidthScale else positiveWidthScale
         )
-        addLivePreview(content, isPositive)
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
     }
 
