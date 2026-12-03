@@ -16,6 +16,8 @@ import android.text.InputType
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import java.io.File
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
