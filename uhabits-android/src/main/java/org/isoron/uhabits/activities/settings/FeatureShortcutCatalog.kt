@@ -93,7 +93,7 @@ object FeatureShortcutCatalog {
 
     private val recommended = builtIns.filterNot { it.key == "widgetRestore" }.map { it.key }.toSet() + setOf("pictureShortcutWidgetSettings")
     private const val KEY_ALLOWED_MIGRATION_VERSION = "shortcut_candidate_migration_version"
-    private const val ALLOWED_MIGRATION_VERSION = 16
+    private const val ALLOWED_MIGRATION_VERSION = 17
 
     fun getEntries(context: Context, onProgress: ((String) -> Unit)? = null): List<Entry> {
         val result = mutableListOf<Entry>()
@@ -294,6 +294,7 @@ object FeatureShortcutCatalog {
             current.add("dayCountWidgetSettings")
             current.add("weatherWidgetSettings")
             current.add("weatherPageSettings")
+            current.add("digitalClockShortcutManagement")
             current.remove("settingsBackupRestore")
             val ownComponent = ComponentName(
                 context,
