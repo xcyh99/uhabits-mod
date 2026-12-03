@@ -111,6 +111,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         // The default 1x1 footprint keeps the verified B66 drawing sizes and positions.
         // Larger footprints scale the title/footer gently while reserving the visual emphasis
         // for the number. All three lines remain native Paint text.
+        // B81: for enlarged widgets, let the second-row number use as much of its
+        // available height as possible, while also calculating a proportional width limit.
+        // The 1x1 default footprint continues to use the verified B66 sizing path.
         val baseNumberSize = min(width * 0.86f, height * 0.94f)
         val referenceNumberSize = min(
             defaultFootprintWidth * density * 0.86f,
@@ -155,7 +158,24 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
                 .coerceAtLeast(1f)
             updateLineSizes(titleScaleFactor)
             availableHeight = availableNumberHeight()
-            numberSize = min(baseNumberSize, availableHeight / fontHeightRatio)
+
+            // Find the largest font size that fits both the second-row height and width.
+            // Measuring at 1px keeps the width calculation proportional to Paint textSize.
+            numberPaint.textSize = 1f
+            numberPaint.textScaleX = 1.18f
+            val unitGlyphWidth = number.sumOf { numberPaint.measureText(it.toString()).toDouble() }.toFloat()
+            val gapCount = (number.length - 1).coerceAtLeast(0)
+            val digitSpacingDp = when (number.length) {
+                2 -> 0.4f
+                3 -> 0.3f
+                4 -> 0.2f
+                else -> 0f
+            }
+            val digitSpacing = digitSpacingDp * density
+            val widthLimitedSize = (maxTextWidth - digitSpacing * gapCount)
+                .coerceAtLeast(1f) / unitGlyphWidth.coerceAtLeast(1f)
+            val heightLimitedSize = availableHeight / fontHeightRatio
+            numberSize = min(heightLimitedSize, widthLimitedSize).coerceAtLeast(1f)
         }
 
         // Keep the habit title on one centered line; truncate with an ellipsis if needed.
@@ -172,7 +192,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val numberBottomLimit = labelTop - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
         if (!useDefaultFootprint) {
-            numberSize = min(baseNumberSize, availableNumberHeight / fontHeightRatio)
+            // Reconfirm the final height limit after title/footer sizing, without stretching
+            // the glyphs vertically or horizontally.
+            numberSize = min(numberSize, availableNumberHeight / fontHeightRatio)
         }
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
