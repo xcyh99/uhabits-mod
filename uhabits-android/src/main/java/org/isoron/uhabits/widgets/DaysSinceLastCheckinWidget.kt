@@ -100,29 +100,17 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val horizontalPadding = 7f * density
         val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
 
-        // Determine the drawing mode from actual measured View bounds, not persisted
-        // widget options, which some launchers may not update immediately on resize.
-        val actualDefaultWidth = defaultFootprintWidth * density
-        val actualDefaultHeight = defaultFootprintHeight * density
-        val useDefaultFootprint =
-            width <= actualDefaultWidth * 1.12f &&
-            height <= actualDefaultHeight * 1.12f
-
-        // The default 1x1 footprint keeps the verified B66 drawing sizes and positions.
-        // Larger footprints scale the title/footer gently while reserving the visual emphasis
-        // for the number. All three lines remain native Paint text.
-        val baseNumberSize = min(width * 0.86f, height * 0.94f)
+        // B87: preserve B86 number rendering and fitting rules, changing only
+        // the vertical layout. The title ink sits at the top, the footer ink at
+        // the bottom, and the number uses all remaining middle space.
         val referenceNumberSize = min(
             defaultFootprintWidth * density * 0.86f,
             defaultFootprintHeight * density * 0.94f
         ).coerceAtLeast(1f)
-        var titleScaleFactor = if (useDefaultFootprint) 1f else
-            (1f + 0.2f * (baseNumberSize / referenceNumberSize - 1f)).coerceAtLeast(1f)
+        var titleScaleFactor = 1f
 
         titlePaint.color = activeColor
         labelPaint.color = footerColor
-        val titleBaseline = height * 0.18f
-        val labelBaseline = height * 0.97f + 0.5f * density
         val verticalGap = 0.5f * density
 
         fun updateLineSizes(scale: Float) {
@@ -130,15 +118,13 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             labelPaint.textSize = 7f * density * scale
         }
 
-        fun availableNumberHeight(): Float {
-            val titleBottom = titleBaseline + titlePaint.descent()
-            val labelTop = labelBaseline + labelPaint.ascent()
-            return (labelTop - titleBottom - verticalGap * 2f).coerceAtLeast(1f)
-        }
-
+        var title = habitName
         updateLineSizes(titleScaleFactor)
-        // Fit enlarged numbers by their actual ink bounds, not the font's unused
-        // ascent/descent space. This lets the second row use more of its real height.
+        while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
+            title = title.dropLast(1)
+        }
+        if (title != habitName) title += "…"
+
         val gapCount = (number.length - 1).coerceAtLeast(0)
         val digitSpacingDp = when (number.length) {
             2 -> 0.4f
@@ -150,9 +136,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         fun fitNumberSize(rowHeight: Float): Float {
             val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
-            // Height determines the enlarged font size. Width is handled later by
-            // the original 1x1 algorithm, which compresses glyph width without
-            // unnecessarily shrinking the whole number.
             var low = 1f
             var high = (safeInkHeight * 3f).coerceAtLeast(2f)
             repeat(24) {
@@ -160,47 +143,55 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
                 numberPaint.textSize = candidate
                 val inkBounds = android.graphics.Rect()
                 numberPaint.getTextBounds(number, 0, number.length, inkBounds)
-                if (inkBounds.height() <= safeInkHeight) {
-                    low = candidate
-                } else {
-                    high = candidate
-                }
+                if (inkBounds.height() <= safeInkHeight) low = candidate else high = candidate
             }
             return low
         }
 
-        var availableHeight = availableNumberHeight()
-        var numberSize = if (useDefaultFootprint) {
-            min(baseNumberSize, availableHeight / 1.0f)
-        } else {
-            fitNumberSize(availableHeight)
+        fun measureVerticalSpace(): Triple<Float, Float, Float> {
+            val titleBounds = android.graphics.Rect()
+            val footerBounds = android.graphics.Rect()
+            titlePaint.getTextBounds(title, 0, title.length, titleBounds)
+            labelPaint.getTextBounds(footerText, 0, footerText.length, footerBounds)
+            val titleBaseline = -titleBounds.top.toFloat()
+            val labelBaseline = height - footerBounds.bottom.toFloat()
+            val titleInkBottom = titleBaseline + titleBounds.bottom
+            val footerInkTop = labelBaseline + footerBounds.top
+            val numberTop = titleInkBottom + verticalGap
+            val numberBottom = footerInkTop - verticalGap
+            return Triple(
+                titleBaseline,
+                labelBaseline,
+                (numberBottom - numberTop).coerceAtLeast(1f)
+            )
         }
 
-        if (!useDefaultFootprint) {
-            // Keep the first and third rows' gentle B80 growth relationship.
-            titleScaleFactor = (1f + 0.2f * (numberSize / referenceNumberSize - 1f))
-                .coerceAtLeast(1f)
-            updateLineSizes(titleScaleFactor)
-            availableHeight = availableNumberHeight()
-            numberSize = fitNumberSize(availableHeight)
-        }
+        var vertical = measureVerticalSpace()
+        var numberSize = fitNumberSize(vertical.third)
 
-        // Keep the habit title on one centered line; truncate with an ellipsis if needed.
-        var title = habitName
+        titleScaleFactor =
+            (1f + 0.2f * (numberSize / referenceNumberSize - 1f)).coerceAtLeast(1f)
+        updateLineSizes(titleScaleFactor)
+        title = habitName
         while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
             title = title.dropLast(1)
         }
         if (title != habitName) title += "…"
-        canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
+        vertical = measureVerticalSpace()
+        numberSize = fitNumberSize(vertical.third)
 
-        val titleBottom = titleBaseline + titlePaint.descent()
-        val labelTop = labelBaseline + labelPaint.ascent()
-        val numberTopLimit = titleBottom + verticalGap
-        val numberBottomLimit = labelTop - verticalGap
+        val titleBaseline = vertical.first
+        val labelBaseline = vertical.second
+        val titleBoundsForCenter = android.graphics.Rect()
+        val footerBoundsForCenter = android.graphics.Rect()
+        titlePaint.getTextBounds(title, 0, title.length, titleBoundsForCenter)
+        labelPaint.getTextBounds(footerText, 0, footerText.length, footerBoundsForCenter)
+        val numberTopLimit = titleBaseline + titleBoundsForCenter.bottom + verticalGap
+        val numberBottomLimit = labelBaseline + footerBoundsForCenter.top - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
-        if (!useDefaultFootprint) {
-            numberSize = fitNumberSize(availableNumberHeight)
-        }
+        numberSize = fitNumberSize(availableNumberHeight)
+
+        canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
         val digitWidthScale = 1.18f

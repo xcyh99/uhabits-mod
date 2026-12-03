@@ -1,4 +1,5 @@
 # 111B80 actual-ink-height fitting experiment - build trigger
+# B87 build trigger enabled in default workflow
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
@@ -17,6 +18,8 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - dev
+      - 'widget-day-count-*'
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -117,6 +120,7 @@ on:
       - widget-day-count-111b77
       - widget-day-count-111b78
       - widget-day-count-111b80-height-ink-fit
+      - widget-day-count-b87-edge-space
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
