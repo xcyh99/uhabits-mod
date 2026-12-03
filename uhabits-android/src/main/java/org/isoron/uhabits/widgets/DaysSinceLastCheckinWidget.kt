@@ -42,6 +42,16 @@ class DaysSinceLastCheckinWidget(
             footerText = "天未打卡"
             cardBackgroundColor = StyledResources(context).getColor(R.attr.cardBgColor)
             backgroundAlpha = preferedBackgroundAlpha
+            // Keep B66's original drawing path only while the measured widget
+            // still occupies the 1x1 reference footprint. Some launchers resize
+            // the rendered view without updating the stored widget dimensions;
+            // detect that case from the measured view so all three text rows scale.
+            val density = context.resources.displayMetrics.density
+            val referenceWidth = 80f * density
+            val referenceHeight = 80f * density
+            useDirectLayout = isDefaultWidgetDimensions &&
+                width <= referenceWidth * 1.15f &&
+                height <= referenceHeight * 1.15f
             refresh()
         }
     }
@@ -57,6 +67,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var footerText: String = "天未打卡"
     var cardBackgroundColor: Int = Color.DKGRAY
     var backgroundAlpha: Int = 255
+    var useDirectLayout: Boolean = true
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -86,17 +97,20 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         super.onDraw(canvas)
         val density = resources.displayMetrics.density
 
-        // The original 1x1 widget is an 80dp x 80dp drawing surface.
-        // Always draw that complete, unchanged layout first, then scale the whole
-        // canvas to the actual widget bounds. This transforms title, digits, footer,
-        // card, padding and spacing together (including non-uniform X/Y resizing).
+        // The default 1x1 widget always follows B66: draw directly into
+        // the actual measured bounds. Do not infer its footprint from View
+        // width/height because launcher sizing can exceed the nominal 80dp.
+        // Resized widgets retain the reference-canvas scaling behavior.
         val referenceWidth = 80f * density
         val referenceHeight = 80f * density
-        canvas.save()
-        canvas.scale(width / referenceWidth, height / referenceHeight)
+        val directLayout = useDirectLayout
+        if (!directLayout) {
+            canvas.save()
+            canvas.scale(width / referenceWidth, height / referenceHeight)
+        }
 
-        val layoutWidth = referenceWidth
-        val layoutHeight = referenceHeight
+        val layoutWidth = if (directLayout) width.toFloat() else referenceWidth
+        val layoutHeight = if (directLayout) height.toFloat() else referenceHeight
         val inset = 2f * density
         cardRect.set(inset, inset, layoutWidth - inset, layoutHeight - inset)
         val bg = (cardBackgroundColor and 0x00FFFFFF) or
@@ -175,6 +189,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             numberX += glyphWidths[index] + digitSpacing
         }
         canvas.drawText(footerText, layoutWidth / 2f, labelBaseline, labelPaint)
-        canvas.restore()
+        if (!directLayout) canvas.restore()
     }
 }

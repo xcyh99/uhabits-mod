@@ -60,6 +60,17 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     }
     private var dimensions: WidgetDimensions
 
+    /**
+     * True when this widget is still using its configured default footprint.
+     * The measured View can be larger than the nominal 1x1 size because of
+     * launcher/wrapper sizing, so drawing mode must not be inferred from View bounds.
+     */
+    protected val isDefaultWidgetDimensions: Boolean
+        get() = dimensions.portraitWidth == defaultWidth &&
+            dimensions.portraitHeight == defaultHeight &&
+            dimensions.landscapeWidth == defaultWidth &&
+            dimensions.landscapeHeight == defaultHeight
+
     fun delete() {
         widgetPrefs.removeWidget(id)
     }
