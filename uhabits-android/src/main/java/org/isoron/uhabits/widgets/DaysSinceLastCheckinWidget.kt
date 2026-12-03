@@ -100,7 +100,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val horizontalPadding = 7f * density
         val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
 
-        // All widget sizes, including 1x1, use one shared vertical layout:
+        // B87: all widget sizes, including 1x1, use one shared vertical layout:
         // the title ink is anchored to the top, the footer ink to the bottom,
         // and the number receives the entire space left between them.
         val baseNumberSize = min(width * 0.86f, height * 0.94f)
