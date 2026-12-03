@@ -1,4 +1,5 @@
 # 111B80 actual-ink-height fitting experiment - build trigger
+# B87 build trigger enabled in default workflow
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
