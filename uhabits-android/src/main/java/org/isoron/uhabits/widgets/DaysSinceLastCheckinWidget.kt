@@ -61,6 +61,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var backgroundAlpha: Int = 255
     var defaultFootprintWidth: Float = 80f
     var defaultFootprintHeight: Float = 80f
+    var upperSpacingPreferenceKey: String = "widget_unmarked_upper_spacing_ratio"
+    var lowerSpacingPreferenceKey: String = "widget_unmarked_lower_spacing_ratio"
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -115,10 +117,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val spacingPreferences =
             androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val upperSpacingRatio = spacingPreferences
-            .getFloat("widget_unmarked_upper_spacing_ratio", 0f)
+            .getFloat(upperSpacingPreferenceKey, 0f)
             .coerceIn(0f, 0.25f)
         val lowerSpacingRatio = spacingPreferences
-            .getFloat("widget_unmarked_lower_spacing_ratio", 0f)
+            .getFloat(lowerSpacingPreferenceKey, 0f)
             .coerceIn(0f, 0.25f)
 
         fun spacingGaps(
