@@ -290,7 +290,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (updatingInput) return
                 val value = s?.toString()?.toIntOrNull() ?: return
-                val bounded = value.coerceIn(-20, 500)
+                val bounded = value.coerceIn(-20, 100)
                 if (seek.progress != bounded + 20) seek.progress = bounded + 20
                 saveWeight(bounded)
             }
