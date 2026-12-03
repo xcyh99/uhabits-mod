@@ -109,6 +109,7 @@ on:
       - best-streak-recent-highlight
       - b66-restore-old-unmarked-algorithm
       - weather-detail-b70-merged-card-layout
+      - weather-detail-b71-merged-card-layout
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
