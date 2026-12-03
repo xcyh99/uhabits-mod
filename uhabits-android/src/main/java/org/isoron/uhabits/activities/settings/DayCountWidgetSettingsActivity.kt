@@ -566,11 +566,18 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             val selected = try { android.graphics.Typeface.createFromFile(path) } catch (_: Exception) { null }
             refreshLivePreviews { it.numberTypefaceOverride = selected }
             updating = false
+            updateDayCountWidgets()
         }
+        var firstSpinnerSelection = true
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parentView: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                applyFace(position)
+                if (firstSpinnerSelection) {
+                    firstSpinnerSelection = false
+                    applyFace(position, if (position == savedFamily) savedPath else "")
+                } else {
+                    applyFace(position)
+                }
             }
         }
         weightSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
