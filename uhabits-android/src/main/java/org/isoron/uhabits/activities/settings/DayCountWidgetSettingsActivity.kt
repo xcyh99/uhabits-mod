@@ -34,6 +34,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val syncKey = "widget_day_count_spacing_sync"
     private val positiveWeight = "widget_positive_digit_spacing_weight"
     private val unmarkedWeight = "widget_unmarked_digit_spacing_weight"
+    private val positiveWidthScale = "widget_positive_digit_width_scale"
+    private val unmarkedWidthScale = "widget_unmarked_digit_width_scale"
     private var livePreview: DaysSinceLastCheckinView? = null
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -128,6 +130,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                         .putFloat(unmarkedLower, preferences.getFloat(positiveLower, 0f))
                         .putBoolean(unmarkedEqual, preferences.getBoolean(positiveEqual, false))
                         .putFloat(unmarkedWeight, preferences.getFloat(positiveWeight, 1f))
+                        .putFloat(unmarkedWidthScale, preferences.getFloat(positiveWidthScale, 1.18f))
                         .apply()
                 }
                 updateDayCountWidgets()
@@ -204,6 +207,11 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (isPositive) positiveWeight else unmarkedWeight,
             if (isPositive) unmarkedWeight else positiveWeight
         )
+        addDigitWidthScaleControl(
+            content,
+            if (isPositive) positiveWidthScale else unmarkedWidthScale,
+            if (isPositive) unmarkedWidthScale else positiveWidthScale
+        )
         addLivePreview(content, isPositive)
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
     }
@@ -247,6 +255,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded / 100f)
             editor.apply()
             valueLabel.text = "$bounded%"
+            livePreview?.digitSpacingWeightOverride = bounded / 100f
             livePreview?.invalidate()
             updateDayCountWidgets()
         }
@@ -299,6 +308,101 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         })
     }
 
+
+    private fun addDigitWidthScaleControl(parent: LinearLayout, key: String, mirroredKey: String) {
+        parent.addView(TextView(this).apply {
+            text = "数字字形横向比例"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(dp(2), dp(18), dp(2), dp(4))
+        })
+        parent.addView(TextView(this).apply {
+            text = "默认 118%（1.18f），保持 B90 原有数字宽度；低于 100% 更瘦，高于 100% 更宽。范围 50%–200%。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(6))
+        })
+        val initial = (preferences.getFloat(key, 1.18f) * 100f).toInt().coerceIn(50, 200)
+        val valueLabel = TextView(this).apply {
+            text = "$initial%"
+            textSize = 13f
+            setTextColor(secondary)
+        }
+        parent.addView(valueLabel)
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+            setText(initial.toString())
+            setSelectAllOnFocus(true)
+            setEms(5)
+        }
+        var updatingInput = false
+        val seek = SeekBar(this).apply {
+            max = 150
+            progress = initial - 50
+        }
+        fun saveScale(value: Int) {
+            val bounded = value.coerceIn(50, 200)
+            val scale = bounded / 100f
+            val editor = preferences.edit().putFloat(key, scale)
+            if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, scale)
+            editor.apply()
+            valueLabel.text = "$bounded%"
+            livePreview?.digitWidthScaleOverride = scale
+            livePreview?.invalidate()
+            updateDayCountWidgets()
+        }
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = progress + 50
+                valueLabel.text = "$value%"
+                if (fromUser) {
+                    saveScale(value)
+                    if (!input.hasFocus()) {
+                        updatingInput = true
+                        input.setText(value.toString())
+                        updatingInput = false
+                    }
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (updatingInput) return
+                val value = s?.toString()?.toIntOrNull() ?: return
+                val bounded = value.coerceIn(50, 200)
+                if (seek.progress != bounded - 50) seek.progress = bounded - 50
+                saveScale(bounded)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        parent.addView(seek, LinearLayout.LayoutParams(-1, -2))
+        parent.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
+            addView(TextView(this@DayCountWidgetSettingsActivity).apply {
+                text = "%"
+                setTextColor(secondary)
+                setPadding(dp(6), 0, dp(12), 0)
+            })
+            addView(Button(this@DayCountWidgetSettingsActivity).apply {
+                text = "恢复默认"
+                setOnClickListener {
+                    updatingInput = true
+                    input.setText("118")
+                    updatingInput = false
+                    seek.progress = 68
+                    saveScale(118)
+                }
+            })
+        })
+    }
+
     private fun addLivePreview(parent: LinearLayout, isPositive: Boolean) {
         parent.addView(TextView(this).apply {
             text = "实时组件预览"
@@ -315,7 +419,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         })
         val preview = DaysSinceLastCheckinView(this).apply {
             habitName = "习惯名称"
-            dayCount = 1234
+            dayCount = 8888
             activeColor = Color.rgb(174, 120, 255)
             footerColor = if (isPositive) Color.rgb(0, 230, 118) else Color.rgb(184, 184, 184)
             footerText = if (isPositive) "2026-12-03" else "天未打卡"
@@ -326,6 +430,13 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             upperSpacingPreferenceKey = if (isPositive) positiveUpper else unmarkedUpper
             lowerSpacingPreferenceKey = if (isPositive) positiveLower else unmarkedLower
             digitSpacingWeightPreferenceKey = if (isPositive) positiveWeight else unmarkedWeight
+            digitWidthScalePreferenceKey = if (isPositive) positiveWidthScale else unmarkedWidthScale
+            digitSpacingWeightOverride = preferences.getFloat(
+                if (isPositive) positiveWeight else unmarkedWeight, 1f
+            )
+            digitWidthScaleOverride = preferences.getFloat(
+                if (isPositive) positiveWidthScale else unmarkedWidthScale, 1.18f
+            )
         }
         livePreview = preview
         parent.addView(preview, LinearLayout.LayoutParams(dp(180), dp(180)).apply {

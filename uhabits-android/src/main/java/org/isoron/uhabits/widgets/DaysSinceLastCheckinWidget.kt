@@ -64,6 +64,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var upperSpacingPreferenceKey: String = "widget_unmarked_upper_spacing_ratio"
     var lowerSpacingPreferenceKey: String = "widget_unmarked_lower_spacing_ratio"
     var digitSpacingWeightPreferenceKey: String = "widget_unmarked_digit_spacing_weight"
+    var digitWidthScalePreferenceKey: String = "widget_unmarked_digit_width_scale"
+    // Explicit overrides keep the settings preview in lockstep with the values being edited.
+    var digitSpacingWeightOverride: Float? = null
+    var digitWidthScaleOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -156,8 +160,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             4 -> 0.2f
             else -> 0f
         }
-        val digitSpacingWeight = spacingPreferences
-            .getFloat(digitSpacingWeightPreferenceKey, 1f)
+        val digitSpacingWeight = (digitSpacingWeightOverride
+            ?: spacingPreferences.getFloat(digitSpacingWeightPreferenceKey, 1f))
             .coerceIn(0f, 5f)
         val digitSpacing = digitSpacingDp * digitSpacingWeight * density
 
@@ -223,7 +227,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
-        val digitWidthScale = 1.18f
+        val digitWidthScale = (digitWidthScaleOverride
+            ?: spacingPreferences.getFloat(digitWidthScalePreferenceKey, 1.18f))
+            .coerceIn(0.5f, 2f)
         numberPaint.textScaleX = digitWidthScale
         outlinePaint.textScaleX = digitWidthScale
         numberPaint.textSize = numberSize
