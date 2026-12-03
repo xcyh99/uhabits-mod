@@ -16,6 +16,7 @@ import android.text.InputType
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
+import java.io.File
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
@@ -38,6 +39,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val unmarkedWidthScale = "widget_unmarked_digit_width_scale"
     private val positiveHorizontalPadding = "widget_positive_horizontal_padding_dp"
     private val unmarkedHorizontalPadding = "widget_unmarked_horizontal_padding_dp"
+    private val positiveFontPath = "widget_positive_number_font_path"
+    private val unmarkedFontPath = "widget_unmarked_number_font_path"
     private val livePreviews = mutableListOf<DaysSinceLastCheckinView>()
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -206,6 +209,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         lowerSeek = addSpacingControl(content, "第二行下间距", lowerKey, mirroredLowerKey,
             equalKey, upperKey, mirroredUpperKey, { upperSeek })
         addLivePreview(content, isPositive)
+        addNumberFontControls(content, isPositive)
         addHorizontalPaddingControl(
             content,
             if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding,
