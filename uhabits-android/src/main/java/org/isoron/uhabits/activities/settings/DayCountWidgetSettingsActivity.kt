@@ -424,6 +424,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             }
             livePreviews.add(preview)
             column.addView(preview, LinearLayout.LayoutParams(-1, dp(142)))
+            lateinit var digitSeek: SeekBar
             val inputRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -454,7 +455,6 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                     })
                 }, LinearLayout.LayoutParams(0, dp(38), 1f))
             }
-            lateinit var digitSeek: SeekBar
             digitSeek = SeekBar(this).apply {
                 max = 8; progress = initialValue.length - 1
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
