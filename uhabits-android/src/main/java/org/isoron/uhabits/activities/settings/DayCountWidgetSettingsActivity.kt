@@ -320,7 +320,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
 
     private fun addHorizontalPaddingControl(parent: LinearLayout, key: String, mirroredKey: String) {
         val stored = preferences.getFloat(key, 7f)
-        val initial = stored.coerceIn(0f, 20f)
+        val initial = stored.coerceIn(-10f, 20f)
         if (stored != initial) preferences.edit().putFloat(key, initial).apply()
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(2), dp(2), dp(2), 0) }
         row.addView(TextView(this).apply {
@@ -331,21 +331,21 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         row.addView(TextView(this).apply { text = " dp"; textSize = 12f; setTextColor(secondary) })
         parent.addView(row)
         parent.addView(SeekBar(this).apply {
-            max = 40; progress = (initial * 2f).toInt().coerceIn(0, 40)
+            max = 60; progress = ((initial + 10f) * 2f).toInt().coerceIn(0, 60)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 private fun save(value: Float) {
-                    val bounded = value.coerceIn(0f, 20f)
+                    val bounded = value.coerceIn(-10f, 20f)
                     val editor = preferences.edit().putFloat(key, bounded)
                     if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded)
                     editor.apply(); valueLabel.text = formatPadding(bounded)
                     refreshLivePreviews { it.horizontalPaddingOverride = bounded }
                 }
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) { if (fromUser) save(progress / 2f) }
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) { if (fromUser) save(-10f + progress / 2f) }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
                 override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
             })
         })
-        parent.addView(TextView(this).apply { text = "范围 0–20dp，默认 7dp。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(2)) })
+        parent.addView(TextView(this).apply { text = "范围 -10–20dp，默认 7dp。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(2)) })
     }
 
     private fun formatPadding(value: Float): String =
@@ -392,19 +392,22 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             text = "实时组件预览"; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); setPadding(dp(2), dp(8), dp(2), dp(2))
         })
         parent.addView(TextView(this).apply {
-            text = "两张预览分别调整位数；参数变化会同步更新。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(4))
+            text = "可输入数字，也可滑动调整位数；滑动补位时使用数字 8。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(4))
         })
         livePreviews.clear()
         val columns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        intArrayOf(1, 6).forEachIndexed { index, initialCount ->
+        val initialValues = listOf("8", "888888")
+        initialValues.forEachIndexed { index, initialValue ->
             val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            var originalDigits = initialValue
+            var displayedDigits = initialValue
             val heading = TextView(this).apply {
-                text = if (index == 0) "预览一（1位）" else "预览二（6位）"
+                text = "预览" + (if (index == 0) "一" else "二") + "（" + initialValue.length + "位）"
                 textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(2))
             }
             column.addView(heading)
             val preview = DaysSinceLastCheckinView(this).apply {
-                habitName = "习惯名称"; dayCount = if (initialCount == 1) 1 else 123456
+                habitName = "习惯名称"; dayCount = initialValue.toInt()
                 activeColor = Color.rgb(174, 120, 255)
                 footerColor = if (isPositive) Color.rgb(0, 230, 118) else Color.rgb(184, 184, 184)
                 footerText = if (isPositive) "2026-12-03" else "天未打卡"
@@ -415,24 +418,64 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 digitSpacingWeightPreferenceKey = if (isPositive) positiveWeight else unmarkedWeight
                 digitWidthScalePreferenceKey = if (isPositive) positiveWidthScale else unmarkedWidthScale
                 horizontalPaddingPreferenceKey = if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding
-                horizontalPaddingOverride = preferences.getFloat(if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f).coerceIn(0f, 20f)
+                horizontalPaddingOverride = preferences.getFloat(if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f).coerceIn(-10f, 20f)
                 digitSpacingWeightOverride = preferences.getFloat(if (isPositive) positiveWeight else unmarkedWeight, 1f)
                 digitWidthScaleOverride = preferences.getFloat(if (isPositive) positiveWidthScale else unmarkedWidthScale, 1.18f)
             }
             livePreviews.add(preview)
             column.addView(preview, LinearLayout.LayoutParams(-1, dp(142)))
-            column.addView(SeekBar(this).apply {
-                max = 5; progress = initialCount - 1
+            val inputRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(TextView(this@DayCountWidgetSettingsActivity).apply {
+                    text = "数字"; textSize = 11f; setTextColor(secondary)
+                })
+                addView(EditText(this@DayCountWidgetSettingsActivity).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    setSingleLine(true)
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(9))
+                    setText(initialValue)
+                    textSize = 13f
+                    setPadding(dp(4), 0, dp(4), 0)
+                    addTextChangedListener(object : TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                            val value = s?.toString().orEmpty()
+                            if (value.isEmpty()) return
+                            originalDigits = value
+                            displayedDigits = value
+                            val countNow = value.length.coerceIn(1, 9)
+                            heading.text = "预览" + (if (index == 0) "一" else "二") + "（" + countNow + "位）"
+                            preview.dayCount = value.toIntOrNull()
+                            preview.invalidate()
+                            digitSeek.progress = countNow - 1
+                        }
+                        override fun afterTextChanged(s: Editable?) = Unit
+                    })
+                }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            }
+            lateinit var digitSeek: SeekBar
+            digitSeek = SeekBar(this).apply {
+                max = 8; progress = initialValue.length - 1
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        val digits = progress + 1
-                        heading.text = "预览" + (if (index == 0) "一" else "二") + "（" + digits + "位）"
-                        if (fromUser) { preview.dayCount = "123456".take(digits).toInt(); preview.invalidate() }
+                        if (!fromUser) return
+                        val targetLength = progress + 1
+                        displayedDigits = if (targetLength <= originalDigits.length) {
+                            originalDigits.take(targetLength)
+                        } else {
+                            originalDigits + "8".repeat(targetLength - originalDigits.length)
+                        }
+                        heading.text = "预览" + (if (index == 0) "一" else "二") + "（" + targetLength + "位）"
+                        preview.dayCount = displayedDigits.toIntOrNull()
+                        preview.invalidate()
                     }
                     override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
                     override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
                 })
-            }, LinearLayout.LayoutParams(-1, -2))
+            }
+            column.addView(inputRow)
+            column.addView(digitSeek, LinearLayout.LayoutParams(-1, -2))
             columns.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply { if (index == 0) rightMargin = dp(4) else leftMargin = dp(4) })
         }
         parent.addView(columns, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
