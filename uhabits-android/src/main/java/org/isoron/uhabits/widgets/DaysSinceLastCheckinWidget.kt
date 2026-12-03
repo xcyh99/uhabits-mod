@@ -85,8 +85,16 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val density = resources.displayMetrics.density
+        // Render with the original square-widget layout algorithm, then stretch the
+        // completed drawing independently on X/Y to match the launcher's widget bounds.
+        // This keeps the existing 2/3/4-digit fitting and spacing logic unchanged.
+        val logicalSize = min(width, height).coerceAtLeast(1).toFloat()
+        canvas.save()
+        canvas.scale(width / logicalSize, height / logicalSize)
+        val layoutWidth = logicalSize
+        val layoutHeight = logicalSize
         val inset = 2f * density
-        cardRect.set(inset, inset, width - inset, height - inset)
+        cardRect.set(inset, inset, layoutWidth - inset, layoutHeight - inset)
         val bg = (cardBackgroundColor and 0x00FFFFFF) or
             ((Color.alpha(cardBackgroundColor) * backgroundAlpha / 255) shl 24)
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bg }
@@ -94,7 +102,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         val number = dayCount?.toString() ?: "—"
         val horizontalPadding = 7f * density
-        val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
+        val maxTextWidth = (layoutWidth - horizontalPadding * 2f).coerceAtLeast(1f)
 
         // Keep the habit title on one centered line; truncate with an ellipsis if needed.
         titlePaint.textSize = 9f * density
@@ -104,21 +112,21 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             title = title.dropLast(1)
         }
         if (title != habitName) title += "…"
-        val titleBaseline = height * 0.18f
-        canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
+        val titleBaseline = layoutHeight * 0.18f
+        canvas.drawText(title, layoutWidth / 2f, titleBaseline, titlePaint)
 
         // Use the actual single-line title boundary so the number can grow vertically.
         val titleBottom = titleBaseline + titlePaint.descent()
         labelPaint.textSize = 7f * density
         labelPaint.color = footerColor
-        val labelBaseline = height * 0.97f + 0.5f * density
+        val labelBaseline = layoutHeight * 0.97f + 0.5f * density
         val labelTop = labelBaseline + labelPaint.ascent()
         val verticalGap = 0.5f * density
         val numberTopLimit = titleBottom + verticalGap
         val numberBottomLimit = labelTop - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
 
-        val baseNumberSize = min(width * 0.86f, height * 0.94f)
+        val baseNumberSize = min(layoutWidth * 0.86f, layoutHeight * 0.94f)
         // Let the enlarged digits use nearly the full vertical space between the title and label.
         var numberSize = min(baseNumberSize, availableNumberHeight / 1.0f)
         // Keep each digit at the same natural width regardless of digit count.
@@ -168,6 +176,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             numberPaint.clearShadowLayer()
             numberX += glyphWidths[index] + digitSpacing
         }
-        canvas.drawText(footerText, width / 2f, labelBaseline, labelPaint)
+        canvas.drawText(footerText, layoutWidth / 2f, labelBaseline, labelPaint)
+        canvas.restore()
     }
 }
