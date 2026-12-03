@@ -263,8 +263,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded / 100f)
             editor.apply()
             valueLabel.text = "$bounded%"
-            livePreview?.digitSpacingWeightOverride = bounded / 100f
-            livePreview?.invalidate()
+            refreshLivePreviews { it.digitSpacingWeightOverride = bounded / 100f }
             updateDayCountWidgets()
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -486,7 +485,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                             if (equal) editor.putFloat(peerOtherKey, ratio)
                         }
                         editor.apply()
-                        livePreview?.invalidate()
+                        refreshLivePreviews()
                         updateDayCountWidgets()
                     }
                 }
