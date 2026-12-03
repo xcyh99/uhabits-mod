@@ -44,6 +44,7 @@ class TimeRecordWidget(
             // Elapsed and countdown time-record widgets share one parameter group.
             upperSpacingPreferenceKey = "widget_positive_upper_spacing_ratio"
             lowerSpacingPreferenceKey = "widget_positive_lower_spacing_ratio"
+            digitSpacingWeightPreferenceKey = "widget_positive_digit_spacing_weight"
             if (item == null) {
                 habitName = context.getString(R.string.time_records_widget_unconfigured)
                 dayCount = null
