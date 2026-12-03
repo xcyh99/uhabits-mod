@@ -361,7 +361,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                     saveScale(value)
                     if (!input.hasFocus()) {
                         updatingInput = true
-                        input.setText(progress.toString())
+                        input.setText(value.toString())
                         updatingInput = false
                     }
                 }
