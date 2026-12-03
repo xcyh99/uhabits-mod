@@ -32,7 +32,6 @@ class DaysSinceLastCheckinWidget(
     override fun refreshData(widgetView: View) {
         (widgetView as DaysSinceLastCheckinView).apply {
             habitName = habit.name
-            useDefaultFootprint = isDefaultWidgetDimensions
             defaultFootprintWidth = defaultWidth.toFloat()
             defaultFootprintHeight = defaultHeight.toFloat()
             dayCount = habit.computedEntries.getKnown()
@@ -60,7 +59,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var footerText: String = "天未打卡"
     var cardBackgroundColor: Int = Color.DKGRAY
     var backgroundAlpha: Int = 255
-    var useDefaultFootprint: Boolean = true
     var defaultFootprintWidth: Float = 80f
     var defaultFootprintHeight: Float = 80f
 
