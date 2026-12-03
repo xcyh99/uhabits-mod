@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.EditText
 import android.widget.Button
 import android.text.Editable
@@ -434,7 +435,18 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 } catch (_: Exception) { null }
             }
             livePreviews.add(preview)
-            column.addView(preview, LinearLayout.LayoutParams(-1, dp(142)))
+
+            // Keep the preview card square, matching the widget's 1:1 footprint.
+            val previewFrame = object : FrameLayout(this@DayCountWidgetSettingsActivity) {
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    val measuredWidth = MeasureSpec.getSize(widthMeasureSpec)
+                    val squareSpec = MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY)
+                    super.onMeasure(widthMeasureSpec, squareSpec)
+                }
+            }
+            previewFrame.addView(preview, FrameLayout.LayoutParams(-1, -1))
+            column.addView(previewFrame, LinearLayout.LayoutParams(-1, -2))
+
             lateinit var digitSeek: SeekBar
             val inputRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -487,7 +499,9 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             }
             column.addView(inputRow)
             column.addView(digitSeek, LinearLayout.LayoutParams(-1, -2))
-            columns.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply { if (index == 0) rightMargin = dp(4) else leftMargin = dp(4) })
+            columns.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (index == 0) rightMargin = dp(4) else leftMargin = dp(4)
+            })
         }
         parent.addView(columns, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
     }
@@ -509,10 +523,13 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 directory.listFiles()?.filter { it.isFile && it.extension.lowercase() in setOf("ttf", "otf", "ttc") }?.forEach { file ->
                     try {
                         val font = android.graphics.fonts.Font.Builder(file).build()
-                        val rawName = file.nameWithoutExtension
-                        val family = rawName.replace(suffix, "").ifBlank { rawName }
-                        val faces = groups.getOrPut(family) { mutableListOf() }
-                        if (faces.none { it.weight == font.style.weight }) faces.add(NativeFontFace(file, font.style.weight))
+                        // Only expose upright faces. Never relabel an italic/oblique face as normal.
+                        if (font.style.slant == android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT) {
+                            val rawName = file.nameWithoutExtension
+                            val family = rawName.replace(suffix, "").ifBlank { rawName }
+                            val faces = groups.getOrPut(family) { mutableListOf() }
+                            if (faces.none { it.weight == font.style.weight }) faces.add(NativeFontFace(file, font.style.weight))
+                        }
                     } catch (_: Exception) {
                     }
                 }
@@ -534,72 +551,107 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         })
         if (families.isEmpty()) {
             parent.addView(TextView(this).apply {
-                text = "当前系统未能读取字体文件，字体选择暂不可用。"
+                text = "当前系统未能读取可用的正常体字体文件，字体选择暂不可用。"
                 textSize = 12f
                 setTextColor(secondary)
             })
             return
         }
+
         val savedPath = preferences.getString(key, "").orEmpty()
         val savedFamily = families.indexOfFirst { family -> family.faces.any { it.file.absolutePath == savedPath } }
-            .let { if (it >= 0) it else 0 }
         val spinner = Spinner(this)
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, families.map { it.name })
-        spinner.setSelection(savedFamily)
+        spinner.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            listOf("系统默认字体") + families.map { it.name }
+        )
+        spinner.setSelection(if (savedFamily >= 0 && savedPath.isNotBlank()) savedFamily + 1 else 0)
         parent.addView(spinner, LinearLayout.LayoutParams(-1, dp(44)))
-        val weightLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
-        val weightSeek = SeekBar(this)
+
+        val weightLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary); visibility = android.view.View.GONE }
+        val weightSeek = SeekBar(this).apply { visibility = android.view.View.GONE }
         parent.addView(weightLabel)
         parent.addView(weightSeek, LinearLayout.LayoutParams(-1, -2))
-        var updating = true
-        fun applyFace(index: Int, preferredPath: String = "") {
-            val faces = families[index.coerceIn(0, families.lastIndex)].faces
+
+        fun resetToDefault() {
+            val editor = preferences.edit().remove(key)
+            if (preferences.getBoolean(syncKey, false)) editor.remove(mirroredKey)
+            editor.apply()
+            weightLabel.visibility = android.view.View.GONE
+            weightSeek.visibility = android.view.View.GONE
+            spinner.setSelection(0)
+            refreshLivePreviews { it.numberTypefaceOverride = null }
+            updateDayCountWidgets()
+        }
+
+        fun applyFace(familyIndex: Int, preferredPath: String = "") {
+            val faces = families[familyIndex.coerceIn(0, families.lastIndex)].faces
             val faceIndex = faces.indexOfFirst { it.file.absolutePath == preferredPath }
                 .let { if (it >= 0) it else faces.indexOfFirst { face -> face.weight == 400 }.let { if (it >= 0) it else 0 } }
-            updating = true
             weightSeek.max = (faces.size - 1).coerceAtLeast(0)
             weightSeek.progress = faceIndex
             weightSeek.visibility = if (faces.size > 1) android.view.View.VISIBLE else android.view.View.GONE
             weightLabel.visibility = if (faces.size > 1) android.view.View.VISIBLE else android.view.View.GONE
             weightLabel.text = if (faces.size > 1) "原生字重 " + faces[faceIndex].weight else "该字体只有一种可检测字重"
             val path = faces[faceIndex].file.absolutePath
-            preferences.edit().putString(key, path).apply()
-            if (preferences.getBoolean(syncKey, false)) preferences.edit().putString(mirroredKey, path).apply()
+            val editor = preferences.edit().putString(key, path)
+            if (preferences.getBoolean(syncKey, false)) editor.putString(mirroredKey, path)
+            editor.apply()
             val selected = try { android.graphics.Typeface.createFromFile(path) } catch (_: Exception) { null }
             refreshLivePreviews { it.numberTypefaceOverride = selected }
-            updating = false
             updateDayCountWidgets()
         }
-        var firstSpinnerSelection = true
+
+        var initializing = true
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parentView: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                if (firstSpinnerSelection) {
-                    firstSpinnerSelection = false
-                    applyFace(position, if (position == savedFamily) savedPath else "")
+                if (initializing) {
+                    initializing = false
+                    return
+                }
+                if (position == 0) {
+                    resetToDefault()
                 } else {
-                    applyFace(position)
+                    applyFace(position - 1)
                 }
             }
         }
         weightSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (updating) return
-                val faces = families[spinner.selectedItemPosition].faces
+                if (!fromUser) return
+                val faces = families[(spinner.selectedItemPosition - 1).coerceIn(0, families.lastIndex)].faces
                 val face = faces[progress.coerceIn(0, faces.lastIndex)]
                 weightLabel.text = "原生字重 " + face.weight
                 val path = face.file.absolutePath
-                preferences.edit().putString(key, path).apply()
-                if (preferences.getBoolean(syncKey, false)) preferences.edit().putString(mirroredKey, path).apply()
+                val editor = preferences.edit().putString(key, path)
+                if (preferences.getBoolean(syncKey, false)) editor.putString(mirroredKey, path)
+                editor.apply()
                 val selected = try { android.graphics.Typeface.createFromFile(path) } catch (_: Exception) { null }
                 refreshLivePreviews { it.numberTypefaceOverride = selected }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
         })
-        applyFace(savedFamily, savedPath)
+
+        if (savedPath.isNotBlank() && savedFamily >= 0) {
+            applyFace(savedFamily, savedPath)
+        }
+
+        parent.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@DayCountWidgetSettingsActivity).apply {
+                text = "恢复默认字体"; textSize = 12f; setTextColor(secondary)
+            }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            addView(Button(this@DayCountWidgetSettingsActivity).apply {
+                text = "恢复默认"
+                setOnClickListener { resetToDefault() }
+            })
+        })
         parent.addView(TextView(this).apply {
-            text = "只使用系统字体文件；仅当同一字体存在多个原生字重时，才显示粗细滑动条。"
+            text = "仅显示正常体字体；同一字体存在多个原生字重时，才显示粗细滑动条。"
             textSize = 11f
             setTextColor(secondary)
         })
