@@ -1246,9 +1246,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                     background = weatherCardBackground()
                     elevation = dp(3).toFloat()
                 }
+                // B70: keep the original three information rows and the card's
+                // original height, but place each first row on the left and the
+                // weather description + existing third row on the right.
+                // Only the weather-description labels grow from 13sp to 16sp.
                 val leftSummary = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                 }
                 val selectedWeekday = WeatherRepository.dayLabel(
                     selected.date, useWeekdayLabels = true
@@ -1268,9 +1272,16 @@ class WeatherDetailActivity : AppCompatActivity() {
                     )
                     text = styledDate
                 }
-                leftSummary.addView(mergedDateLabel)
-                leftSummary.addView(label(
-                    WeatherRepository.weatherText(selected.code), 13f, true, cardPrimary
+                leftSummary.addView(
+                    mergedDateLabel,
+                    LinearLayout.LayoutParams(0, -1, 0.9f)
+                )
+                val dailyDetails = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                }
+                dailyDetails.addView(label(
+                    WeatherRepository.weatherText(selected.code), 16f, true, cardPrimary
                 ).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(4), 0, dp(3))
@@ -1283,14 +1294,21 @@ class WeatherDetailActivity : AppCompatActivity() {
                 dailyTemperature.addView(label("${selected.high}°", 16f, true, highTemperatureColor))
                 dailyTemperature.addView(label(" / ", 12f, color = cardSecondary))
                 dailyTemperature.addView(label("${selected.low}°", 16f, true, lowTemperatureColor))
-                leftSummary.addView(dailyTemperature)
-                mergedSummary.addView(leftSummary, LinearLayout.LayoutParams(0, -2, 1f))
+                dailyDetails.addView(dailyTemperature)
+                leftSummary.addView(
+                    dailyDetails,
+                    LinearLayout.LayoutParams(0, -1, 1.1f)
+                )
+                mergedSummary.addView(
+                    leftSummary,
+                    LinearLayout.LayoutParams(0, dp(52), 1f)
+                )
                 mergedSummary.addView(View(this).apply {
                     setBackgroundColor(cardStroke)
                 }, LinearLayout.LayoutParams(dp(1), dp(48)))
                 val rightSummary = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                 }
                 val initialTime = initialMergedHour?.let { hour ->
                     if (hour.time.substring(0, 10) != selected.date) "次日 00:00"
@@ -1298,10 +1316,19 @@ class WeatherDetailActivity : AppCompatActivity() {
                 } ?: "暂无时刻"
                 mergedHourTimeView = label(initialTime, 13f, true, cardPrimary).apply {
                     gravity = Gravity.CENTER
+                    setSingleLine(true)
+                }
+                rightSummary.addView(
+                    mergedHourTimeView,
+                    LinearLayout.LayoutParams(0, -1, 0.9f)
+                )
+                val hourlyDetails = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
                 }
                 mergedHourWeatherView = label(
                     initialMergedHour?.let { WeatherRepository.weatherText(it.code) } ?: "暂无天气",
-                    13f, true, cardPrimary
+                    16f, true, cardPrimary
                 ).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(4), 0, dp(3))
@@ -1311,10 +1338,16 @@ class WeatherDetailActivity : AppCompatActivity() {
                     initialMergedHour?.let { "${it.temperature}°" } ?: "暂无",
                     16f, true, highTemperatureColor
                 ).apply { gravity = Gravity.CENTER }
-                rightSummary.addView(mergedHourTimeView)
-                rightSummary.addView(mergedHourWeatherView)
-                rightSummary.addView(mergedHourTemperatureView)
-                mergedSummary.addView(rightSummary, LinearLayout.LayoutParams(0, -2, 1f))
+                hourlyDetails.addView(mergedHourWeatherView)
+                hourlyDetails.addView(mergedHourTemperatureView)
+                rightSummary.addView(
+                    hourlyDetails,
+                    LinearLayout.LayoutParams(0, -1, 1.1f)
+                )
+                mergedSummary.addView(
+                    rightSummary,
+                    LinearLayout.LayoutParams(0, dp(52), 1f)
+                )
                 content.addView(mergedSummary, LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = dp(14)
                     bottomMargin = dp(8)
