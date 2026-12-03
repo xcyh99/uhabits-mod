@@ -106,6 +106,7 @@ on:
       - widget-day-count-free-resize-b72
       - widget-day-count-free-resize-b73
       - widget-day-count-111b80-height-ink-fit
+      - widget-day-count-b87-edge-space
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
