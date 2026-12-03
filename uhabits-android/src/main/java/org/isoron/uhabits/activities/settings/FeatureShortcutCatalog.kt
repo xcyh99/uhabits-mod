@@ -78,6 +78,9 @@ object FeatureShortcutCatalog {
         BuiltIn("startupPage", "启动首页设置", "设置"),
         BuiltIn("statusBarDays", "状态栏天数设置", "设置"),
         BuiltIn("desktopWidgetSettings", "组件中心", "设置"),
+        BuiltIn("dayCountWidgetSettings", "天数组件参数", "设置"),
+        BuiltIn("weatherWidgetSettings", "天气组件设置", "设置"),
+        BuiltIn("weatherPageSettings", "天气页面设置", "设置"),
         BuiltIn("desktopWidgetTimeSettings", "时间组件设置", "设置"),
         BuiltIn("autoBackup", "自动备份设置", "设置"),
         BuiltIn("webDavSync", "WebDAV 云端管理", "设置"),
@@ -89,7 +92,7 @@ object FeatureShortcutCatalog {
 
     private val recommended = builtIns.filterNot { it.key == "widgetRestore" }.map { it.key }.toSet() + setOf("pictureShortcutWidgetSettings")
     private const val KEY_ALLOWED_MIGRATION_VERSION = "shortcut_candidate_migration_version"
-    private const val ALLOWED_MIGRATION_VERSION = 15
+    private const val ALLOWED_MIGRATION_VERSION = 16
 
     fun getEntries(context: Context, onProgress: ((String) -> Unit)? = null): List<Entry> {
         val result = mutableListOf<Entry>()
@@ -253,13 +256,15 @@ object FeatureShortcutCatalog {
                     )
                 }
             }.getOrDefault(emptyList())
-            val weather = builtIns.first { it.key == "weatherForecast" }
-            return (cached + Entry(weather.key, weather.title, "", weather.category)).distinctBy { it.key }
+            val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings") }
+                .map { Entry(it.key, it.title, "", it.category) }
+            return (cached + directEntries).distinctBy { it.key }
         }
         // Weather is a direct built-in destination and remains available before the
         // full shortcut catalog has been scanned or its cache has been refreshed.
-        val weather = builtIns.first { it.key == "weatherForecast" }
-        return listOf(Entry(weather.key, weather.title, "", weather.category))
+        val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings") }
+            .map { Entry(it.key, it.title, "", it.category) }
+        return directEntries
     }
 
     /** Lightweight list for ordinary selection menus. */
@@ -285,6 +290,9 @@ object FeatureShortcutCatalog {
                     ?: recommended.toMutableSet()
             current.add("desktopWidgetTimeSettings")
             current.add("weatherForecast")
+            current.add("dayCountWidgetSettings")
+            current.add("weatherWidgetSettings")
+            current.add("weatherPageSettings")
             current.remove("settingsBackupRestore")
             val ownComponent = ComponentName(
                 context,
@@ -320,6 +328,9 @@ object FeatureShortcutCatalog {
         // Keep only direct routes that are part of the current catalog.
         val fallback = when (key) {
             "desktopWidgetSettings" -> Intent(context, ComponentCenterActivity::class.java)
+            "dayCountWidgetSettings" -> Intent(context, DayCountWidgetSettingsActivity::class.java)
+            "weatherWidgetSettings" -> Intent(context, org.isoron.uhabits.weather.WeatherWidgetSettingsActivity::class.java)
+            "weatherPageSettings" -> Intent(context, org.isoron.uhabits.weather.WeatherPageSettingsActivity::class.java)
             "desktopWidgetTimeSettings" -> Intent(context, DesktopWidgetSettingsActivity::class.java)
                 .putExtra("open_time_widget_control_page", true)
             "widgetManager" -> Intent(context, ComponentAddActivity::class.java)
