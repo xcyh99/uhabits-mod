@@ -114,6 +114,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         // Negative values extend the target ink width beyond the View. The View clip
         // trims the font's outer side-bearing whitespace before any digit ink.
         val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
+        // Keep the title inside its original safe area; this setting affects digits only.
+        val titleMaxTextWidth = (width - 14f * density).coerceAtLeast(1f)
 
         // B87: preserve B86 number rendering and fitting rules, changing only
         // the vertical layout. The title ink sits at the top, the footer ink at
@@ -156,7 +158,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         var title = habitName
         updateLineSizes(titleScaleFactor)
-        while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
+        while (title.isNotEmpty() && titlePaint.measureText("$title…") > titleMaxTextWidth) {
             title = title.dropLast(1)
         }
         if (title != habitName) title += "…"
@@ -214,7 +216,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             (1f + 0.2f * (numberSize / referenceNumberSize - 1f)).coerceAtLeast(1f)
         updateLineSizes(titleScaleFactor)
         title = habitName
-        while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
+        while (title.isNotEmpty() && titlePaint.measureText("$title…") > titleMaxTextWidth) {
             title = title.dropLast(1)
         }
         if (title != habitName) title += "…"
@@ -258,37 +260,22 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         var digitGaps = calculateDigitGaps(glyphWidths)
         var totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
 
-        // For negative padding, enlarge the digit run until its actual ink bounds
-        // extend beyond both View edges by the requested amount. The View itself
-        // clips that overflow, removing font side-bearing whitespace at the edges.
-        fun measureNumberInkBounds(): Pair<Float, Float> {
-            var cursor = 0f
-            var inkLeft = Float.POSITIVE_INFINITY
-            var inkRight = Float.NEGATIVE_INFINITY
-            number.forEachIndexed { index, character ->
-                val bounds = android.graphics.Rect()
-                numberPaint.getTextBounds(character.toString(), 0, 1, bounds)
-                inkLeft = min(inkLeft, cursor + bounds.left)
-                inkRight = maxOf(inkRight, cursor + bounds.right)
-                cursor += glyphWidths[index] + digitGaps.getOrElse(index) { 0f }
-            }
-            if (!inkLeft.isFinite() || !inkRight.isFinite()) return Pair(0f, 0f)
-            return Pair(inkLeft, inkRight)
-        }
+        // For negative padding, expand the digit run's advance width beyond the View.
+        // Its outer side bearings are whitespace, so clipping at the View edges removes
+        // that whitespace first; only larger negative values begin clipping actual ink.
         if (horizontalPaddingDp < 0f) {
-            val targetInkWidth = width.toFloat() + 2f * -horizontalPadding
-            val currentInk = measureNumberInkBounds()
-            if (currentInk.second - currentInk.first < targetInkWidth) {
+            val targetAdvanceWidth = width.toFloat() - 2f * horizontalPadding
+            if (totalNumberWidth < targetAdvanceWidth) {
                 var lowScale = numberPaint.textScaleX
                 var highScale = 5f
                 repeat(24) {
                     val candidate = (lowScale + highScale) / 2f
                     numberPaint.textScaleX = candidate
                     outlinePaint.textScaleX = candidate
-                    glyphWidths = measureGlyphWidths()
-                    digitGaps = calculateDigitGaps(glyphWidths)
-                    val candidateInk = measureNumberInkBounds()
-                    if (candidateInk.second - candidateInk.first <= targetInkWidth) lowScale = candidate
+                    val candidateWidths = measureGlyphWidths()
+                    val candidateGaps = calculateDigitGaps(candidateWidths)
+                    val candidateTotal = candidateWidths.sum() + candidateGaps.sum()
+                    if (candidateTotal <= targetAdvanceWidth) lowScale = candidate
                     else highScale = candidate
                 }
                 numberPaint.textScaleX = lowScale
@@ -300,7 +287,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         }
 
         // Preserve the original safety-fit and centering behavior.
-        if (totalNumberWidth > maxTextWidth) {
+        if (horizontalPaddingDp >= 0f && totalNumberWidth > maxTextWidth) {
             // Negative gaps are proportional to glyph advances. The previous
             // fit calculation compressed glyphs against the full available
             // width but ignored the negative gaps, leaving unused side space
@@ -327,8 +314,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val numberCenterY = (numberTopLimit + numberBottomLimit) / 2f
         val numberBaseline = numberCenterY -
             (numberInkBounds.top + numberInkBounds.bottom) / 2f
-        val finalInkBounds = measureNumberInkBounds()
-        var numberX = width / 2f - (finalInkBounds.first + finalInkBounds.second) / 2f
+        var numberX = (width - totalNumberWidth) / 2f
         if (drawOutline) outlinePaint.strokeWidth = 0.6f * density
         canvas.save()
         canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
