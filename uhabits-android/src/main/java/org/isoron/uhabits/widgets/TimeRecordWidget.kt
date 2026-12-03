@@ -47,6 +47,7 @@ class TimeRecordWidget(
             digitSpacingWeightPreferenceKey = "widget_positive_digit_spacing_weight"
             digitWidthScalePreferenceKey = "widget_positive_digit_width_scale"
             horizontalPaddingPreferenceKey = "widget_positive_horizontal_padding_dp"
+            numberTypefacePreferenceKey = "widget_positive_number_font_path"
             if (item == null) {
                 habitName = context.getString(R.string.time_records_widget_unconfigured)
                 dayCount = null

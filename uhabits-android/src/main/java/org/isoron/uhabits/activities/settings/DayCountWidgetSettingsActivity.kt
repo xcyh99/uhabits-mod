@@ -16,6 +16,9 @@ import android.text.InputType
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import java.io.File
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
@@ -38,6 +41,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val unmarkedWidthScale = "widget_unmarked_digit_width_scale"
     private val positiveHorizontalPadding = "widget_positive_horizontal_padding_dp"
     private val unmarkedHorizontalPadding = "widget_unmarked_horizontal_padding_dp"
+    private val positiveFontPath = "widget_positive_number_font_path"
+    private val unmarkedFontPath = "widget_unmarked_number_font_path"
     private val livePreviews = mutableListOf<DaysSinceLastCheckinView>()
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -206,6 +211,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         lowerSeek = addSpacingControl(content, "第二行下间距", lowerKey, mirroredLowerKey,
             equalKey, upperKey, mirroredUpperKey, { upperSeek })
         addLivePreview(content, isPositive)
+        addNumberFontControls(content, isPositive)
         addHorizontalPaddingControl(
             content,
             if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding,
@@ -320,7 +326,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
 
     private fun addHorizontalPaddingControl(parent: LinearLayout, key: String, mirroredKey: String) {
         val stored = preferences.getFloat(key, 7f)
-        val initial = stored.coerceIn(0f, 20f)
+        val initial = stored.coerceIn(-10f, 20f)
         if (stored != initial) preferences.edit().putFloat(key, initial).apply()
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(2), dp(2), dp(2), 0) }
         row.addView(TextView(this).apply {
@@ -331,21 +337,21 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         row.addView(TextView(this).apply { text = " dp"; textSize = 12f; setTextColor(secondary) })
         parent.addView(row)
         parent.addView(SeekBar(this).apply {
-            max = 40; progress = (initial * 2f).toInt().coerceIn(0, 40)
+            max = 60; progress = ((initial + 10f) * 2f).toInt().coerceIn(0, 60)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 private fun save(value: Float) {
-                    val bounded = value.coerceIn(0f, 20f)
+                    val bounded = value.coerceIn(-10f, 20f)
                     val editor = preferences.edit().putFloat(key, bounded)
                     if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded)
                     editor.apply(); valueLabel.text = formatPadding(bounded)
                     refreshLivePreviews { it.horizontalPaddingOverride = bounded }
                 }
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) { if (fromUser) save(progress / 2f) }
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) { if (fromUser) save(-10f + progress / 2f) }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
                 override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
             })
         })
-        parent.addView(TextView(this).apply { text = "范围 0–20dp，默认 7dp。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(2)) })
+        parent.addView(TextView(this).apply { text = "范围 -10–20dp，默认 7dp。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(2)) })
     }
 
     private fun formatPadding(value: Float): String =
@@ -392,19 +398,22 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             text = "实时组件预览"; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); setPadding(dp(2), dp(8), dp(2), dp(2))
         })
         parent.addView(TextView(this).apply {
-            text = "两张预览分别调整位数；参数变化会同步更新。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(4))
+            text = "可输入数字，也可滑动调整位数；滑动补位时使用数字 8。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(4))
         })
         livePreviews.clear()
         val columns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        intArrayOf(1, 6).forEachIndexed { index, initialCount ->
+        val initialValues = listOf("8", "888888")
+        initialValues.forEachIndexed { index, initialValue ->
             val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            var originalDigits = initialValue
+            var displayedDigits = initialValue
             val heading = TextView(this).apply {
-                text = if (index == 0) "预览一（1位）" else "预览二（6位）"
+                text = "预览" + (if (index == 0) "一" else "二") + "（" + initialValue.length + "位）"
                 textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(2))
             }
             column.addView(heading)
             val preview = DaysSinceLastCheckinView(this).apply {
-                habitName = "习惯名称"; dayCount = if (initialCount == 1) 1 else 123456
+                habitName = "习惯名称"; dayCount = initialValue.toInt()
                 activeColor = Color.rgb(174, 120, 255)
                 footerColor = if (isPositive) Color.rgb(0, 230, 118) else Color.rgb(184, 184, 184)
                 footerText = if (isPositive) "2026-12-03" else "天未打卡"
@@ -415,24 +424,69 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 digitSpacingWeightPreferenceKey = if (isPositive) positiveWeight else unmarkedWeight
                 digitWidthScalePreferenceKey = if (isPositive) positiveWidthScale else unmarkedWidthScale
                 horizontalPaddingPreferenceKey = if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding
-                horizontalPaddingOverride = preferences.getFloat(if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f).coerceIn(0f, 20f)
+                horizontalPaddingOverride = preferences.getFloat(if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f).coerceIn(-10f, 20f)
                 digitSpacingWeightOverride = preferences.getFloat(if (isPositive) positiveWeight else unmarkedWeight, 1f)
                 digitWidthScaleOverride = preferences.getFloat(if (isPositive) positiveWidthScale else unmarkedWidthScale, 1.18f)
+                numberTypefacePreferenceKey = if (isPositive) positiveFontPath else unmarkedFontPath
+                numberTypefaceOverride = try {
+                    preferences.getString(if (isPositive) positiveFontPath else unmarkedFontPath, "")
+                        ?.takeIf { it.isNotBlank() }?.let { android.graphics.Typeface.createFromFile(it) }
+                } catch (_: Exception) { null }
             }
             livePreviews.add(preview)
             column.addView(preview, LinearLayout.LayoutParams(-1, dp(142)))
-            column.addView(SeekBar(this).apply {
-                max = 5; progress = initialCount - 1
+            lateinit var digitSeek: SeekBar
+            val inputRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(TextView(this@DayCountWidgetSettingsActivity).apply {
+                    text = "数字"; textSize = 11f; setTextColor(secondary)
+                })
+                addView(EditText(this@DayCountWidgetSettingsActivity).apply {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    setSingleLine(true)
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(9))
+                    setText(initialValue)
+                    textSize = 13f
+                    setPadding(dp(4), 0, dp(4), 0)
+                    addTextChangedListener(object : TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                            val value = s?.toString().orEmpty()
+                            if (value.isEmpty()) return
+                            originalDigits = value
+                            displayedDigits = value
+                            val countNow = value.length.coerceIn(1, 9)
+                            heading.text = "预览" + (if (index == 0) "一" else "二") + "（" + countNow + "位）"
+                            preview.dayCount = value.toIntOrNull()
+                            preview.invalidate()
+                            digitSeek.progress = countNow - 1
+                        }
+                        override fun afterTextChanged(s: Editable?) = Unit
+                    })
+                }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            }
+            digitSeek = SeekBar(this).apply {
+                max = 8; progress = initialValue.length - 1
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        val digits = progress + 1
-                        heading.text = "预览" + (if (index == 0) "一" else "二") + "（" + digits + "位）"
-                        if (fromUser) { preview.dayCount = "123456".take(digits).toInt(); preview.invalidate() }
+                        if (!fromUser) return
+                        val targetLength = progress + 1
+                        displayedDigits = if (targetLength <= originalDigits.length) {
+                            originalDigits.take(targetLength)
+                        } else {
+                            originalDigits + "8".repeat(targetLength - originalDigits.length)
+                        }
+                        heading.text = "预览" + (if (index == 0) "一" else "二") + "（" + targetLength + "位）"
+                        preview.dayCount = displayedDigits.toIntOrNull()
+                        preview.invalidate()
                     }
                     override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
                     override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
                 })
-            }, LinearLayout.LayoutParams(-1, -2))
+            }
+            column.addView(inputRow)
+            column.addView(digitSeek, LinearLayout.LayoutParams(-1, -2))
             columns.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply { if (index == 0) rightMargin = dp(4) else leftMargin = dp(4) })
         }
         parent.addView(columns, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
@@ -440,6 +494,115 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
 
     private fun refreshLivePreviews(update: (DaysSinceLastCheckinView) -> Unit = {}) {
         livePreviews.forEach { update(it); it.invalidate() }
+    }
+
+    private data class NativeFontFace(val file: File, val weight: Int)
+
+    private data class NativeFontFamily(val name: String, val faces: List<NativeFontFace>)
+
+    private fun loadNativeFontFamilies(): List<NativeFontFamily> {
+        if (android.os.Build.VERSION.SDK_INT < 29) return emptyList()
+        val groups = linkedMapOf<String, MutableList<NativeFontFace>>()
+        val suffix = Regex("(?i)([-_ ](thin|extralight|ultralight|light|regular|normal|medium|semibold|demibold|bold|extrabold|ultrabold|black|heavy|italic|oblique))+$")
+        listOf("/system/fonts", "/product/fonts", "/system_ext/fonts").map(::File)
+            .filter { it.isDirectory }.forEach { directory ->
+                directory.listFiles()?.filter { it.isFile && it.extension.lowercase() in setOf("ttf", "otf", "ttc") }?.forEach { file ->
+                    try {
+                        val font = android.graphics.fonts.Font.Builder(file).build()
+                        val rawName = file.nameWithoutExtension
+                        val family = rawName.replace(suffix, "").ifBlank { rawName }
+                        val faces = groups.getOrPut(family) { mutableListOf() }
+                        if (faces.none { it.weight == font.style.weight }) faces.add(NativeFontFace(file, font.style.weight))
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        return groups.map { (name, faces) -> NativeFontFamily(name, faces.sortedBy { it.weight }) }
+            .sortedBy { it.name.lowercase() }
+    }
+
+    private fun addNumberFontControls(parent: LinearLayout, isPositive: Boolean) {
+        val key = if (isPositive) positiveFontPath else unmarkedFontPath
+        val mirroredKey = if (isPositive) unmarkedFontPath else positiveFontPath
+        val families = loadNativeFontFamilies()
+        parent.addView(TextView(this).apply {
+            text = "第二行数字字体"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(dp(2), dp(16), dp(2), dp(4))
+        })
+        if (families.isEmpty()) {
+            parent.addView(TextView(this).apply {
+                text = "当前系统未能读取字体文件，字体选择暂不可用。"
+                textSize = 12f
+                setTextColor(secondary)
+            })
+            return
+        }
+        val savedPath = preferences.getString(key, "").orEmpty()
+        val savedFamily = families.indexOfFirst { family -> family.faces.any { it.file.absolutePath == savedPath } }
+            .let { if (it >= 0) it else 0 }
+        val spinner = Spinner(this)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, families.map { it.name })
+        spinner.setSelection(savedFamily)
+        parent.addView(spinner, LinearLayout.LayoutParams(-1, dp(44)))
+        val weightLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+        val weightSeek = SeekBar(this)
+        parent.addView(weightLabel)
+        parent.addView(weightSeek, LinearLayout.LayoutParams(-1, -2))
+        var updating = true
+        fun applyFace(index: Int, preferredPath: String = "") {
+            val faces = families[index.coerceIn(0, families.lastIndex)].faces
+            val faceIndex = faces.indexOfFirst { it.file.absolutePath == preferredPath }
+                .let { if (it >= 0) it else faces.indexOfFirst { face -> face.weight == 400 }.let { if (it >= 0) it else 0 } }
+            updating = true
+            weightSeek.max = (faces.size - 1).coerceAtLeast(0)
+            weightSeek.progress = faceIndex
+            weightSeek.visibility = if (faces.size > 1) android.view.View.VISIBLE else android.view.View.GONE
+            weightLabel.visibility = if (faces.size > 1) android.view.View.VISIBLE else android.view.View.GONE
+            weightLabel.text = if (faces.size > 1) "原生字重 " + faces[faceIndex].weight else "该字体只有一种可检测字重"
+            val path = faces[faceIndex].file.absolutePath
+            preferences.edit().putString(key, path).apply()
+            if (preferences.getBoolean(syncKey, false)) preferences.edit().putString(mirroredKey, path).apply()
+            val selected = try { android.graphics.Typeface.createFromFile(path) } catch (_: Exception) { null }
+            refreshLivePreviews { it.numberTypefaceOverride = selected }
+            updating = false
+            updateDayCountWidgets()
+        }
+        var firstSpinnerSelection = true
+        spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parentView: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (firstSpinnerSelection) {
+                    firstSpinnerSelection = false
+                    applyFace(position, if (position == savedFamily) savedPath else "")
+                } else {
+                    applyFace(position)
+                }
+            }
+        }
+        weightSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (updating) return
+                val faces = families[spinner.selectedItemPosition].faces
+                val face = faces[progress.coerceIn(0, faces.lastIndex)]
+                weightLabel.text = "原生字重 " + face.weight
+                val path = face.file.absolutePath
+                preferences.edit().putString(key, path).apply()
+                if (preferences.getBoolean(syncKey, false)) preferences.edit().putString(mirroredKey, path).apply()
+                val selected = try { android.graphics.Typeface.createFromFile(path) } catch (_: Exception) { null }
+                refreshLivePreviews { it.numberTypefaceOverride = selected }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
+        })
+        applyFace(savedFamily, savedPath)
+        parent.addView(TextView(this).apply {
+            text = "只使用系统字体文件；仅当同一字体存在多个原生字重时，才显示粗细滑动条。"
+            textSize = 11f
+            setTextColor(secondary)
+        })
     }
 
     private fun addSpacingControl(

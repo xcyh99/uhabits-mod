@@ -70,6 +70,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var digitSpacingWeightOverride: Float? = null
     var digitWidthScaleOverride: Float? = null
     var horizontalPaddingOverride: Float? = null
+    var numberTypefaceOverride: Typeface? = null
+    var numberTypefacePreferenceKey: String = "widget_unmarked_number_font_path"
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -106,6 +108,16 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         canvas.drawRoundRect(cardRect, 12f * density, 12f * density, bgPaint)
 
         val number = dayCount?.toString() ?: "—"
+        val storedFontPath = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .getString(numberTypefacePreferenceKey, "").orEmpty()
+        val selectedTypeface = numberTypefaceOverride ?: try {
+            if (storedFontPath.isNotBlank()) Typeface.createFromFile(storedFontPath)
+            else Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        } catch (_: Exception) {
+            Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        }
+        numberPaint.typeface = selectedTypeface
+        outlinePaint.typeface = selectedTypeface
         val horizontalPaddingDp = (horizontalPaddingOverride
             ?: androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                 .getFloat(horizontalPaddingPreferenceKey, 7f))
