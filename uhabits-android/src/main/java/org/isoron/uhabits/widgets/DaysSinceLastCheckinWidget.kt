@@ -32,7 +32,7 @@ class DaysSinceLastCheckinWidget(
     override fun refreshData(widgetView: View) {
         (widgetView as DaysSinceLastCheckinView).apply {
             habitName = habit.name
-            isDefaultFootprint = isDefaultWidgetDimensions
+            useDefaultFootprint = isDefaultWidgetDimensions
             defaultFootprintWidth = defaultWidth.toFloat()
             defaultFootprintHeight = defaultHeight.toFloat()
             dayCount = habit.computedEntries.getKnown()
@@ -60,7 +60,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var footerText: String = "天未打卡"
     var cardBackgroundColor: Int = Color.DKGRAY
     var backgroundAlpha: Int = 255
-    var isDefaultFootprint: Boolean = true
+    var useDefaultFootprint: Boolean = true
     var defaultFootprintWidth: Float = 80f
     var defaultFootprintHeight: Float = 80f
 
@@ -102,6 +102,14 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val horizontalPadding = 7f * density
         val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
 
+        // Determine the drawing mode from actual measured View bounds, not persisted
+        // widget options, which some launchers may not update immediately on resize.
+        val actualDefaultWidth = defaultFootprintWidth * density
+        val actualDefaultHeight = defaultFootprintHeight * density
+        val useDefaultFootprint =
+            width <= actualDefaultWidth * 1.12f &&
+            height <= actualDefaultHeight * 1.12f
+
         // The default 1x1 footprint keeps the verified B66 drawing sizes and positions.
         // Larger footprints scale the title/footer gently while reserving the visual emphasis
         // for the number. All three lines remain native Paint text.
@@ -110,7 +118,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             defaultFootprintWidth * density * 0.86f,
             defaultFootprintHeight * density * 0.94f
         ).coerceAtLeast(1f)
-        var titleScaleFactor = if (isDefaultFootprint) 1f else
+        var titleScaleFactor = if (useDefaultFootprint) 1f else
             (1f + 0.2f * (baseNumberSize / referenceNumberSize - 1f)).coerceAtLeast(1f)
 
         titlePaint.color = activeColor
@@ -137,13 +145,13 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val fontHeightRatio = (numberMetricsAtUnitSize.descent -
             numberMetricsAtUnitSize.ascent).coerceAtLeast(1f)
         var availableHeight = availableNumberHeight()
-        var numberSize = if (isDefaultFootprint) {
+        var numberSize = if (useDefaultFootprint) {
             min(baseNumberSize, availableHeight / 1.0f)
         } else {
             min(baseNumberSize, availableHeight / fontHeightRatio)
         }
 
-        if (!isDefaultFootprint) {
+        if (!useDefaultFootprint) {
             // D ratio: the first and third lines grow by 20% of the number's growth.
             titleScaleFactor = (1f + 0.2f * (numberSize / referenceNumberSize - 1f))
                 .coerceAtLeast(1f)
@@ -165,7 +173,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val numberTopLimit = titleBottom + verticalGap
         val numberBottomLimit = labelTop - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
-        if (!isDefaultFootprint) {
+        if (!useDefaultFootprint) {
             numberSize = min(baseNumberSize, availableNumberHeight / fontHeightRatio)
         }
         // Keep each digit at the same natural width regardless of digit count.
