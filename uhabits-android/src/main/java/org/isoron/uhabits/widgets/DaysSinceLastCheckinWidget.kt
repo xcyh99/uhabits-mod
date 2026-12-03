@@ -160,10 +160,12 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             4 -> 0.2f
             else -> 0f
         }
+        // Positive values add the original dp-based spacing. Negative values
+        // close the font's built-in side bearings by advancing the next digit
+        // into the previous digit's advance width (up to 20%).
         val digitSpacingWeight = (digitSpacingWeightOverride
             ?: spacingPreferences.getFloat(digitSpacingWeightPreferenceKey, 1f))
-            .coerceIn(0f, 5f)
-        val digitSpacing = digitSpacingDp * digitSpacingWeight * density
+            .coerceIn(-0.2f, 5f)
 
         fun fitNumberSize(rowHeight: Float): Float {
             val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
@@ -229,20 +231,30 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
         val digitWidthScale = (digitWidthScaleOverride
             ?: spacingPreferences.getFloat(digitWidthScalePreferenceKey, 1.18f))
-            .coerceIn(0.5f, 2f)
+            .coerceIn(0.5f, 5f)
         numberPaint.textScaleX = digitWidthScale
         outlinePaint.textScaleX = digitWidthScale
         numberPaint.textSize = numberSize
         var glyphWidths = number.map { numberPaint.measureText(it.toString()) }
-        // Reuse the spacing values already used by the height-and-width fit above.
-        var totalNumberWidth = glyphWidths.sum() + digitSpacing * gapCount
+        fun calculateDigitGaps(widths: List<Float>): List<Float> =
+            (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
+                if (digitSpacingWeight >= 0f) {
+                    digitSpacingDp * digitSpacingWeight * density
+                } else {
+                    -((widths[index] + widths[index + 1]) / 2f) * -digitSpacingWeight
+                }
+            }
+        var digitGaps = calculateDigitGaps(glyphWidths)
+        var totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
         if (totalNumberWidth > maxTextWidth) {
-            val availableGlyphWidth = (maxTextWidth - digitSpacing * gapCount).coerceAtLeast(1f)
+            val positiveGapWidth = digitGaps.filter { it > 0f }.sum()
+            val availableGlyphWidth = (maxTextWidth - positiveGapWidth).coerceAtLeast(1f)
             val fitScale = availableGlyphWidth / glyphWidths.sum().coerceAtLeast(1f)
             numberPaint.textScaleX *= fitScale
             outlinePaint.textScaleX *= fitScale
             glyphWidths = number.map { numberPaint.measureText(it.toString()) }
-            totalNumberWidth = glyphWidths.sum() + digitSpacing * gapCount
+            digitGaps = calculateDigitGaps(glyphWidths)
+            totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
         }
 
         numberPaint.color = activeColor
@@ -265,7 +277,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             numberPaint.setShadowLayer(2.2f * density, 0f, 0f, glowColor)
             canvas.drawText(glyph, numberX, numberBaseline, numberPaint)
             numberPaint.clearShadowLayer()
-            numberX += glyphWidths[index] + digitSpacing
+            numberX += glyphWidths[index] + digitGaps.getOrElse(index) { 0f }
         }
         canvas.drawText(footerText, width / 2f, labelBaseline, labelPaint)
     }

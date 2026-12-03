@@ -225,12 +225,12 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), dp(18), dp(2), dp(4))
         })
         parent.addView(TextView(this).apply {
-            text = "默认 100% 保持 B89 原有间距；降低间距可减少横向压缩，增大间距则让数字更舒展。范围 0%–500%。"
+            text = "默认 100% 保持原有间距；0%取消额外间距；负值进一步压缩字体自带留白。范围 -20%–500%。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(6))
         })
-        val initial = (preferences.getFloat(key, 1f) * 100f).toInt().coerceIn(0, 500)
+        val initial = (preferences.getFloat(key, 1f) * 100f).toInt().coerceIn(-20, 500)
         val valueLabel = TextView(this).apply {
             text = "$initial%"
             textSize = 13f
@@ -238,7 +238,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         }
         parent.addView(valueLabel)
         val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
             setSingleLine(true)
             setText(initial.toString())
             setSelectAllOnFocus(true)
@@ -246,11 +246,11 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         }
         var updatingInput = false
         val seek = SeekBar(this).apply {
-            max = 500
-            progress = initial
+            max = 520
+            progress = initial + 20
         }
         fun saveWeight(value: Int) {
-            val bounded = value.coerceIn(0, 500)
+            val bounded = value.coerceIn(-20, 500)
             val editor = preferences.edit().putFloat(key, bounded / 100f)
             if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded / 100f)
             editor.apply()
@@ -261,12 +261,13 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                valueLabel.text = "$progress%"
+                val value = progress - 20
+                valueLabel.text = "$value%"
                 if (fromUser) {
-                    saveWeight(progress)
+                    saveWeight(value)
                     if (!input.hasFocus()) {
                         updatingInput = true
-                        input.setText(progress.toString())
+                        input.setText(value.toString())
                         updatingInput = false
                     }
                 }
@@ -279,8 +280,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (updatingInput) return
                 val value = s?.toString()?.toIntOrNull() ?: return
-                val bounded = value.coerceIn(0, 500)
-                if (seek.progress != bounded) seek.progress = bounded
+                val bounded = value.coerceIn(-20, 500)
+                if (seek.progress != bounded + 20) seek.progress = bounded + 20
                 saveWeight(bounded)
             }
             override fun afterTextChanged(s: Editable?) = Unit
@@ -301,7 +302,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                     updatingInput = true
                     input.setText("100")
                     updatingInput = false
-                    seek.progress = 100
+                    seek.progress = 120
                     saveWeight(100)
                 }
             })
@@ -318,12 +319,12 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), dp(18), dp(2), dp(4))
         })
         parent.addView(TextView(this).apply {
-            text = "默认 118%（1.18f），保持 B90 原有数字宽度；低于 100% 更瘦，高于 100% 更宽。范围 50%–200%。"
+            text = "默认 118%（1.18f）；低于 100% 更瘦，高于 100% 更宽。范围 50%–500%。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(6))
         })
-        val initial = (preferences.getFloat(key, 1.18f) * 100f).toInt().coerceIn(50, 200)
+        val initial = (preferences.getFloat(key, 1.18f) * 100f).toInt().coerceIn(50, 500)
         val valueLabel = TextView(this).apply {
             text = "$initial%"
             textSize = 13f
@@ -339,11 +340,11 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         }
         var updatingInput = false
         val seek = SeekBar(this).apply {
-            max = 150
+            max = 450
             progress = initial - 50
         }
         fun saveScale(value: Int) {
-            val bounded = value.coerceIn(50, 200)
+            val bounded = value.coerceIn(50, 500)
             val scale = bounded / 100f
             val editor = preferences.edit().putFloat(key, scale)
             if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, scale)
