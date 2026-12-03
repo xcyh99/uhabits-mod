@@ -38,8 +38,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val unmarkedWeight = "widget_unmarked_digit_spacing_weight"
     private val positiveWidthScale = "widget_positive_digit_width_scale"
     private val unmarkedWidthScale = "widget_unmarked_digit_width_scale"
-    private val positiveFillMode = "widget_positive_digit_horizontal_fill_mode"
-    private val unmarkedFillMode = "widget_unmarked_digit_horizontal_fill_mode"
+    private val positiveHorizontalPadding = "widget_positive_horizontal_padding_dp"
+    private val unmarkedHorizontalPadding = "widget_unmarked_horizontal_padding_dp"
     private var livePreview: DaysSinceLastCheckinView? = null
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -135,7 +135,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                         .putBoolean(unmarkedEqual, preferences.getBoolean(positiveEqual, false))
                         .putFloat(unmarkedWeight, preferences.getFloat(positiveWeight, 1f))
                         .putFloat(unmarkedWidthScale, preferences.getFloat(positiveWidthScale, 1.18f))
-                        .putInt(unmarkedFillMode, preferences.getInt(positiveFillMode, 0))
+                        .putFloat(unmarkedHorizontalPadding, preferences.getFloat(positiveHorizontalPadding, 7f))
                         .apply()
                 }
                 updateDayCountWidgets()
@@ -212,10 +212,10 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (isPositive) positiveWeight else unmarkedWeight,
             if (isPositive) unmarkedWeight else positiveWeight
         )
-        addHorizontalFillModeControl(
+        addHorizontalPaddingControl(
             content,
-            if (isPositive) positiveFillMode else unmarkedFillMode,
-            if (isPositive) unmarkedFillMode else positiveFillMode
+            if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding,
+            if (isPositive) unmarkedHorizontalPadding else positiveHorizontalPadding
         )
         addDigitWidthScaleControl(
             content,
@@ -321,49 +321,66 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
 
 
 
-    private fun addHorizontalFillModeControl(parent: LinearLayout, key: String, mirroredKey: String) {
+    private fun addHorizontalPaddingControl(parent: LinearLayout, key: String, mirroredKey: String) {
         parent.addView(TextView(this).apply {
-            text = "充分利用横向空间"
+            text = "左右留白（dp）"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(dp(2), dp(16), dp(2), dp(4))
+            setPadding(dp(2), dp(18), dp(2), dp(4))
         })
         parent.addView(TextView(this).apply {
-            text = "关闭：正负值均保留两侧空白；正负值：两者都自动填充；仅负值：只有负值自动填充。"
+            text = "左右始终使用相同数值。正值向内留白；0 不额外留白；负值扩展数字墨迹范围，超出组件的部分由边界裁切。范围 -20dp–20dp，默认 7dp。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(6))
         })
-        val options = listOf("关闭", "正负值", "仅负值")
-        val selected = preferences.getInt(key, 0).coerceIn(0, 2)
-        val group = RadioGroup(this).apply {
-            orientation = RadioGroup.HORIZONTAL
-            options.forEachIndexed { index, label ->
-                addView(RadioButton(this@DayCountWidgetSettingsActivity).apply {
-                    id = index + 1
-                    text = label
-                    textSize = 13f
-                    setTextColor(primary)
-                    isChecked = selected == index
-                    buttonTintList = android.content.res.ColorStateList.valueOf(
-                        if (dark) Color.rgb(190, 160, 255) else Color.rgb(105, 70, 170)
-                    )
-                    setPadding(dp(2), dp(4), dp(6), dp(4))
-                }, RadioGroup.LayoutParams(0, -2, 1f))
-            }
+        val initial = preferences.getFloat(key, 7f).coerceIn(-20f, 20f)
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or
+                InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true)
+            setText(if (initial == initial.toInt().toFloat()) initial.toInt().toString() else initial.toString())
+            setSelectAllOnFocus(true)
+            setEms(7)
         }
-        group.setOnCheckedChangeListener { _, checkedId ->
-            val mode = (checkedId - 1).coerceIn(0, 2)
-            val editor = preferences.edit().putInt(key, mode)
-            if (preferences.getBoolean(syncKey, false)) editor.putInt(mirroredKey, mode)
+        var updatingInput = false
+        fun savePadding(value: Float) {
+            val bounded = value.coerceIn(-20f, 20f)
+            val editor = preferences.edit().putFloat(key, bounded)
+            if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded)
             editor.apply()
-            livePreview?.digitHorizontalFillModeOverride = mode
+            livePreview?.horizontalPaddingOverride = bounded
             livePreview?.invalidate()
             updateDayCountWidgets()
         }
-        parent.addView(group, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(8)
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (updatingInput) return
+                val value = s?.toString()?.toFloatOrNull() ?: return
+                if (value.isFinite()) savePadding(value)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        parent.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
+            addView(TextView(this@DayCountWidgetSettingsActivity).apply {
+                text = "dp"
+                setTextColor(secondary)
+                setPadding(dp(8), 0, dp(12), 0)
+            })
+            addView(Button(this@DayCountWidgetSettingsActivity).apply {
+                text = "恢复默认"
+                setOnClickListener {
+                    updatingInput = true
+                    input.setText("7")
+                    updatingInput = false
+                    savePadding(7f)
+                }
+            })
         })
     }
 
@@ -489,9 +506,9 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             lowerSpacingPreferenceKey = if (isPositive) positiveLower else unmarkedLower
             digitSpacingWeightPreferenceKey = if (isPositive) positiveWeight else unmarkedWeight
             digitWidthScalePreferenceKey = if (isPositive) positiveWidthScale else unmarkedWidthScale
-            digitHorizontalFillModePreferenceKey = if (isPositive) positiveFillMode else unmarkedFillMode
-            digitHorizontalFillModeOverride = preferences.getInt(
-                if (isPositive) positiveFillMode else unmarkedFillMode, 0
+            horizontalPaddingPreferenceKey = if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding
+            horizontalPaddingOverride = preferences.getFloat(
+                if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f
             )
             digitSpacingWeightOverride = preferences.getFloat(
                 if (isPositive) positiveWeight else unmarkedWeight, 1f
