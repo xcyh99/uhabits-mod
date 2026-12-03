@@ -110,6 +110,7 @@ on:
       - b66-restore-old-unmarked-algorithm
       - weather-detail-b70-merged-card-layout
       - weather-detail-b71-merged-card-layout
+      - widget-day-count-free-resize-b72
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
