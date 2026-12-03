@@ -63,6 +63,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var defaultFootprintHeight: Float = 80f
     var upperSpacingPreferenceKey: String = "widget_unmarked_upper_spacing_ratio"
     var lowerSpacingPreferenceKey: String = "widget_unmarked_lower_spacing_ratio"
+    var digitSpacingWeightPreferenceKey: String = "widget_unmarked_digit_spacing_weight"
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -155,7 +156,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             4 -> 0.2f
             else -> 0f
         }
-        val digitSpacing = digitSpacingDp * density
+        val digitSpacingWeight = spacingPreferences
+            .getFloat(digitSpacingWeightPreferenceKey, 1f)
+            .coerceIn(0f, 5f)
+        val digitSpacing = digitSpacingDp * digitSpacingWeight * density
 
         fun fitNumberSize(rowHeight: Float): Float {
             val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
