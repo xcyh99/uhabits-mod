@@ -62,14 +62,14 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         title = titleText
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(24))
+            setPadding(dp(12), dp(8), dp(12), dp(12))
             setBackgroundColor(pageBackground)
             addView(TextView(this@DayCountWidgetSettingsActivity).apply {
                 text = titleText
                 textSize = 20f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
-                setPadding(dp(2), dp(8), dp(2), dp(14))
+                setPadding(dp(2), dp(4), dp(2), dp(8))
             })
         }
     }
@@ -205,15 +205,16 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             equalKey, lowerKey, mirroredLowerKey, { lowerSeek })
         lowerSeek = addSpacingControl(content, "第二行下间距", lowerKey, mirroredLowerKey,
             equalKey, upperKey, mirroredUpperKey, { upperSeek })
-        addDigitSpacingWeightControl(
-            content,
-            if (isPositive) positiveWeight else unmarkedWeight,
-            if (isPositive) unmarkedWeight else positiveWeight
-        )
+        addLivePreview(content, isPositive)
         addHorizontalPaddingControl(
             content,
             if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding,
             if (isPositive) unmarkedHorizontalPadding else positiveHorizontalPadding
+        )
+        addDigitSpacingWeightControl(
+            content,
+            if (isPositive) positiveWeight else unmarkedWeight,
+            if (isPositive) unmarkedWeight else positiveWeight
         )
         addDigitWidthScaleControl(
             content,
@@ -320,67 +321,63 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
 
 
     private fun addHorizontalPaddingControl(parent: LinearLayout, key: String, mirroredKey: String) {
-        parent.addView(TextView(this).apply {
-            text = "左右留白（dp）"
-            textSize = 16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
-            setPadding(dp(2), dp(18), dp(2), dp(4))
-        })
-        parent.addView(TextView(this).apply {
-            text = "左右始终使用相同数值。正值向内留白；0 不额外留白；负值扩展数字墨迹范围，超出组件的部分由边界裁切。范围 -20dp–20dp，默认 7dp。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(dp(2), 0, dp(2), dp(6))
-        })
-        val initial = preferences.getFloat(key, 7f).coerceIn(-20f, 20f)
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or
-                InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setSingleLine(true)
-            setText(if (initial == initial.toInt().toFloat()) initial.toInt().toString() else initial.toString())
-            setSelectAllOnFocus(true)
-            setEms(7)
-        }
-        var updatingInput = false
-        fun savePadding(value: Float) {
-            val bounded = value.coerceIn(-20f, 20f)
-            val editor = preferences.edit().putFloat(key, bounded)
-            if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded)
-            editor.apply()
-            livePreview?.horizontalPaddingOverride = bounded
-            livePreview?.invalidate()
-            updateDayCountWidgets()
-        }
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (updatingInput) return
-                val value = s?.toString()?.toFloatOrNull() ?: return
-                if (value.isFinite()) savePadding(value)
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
-        parent.addView(LinearLayout(this).apply {
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
-            addView(TextView(this@DayCountWidgetSettingsActivity).apply {
-                text = "dp"
-                setTextColor(secondary)
-                setPadding(dp(8), 0, dp(12), 0)
-            })
-            addView(Button(this@DayCountWidgetSettingsActivity).apply {
-                text = "恢复默认"
-                setOnClickListener {
-                    updatingInput = true
-                    input.setText("7")
-                    updatingInput = false
-                    savePadding(7f)
+            setPadding(dp(2), dp(2), dp(2), 0)
+        }
+        row.addView(TextView(this).apply {
+            text = "左右留白"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val valueLabel = TextView(this).apply {
+            text = formatPadding(preferences.getFloat(key, 7f).coerceIn(-20f, 20f))
+            textSize = 14f
+            setTextColor(secondary)
+        }
+        row.addView(valueLabel)
+        row.addView(TextView(this).apply {
+            text = " dp"
+            textSize = 12f
+            setTextColor(secondary)
+        })
+        parent.addView(row)
+        parent.addView(SeekBar(this).apply {
+            max = 80
+            progress = ((preferences.getFloat(key, 7f).coerceIn(-20f, 20f) + 20f) * 2f)
+                .toInt().coerceIn(0, 80)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                private fun save(value: Float) {
+                    val bounded = value.coerceIn(-20f, 20f)
+                    val editor = preferences.edit().putFloat(key, bounded)
+                    if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded)
+                    editor.apply()
+                    valueLabel.text = formatPadding(bounded)
+                    livePreview?.horizontalPaddingOverride = bounded
+                    livePreview?.invalidate()
+                }
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) save((progress - 40) / 2f)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    updateDayCountWidgets()
                 }
             })
         })
+        parent.addView(TextView(this).apply {
+            text = "负值裁去字体两侧空白；正值增加左右留白。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(2))
+        })
     }
+
+    private fun formatPadding(value: Float): String =
+        if (value == value.toInt().toFloat()) value.toInt().toString()
+        else String.format(java.util.Locale.US, "%.1f", value)
 
     private fun addDigitWidthScaleControl(parent: LinearLayout, key: String, mirroredKey: String) {
         parent.addView(TextView(this).apply {
@@ -479,16 +476,16 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private fun addLivePreview(parent: LinearLayout, isPositive: Boolean) {
         parent.addView(TextView(this).apply {
             text = "实时组件预览"
-            textSize = 16f
+            textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(dp(2), dp(20), dp(2), dp(6))
+            setPadding(dp(2), dp(8), dp(2), dp(2))
         })
         parent.addView(TextView(this).apply {
-            text = "预览直接使用桌面组件的 Canvas 绘制视图与当前参数。"
-            textSize = 12f
+            text = "下方滑动条可实时调整左右留白。"
+            textSize = 11f
             setTextColor(secondary)
-            setPadding(dp(2), 0, dp(2), dp(8))
+            setPadding(dp(2), 0, dp(2), dp(2))
         })
         val preview = DaysSinceLastCheckinView(this).apply {
             habitName = "习惯名称"
@@ -516,9 +513,9 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             )
         }
         livePreview = preview
-        parent.addView(preview, LinearLayout.LayoutParams(dp(180), dp(180)).apply {
+        parent.addView(preview, LinearLayout.LayoutParams(dp(156), dp(156)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            bottomMargin = dp(16)
+            bottomMargin = dp(4)
         })
     }
 
