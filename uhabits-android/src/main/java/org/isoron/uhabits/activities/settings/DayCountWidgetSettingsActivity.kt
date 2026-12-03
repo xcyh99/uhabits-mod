@@ -408,7 +408,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 activeColor = Color.rgb(174, 120, 255)
                 footerColor = if (isPositive) Color.rgb(0, 230, 118) else Color.rgb(184, 184, 184)
                 footerText = if (isPositive) "2026-12-03" else "天未打卡"
-                cardBackgroundColor = Color.rgb(70, 70, 78); backgroundAlpha = 255
+                cardBackgroundColor = if (dark) Color.rgb(45, 48, 55) else Color.rgb(70, 70, 78); backgroundAlpha = 255
                 defaultFootprintWidth = 80f; defaultFootprintHeight = 80f
                 upperSpacingPreferenceKey = if (isPositive) positiveUpper else unmarkedUpper
                 lowerSpacingPreferenceKey = if (isPositive) positiveLower else unmarkedLower
