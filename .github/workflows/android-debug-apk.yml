@@ -93,6 +93,7 @@ on:
       - weather-111b49
       - weather-111b50
       - weather-111b51-b67-default-open
+      - weather-111b52-b68-hourly-top-align
       - weather-111b43
       - weather-citybar-111b18
   pull_request:
