@@ -23,6 +23,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val positiveLower = "widget_positive_lower_spacing_ratio"
     private val unmarkedUpper = "widget_unmarked_upper_spacing_ratio"
     private val unmarkedLower = "widget_unmarked_lower_spacing_ratio"
+    private val positiveEqual = "widget_positive_spacing_equal"
+    private val unmarkedEqual = "widget_unmarked_spacing_equal"
     private val syncKey = "widget_day_count_spacing_sync"
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -104,7 +106,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), 0, dp(2), dp(14))
         })
         content.addView(Switch(this).apply {
-            text = "两组参数同步"
+            text = "正计天/倒计天 = 未打卡天"
             textSize = 15f
             setTextColor(primary)
             isChecked = preferences.getBoolean(syncKey, false)
@@ -115,6 +117,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                     preferences.edit()
                         .putFloat(unmarkedUpper, preferences.getFloat(positiveUpper, 0f))
                         .putFloat(unmarkedLower, preferences.getFloat(positiveLower, 0f))
+                        .putBoolean(unmarkedEqual, preferences.getBoolean(positiveEqual, false))
                         .apply()
                 }
                 updateDayCountWidgets()
@@ -139,6 +142,8 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         val isPositive = group == GROUP_POSITIVE
         val upperKey = if (isPositive) positiveUpper else unmarkedUpper
         val lowerKey = if (isPositive) positiveLower else unmarkedLower
+        val equalKey = if (isPositive) positiveEqual else unmarkedEqual
+        val mirroredEqualKey = if (isPositive) unmarkedEqual else positiveEqual
         val content = root(if (isPositive) "正计天和倒计天组件参数" else "未打卡天数组件参数")
         content.addView(TextView(this).apply {
             text = "数值范围：0%–25%。比例越大，第二行数字与对应文字行之间的留白越大，数字可用高度越小。"
@@ -148,12 +153,54 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         })
         val mirroredUpperKey = if (isPositive) unmarkedUpper else positiveUpper
         val mirroredLowerKey = if (isPositive) unmarkedLower else positiveLower
-        addSpacingControl(content, "第二行上间距", upperKey, mirroredUpperKey)
-        addSpacingControl(content, "第二行下间距", lowerKey, mirroredLowerKey)
+        lateinit var upperSeek: SeekBar
+        var lowerSeek: SeekBar? = null
+        val equalSwitch = Switch(this).apply {
+            text = "上间距 = 下间距"
+            textSize = 15f
+            setTextColor(primary)
+            isChecked = preferences.getBoolean(equalKey, false)
+            setPadding(dp(2), dp(8), dp(2), dp(10))
+            setOnCheckedChangeListener { _, checked ->
+                val upper = preferences.getFloat(upperKey, 0f)
+                val editor = preferences.edit().putBoolean(equalKey, checked)
+                if (checked) editor.putFloat(lowerKey, upper)
+                if (preferences.getBoolean(syncKey, false)) {
+                    editor.putBoolean(mirroredEqualKey, checked)
+                    if (checked) {
+                        editor.putFloat(mirroredUpperKey, upper)
+                        editor.putFloat(mirroredLowerKey, upper)
+                    }
+                }
+                editor.apply()
+                if (checked) lowerSeek?.progress = (upper * 100f).toInt().coerceIn(0, 25)
+                updateDayCountWidgets()
+            }
+        }
+        content.addView(equalSwitch)
+        content.addView(TextView(this).apply {
+            text = "勾选后，调整任一侧间距，另一侧会自动保持相同数值。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(10))
+        })
+        upperSeek = addSpacingControl(content, "第二行上间距", upperKey, mirroredUpperKey,
+            equalKey, lowerKey, mirroredLowerKey, { lowerSeek })
+        lowerSeek = addSpacingControl(content, "第二行下间距", lowerKey, mirroredLowerKey,
+            equalKey, upperKey, mirroredUpperKey, { upperSeek })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
     }
 
-    private fun addSpacingControl(parent: LinearLayout, label: String, key: String, otherKey: String) {
+    private fun addSpacingControl(
+        parent: LinearLayout,
+        label: String,
+        key: String,
+        otherKey: String,
+        equalKey: String,
+        peerKey: String,
+        peerOtherKey: String,
+        peerSeek: () -> SeekBar?
+    ): SeekBar {
         parent.addView(TextView(this).apply {
             text = label
             textSize = 16f
@@ -174,8 +221,18 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     value.text = progress.toString() + "%"
                     if (fromUser) {
-                        val editor = preferences.edit().putFloat(key, progress / 100f)
-                        if (preferences.getBoolean(syncKey, false)) editor.putFloat(otherKey, progress / 100f)
+                        val ratio = progress / 100f
+                        val equal = preferences.getBoolean(equalKey, false)
+                        val sync = preferences.getBoolean(syncKey, false)
+                        val editor = preferences.edit().putFloat(key, ratio)
+                        if (equal) {
+                            editor.putFloat(peerKey, ratio)
+                            peerSeek()?.progress = progress
+                        }
+                        if (sync) {
+                            editor.putFloat(otherKey, ratio)
+                            if (equal) editor.putFloat(peerOtherKey, ratio)
+                        }
                         editor.apply()
                         updateDayCountWidgets()
                     }
@@ -189,6 +246,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             topMargin = dp(2)
             bottomMargin = dp(12)
         })
+        return seek
     }
 
     private fun updateDayCountWidgets() {
