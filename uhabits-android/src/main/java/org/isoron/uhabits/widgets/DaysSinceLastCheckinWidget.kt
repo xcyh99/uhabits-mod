@@ -180,12 +180,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         vertical = measureVerticalSpace()
         numberSize = fitNumberSize(vertical.third)
 
-        // Keep the habit title on one centered line; truncate with an ellipsis if needed.
-        var title = habitName
-        while (title.isNotEmpty() && titlePaint.measureText("$title…") > maxTextWidth) {
-            title = title.dropLast(1)
-        }
-        if (title != habitName) title += "…"
         val titleBaseline = vertical.first
         val labelBaseline = vertical.second
         val titleBoundsForCenter = android.graphics.Rect()
