@@ -184,6 +184,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 }
                 editor.apply()
                 if (checked) lowerSeek?.progress = (upper * 100f).toInt().coerceIn(0, 25)
+                livePreview?.invalidate()
                 updateDayCountWidgets()
             }
         }
@@ -376,6 +377,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                             if (equal) editor.putFloat(peerOtherKey, ratio)
                         }
                         editor.apply()
+                        livePreview?.invalidate()
                         updateDayCountWidgets()
                     }
                 }
