@@ -42,7 +42,16 @@ class DaysSinceLastCheckinWidget(
             footerText = "天未打卡"
             cardBackgroundColor = StyledResources(context).getColor(R.attr.cardBgColor)
             backgroundAlpha = preferedBackgroundAlpha
-            useDirectLayout = isDefaultWidgetDimensions
+            // Keep B66's original drawing path only while the measured widget
+            // still occupies the 1x1 reference footprint. Some launchers resize
+            // the rendered view without updating the stored widget dimensions;
+            // detect that case from the measured view so all three text rows scale.
+            val density = context.resources.displayMetrics.density
+            val referenceWidth = 80f * density
+            val referenceHeight = 80f * density
+            useDirectLayout = isDefaultWidgetDimensions &&
+                width <= referenceWidth * 1.15f &&
+                height <= referenceHeight * 1.15f
             refresh()
         }
     }
