@@ -209,16 +209,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         outlinePaint.textScaleX = digitWidthScale
         numberPaint.textSize = numberSize
         var glyphWidths = number.map { numberPaint.measureText(it.toString()) }
-        val gapCount = (number.length - 1).coerceAtLeast(0)
-        // Keep digits visually separated, while reducing the gap as digit count grows.
-        // This gives wider glyphs priority, especially for three- and four-digit values.
-        val digitSpacingDp = when (number.length) {
-            2 -> 0.4f
-            3 -> 0.3f
-            4 -> 0.2f
-            else -> 0f
-        }
-        val digitSpacing = digitSpacingDp * density
+        // Reuse the spacing values already used by the height-and-width fit above.
         var totalNumberWidth = glyphWidths.sum() + digitSpacing * gapCount
         if (totalNumberWidth > maxTextWidth) {
             val availableGlyphWidth = (maxTextWidth - digitSpacing * gapCount).coerceAtLeast(1f)
