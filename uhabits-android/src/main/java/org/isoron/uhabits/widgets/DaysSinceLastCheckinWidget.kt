@@ -131,7 +131,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         }
 
         updateLineSizes(titleScaleFactor)
-        // Use the real font metrics, not a fixed multiplier, to fit the number vertically.
+        // Measure font height at 1px so the ratio is independent of Paint's default text size.
+        numberPaint.textSize = 1f
         val numberMetricsAtUnitSize = numberPaint.fontMetrics
         val fontHeightRatio = (numberMetricsAtUnitSize.descent -
             numberMetricsAtUnitSize.ascent).coerceAtLeast(1f)
