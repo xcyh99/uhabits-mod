@@ -42,7 +42,6 @@ class DaysSinceLastCheckinWidget(
             footerText = "天未打卡"
             cardBackgroundColor = StyledResources(context).getColor(R.attr.cardBgColor)
             backgroundAlpha = preferedBackgroundAlpha
-            useDirectLayout = isDefaultWidgetDimensions
             refresh()
         }
     }
@@ -58,7 +57,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var footerText: String = "天未打卡"
     var cardBackgroundColor: Int = Color.DKGRAY
     var backgroundAlpha: Int = 255
-    var useDirectLayout: Boolean = true
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -87,23 +85,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val density = resources.displayMetrics.density
-
-        // The default 1x1 widget always follows B66: draw directly into
-        // the actual measured bounds. Do not infer its footprint from View
-        // width/height because launcher sizing can exceed the nominal 80dp.
-        // Resized widgets retain the reference-canvas scaling behavior.
-        val referenceWidth = 80f * density
-        val referenceHeight = 80f * density
-        val directLayout = useDirectLayout
-        if (!directLayout) {
-            canvas.save()
-            canvas.scale(width / referenceWidth, height / referenceHeight)
-        }
-
-        val layoutWidth = if (directLayout) width.toFloat() else referenceWidth
-        val layoutHeight = if (directLayout) height.toFloat() else referenceHeight
         val inset = 2f * density
-        cardRect.set(inset, inset, layoutWidth - inset, layoutHeight - inset)
+        cardRect.set(inset, inset, width - inset, height - inset)
         val bg = (cardBackgroundColor and 0x00FFFFFF) or
             ((Color.alpha(cardBackgroundColor) * backgroundAlpha / 255) shl 24)
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bg }
@@ -111,7 +94,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         val number = dayCount?.toString() ?: "—"
         val horizontalPadding = 7f * density
-        val maxTextWidth = (layoutWidth - horizontalPadding * 2f).coerceAtLeast(1f)
+        val maxTextWidth = (width - horizontalPadding * 2f).coerceAtLeast(1f)
 
         // Keep the habit title on one centered line; truncate with an ellipsis if needed.
         titlePaint.textSize = 9f * density
@@ -121,28 +104,33 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             title = title.dropLast(1)
         }
         if (title != habitName) title += "…"
-        val titleBaseline = layoutHeight * 0.18f
-        canvas.drawText(title, layoutWidth / 2f, titleBaseline, titlePaint)
+        val titleBaseline = height * 0.18f
+        canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
 
-        // Keep the original title/number/footer layout calculations intact.
+        // Use the actual single-line title boundary so the number can grow vertically.
         val titleBottom = titleBaseline + titlePaint.descent()
         labelPaint.textSize = 7f * density
         labelPaint.color = footerColor
-        val labelBaseline = layoutHeight * 0.97f + 0.5f * density
+        val labelBaseline = height * 0.97f + 0.5f * density
         val labelTop = labelBaseline + labelPaint.ascent()
         val verticalGap = 0.5f * density
         val numberTopLimit = titleBottom + verticalGap
         val numberBottomLimit = labelTop - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
 
-        val baseNumberSize = min(layoutWidth * 0.86f, layoutHeight * 0.94f)
+        val baseNumberSize = min(width * 0.86f, height * 0.94f)
+        // Let the enlarged digits use nearly the full vertical space between the title and label.
         var numberSize = min(baseNumberSize, availableNumberHeight / 1.0f)
+        // Keep each digit at the same natural width regardless of digit count.
+        // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
         val digitWidthScale = 1.18f
         numberPaint.textScaleX = digitWidthScale
         outlinePaint.textScaleX = digitWidthScale
         numberPaint.textSize = numberSize
         var glyphWidths = number.map { numberPaint.measureText(it.toString()) }
         val gapCount = (number.length - 1).coerceAtLeast(0)
+        // Keep digits visually separated, while reducing the gap as digit count grows.
+        // This gives wider glyphs priority, especially for three- and four-digit values.
         val digitSpacingDp = when (number.length) {
             2 -> 0.4f
             3 -> 0.3f
@@ -168,18 +156,18 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val numberMetrics = numberPaint.fontMetrics
         val numberCenterY = (numberTopLimit + numberBottomLimit) / 2f
         val numberBaseline = numberCenterY - (numberMetrics.ascent + numberMetrics.descent) / 2f
-        var numberX = (layoutWidth - totalNumberWidth) / 2f
+        var numberX = (width - totalNumberWidth) / 2f
         if (drawOutline) outlinePaint.strokeWidth = 0.6f * density
         number.forEachIndexed { index, character ->
             val glyph = character.toString()
             if (drawOutline) canvas.drawText(glyph, numberX, numberBaseline, outlinePaint)
+            // A restrained same-color glow adds depth without changing the digit fill.
             val glowColor = (activeColor and 0x00FFFFFF) or (96 shl 24)
             numberPaint.setShadowLayer(2.2f * density, 0f, 0f, glowColor)
             canvas.drawText(glyph, numberX, numberBaseline, numberPaint)
             numberPaint.clearShadowLayer()
             numberX += glyphWidths[index] + digitSpacing
         }
-        canvas.drawText(footerText, layoutWidth / 2f, labelBaseline, labelPaint)
-        if (!directLayout) canvas.restore()
+        canvas.drawText(footerText, width / 2f, labelBaseline, labelPaint)
     }
 }
