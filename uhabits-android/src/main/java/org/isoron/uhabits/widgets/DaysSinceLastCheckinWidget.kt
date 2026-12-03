@@ -164,7 +164,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val numberMetrics = numberPaint.fontMetrics
         val numberCenterY = (numberTopLimit + numberBottomLimit) / 2f
         val numberBaseline = numberCenterY - (numberMetrics.ascent + numberMetrics.descent) / 2f
-        var numberX = (width - totalNumberWidth) / 2f
+        var numberX = (layoutWidth - totalNumberWidth) / 2f
         if (drawOutline) outlinePaint.strokeWidth = 0.6f * density
         number.forEachIndexed { index, character ->
             val glyph = character.toString()
