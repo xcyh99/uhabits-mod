@@ -150,7 +150,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         fun fitNumberSize(rowHeight: Float): Float {
             val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
-            numberPaint.textScaleX = 1.18f
+            // Height determines the enlarged font size. Width is handled later by
+            // the original 1x1 algorithm, which compresses glyph width without
+            // unnecessarily shrinking the whole number.
             var low = 1f
             var high = (safeInkHeight * 3f).coerceAtLeast(2f)
             repeat(24) {
@@ -158,10 +160,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
                 numberPaint.textSize = candidate
                 val inkBounds = android.graphics.Rect()
                 numberPaint.getTextBounds(number, 0, number.length, inkBounds)
-                val textWidth = number.fold(0f) { total, character ->
-                    total + numberPaint.measureText(character.toString())
-                } + digitSpacing * gapCount
-                if (inkBounds.height() <= safeInkHeight && textWidth <= maxTextWidth) {
+                if (inkBounds.height() <= safeInkHeight) {
                     low = candidate
                 } else {
                     high = candidate
