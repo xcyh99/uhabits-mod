@@ -137,25 +137,53 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         }
 
         updateLineSizes(titleScaleFactor)
-        // Measure font height at 1px so the ratio is independent of Paint's default text size.
-        numberPaint.textSize = 1f
-        val numberMetricsAtUnitSize = numberPaint.fontMetrics
-        val fontHeightRatio = (numberMetricsAtUnitSize.descent -
-            numberMetricsAtUnitSize.ascent).coerceAtLeast(1f)
+        // Fit enlarged numbers by their actual ink bounds, not the font's unused
+        // ascent/descent space. This lets the second row use more of its real height.
+        val gapCount = (number.length - 1).coerceAtLeast(0)
+        val digitSpacingDp = when (number.length) {
+            2 -> 0.4f
+            3 -> 0.3f
+            4 -> 0.2f
+            else -> 0f
+        }
+        val digitSpacing = digitSpacingDp * density
+
+        fun fitNumberSize(rowHeight: Float): Float {
+            val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
+            numberPaint.textScaleX = 1.18f
+            var low = 1f
+            var high = (safeInkHeight * 3f).coerceAtLeast(2f)
+            repeat(24) {
+                val candidate = (low + high) / 2f
+                numberPaint.textSize = candidate
+                val inkBounds = android.graphics.Rect()
+                numberPaint.getTextBounds(number, 0, number.length, inkBounds)
+                val textWidth = number.fold(0f) { total, character ->
+                    total + numberPaint.measureText(character.toString())
+                } + digitSpacing * gapCount
+                if (inkBounds.height() <= safeInkHeight && textWidth <= maxTextWidth) {
+                    low = candidate
+                } else {
+                    high = candidate
+                }
+            }
+            return low
+        }
+
         var availableHeight = availableNumberHeight()
         var numberSize = if (useDefaultFootprint) {
             min(baseNumberSize, availableHeight / 1.0f)
         } else {
-            min(baseNumberSize, availableHeight / fontHeightRatio)
+            fitNumberSize(availableHeight)
         }
 
         if (!useDefaultFootprint) {
-            // D ratio: the first and third lines grow by 20% of the number's growth.
+            // Keep the first and third rows' gentle B80 growth relationship.
             titleScaleFactor = (1f + 0.2f * (numberSize / referenceNumberSize - 1f))
                 .coerceAtLeast(1f)
             updateLineSizes(titleScaleFactor)
             availableHeight = availableNumberHeight()
-            numberSize = min(baseNumberSize, availableHeight / fontHeightRatio)
+            numberSize = fitNumberSize(availableHeight)
         }
 
         // Keep the habit title on one centered line; truncate with an ellipsis if needed.
@@ -172,7 +200,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val numberBottomLimit = labelTop - verticalGap
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
         if (!useDefaultFootprint) {
-            numberSize = min(baseNumberSize, availableNumberHeight / fontHeightRatio)
+            numberSize = fitNumberSize(availableNumberHeight)
         }
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
@@ -206,9 +234,11 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val bgLum = Color.luminance(cardBackgroundColor)
         val colorLum = Color.luminance(activeColor)
         val drawOutline = ColorOutline.shouldUseLightOutline(bgLum.toDouble(), colorLum.toDouble())
-        val numberMetrics = numberPaint.fontMetrics
+        val numberInkBounds = android.graphics.Rect()
+        numberPaint.getTextBounds(number, 0, number.length, numberInkBounds)
         val numberCenterY = (numberTopLimit + numberBottomLimit) / 2f
-        val numberBaseline = numberCenterY - (numberMetrics.ascent + numberMetrics.descent) / 2f
+        val numberBaseline = numberCenterY -
+            (numberInkBounds.top + numberInkBounds.bottom) / 2f
         var numberX = (width - totalNumberWidth) / 2f
         if (drawOutline) outlinePaint.strokeWidth = 0.6f * density
         number.forEachIndexed { index, character ->
