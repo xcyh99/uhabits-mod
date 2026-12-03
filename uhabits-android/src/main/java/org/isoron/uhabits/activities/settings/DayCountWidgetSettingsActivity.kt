@@ -106,7 +106,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), 0, dp(2), dp(14))
         })
         content.addView(Switch(this).apply {
-            text = "正计天数 = 未打卡天数"
+            text = "正计天/倒计天 = 未打卡天"
             textSize = 15f
             setTextColor(primary)
             isChecked = preferences.getBoolean(syncKey, false)
