@@ -146,8 +146,10 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(14))
         })
-        addSpacingControl(content, "第二行上间距", upperKey, lowerKey)
-        addSpacingControl(content, "第二行下间距", lowerKey, upperKey)
+        val mirroredUpperKey = if (isPositive) unmarkedUpper else positiveUpper
+        val mirroredLowerKey = if (isPositive) unmarkedLower else positiveLower
+        addSpacingControl(content, "第二行上间距", upperKey, mirroredUpperKey)
+        addSpacingControl(content, "第二行下间距", lowerKey, mirroredLowerKey)
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
     }
 
