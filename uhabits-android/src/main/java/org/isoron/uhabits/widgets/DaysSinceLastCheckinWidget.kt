@@ -61,6 +61,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var backgroundAlpha: Int = 255
     var defaultFootprintWidth: Float = 80f
     var defaultFootprintHeight: Float = 80f
+    var upperSpacingPreferenceKey: String = "widget_unmarked_upper_spacing_ratio"
+    var lowerSpacingPreferenceKey: String = "widget_unmarked_lower_spacing_ratio"
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -112,6 +114,27 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         titlePaint.color = activeColor
         labelPaint.color = footerColor
         val verticalGap = 0.5f * density
+        val spacingPreferences =
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val upperSpacingRatio = spacingPreferences
+            .getFloat(upperSpacingPreferenceKey, 0f)
+            .coerceIn(0f, 0.25f)
+        val lowerSpacingRatio = spacingPreferences
+            .getFloat(lowerSpacingPreferenceKey, 0f)
+            .coerceIn(0f, 0.25f)
+
+        fun spacingGaps(
+            titleBounds: android.graphics.Rect,
+            footerBounds: android.graphics.Rect
+        ): Pair<Float, Float> {
+            val freeHeight = (
+                height - titleBounds.height() - footerBounds.height() - 2f * verticalGap
+            ).coerceAtLeast(1f)
+            return Pair(
+                verticalGap + freeHeight * upperSpacingRatio,
+                verticalGap + freeHeight * lowerSpacingRatio
+            )
+        }
 
         fun updateLineSizes(scale: Float) {
             titlePaint.textSize = 9f * density * scale
@@ -157,8 +180,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             val labelBaseline = height - footerBounds.bottom.toFloat()
             val titleInkBottom = titleBaseline + titleBounds.bottom
             val footerInkTop = labelBaseline + footerBounds.top
-            val numberTop = titleInkBottom + verticalGap
-            val numberBottom = footerInkTop - verticalGap
+            val gaps = spacingGaps(titleBounds, footerBounds)
+            val numberTop = titleInkBottom + gaps.first
+            val numberBottom = footerInkTop - gaps.second
             return Triple(
                 titleBaseline,
                 labelBaseline,
@@ -186,8 +210,9 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val footerBoundsForCenter = android.graphics.Rect()
         titlePaint.getTextBounds(title, 0, title.length, titleBoundsForCenter)
         labelPaint.getTextBounds(footerText, 0, footerText.length, footerBoundsForCenter)
-        val numberTopLimit = titleBaseline + titleBoundsForCenter.bottom + verticalGap
-        val numberBottomLimit = labelBaseline + footerBoundsForCenter.top - verticalGap
+        val finalGaps = spacingGaps(titleBoundsForCenter, footerBoundsForCenter)
+        val numberTopLimit = titleBaseline + titleBoundsForCenter.bottom + finalGaps.first
+        val numberBottomLimit = labelBaseline + footerBoundsForCenter.top - finalGaps.second
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
         numberSize = fitNumberSize(availableNumberHeight)
 

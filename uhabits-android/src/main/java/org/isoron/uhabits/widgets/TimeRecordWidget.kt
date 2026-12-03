@@ -41,6 +41,9 @@ class TimeRecordWidget(
     override fun refreshData(widgetView: View) {
         (widgetView as DaysSinceLastCheckinView).apply {
             val item = record
+            // Elapsed and countdown time-record widgets share one parameter group.
+            upperSpacingPreferenceKey = "widget_positive_upper_spacing_ratio"
+            lowerSpacingPreferenceKey = "widget_positive_lower_spacing_ratio"
             if (item == null) {
                 habitName = context.getString(R.string.time_records_widget_unconfigured)
                 dayCount = null
