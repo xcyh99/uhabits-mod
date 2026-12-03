@@ -21,10 +21,9 @@ package org.isoron.uhabits.widgets.views
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
-import org.isoron.uhabits.activities.common.views.StreakChart
-import org.isoron.uhabits.R
 import android.widget.TextView
 import org.isoron.uhabits.R
+import org.isoron.uhabits.activities.common.views.StreakChart
 
 class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(context) {
     private lateinit var title: TextView
