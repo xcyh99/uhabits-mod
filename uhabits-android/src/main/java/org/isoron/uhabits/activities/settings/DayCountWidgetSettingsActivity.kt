@@ -425,6 +425,11 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 horizontalPaddingOverride = preferences.getFloat(if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f).coerceIn(-10f, 20f)
                 digitSpacingWeightOverride = preferences.getFloat(if (isPositive) positiveWeight else unmarkedWeight, 1f)
                 digitWidthScaleOverride = preferences.getFloat(if (isPositive) positiveWidthScale else unmarkedWidthScale, 1.18f)
+                numberTypefacePreferenceKey = if (isPositive) positiveFontPath else unmarkedFontPath
+                numberTypefaceOverride = try {
+                    preferences.getString(if (isPositive) positiveFontPath else unmarkedFontPath, "")
+                        ?.takeIf { it.isNotBlank() }?.let { android.graphics.Typeface.createFromFile(it) }
+                } catch (_: Exception) { null }
             }
             livePreviews.add(preview)
             column.addView(preview, LinearLayout.LayoutParams(-1, dp(142)))
