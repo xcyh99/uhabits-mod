@@ -38,7 +38,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val unmarkedWidthScale = "widget_unmarked_digit_width_scale"
     private val positiveHorizontalPadding = "widget_positive_horizontal_padding_dp"
     private val unmarkedHorizontalPadding = "widget_unmarked_horizontal_padding_dp"
-    private var livePreview: DaysSinceLastCheckinView? = null
+    private val livePreviews = mutableListOf<DaysSinceLastCheckinView>()
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private val density by lazy { resources.displayMetrics.density }
@@ -190,7 +190,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 }
                 editor.apply()
                 if (checked) lowerSeek?.progress = (upper * 100f).toInt().coerceIn(0, 25)
-                livePreview?.invalidate()
+                refreshLivePreviews()
                 updateDayCountWidgets()
             }
         }
@@ -263,8 +263,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded / 100f)
             editor.apply()
             valueLabel.text = "$bounded%"
-            livePreview?.digitSpacingWeightOverride = bounded / 100f
-            livePreview?.invalidate()
+            refreshLivePreviews { it.digitSpacingWeightOverride = bounded / 100f }
             updateDayCountWidgets()
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -320,58 +319,33 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
 
 
     private fun addHorizontalPaddingControl(parent: LinearLayout, key: String, mirroredKey: String) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(2), dp(2), 0)
-        }
+        val stored = preferences.getFloat(key, 7f)
+        val initial = stored.coerceIn(0f, 20f)
+        if (stored != initial) preferences.edit().putFloat(key, initial).apply()
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(2), dp(2), dp(2), 0) }
         row.addView(TextView(this).apply {
-            text = "左右留白"
-            textSize = 15f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
+            text = "左右留白"; textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        val valueLabel = TextView(this).apply {
-            text = formatPadding(preferences.getFloat(key, 7f).coerceIn(-20f, 20f))
-            textSize = 14f
-            setTextColor(secondary)
-        }
+        val valueLabel = TextView(this).apply { text = formatPadding(initial); textSize = 14f; setTextColor(secondary) }
         row.addView(valueLabel)
-        row.addView(TextView(this).apply {
-            text = " dp"
-            textSize = 12f
-            setTextColor(secondary)
-        })
+        row.addView(TextView(this).apply { text = " dp"; textSize = 12f; setTextColor(secondary) })
         parent.addView(row)
         parent.addView(SeekBar(this).apply {
-            max = 80
-            progress = ((preferences.getFloat(key, 7f).coerceIn(-20f, 20f) + 20f) * 2f)
-                .toInt().coerceIn(0, 80)
+            max = 40; progress = (initial * 2f).toInt().coerceIn(0, 40)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 private fun save(value: Float) {
-                    val bounded = value.coerceIn(-20f, 20f)
+                    val bounded = value.coerceIn(0f, 20f)
                     val editor = preferences.edit().putFloat(key, bounded)
                     if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, bounded)
-                    editor.apply()
-                    valueLabel.text = formatPadding(bounded)
-                    livePreview?.horizontalPaddingOverride = bounded
-                    livePreview?.invalidate()
+                    editor.apply(); valueLabel.text = formatPadding(bounded)
+                    refreshLivePreviews { it.horizontalPaddingOverride = bounded }
                 }
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    if (fromUser) save((progress - 40) / 2f)
-                }
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) { if (fromUser) save(progress / 2f) }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                    updateDayCountWidgets()
-                }
+                override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
             })
         })
-        parent.addView(TextView(this).apply {
-            text = "负值裁去字体两侧空白；正值增加左右留白。"
-            textSize = 11f
-            setTextColor(secondary)
-            setPadding(dp(2), 0, dp(2), dp(2))
-        })
+        parent.addView(TextView(this).apply { text = "范围 0–20dp，默认 7dp。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(2)) })
     }
 
     private fun formatPadding(value: Float): String =
@@ -379,143 +353,93 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         else String.format(java.util.Locale.US, "%.1f", value)
 
     private fun addDigitWidthScaleControl(parent: LinearLayout, key: String, mirroredKey: String) {
-        parent.addView(TextView(this).apply {
-            text = "数字字形横向比例"
-            textSize = 16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
-            setPadding(dp(2), dp(18), dp(2), dp(4))
-        })
-        parent.addView(TextView(this).apply {
-            text = "默认 118%（1.18f）；低于 100% 更瘦，高于 100% 更宽。范围 50%–500%。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(dp(2), 0, dp(2), dp(6))
-        })
         val initial = (preferences.getFloat(key, 1.18f) * 100f).toInt().coerceIn(50, 500)
-        val valueLabel = TextView(this).apply {
-            text = "$initial%"
-            textSize = 13f
-            setTextColor(secondary)
-        }
-        parent.addView(valueLabel)
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setSingleLine(true)
-            setText(initial.toString())
-            setSelectAllOnFocus(true)
-            setEms(5)
-        }
-        var updatingInput = false
-        val seek = SeekBar(this).apply {
-            max = 450
-            progress = initial - 50
-        }
+        val seek = SeekBar(this).apply { max = 450; progress = initial - 50 }
+        val valueLabel = TextView(this).apply { text = "$initial%"; textSize = 13f; setTextColor(secondary); setPadding(0, 0, dp(8), 0) }
         fun saveScale(value: Int) {
-            val bounded = value.coerceIn(50, 500)
-            val scale = bounded / 100f
+            val bounded = value.coerceIn(50, 500); val scale = bounded / 100f
             val editor = preferences.edit().putFloat(key, scale)
             if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredKey, scale)
-            editor.apply()
-            valueLabel.text = "$bounded%"
-            livePreview?.digitWidthScaleOverride = scale
-            livePreview?.invalidate()
-            updateDayCountWidgets()
+            editor.apply(); valueLabel.text = "$bounded%"
+            refreshLivePreviews { it.digitWidthScaleOverride = scale }; updateDayCountWidgets()
         }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(2), dp(12), dp(2), dp(2))
+            addView(TextView(this@DayCountWidgetSettingsActivity).apply {
+                text = "数字字形横向比例"; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(valueLabel)
+            addView(Button(this@DayCountWidgetSettingsActivity).apply { text = "恢复默认值"; setOnClickListener { seek.progress = 68; saveScale(118) } })
+        }
+        parent.addView(header)
+        parent.addView(TextView(this).apply {
+            text = "范围 50%–500%，默认 118%；低于 100% 更瘦，高于 100% 更宽。"
+            textSize = 12f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(2))
+        })
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val value = progress + 50
-                valueLabel.text = "$value%"
-                if (fromUser) {
-                    saveScale(value)
-                    if (!input.hasFocus()) {
-                        updatingInput = true
-                        input.setText(value.toString())
-                        updatingInput = false
-                    }
-                }
+                val value = progress + 50; valueLabel.text = "$value%"
+                if (fromUser) saveScale(value)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (updatingInput) return
-                val value = s?.toString()?.toIntOrNull() ?: return
-                val bounded = value.coerceIn(50, 500)
-                if (seek.progress != bounded - 50) seek.progress = bounded - 50
-                saveScale(bounded)
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
         parent.addView(seek, LinearLayout.LayoutParams(-1, -2))
-        parent.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
-            addView(TextView(this@DayCountWidgetSettingsActivity).apply {
-                text = "%"
-                setTextColor(secondary)
-                setPadding(dp(6), 0, dp(12), 0)
-            })
-            addView(Button(this@DayCountWidgetSettingsActivity).apply {
-                text = "恢复默认"
-                setOnClickListener {
-                    updatingInput = true
-                    input.setText("118")
-                    updatingInput = false
-                    seek.progress = 68
-                    saveScale(118)
-                }
-            })
-        })
     }
 
     private fun addLivePreview(parent: LinearLayout, isPositive: Boolean) {
         parent.addView(TextView(this).apply {
-            text = "实时组件预览"
-            textSize = 14f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
-            setPadding(dp(2), dp(8), dp(2), dp(2))
+            text = "实时组件预览"; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); setPadding(dp(2), dp(8), dp(2), dp(2))
         })
         parent.addView(TextView(this).apply {
-            text = "下方滑动条可实时调整左右留白。"
-            textSize = 11f
-            setTextColor(secondary)
-            setPadding(dp(2), 0, dp(2), dp(2))
+            text = "两张预览分别调整位数；参数变化会同步更新。"; textSize = 11f; setTextColor(secondary); setPadding(dp(2), 0, dp(2), dp(4))
         })
-        val preview = DaysSinceLastCheckinView(this).apply {
-            habitName = "习惯名称"
-            dayCount = 8888
-            activeColor = Color.rgb(174, 120, 255)
-            footerColor = if (isPositive) Color.rgb(0, 230, 118) else Color.rgb(184, 184, 184)
-            footerText = if (isPositive) "2026-12-03" else "天未打卡"
-            cardBackgroundColor = if (dark) Color.rgb(45, 48, 55) else Color.rgb(70, 70, 78)
-            backgroundAlpha = 255
-            defaultFootprintWidth = 80f
-            defaultFootprintHeight = 80f
-            upperSpacingPreferenceKey = if (isPositive) positiveUpper else unmarkedUpper
-            lowerSpacingPreferenceKey = if (isPositive) positiveLower else unmarkedLower
-            digitSpacingWeightPreferenceKey = if (isPositive) positiveWeight else unmarkedWeight
-            digitWidthScalePreferenceKey = if (isPositive) positiveWidthScale else unmarkedWidthScale
-            horizontalPaddingPreferenceKey = if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding
-            horizontalPaddingOverride = preferences.getFloat(
-                if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f
-            )
-            digitSpacingWeightOverride = preferences.getFloat(
-                if (isPositive) positiveWeight else unmarkedWeight, 1f
-            )
-            digitWidthScaleOverride = preferences.getFloat(
-                if (isPositive) positiveWidthScale else unmarkedWidthScale, 1.18f
-            )
+        livePreviews.clear()
+        val columns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        intArrayOf(1, 6).forEachIndexed { index, initialCount ->
+            val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            val heading = TextView(this).apply {
+                text = if (index == 0) "预览一（1位）" else "预览二（6位）"
+                textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(2))
+            }
+            column.addView(heading)
+            val preview = DaysSinceLastCheckinView(this).apply {
+                habitName = "习惯名称"; dayCount = if (initialCount == 1) 1 else 123456
+                activeColor = Color.rgb(174, 120, 255)
+                footerColor = if (isPositive) Color.rgb(0, 230, 118) else Color.rgb(184, 184, 184)
+                footerText = if (isPositive) "2026-12-03" else "天未打卡"
+                cardBackgroundColor = if (dark) Color.rgb(45, 48, 55) else Color.rgb(70, 70, 78); backgroundAlpha = 255
+                defaultFootprintWidth = 80f; defaultFootprintHeight = 80f
+                upperSpacingPreferenceKey = if (isPositive) positiveUpper else unmarkedUpper
+                lowerSpacingPreferenceKey = if (isPositive) positiveLower else unmarkedLower
+                digitSpacingWeightPreferenceKey = if (isPositive) positiveWeight else unmarkedWeight
+                digitWidthScalePreferenceKey = if (isPositive) positiveWidthScale else unmarkedWidthScale
+                horizontalPaddingPreferenceKey = if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding
+                horizontalPaddingOverride = preferences.getFloat(if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding, 7f).coerceIn(0f, 20f)
+                digitSpacingWeightOverride = preferences.getFloat(if (isPositive) positiveWeight else unmarkedWeight, 1f)
+                digitWidthScaleOverride = preferences.getFloat(if (isPositive) positiveWidthScale else unmarkedWidthScale, 1.18f)
+            }
+            livePreviews.add(preview)
+            column.addView(preview, LinearLayout.LayoutParams(-1, dp(142)))
+            column.addView(SeekBar(this).apply {
+                max = 5; progress = initialCount - 1
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        val digits = progress + 1
+                        heading.text = "预览" + (if (index == 0) "一" else "二") + "（" + digits + "位）"
+                        if (fromUser) { preview.dayCount = "123456".take(digits).toInt(); preview.invalidate() }
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+                })
+            }, LinearLayout.LayoutParams(-1, -2))
+            columns.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply { if (index == 0) rightMargin = dp(4) else leftMargin = dp(4) })
         }
-        livePreview = preview
-        parent.addView(preview, LinearLayout.LayoutParams(dp(156), dp(156)).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            bottomMargin = dp(4)
-        })
+        parent.addView(columns, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+    }
+
+    private fun refreshLivePreviews(update: (DaysSinceLastCheckinView) -> Unit = {}) {
+        livePreviews.forEach { update(it); it.invalidate() }
     }
 
     private fun addSpacingControl(
@@ -561,7 +485,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                             if (equal) editor.putFloat(peerOtherKey, ratio)
                         }
                         editor.apply()
-                        livePreview?.invalidate()
+                        refreshLivePreviews()
                         updateDayCountWidgets()
                     }
                 }
