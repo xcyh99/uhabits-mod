@@ -18,6 +18,8 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - dev
+      - 'widget-day-count-*'
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
