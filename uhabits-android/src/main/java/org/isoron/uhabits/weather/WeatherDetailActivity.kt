@@ -19,6 +19,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.util.TypedValue
 import android.view.ViewConfiguration
 import android.widget.Button
 import android.widget.EditText
@@ -31,6 +32,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.TextViewCompat
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
@@ -1246,10 +1248,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     background = weatherCardBackground()
                     elevation = dp(3).toFloat()
                 }
-                // B70: keep the original three information rows and the card's
-                // original height, but place each first row on the left and the
-                // weather description + existing third row on the right.
-                // Only the weather-description labels grow from 13sp to 16sp.
+                // B71: preserve the merged card's fixed 52dp row height while giving
+                // the date/time column one third and the weather details two thirds.
+                // Weather descriptions auto-size within 16-22sp to use available width.
                 val leftSummary = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -1259,7 +1260,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 )
                 val selectedDayNumber = selected.date.substring(8, 10).toIntOrNull() ?: 0
                 val mergedDateLabel = label(
-                    "${selectedWeekday}(${selectedDayNumber})", 13f, true, Color.rgb(75, 160, 110)
+                    "${selectedWeekday}(${selectedDayNumber})", 14.5f, true, Color.rgb(75, 160, 110)
                 ).apply {
                     gravity = Gravity.CENTER
                     setSingleLine(true)
@@ -1274,18 +1275,22 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 leftSummary.addView(
                     mergedDateLabel,
-                    LinearLayout.LayoutParams(0, -1, 0.9f)
+                    LinearLayout.LayoutParams(0, -1, 1f)
                 )
                 val dailyDetails = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                 }
                 dailyDetails.addView(label(
-                    WeatherRepository.weatherText(selected.code), 16f, true, cardPrimary
+                    WeatherRepository.weatherText(selected.code), 20f, true, cardPrimary
                 ).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(4), 0, dp(3))
                     maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                        this, 16, 22, 1, TypedValue.COMPLEX_UNIT_SP
+                    )
                 })
                 val dailyTemperature = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1297,7 +1302,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 dailyDetails.addView(dailyTemperature)
                 leftSummary.addView(
                     dailyDetails,
-                    LinearLayout.LayoutParams(0, -1, 1.1f)
+                    LinearLayout.LayoutParams(0, -1, 2f)
                 )
                 mergedSummary.addView(
                     leftSummary,
@@ -1311,16 +1316,16 @@ class WeatherDetailActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER_VERTICAL
                 }
                 val initialTime = initialMergedHour?.let { hour ->
-                    if (hour.time.substring(0, 10) != selected.date) "次日 00:00"
-                    else hour.time.substringAfter('T').take(5)
+                    if (hour.time.substring(0, 10) != selected.date) "次日 0时"
+                    else "${hour.time.substringAfter('T').take(2).toIntOrNull() ?: 0}时"
                 } ?: "暂无时刻"
-                mergedHourTimeView = label(initialTime, 13f, true, cardPrimary).apply {
+                mergedHourTimeView = label(initialTime, 14.5f, true, cardPrimary).apply {
                     gravity = Gravity.CENTER
                     setSingleLine(true)
                 }
                 rightSummary.addView(
                     mergedHourTimeView,
-                    LinearLayout.LayoutParams(0, -1, 0.9f)
+                    LinearLayout.LayoutParams(0, -1, 1f)
                 )
                 val hourlyDetails = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -1328,11 +1333,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                 }
                 mergedHourWeatherView = label(
                     initialMergedHour?.let { WeatherRepository.weatherText(it.code) } ?: "暂无天气",
-                    16f, true, cardPrimary
+                    20f, true, cardPrimary
                 ).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(4), 0, dp(3))
                     maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                        this, 16, 22, 1, TypedValue.COMPLEX_UNIT_SP
+                    )
                 }
                 mergedHourTemperatureView = label(
                     initialMergedHour?.let { "${it.temperature}°" } ?: "暂无",
@@ -1342,7 +1351,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 hourlyDetails.addView(mergedHourTemperatureView)
                 rightSummary.addView(
                     hourlyDetails,
-                    LinearLayout.LayoutParams(0, -1, 1.1f)
+                    LinearLayout.LayoutParams(0, -1, 2f)
                 )
                 mergedSummary.addView(
                     rightSummary,
@@ -2092,9 +2101,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                     updateTimelineBubble(timelinePosition)
                     renderDetail(hours[index])
                     mergedHourTimeView?.text = if (hours[index].time.substring(0, 10) != day.date) {
-                        "次日 00:00"
+                        "次日 0时"
                     } else {
-                        hours[index].time.substringAfter('T').take(5)
+                        "${hours[index].time.substringAfter('T').take(2).toIntOrNull() ?: 0}时"
                     }
                     mergedHourWeatherView?.text = WeatherRepository.weatherText(hours[index].code)
                     mergedHourTemperatureView?.text = "${hours[index].temperature}°"
