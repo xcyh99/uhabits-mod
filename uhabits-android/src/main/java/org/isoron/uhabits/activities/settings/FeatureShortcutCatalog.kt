@@ -87,6 +87,7 @@ object FeatureShortcutCatalog {
         BuiltIn("reminderCustomize", "提醒设置", "设置"),
         BuiltIn("shortcutManagement", "快捷中心", "设置"),
         BuiltIn("desktopShortcuts", "桌面快捷管理", "设置"),
+        BuiltIn("digitalClockShortcutManagement", "数字时钟快捷方式管理", "设置"),
         BuiltIn("featureShortcuts", "快捷菜单设置", "设置")
     )
 
@@ -332,6 +333,7 @@ object FeatureShortcutCatalog {
             "weatherWidgetSettings" -> Intent(context, org.isoron.uhabits.weather.WeatherWidgetSettingsActivity::class.java)
             "weatherPageSettings" -> Intent(context, org.isoron.uhabits.weather.WeatherPageSettingsActivity::class.java)
             "desktopWidgetTimeSettings" -> Intent(context, DesktopWidgetSettingsActivity::class.java)
+            "digitalClockShortcutManagement" -> Intent(context, DigitalClockShortcutManagementActivity::class.java)
                 .putExtra("open_time_widget_control_page", true)
             "widgetManager" -> Intent(context, ComponentAddActivity::class.java)
             "pictureShortcutWidgetSettings" -> Intent(context, PictureShortcutWidgetSettingsActivity::class.java)
