@@ -25,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 
@@ -369,70 +370,11 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     }
 
     private fun showNumberOutlineColorPicker(initialColor: Int, onSelected: (Int) -> Unit) {
-        val hsv = FloatArray(3)
-        Color.colorToHSV(initialColor, hsv)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(8))
-        }
-        val preview = android.view.View(this).apply {
-            background = GradientDrawable().apply {
-                setColor(initialColor)
-                cornerRadius = dp(8).toFloat()
-                setStroke(dp(1), if (dark) Color.LTGRAY else Color.DKGRAY)
-            }
-        }
-        content.addView(preview, LinearLayout.LayoutParams(-1, dp(42)))
-        val labels = listOf("色相", "饱和度", "亮度")
-        val values = floatArrayOf(hsv[0], hsv[1] * 100f, hsv[2] * 100f)
-        val bars = mutableListOf<SeekBar>()
-        fun updatePreview() {
-            val color = Color.HSVToColor(floatArrayOf(
-                values[0],
-                values[1] / 100f,
-                values[2] / 100f
-            ))
-            preview.background = GradientDrawable().apply {
-                setColor(color)
-                cornerRadius = dp(8).toFloat()
-                setStroke(dp(1), if (dark) Color.LTGRAY else Color.DKGRAY)
-            }
-        }
-        labels.forEachIndexed { index, label ->
-            content.addView(TextView(this).apply {
-                text = label
-                textSize = 13f
-                setTextColor(primary)
-                setPadding(0, dp(10), 0, 0)
-            })
-            val max = if (index == 0) 360 else 100
-            val bar = SeekBar(this).apply {
-                this.max = max
-                progress = values[index].toInt().coerceIn(0, max)
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        values[index] = progress.toFloat()
-                        updatePreview()
-                    }
-                    override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                    override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-                })
-            }
-            bars.add(bar)
-            content.addView(bar, LinearLayout.LayoutParams(-1, -2))
-        }
-        android.app.AlertDialog.Builder(this)
-            .setTitle("选择描边颜色")
-            .setView(content)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("确定") { _, _ ->
-                onSelected(Color.HSVToColor(floatArrayOf(
-                    values[0],
-                    values[1] / 100f,
-                    values[2] / 100f
-                )))
-            }
-            .show()
+        ColorPickerDialog().apply {
+            setInitialColor(initialColor)
+            setDialogTitle("选择描边颜色")
+            setListener { picked -> onSelected(picked.argb) }
+        }.show(supportFragmentManager, "day_count_number_outline_color_picker")
     }
 
     private fun addDigitSpacingWeightControl(parent: LinearLayout, key: String, mirroredKey: String) {
