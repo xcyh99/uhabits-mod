@@ -327,6 +327,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val customOutlineEnabled = numberOutlineEnabledOverride
             ?: outlinePreferences.getBoolean(numberOutlineEnabledPreferenceKey, false)
         // The switch controls all second-row outlines: off means no outline at all.
+        val drawOutline = customOutlineEnabled
         outlinePaint.color = if (customOutlineEnabled) {
             numberOutlineColorOverride
                 ?: outlinePreferences.getInt(numberOutlineColorPreferenceKey, Color.WHITE)

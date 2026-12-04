@@ -230,6 +230,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (isPositive) unmarkedOutlineColor else positiveOutlineColor,
             if (isPositive) positiveOutlineWidth else unmarkedOutlineWidth,
             if (isPositive) unmarkedOutlineWidth else positiveOutlineWidth,
+            isPositive
         )
         addHorizontalPaddingControl(
             content,
@@ -258,6 +259,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         mirroredColorKey: String,
         widthKey: String,
         mirroredWidthKey: String,
+        isPositive: Boolean
     ) {
         parent.addView(TextView(this).apply {
             text = "第二行数字描边"
@@ -361,7 +363,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         parent.addView(widthLabel)
         parent.addView(widthSeek, LinearLayout.LayoutParams(-1, -2))
         parent.addView(TextView(this).apply {
-            text = "描边宽度范围 0.1–4.0 dp，默认 0.8 dp。关闭后第二行数字不绘制描边，颜色和宽度设置会保留。"
+            text = "描边宽度范围 0.1–4.0 dp，默认 0.8 dp。关闭描边时，颜色和宽度设置会保留。"
             textSize = 11f
             setTextColor(secondary)
             setPadding(dp(2), 0, dp(2), dp(4))
@@ -385,6 +387,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         content.addView(preview, LinearLayout.LayoutParams(-1, dp(42)))
         val labels = listOf("色相", "饱和度", "亮度")
         val values = floatArrayOf(hsv[0], hsv[1] * 100f, hsv[2] * 100f)
+        val bars = mutableListOf<SeekBar>()
         fun updatePreview() {
             val color = Color.HSVToColor(floatArrayOf(
                 values[0],
@@ -417,6 +420,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                     override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
                 })
             }
+            bars.add(bar)
             content.addView(bar, LinearLayout.LayoutParams(-1, -2))
         }
         android.app.AlertDialog.Builder(this)
