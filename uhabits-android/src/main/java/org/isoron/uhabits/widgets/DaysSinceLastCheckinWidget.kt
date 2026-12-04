@@ -13,7 +13,6 @@ import org.isoron.platform.time.getToday
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
-import org.isoron.uhabits.core.ui.views.ColorOutline
 import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.utils.StyledResources
 import kotlin.math.min
@@ -324,13 +323,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         numberPaint.color = activeColor
         outlinePaint.textSize = numberSize
-        val bgLum = Color.luminance(cardBackgroundColor)
-        val colorLum = Color.luminance(activeColor)
         val outlinePreferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val customOutlineEnabled = numberOutlineEnabledOverride
             ?: outlinePreferences.getBoolean(numberOutlineEnabledPreferenceKey, false)
-        val drawOutline = customOutlineEnabled ||
-            ColorOutline.shouldUseLightOutline(bgLum.toDouble(), colorLum.toDouble())
+        // The switch controls all second-row outlines: off means no outline at all.
         outlinePaint.color = if (customOutlineEnabled) {
             numberOutlineColorOverride
                 ?: outlinePreferences.getInt(numberOutlineColorPreferenceKey, Color.WHITE)
