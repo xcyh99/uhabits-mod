@@ -229,8 +229,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (isPositive) positiveOutlineColor else unmarkedOutlineColor,
             if (isPositive) unmarkedOutlineColor else positiveOutlineColor,
             if (isPositive) positiveOutlineWidth else unmarkedOutlineWidth,
-            if (isPositive) unmarkedOutlineWidth else positiveOutlineWidth,
-            isPositive
+            if (isPositive) unmarkedOutlineWidth else positiveOutlineWidth
         )
         addHorizontalPaddingControl(
             content,
@@ -258,8 +257,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
         colorKey: String,
         mirroredColorKey: String,
         widthKey: String,
-        mirroredWidthKey: String,
-        isPositive: Boolean
+        mirroredWidthKey: String
     ) {
         parent.addView(TextView(this).apply {
             text = "第二行数字描边"
