@@ -13,7 +13,6 @@ import org.isoron.platform.time.getToday
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
-import org.isoron.uhabits.core.ui.views.ColorOutline
 import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.utils.StyledResources
 import kotlin.math.min
@@ -72,6 +71,12 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var horizontalPaddingOverride: Float? = null
     var numberTypefaceOverride: Typeface? = null
     var numberTypefacePreferenceKey: String = "widget_unmarked_number_font_path"
+    var numberOutlineEnabledPreferenceKey: String = "widget_unmarked_number_outline_enabled"
+    var numberOutlineColorPreferenceKey: String = "widget_unmarked_number_outline_color"
+    var numberOutlineWidthPreferenceKey: String = "widget_unmarked_number_outline_width_dp"
+    var numberOutlineEnabledOverride: Boolean? = null
+    var numberOutlineColorOverride: Int? = null
+    var numberOutlineWidthOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -318,16 +323,29 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         numberPaint.color = activeColor
         outlinePaint.textSize = numberSize
-        val bgLum = Color.luminance(cardBackgroundColor)
-        val colorLum = Color.luminance(activeColor)
-        val drawOutline = ColorOutline.shouldUseLightOutline(bgLum.toDouble(), colorLum.toDouble())
+        val outlinePreferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val customOutlineEnabled = numberOutlineEnabledOverride
+            ?: outlinePreferences.getBoolean(numberOutlineEnabledPreferenceKey, false)
+        // The switch controls all second-row outlines: off means no outline at all.
+        val drawOutline = customOutlineEnabled
+        outlinePaint.color = if (customOutlineEnabled) {
+            numberOutlineColorOverride
+                ?: outlinePreferences.getInt(numberOutlineColorPreferenceKey, Color.WHITE)
+        } else {
+            Color.WHITE
+        }
+        outlinePaint.strokeWidth = if (customOutlineEnabled) {
+            (numberOutlineWidthOverride
+                ?: outlinePreferences.getFloat(numberOutlineWidthPreferenceKey, 0.8f)) * density
+        } else {
+            0.6f * density
+        }
         val numberInkBounds = android.graphics.Rect()
         numberPaint.getTextBounds(number, 0, number.length, numberInkBounds)
         val numberCenterY = (numberTopLimit + numberBottomLimit) / 2f
         val numberBaseline = numberCenterY -
             (numberInkBounds.top + numberInkBounds.bottom) / 2f
         var numberX = (width - totalNumberWidth) / 2f
-        if (drawOutline) outlinePaint.strokeWidth = 0.6f * density
         canvas.save()
         canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         number.forEachIndexed { index, character ->

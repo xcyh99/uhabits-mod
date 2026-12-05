@@ -25,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 
@@ -44,6 +45,12 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     private val unmarkedHorizontalPadding = "widget_unmarked_horizontal_padding_dp"
     private val positiveFontPath = "widget_positive_number_font_path"
     private val unmarkedFontPath = "widget_unmarked_number_font_path"
+    private val positiveOutlineEnabled = "widget_positive_number_outline_enabled"
+    private val unmarkedOutlineEnabled = "widget_unmarked_number_outline_enabled"
+    private val positiveOutlineColor = "widget_positive_number_outline_color"
+    private val unmarkedOutlineColor = "widget_unmarked_number_outline_color"
+    private val positiveOutlineWidth = "widget_positive_number_outline_width_dp"
+    private val unmarkedOutlineWidth = "widget_unmarked_number_outline_width_dp"
     private val livePreviews = mutableListOf<DaysSinceLastCheckinView>()
 
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -140,6 +147,9 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                         .putFloat(unmarkedWeight, preferences.getFloat(positiveWeight, 1f))
                         .putFloat(unmarkedWidthScale, preferences.getFloat(positiveWidthScale, 1.18f))
                         .putFloat(unmarkedHorizontalPadding, preferences.getFloat(positiveHorizontalPadding, 7f))
+                        .putBoolean(unmarkedOutlineEnabled, preferences.getBoolean(positiveOutlineEnabled, false))
+                        .putInt(unmarkedOutlineColor, preferences.getInt(positiveOutlineColor, Color.WHITE))
+                        .putFloat(unmarkedOutlineWidth, preferences.getFloat(positiveOutlineWidth, 0.8f))
                         .apply()
                 }
                 updateDayCountWidgets()
@@ -213,6 +223,15 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             equalKey, upperKey, mirroredUpperKey, { upperSeek })
         addLivePreview(content, isPositive)
         addNumberFontControls(content, isPositive)
+        addNumberOutlineControls(
+            content,
+            if (isPositive) positiveOutlineEnabled else unmarkedOutlineEnabled,
+            if (isPositive) unmarkedOutlineEnabled else positiveOutlineEnabled,
+            if (isPositive) positiveOutlineColor else unmarkedOutlineColor,
+            if (isPositive) unmarkedOutlineColor else positiveOutlineColor,
+            if (isPositive) positiveOutlineWidth else unmarkedOutlineWidth,
+            if (isPositive) unmarkedOutlineWidth else positiveOutlineWidth
+        )
         addHorizontalPaddingControl(
             content,
             if (isPositive) positiveHorizontalPadding else unmarkedHorizontalPadding,
@@ -229,6 +248,133 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
             if (isPositive) unmarkedWidthScale else positiveWidthScale
         )
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(content) })
+    }
+
+
+    private fun addNumberOutlineControls(
+        parent: LinearLayout,
+        enabledKey: String,
+        mirroredEnabledKey: String,
+        colorKey: String,
+        mirroredColorKey: String,
+        widthKey: String,
+        mirroredWidthKey: String
+    ) {
+        parent.addView(TextView(this).apply {
+            text = "第二行数字描边"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(dp(2), dp(18), dp(2), dp(4))
+        })
+        parent.addView(TextView(this).apply {
+            text = "仅为第二行数字字形增加外描边，不改变字体本身的原生字重。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(6))
+        })
+
+        val initialColor = preferences.getInt(colorKey, Color.WHITE)
+        val colorButton = Button(this).apply {
+            text = "选择描边颜色"
+            setTextColor(primary)
+            background = GradientDrawable().apply {
+                setColor(initialColor)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), if (dark) Color.LTGRAY else Color.DKGRAY)
+            }
+        }
+        val initialWidth = preferences.getFloat(widthKey, 0.8f).coerceIn(0.1f, 4f)
+        val widthLabel = TextView(this).apply {
+            text = String.format(java.util.Locale.US, "描边宽度：%.1f dp", initialWidth)
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(dp(2), dp(8), 0, 0)
+        }
+        val widthSeek = SeekBar(this).apply {
+            max = 39
+            progress = (initialWidth * 10f).toInt().coerceIn(1, 40) - 1
+        }
+
+        fun saveColor(color: Int) {
+            val editor = preferences.edit().putInt(colorKey, color)
+            if (preferences.getBoolean(syncKey, false)) editor.putInt(mirroredColorKey, color)
+            editor.apply()
+            colorButton.background = GradientDrawable().apply {
+                setColor(color)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), if (dark) Color.LTGRAY else Color.DKGRAY)
+            }
+            refreshLivePreviews { it.numberOutlineColorOverride = color }
+            updateDayCountWidgets()
+        }
+
+        colorButton.setOnClickListener {
+            showNumberOutlineColorPicker(
+                preferences.getInt(colorKey, Color.WHITE),
+                ::saveColor
+            )
+        }
+
+        widthSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            private fun save(progress: Int) {
+                val value = (progress + 1) / 10f
+                val editor = preferences.edit().putFloat(widthKey, value)
+                if (preferences.getBoolean(syncKey, false)) editor.putFloat(mirroredWidthKey, value)
+                editor.apply()
+                widthLabel.text = String.format(java.util.Locale.US, "描边宽度：%.1f dp", value)
+                refreshLivePreviews { it.numberOutlineWidthOverride = value }
+            }
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) save(progress)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) { updateDayCountWidgets() }
+        })
+
+        val enabledSwitch = Switch(this).apply {
+            text = "开启描边"
+            textSize = 15f
+            setTextColor(primary)
+            isChecked = preferences.getBoolean(enabledKey, false)
+        }
+        fun updateControlEnabled(enabled: Boolean) {
+            colorButton.isEnabled = enabled
+            widthSeek.isEnabled = enabled
+            widthLabel.alpha = if (enabled) 1f else 0.45f
+            colorButton.alpha = if (enabled) 1f else 0.45f
+            widthSeek.alpha = if (enabled) 1f else 0.45f
+        }
+        updateControlEnabled(enabledSwitch.isChecked)
+        enabledSwitch.setOnCheckedChangeListener { _, checked ->
+            val editor = preferences.edit().putBoolean(enabledKey, checked)
+            if (preferences.getBoolean(syncKey, false)) editor.putBoolean(mirroredEnabledKey, checked)
+            editor.apply()
+            updateControlEnabled(checked)
+            refreshLivePreviews { it.numberOutlineEnabledOverride = checked }
+            updateDayCountWidgets()
+        }
+
+        parent.addView(enabledSwitch)
+        parent.addView(colorButton, LinearLayout.LayoutParams(-1, dp(44)).apply {
+            topMargin = dp(4)
+        })
+        parent.addView(widthLabel)
+        parent.addView(widthSeek, LinearLayout.LayoutParams(-1, -2))
+        parent.addView(TextView(this).apply {
+            text = "描边宽度范围 0.1–4.0 dp，默认 0.8 dp。关闭描边时，颜色和宽度设置会保留。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(4))
+        })
+    }
+
+    private fun showNumberOutlineColorPicker(initialColor: Int, onSelected: (Int) -> Unit) {
+        ColorPickerDialog().apply {
+            setInitialColor(initialColor)
+            setDialogTitle("选择描边颜色")
+            setListener { picked -> onSelected(picked.argb) }
+        }.show(supportFragmentManager, "day_count_number_outline_color_picker")
     }
 
     private fun addDigitSpacingWeightControl(parent: LinearLayout, key: String, mirroredKey: String) {
@@ -429,6 +575,12 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
                 digitSpacingWeightOverride = preferences.getFloat(if (isPositive) positiveWeight else unmarkedWeight, 1f)
                 digitWidthScaleOverride = preferences.getFloat(if (isPositive) positiveWidthScale else unmarkedWidthScale, 1.18f)
                 numberTypefacePreferenceKey = if (isPositive) positiveFontPath else unmarkedFontPath
+                numberOutlineEnabledPreferenceKey = if (isPositive) positiveOutlineEnabled else unmarkedOutlineEnabled
+                numberOutlineColorPreferenceKey = if (isPositive) positiveOutlineColor else unmarkedOutlineColor
+                numberOutlineWidthPreferenceKey = if (isPositive) positiveOutlineWidth else unmarkedOutlineWidth
+                numberOutlineEnabledOverride = preferences.getBoolean(if (isPositive) positiveOutlineEnabled else unmarkedOutlineEnabled, false)
+                numberOutlineColorOverride = preferences.getInt(if (isPositive) positiveOutlineColor else unmarkedOutlineColor, Color.WHITE)
+                numberOutlineWidthOverride = preferences.getFloat(if (isPositive) positiveOutlineWidth else unmarkedOutlineWidth, 0.8f)
                 numberTypefaceOverride = try {
                     preferences.getString(if (isPositive) positiveFontPath else unmarkedFontPath, "")
                         ?.takeIf { it.isNotBlank() }?.let { android.graphics.Typeface.createFromFile(it) }

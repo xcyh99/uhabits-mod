@@ -23,7 +23,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import org.isoron.uhabits.R
-import org.isoron.uhabits.activities.common.views.StreakChart
 
 class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(context) {
     private lateinit var title: TextView
@@ -33,20 +32,6 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
 
     fun setTitleColor(color: Int) {
         title.setTextColor(color)
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        val density = resources.displayMetrics.density
-        val widthScale = (w / (200f * density)).coerceIn(0.1f, 1f)
-        val heightScale = (h / (200f * density)).coerceIn(0.1f, 1f)
-        if (::title.isInitialized) {
-            title.setTextSize(
-                android.util.TypedValue.COMPLEX_UNIT_PX,
-                resources.getDimension(R.dimen.smallTextSize) * widthScale * heightScale
-            )
-        }
-        (dataView as? StreakChart)?.setWidgetVerticalScale(heightScale)
     }
 
     override val innerLayoutId: Int
