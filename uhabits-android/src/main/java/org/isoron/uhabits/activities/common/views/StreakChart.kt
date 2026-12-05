@@ -50,7 +50,6 @@ class StreakChart : View {
     private lateinit var textColors: IntArray
     private var rect: RectF? = null
     private var baseSize = 0
-    private var unscaledBaseSize = 0
     private var primaryColor = 0
     private var isDarkTheme = true
     private var isWidget = false
@@ -93,13 +92,6 @@ class StreakChart : View {
             start = end.plus(1)
         }
         setStreaks(streaks)
-    }
-
-    fun setWidgetVerticalScale(scale: Float) {
-        baseSize = (unscaledBaseSize * scale.coerceIn(0.1f, 1f)).toInt().coerceAtLeast(1)
-        onSizeChanged(width, height, width, height)
-        requestLayout()
-        invalidate()
     }
 
     fun setWidgetMode(isWidget: Boolean) {
@@ -204,7 +196,7 @@ class StreakChart : View {
         canvas.drawRoundRect(left, top, right, bottom, round, round, paint!!)
         // Only the longest streak uses the habit color; outline it when the
         // shared dark-surface / near-black-color threshold is met.
-        if (isCurrentUnmarkedStreak || (percentage >= 1.0f && shouldUseLightOutline(context, barColor))) {
+        if (percentage >= 1.0f && shouldUseLightOutline(context, barColor)) {
             paint!!.style = Paint.Style.STROKE
             paint!!.strokeWidth = dpToPixels(context, if (isWidget) 0.6f else 0.8f)
             paint!!.color = Color.WHITE
@@ -248,8 +240,7 @@ class StreakChart : View {
         streaks = emptyList()
         dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
         rect = RectF()
-        unscaledBaseSize = resources.getDimensionPixelSize(R.dimen.baseSize)
-        baseSize = unscaledBaseSize
+        baseSize = resources.getDimensionPixelSize(R.dimen.baseSize)
     }
 
     private fun initColors() {
