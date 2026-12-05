@@ -40,7 +40,7 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         val density = resources.displayMetrics.density
         val widthScale = (w / (200f * density)).coerceIn(0.1f, 1f)
         val heightScale = (h / (200f * density)).coerceIn(0.1f, 1f)
-        if (::title.isInitialized) {
+        if (::title.isInitialized && dataView is StreakChart) {
             title.setTextSize(
                 android.util.TypedValue.COMPLEX_UNIT_PX,
                 resources.getDimension(R.dimen.smallTextSize) * widthScale * heightScale
