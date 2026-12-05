@@ -288,7 +288,6 @@ class StreakChart : View {
     private fun updateMaxMinLengths() {
         maxLength = 0
         minLength = Long.MAX_VALUE
-        maxLabelWidth = 0f
         shouldShowLabels = true
         val df = dateFormatter ?: return
         for (s in streaks!!) {
