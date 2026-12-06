@@ -334,6 +334,7 @@ object FeatureShortcutCatalog {
             "weatherWidgetSettings" -> Intent(context, org.isoron.uhabits.weather.WeatherWidgetSettingsActivity::class.java)
             "weatherPageSettings" -> Intent(context, org.isoron.uhabits.weather.WeatherPageSettingsActivity::class.java)
             "desktopWidgetTimeSettings" -> Intent(context, DesktopWidgetSettingsActivity::class.java)
+                .putExtra("open_time_widget_control_page", true)
             "digitalClockShortcutManagement" -> Intent(context, DigitalClockShortcutManagementActivity::class.java)
                 .putExtra("open_time_widget_control_page", true)
             "widgetManager" -> Intent(context, ComponentAddActivity::class.java)

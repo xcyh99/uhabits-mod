@@ -100,9 +100,9 @@ class WebDavFullBackup(private val context: Context) {
                     }
                     event = parser.next()
                 }
-                result = files.sortedWith(
-                    compareByDescending<WebDavSync.RemoteFile> { it.modified ?: "" }.thenBy { it.name }
-                )
+                result = files.sortedByDescending { file ->
+                    BackupFileName.remoteSortTimestamp(file.name, file.modified)
+                }
             }
         }
         return result
