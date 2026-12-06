@@ -43,9 +43,8 @@ object BackupFileName {
         SimpleDateFormat("yyyyMMdd", Locale.US).format(date)
 
     /**
-     * Sort key for remote backup lists. App-generated filenames contain a
-     * millisecond timestamp, which is more reliable than lexically comparing
-     * the server's RFC 1123 Last-Modified strings.
+     * Sort key for remote backup lists. Parse the server's RFC 1123
+     * Last-Modified value; fall back to the timestamp embedded in our filenames.
      */
     fun remoteSortTimestamp(name: String, modified: String?): Long {
         val fromServer = modified?.let {
@@ -64,4 +63,5 @@ object BackupFileName {
             ?.replace("_", "")
             ?.toLongOrNull()
             ?: Long.MIN_VALUE
+}
 }
