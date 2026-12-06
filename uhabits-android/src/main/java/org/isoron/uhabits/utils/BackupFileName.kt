@@ -48,18 +48,20 @@ object BackupFileName {
      * the server's RFC 1123 Last-Modified strings.
      */
     fun remoteSortTimestamp(name: String, modified: String?): Long {
-        val fromName = Regex("_(\\d{8}_\\d{6}_\\d{3})\\.(?:db|uhabitsbackup)$")
+        val fromServer = modified?.let {
+            runCatching {
+                SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.US).parse(it)?.time
+            }.getOrNull()
+        }
+        if (fromServer != null) return fromServer
+
+        // Older WebDAV servers may omit Last-Modified. Our generated names
+        // still carry a sortable local timestamp as a fallback.
+        return Regex("_(\\d{8}_\\d{6}_\\d{3})\\.(?:db|uhabitsbackup)$")
             .find(name)
             ?.groupValues
             ?.getOrNull(1)
             ?.replace("_", "")
             ?.toLongOrNull()
-        if (fromName != null) return fromName
-
-        return modified?.let {
-            runCatching {
-                SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.US).parse(it)?.time
-            }.getOrNull()
-        } ?: Long.MIN_VALUE
-    }
+            ?: Long.MIN_VALUE
 }
