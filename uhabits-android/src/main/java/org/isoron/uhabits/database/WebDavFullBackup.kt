@@ -200,12 +200,7 @@ class WebDavFullBackup(private val context: Context) {
     }
 
     private fun withClient(block: (OkHttpClient) -> Unit) {
-        val client = OkHttpClient()
-        try {
-            block(client)
-        } finally {
-            client.dispatcher.executorService.shutdown()
-            client.connectionPool.evictAll()
-        }
+        // Share the same HTTPS connection pool used by database backup/sync.
+        block(webDavSharedClient)
     }
 }
