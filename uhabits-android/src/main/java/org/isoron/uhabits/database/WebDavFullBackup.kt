@@ -100,9 +100,11 @@ class WebDavFullBackup(private val context: Context) {
                     }
                     event = parser.next()
                 }
-                result = files.sortedByDescending { file ->
-                    BackupFileName.remoteSortTimestamp(file.name, file.modified)
-                }
+                // Parse each timestamp once instead of re-parsing during comparisons.
+                result = files
+                    .map { file -> file to BackupFileName.remoteSortTimestamp(file.name, file.modified) }
+                    .sortedByDescending { it.second }
+                    .map { it.first }
             }
         }
         return result
