@@ -183,9 +183,12 @@ class WebDavSync(private val context: Context) {
                     }
                     event = parser.next()
                 }
-                result = files.sortedByDescending { file ->
-                    BackupFileName.remoteSortTimestamp(file.name, file.modified)
-                }
+                // Parse each timestamp once; sorting comparators otherwise repeat
+                // date parsing many times for the same remote file.
+                result = files
+                    .map { file -> file to BackupFileName.remoteSortTimestamp(file.name, file.modified) }
+                    .sortedByDescending { it.second }
+                    .map { it.first }
             }
         }
         return result
