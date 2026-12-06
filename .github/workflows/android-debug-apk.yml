@@ -19,6 +19,7 @@ on:
   push:
     branches:
       - dev
+      - 112b1-webdav-backup-shortcut
       - 'widget-day-count-*'
       - feature/custom-colors
       - fix/import-redundant-resort
