@@ -1756,7 +1756,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         val config = WebDavSync.Config(url, user, pass)
         val progress = showWebDavProgressDialog(
             if (upload) "完整备份上传" else "完整备份下载",
-            if (upload) "正在创建完整备份……" else "正在读取云端完整备份列表……"
+            if (upload) "正在生成并上传完整备份，请稍候……" else "正在读取云端完整备份列表……"
         )
         Thread {
             val transport = WebDavFullBackup(appContext)
@@ -2121,7 +2121,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         val config = WebDavSync.Config(url, user, pass)
         val progress = showWebDavProgressDialog(
             when (action) { 0 -> "WebDAV连通性验证"; 1 -> "数据备份上传"; else -> "数据备份下载" },
-            when (action) { 0 -> "正在准备网络验证……"; 1 -> "正在生成本地数据库备份……"; else -> "正在读取服务器备份列表……" }
+            when (action) { 0 -> "正在准备网络验证……"; 1 -> "正在生成并上传本地数据库备份，请稍候……"; else -> "正在读取服务器备份列表……" }
         )
         Thread {
             if (action == 2) {
