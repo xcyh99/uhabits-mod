@@ -20,6 +20,7 @@ on:
     branches:
       - dev
       - 112b1-webdav-backup-shortcut
+      - 112b2-webdav-performance
       - 'widget-day-count-*'
       - feature/custom-colors
       - fix/import-redundant-resort
