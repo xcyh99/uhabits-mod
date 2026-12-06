@@ -41,4 +41,27 @@ object BackupFileName {
 
     fun date(date: Date = Date()): String =
         SimpleDateFormat("yyyyMMdd", Locale.US).format(date)
+
+    /**
+     * Sort key for remote backup lists. Parse the server's RFC 1123
+     * Last-Modified value; fall back to the timestamp embedded in our filenames.
+     */
+    fun remoteSortTimestamp(name: String, modified: String?): Long {
+        val fromServer = modified?.let {
+            runCatching {
+                SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.US).parse(it)?.time
+            }.getOrNull()
+        }
+        if (fromServer != null) return fromServer
+
+        // Older WebDAV servers may omit Last-Modified. Our generated names
+        // still carry a sortable local timestamp as a fallback.
+        return Regex("_(\\d{8}_\\d{6}_\\d{3})\\.(?:db|uhabitsbackup)$")
+            .find(name)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.replace("_", "")
+            ?.toLongOrNull()
+            ?: Long.MIN_VALUE
+}
 }
