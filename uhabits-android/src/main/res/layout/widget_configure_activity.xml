@@ -54,11 +54,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="双列网格" />
-            <RadioButton
-                android:id="@+id/radioModePager"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="手动翻页（前进／后退，无自动轮播）" />
         </RadioGroup>
     </LinearLayout>
 
