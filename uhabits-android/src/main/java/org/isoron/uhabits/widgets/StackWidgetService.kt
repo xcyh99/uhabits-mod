@@ -115,10 +115,11 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
-        // LIST, GRID and FLIPPER use the same direct collection-item click surface.
-        // STACK keeps the original native StackView item so its native card sizing
-        // and overlap behavior remain unchanged.
-        val useCollectionItem = displayMode != MultiWidgetDisplayMode.STACK
+        // LIST and GRID need compact rows. FLIPPER keeps the original native
+        // widget RemoteViews: that was the proven clickable AdapterViewFlipper path.
+        // STACK also keeps its native StackView item and overlap behavior.
+        val useCollectionItem = displayMode == MultiWidgetDisplayMode.LIST ||
+            displayMode == MultiWidgetDisplayMode.GRID
         val marker = if (displayMode == MultiWidgetDisplayMode.STACK) {
             "●".repeat(position + 1)
         } else if (displayMode == MultiWidgetDisplayMode.FLIPPER) {
@@ -128,7 +129,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         } else {
             null
         }
-        widget.setPositionMarker(marker)
+        widget.setPositionMarker(marker, displayMode == MultiWidgetDisplayMode.FLIPPER)
         val columns = if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
         val rows = if (displayMode == MultiWidgetDisplayMode.LIST) {
             habitIds.size.coerceAtMost(3).coerceAtLeast(1)
@@ -157,12 +158,22 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        // Use the same clickable Button target for every display mode.
-        // LIST already proved this collection-item click path works on-device;
-        // binding the fill-in intent to the FrameLayout root is not reliable
-        // across launchers (notably GridView and AdapterViewFlipper).
-        landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-        portraitViews.setOnClickFillInIntent(R.id.button, intent)
+        when (displayMode) {
+            MultiWidgetDisplayMode.GRID -> {
+                // GridView needs the whole item surface to receive the fill-in
+                // intent; the decorative overlay button must not consume it.
+                landscapeViews.setBoolean(R.id.button, "setClickable", false)
+                portraitViews.setBoolean(R.id.button, "setClickable", false)
+                landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+                portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+            }
+            else -> {
+                // Preserve the device-tested Button target for STACK, LIST and
+                // the restored native FLIPPER item.
+                landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+                portraitViews.setOnClickFillInIntent(R.id.button, intent)
+            }
+        }
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
