@@ -22,6 +22,7 @@ import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
 import me.tatarka.inject.annotations.Component
@@ -85,13 +86,23 @@ class WidgetReceiver : BroadcastReceiver() {
                 ACTION_SHOW_PREVIOUS_WIDGET_CARD -> {
                     val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
                     if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        AppWidgetManager.getInstance(context).showPreviousView(widgetId, R.id.multiHabitCollectionView)
+                        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(
+                            widgetId,
+                            RemoteViews(context.packageName, R.layout.multi_habit_manual_widget).apply {
+                                showPrevious(R.id.multiHabitCollectionView)
+                            }
+                        )
                     }
                 }
                 ACTION_SHOW_NEXT_WIDGET_CARD -> {
                     val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
                     if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        AppWidgetManager.getInstance(context).showNextView(widgetId, R.id.multiHabitCollectionView)
+                        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(
+                            widgetId,
+                            RemoteViews(context.packageName, R.layout.multi_habit_manual_widget).apply {
+                                showNext(R.id.multiHabitCollectionView)
+                            }
+                        )
                     }
                 }
                 ACTION_ADD_REPETITION -> {
