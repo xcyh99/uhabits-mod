@@ -119,7 +119,7 @@ open class HabitPickerDialog : Activity() {
             choiceMode = CHOICE_MODE_MULTIPLE
             itemsCanFocus = false
             setOnItemClickListener { _, _, _, _ ->
-                val selectedCount = (0 until count).count { isItemChecked(it) }
+                val selectedCount = (0 until listView.count).count { listView.isItemChecked(it) }
                 displayModeContainer.visibility = if (selectedCount > 1) View.VISIBLE else View.GONE
             }
         }
