@@ -61,9 +61,11 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     }
     private var dimensions: WidgetDimensions
     private var positionMarker: String? = null
+    private var useFlipperMarkerStyle: Boolean = false
 
-    fun setPositionMarker(marker: String?) {
+    fun setPositionMarker(marker: String?, flipperStyle: Boolean = false) {
         positionMarker = marker
+        useFlipperMarkerStyle = flipperStyle
     }
 
     /**
@@ -130,12 +132,17 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         val bitmap = getBitmapFromView(view)
         remoteViews.setImageViewBitmap(R.id.imageView, bitmap)
         positionMarker?.let { marker ->
-            remoteViews.setTextViewText(R.id.widgetPositionMarker, marker)
+            val markerId = if (useFlipperMarkerStyle) {
+                R.id.widgetPositionMarkerFlipper
+            } else {
+                R.id.widgetPositionMarker
+            }
+            remoteViews.setTextViewText(markerId, marker)
             val titleColor = view.findViewById<TextView>(R.id.label)?.currentTextColor
             if (titleColor != null) {
-                remoteViews.setTextColor(R.id.widgetPositionMarker, titleColor)
+                remoteViews.setTextColor(markerId, titleColor)
             }
-            remoteViews.setViewVisibility(R.id.widgetPositionMarker, View.VISIBLE)
+            remoteViews.setViewVisibility(markerId, View.VISIBLE)
         }
         adjustRemoteViewsPadding(remoteViews, view, width, height)
         val onClickIntent = getOnClickPendingIntent(context)
