@@ -89,6 +89,21 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     }
 
     override fun getViewAt(position: Int): RemoteViews? {
+        return try {
+            buildItemRemoteViews(position)
+        } catch (e: Exception) {
+            Log.e("StackRemoteViewsFactory", "getViewAt $position failed (mode=$displayMode, widget=$widgetId)", e)
+            RemoteViews(context.packageName, R.layout.widget_error).apply {
+                setCharSequence(
+                    R.id.label,
+                    "setText",
+                    "组合组件加载失败：${e.javaClass.simpleName}"
+                )
+            }
+        }
+    }
+
+    private fun buildItemRemoteViews(position: Int): RemoteViews? {
         Log.i("StackRemoteViewsFactory", "getViewAt $position started")
         if (position < 0 || position >= habitIds.size) return null
         val app = context.applicationContext as HabitsApplication
