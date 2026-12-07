@@ -101,9 +101,9 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
             manager.getAppWidgetIds(ComponentName(this, providerEntry.provider)).forEach { id ->
                 val habitIds = widgetPreferences.getHabitIdsFromWidgetId(id)
                 if (habitIds.size > 1) {
-                    val names = habitIds.mapNotNull { habitId ->
+                    val names = habitIds.map { habitId ->
                         habitList.getById(habitId)?.name
-                    }
+                    }.filterNotNull()
                     entries.add(
                         WidgetEntry(
                             id, providerEntry.provider, providerEntry.title, names,
