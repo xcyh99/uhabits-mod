@@ -3,8 +3,7 @@
     android:id="@+id/collectionItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:clickable="true"
-    android:foreground="@drawable/widget_button_background">
+    android:clickable="false">
 
     <ImageView
         android:id="@+id/collectionItemImage"
@@ -12,5 +11,8 @@
         android:layout_height="wrap_content"
         android:adjustViewBounds="true"
         android:scaleType="fitCenter"
-        android:contentDescription="@string/checkmark" />
+        android:contentDescription="@string/checkmark"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/widget_button_background" />
 </FrameLayout>
