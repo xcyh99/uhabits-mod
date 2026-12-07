@@ -132,12 +132,12 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        // Attach the fill-in intent to the collection row itself. A nested Button
-        // can consume the touch/ripple without dispatching the AdapterView template
-        // consistently across different launchers and collection types.
+        // Keep the fill-in intent on the dedicated child button. This is the
+        // original working collection-item target and avoids a clickable root
+        // intercepting AdapterViewFlipper/ListView/GridView item dispatch.
         if (useCollectionItem) {
-            landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-            portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+            landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+            portraitViews.setOnClickFillInIntent(R.id.button, intent)
         } else {
             landscapeViews.setOnClickFillInIntent(R.id.button, intent)
             portraitViews.setOnClickFillInIntent(R.id.button, intent)
@@ -149,7 +149,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
 
     private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions {
         return when (displayMode) {
-            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER -> dimensions
+            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER, MultiWidgetDisplayMode.PAGER -> dimensions
             MultiWidgetDisplayMode.LIST -> {
                 val visibleRows = habitIds.size.coerceAtMost(3).coerceAtLeast(1)
                 WidgetDimensions(
