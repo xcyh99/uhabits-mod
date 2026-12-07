@@ -131,7 +131,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         remoteViews.setImageViewBitmap(R.id.imageView, bitmap)
         positionMarker?.let { marker ->
             remoteViews.setTextViewText(R.id.widgetPositionMarker, marker)
-            val titleColor = view.findViewById<TextView>(R.id.title)?.currentTextColor
+            val titleColor = view.findViewById<TextView>(R.id.label)?.currentTextColor
             if (titleColor != null) {
                 remoteViews.setTextColor(R.id.widgetPositionMarker, titleColor)
             }
@@ -209,7 +209,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         remoteViews.setImageViewBitmap(R.id.imageView, getBitmapFromView(view))
         positionMarker?.let { marker ->
             remoteViews.setTextViewText(R.id.widgetPositionMarker, marker)
-            val titleColor = view.findViewById<TextView>(R.id.title)?.currentTextColor
+            val titleColor = view.findViewById<TextView>(R.id.label)?.currentTextColor
             if (titleColor != null) {
                 remoteViews.setTextColor(R.id.widgetPositionMarker, titleColor)
             }
