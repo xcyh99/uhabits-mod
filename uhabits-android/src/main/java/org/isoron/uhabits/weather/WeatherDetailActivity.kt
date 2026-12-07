@@ -345,53 +345,12 @@ class WeatherDetailActivity : AppCompatActivity() {
         midnightCheckRunnable = null
     }
 
-    private fun scrollSectionToTopWhenLaidOut(
-        scroll: ScrollView,
-        target: View,
-        onApplied: (() -> Unit)? = null
-    ) {
-        // Wait until the current target is attached to the fully measured page.
-        // A render may replace the target while an earlier layout callback is pending.
-        val observer = scroll.viewTreeObserver
-        val listener = object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                if (target.parent !== content) {
-                    if (scroll.viewTreeObserver.isAlive) {
-                        scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                    }
-                    return
-                }
-                if (!scroll.isLaidOut || !target.isLaidOut ||
-                    content.width == 0 || content.height == 0
-                ) return
-
-                if (scroll.viewTreeObserver.isAlive) {
-                    scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                }
-
-                // Convert the anchor's position into ScrollView content coordinates.
-                // Do not change content height or bottom padding: ScrollView keeps its
-                // original maximum scroll range and naturally clamps near-bottom targets.
-                val targetRect = android.graphics.Rect()
-                content.offsetDescendantRectToMyCoords(target, targetRect)
-                val targetTop = targetRect.top.coerceAtLeast(0)
-                scroll.post {
-                    if (target.parent === content) {
-                        scroll.scrollTo(0, targetTop)
-                        onApplied?.invoke()
-                    }
-                }
-            }
-        }
-        observer.addOnGlobalLayoutListener(listener)
-    }
-
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
         val pendingSection = pendingSectionTopScroll
-        // Do not consume the initial default-section request against the temporary
-        // loading screen. The requested section must be positioned on the real page.
+        // Wait for real weather content before consuming the initial default-section request.
         if (pendingSection == null && initialSectionPending && snapshot == null) return
+
         if (pendingSection != null) {
             val target = when (pendingSection) {
                 WeatherPageSettingsActivity.SECTION_HOURLY -> hourlySectionAnchor
@@ -400,36 +359,36 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
             if (target != null) {
                 pendingSectionTopScroll = null
-                // Restore the exact section that was used to enter combined mode.
-                scrollSectionToTopWhenLaidOut(scroll, target)
+                // B46 positioning: scroll directly to the selected section's top.
+                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
             }
         } else if (initialSectionPending) {
             val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
                 WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
                 WeatherPageSettingsActivity.SECTION_ADDRESS
             )
+            // Address is already the first section; leave its natural initial position untouched.
+            if (section == WeatherPageSettingsActivity.SECTION_ADDRESS) {
+                initialSectionPending = false
+                return
+            }
             val target = when (section) {
                 WeatherPageSettingsActivity.SECTION_FORECAST -> forecastSectionAnchor
                 WeatherPageSettingsActivity.SECTION_HOURLY -> hourlySectionAnchor
                 WeatherPageSettingsActivity.SECTION_COMBINED -> forecastSectionAnchor
-                else -> addressSectionAnchor
+                else -> null
             }
             // The hourly section may not exist until forecast data has loaded.
-            // Keep the initial positioning pending rather than incorrectly jumping to the top.
             if (target != null) {
-                // Keep the request pending until the scroll is actually applied.
-                // This lets a later render replace a loading/early target safely.
-                scrollSectionToTopWhenLaidOut(scroll, target) {
-                    initialSectionPending = false
-                }
+                initialSectionPending = false
+                // Keep the simple B46 direct-scroll implementation.
+                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
             }
         } else {
-            // Rebuilds preserve the user's page position. Hour selection is stored
-            // separately by date/time and is restored when the hourly views are recreated.
+            // Rebuilds preserve the user's page position.
             scroll.post { scroll.scrollTo(0, previousScrollY) }
         }
     }
-
     private fun openInitialCity() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val auto = prefs.getString(
