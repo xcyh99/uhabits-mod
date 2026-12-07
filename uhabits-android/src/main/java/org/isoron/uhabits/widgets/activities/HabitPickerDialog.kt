@@ -135,7 +135,6 @@ open class HabitPickerDialog : Activity() {
                     R.id.radioModeFlipper -> MultiWidgetDisplayMode.FLIPPER
                     R.id.radioModeList -> MultiWidgetDisplayMode.LIST
                     R.id.radioModeGrid -> MultiWidgetDisplayMode.GRID
-                    R.id.radioModePager -> MultiWidgetDisplayMode.PAGER
                     else -> MultiWidgetDisplayMode.STACK
                 }
             } else {
