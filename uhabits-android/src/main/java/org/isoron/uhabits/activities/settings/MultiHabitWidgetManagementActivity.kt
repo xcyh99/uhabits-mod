@@ -22,7 +22,6 @@ import org.isoron.uhabits.widgets.FrequencyWidgetProvider
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
 import org.isoron.uhabits.widgets.MultiWidgetDisplayMode
 import org.isoron.uhabits.widgets.ScoreWidgetProvider
-import org.isoron.uhabits.widgets.StackWidgetType
 import org.isoron.uhabits.widgets.StreakWidgetProvider
 import org.isoron.uhabits.widgets.TargetWidgetProvider
 import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
@@ -150,7 +149,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     adapter = ArrayAdapter(
                         this@MultiHabitWidgetManagementActivity,
                         android.R.layout.simple_spinner_dropdown_item,
-                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格", "增强型轮播")
+                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格")
                     )
                     setSelection(entry.mode.value, false)
                     var initialized = false
@@ -194,7 +193,6 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         MultiWidgetDisplayMode.FLIPPER -> "单卡自动轮播"
         MultiWidgetDisplayMode.LIST -> "纵向列表"
         MultiWidgetDisplayMode.GRID -> "双列网格"
-        MultiWidgetDisplayMode.ENHANCED_FLIPPER -> "增强型轮播"
     }
 
     private fun cardBackground(dark: Boolean, radius: Int) =
