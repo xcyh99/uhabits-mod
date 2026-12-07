@@ -43,9 +43,17 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
         }
     }
 
+    open fun setWidgetDisplayMode(widgetId: Int, mode: Int) {
+        storage.putLong(getDisplayModeKey(widgetId), mode.toLong())
+    }
+
+    open fun getWidgetDisplayMode(widgetId: Int): Int {
+        return storage.getLong(getDisplayModeKey(widgetId), 0L).toInt()
+    }
+
     open fun removeWidget(id: Int) {
-        val habitIdKey = getHabitIdKey(id)
-        storage.remove(habitIdKey)
+        storage.remove(getHabitIdKey(id))
+        storage.remove(getDisplayModeKey(id))
     }
 
     open fun getSnoozeTime(id: Long): Long {
@@ -54,6 +62,10 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
 
     private fun getHabitIdKey(id: Int): String {
         return format("widget-%06d-habit", id)
+    }
+
+    private fun getDisplayModeKey(id: Int): String {
+        return format("widget-%06d-display-mode", id)
     }
 
     private fun getSnoozeKey(id: Long): String {
