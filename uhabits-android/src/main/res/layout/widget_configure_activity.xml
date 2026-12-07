@@ -28,6 +28,50 @@
         android:layout_height="wrap_content">
     </ListView>
 
+    <LinearLayout
+        android:id="@+id/displayModeGroupContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingTop="8dp"
+            android:text="多习惯显示方式"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/displayModeGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <RadioButton
+                android:id="@+id/radioModeStack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="层叠模式" />
+            <RadioButton
+                android:id="@+id/radioModeFlipper"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="单卡翻页模式" />
+            <RadioButton
+                android:id="@+id/radioModeList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="列表模式" />
+            <RadioButton
+                android:id="@+id/radioModeGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="网格模式" />
+        </RadioGroup>
+    </LinearLayout>
+
     <Button
         android:id="@+id/buttonSave"
         android:layout_height="wrap_content"
