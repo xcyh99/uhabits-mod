@@ -29,6 +29,7 @@ import android.widget.RemoteViews
 import org.isoron.platform.time.getToday
 import org.isoron.platform.utils.StringUtils
 import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Habit
 
 class StackWidget(
@@ -132,11 +133,11 @@ class StackWidget(
             if (separateNavigation) {
                 remoteViews.setViewPadding(adapterViewId, 0, navigationHeight, 0, 0)
             }
-            remoteViews.setFlipping(
-                adapterViewId,
-                !paused,
-                intervalSeconds * 1000
-            )
+            val initialIndex = carouselPrefs.getInt(CarouselControlReceiver.indexKey(id), 0)
+                .coerceIn(0, habits.lastIndex)
+            remoteViews.setDisplayedChild(adapterViewId, initialIndex)
+            remoteViews.setInt(adapterViewId, "setFlipInterval", intervalSeconds * 1000)
+            CarouselControlReceiver.schedule(context, id, intervalSeconds, !paused)
 
             fun controlIntent(action: String, requestOffset: Int): PendingIntent {
                 val intent = Intent(context, CarouselControlReceiver::class.java).apply {
