@@ -43,8 +43,8 @@ class CarouselControlReceiver : BroadcastReceiver() {
             ACTION_TOGGLE_PAUSE -> {
                 val paused = !prefs.getBoolean(pausedKey(widgetId), false)
                 prefs.edit().putBoolean(pausedKey(widgetId), paused).apply()
-                if (paused) views.stopFlipping(R.id.multiHabitCollectionView)
-                else views.startFlipping(R.id.multiHabitCollectionView)
+                val interval = prefs.getInt(intervalKey(widgetId), 5).coerceIn(3, 60)
+                views.setFlipping(R.id.multiHabitCollectionView, !paused, interval * 1000)
                 views.setTextColor(
                     R.id.carouselPage,
                     if (paused) Color.RED else Color.WHITE
