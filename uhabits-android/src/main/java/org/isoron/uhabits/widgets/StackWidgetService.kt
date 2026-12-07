@@ -126,7 +126,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        val clickTargetId = if (useCompactItem) R.id.collectionItemButton else R.id.button
+        val clickTargetId = R.id.button
         landscapeViews.setOnClickFillInIntent(clickTargetId, intent)
         portraitViews.setOnClickFillInIntent(clickTargetId, intent)
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
