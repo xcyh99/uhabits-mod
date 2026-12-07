@@ -85,6 +85,7 @@ enum class StackWidgetType(val value: Int) {
             return when (mode) {
                 MultiWidgetDisplayMode.STACK -> getStackWidgetLayoutId(type)
                 MultiWidgetDisplayMode.FLIPPER -> R.layout.multi_habit_flipper_widget
+                MultiWidgetDisplayMode.ENHANCED_FLIPPER -> R.layout.multi_habit_enhanced_flipper_widget
                 MultiWidgetDisplayMode.LIST -> R.layout.multi_habit_list_widget
                 MultiWidgetDisplayMode.GRID -> R.layout.multi_habit_grid_widget
             }
