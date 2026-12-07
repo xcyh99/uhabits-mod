@@ -55,6 +55,7 @@ import kotlin.math.roundToInt
 
 class CheckmarkWidgetView : HabitWidgetView {
     private var fillAvailableBounds = false
+    private var maximizeIcon = false
     var activeColor: Int = 0
 
     var percentage = 0f
@@ -86,6 +87,12 @@ class CheckmarkWidgetView : HabitWidgetView {
 
     constructor(context: Context?, fillAvailableBounds: Boolean) : super(context) {
         this.fillAvailableBounds = fillAvailableBounds
+        init()
+    }
+
+    constructor(context: Context?, fillAvailableBounds: Boolean, maximizeIcon: Boolean) : super(context) {
+        this.fillAvailableBounds = fillAvailableBounds
+        this.maximizeIcon = maximizeIcon
         init()
     }
 
@@ -240,12 +247,15 @@ class CheckmarkWidgetView : HabitWidgetView {
         // Keep glyph and ring proportions tied to the shorter cell side while
         // allowing the outer card itself to occupy the complete allocated cell.
         val contentSize = min(width, height)
-        val textSize = min(0.175f * contentSize, getDimension(context, R.dimen.smallTextSize))
-        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
+        val labelTextSize = min(0.175f * contentSize, getDimension(context, R.dimen.smallTextSize))
+        // STACK has a single large habit card: let its checkmark glyph grow with
+        // the available ring instead of keeping the legacy 14sp text-size cap.
+        val ringTextSize = if (maximizeIcon) 0.32f * contentSize else labelTextSize
+        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, labelTextSize)
         if (isNumerical) {
-            ring.setTextSize(textSize * 0.9f)
+            ring.setTextSize(ringTextSize * 0.9f)
         } else {
-            ring.setTextSize(textSize)
+            ring.setTextSize(ringTextSize)
         }
         ring.setThickness(0.03f * contentSize)
         super.onMeasure(
