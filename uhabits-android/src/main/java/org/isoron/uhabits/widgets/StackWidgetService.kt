@@ -98,7 +98,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         if (Looper.myLooper() == null) Looper.prepare()
         val habits = habitIds.map { habitList.getById(it) ?: throw HabitNotFoundException() }
         val h = habits[position]
-        val widget = constructWidget(h, prefs, displayMode != MultiWidgetDisplayMode.STACK)
+        val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
         // Every non-STACK mode uses the same collection-item wrapper. This keeps
@@ -132,9 +132,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        // Attach the fill-in intent to the collection item's own clickable root.
-        // A nested Button can consume the touch/ripple without dispatching the
-        // AdapterView's PendingIntentTemplate on some launchers.
+        // The fill-in target must be a clickable child inside each collection row.
         if (useCollectionItem) {
             landscapeViews.setOnClickFillInIntent(R.id.collectionItemImage, intent)
             portraitViews.setOnClickFillInIntent(R.id.collectionItemImage, intent)
@@ -170,8 +168,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
 
     private fun constructWidget(
         habit: Habit,
-        prefs: Preferences,
-        fillAvailableBounds: Boolean
+        prefs: Preferences
     ): BaseWidget {
         return when (widgetType) {
             StackWidgetType.CHECKMARK -> CheckmarkWidget(context, widgetId, habit, true, true)
