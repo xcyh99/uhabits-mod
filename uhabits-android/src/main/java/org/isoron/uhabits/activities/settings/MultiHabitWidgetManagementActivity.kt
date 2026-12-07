@@ -159,7 +159,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     adapter = ArrayAdapter(
                         this@MultiHabitWidgetManagementActivity,
                         android.R.layout.simple_spinner_dropdown_item,
-                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格")
+                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格", "手动翻页")
                     )
                     setSelection(entry.mode.value, false)
                     var initialized = false
@@ -187,6 +187,62 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     }
                 }
                 card.addView(spinner)
+
+                if (entry.mode == MultiWidgetDisplayMode.PAGER) {
+                    fun addPagerSetting(
+                        label: String,
+                        choices: List<String>,
+                        selected: Int,
+                        save: (Int) -> Unit
+                    ) {
+                        card.addView(TextView(this).apply {
+                            text = label
+                            textSize = 13f
+                            setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                            setPadding(0, dp(9), 0, dp(3))
+                        })
+                        val setting = Spinner(this).apply {
+                            adapter = ArrayAdapter(
+                                this@MultiHabitWidgetManagementActivity,
+                                android.R.layout.simple_spinner_dropdown_item,
+                                choices
+                            )
+                            setSelection(selected, false)
+                        }
+                        var initialized = false
+                        setting.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, itemId: Long) {
+                                if (!initialized) {
+                                    initialized = true
+                                    return
+                                }
+                                save(position)
+                                sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                                })
+                            }
+                        }
+                        card.addView(setting)
+                    }
+
+                    addPagerSetting(
+                        "前进／后退按钮",
+                        listOf("显示", "隐藏"),
+                        if (widgetPreferences.getWidgetPagerShowArrows(entry.id)) 0 else 1
+                    ) { position ->
+                        widgetPreferences.setWidgetPagerShowArrows(entry.id, position == 0)
+                    }
+                    addPagerSetting(
+                        "导航栏位置",
+                        listOf("覆盖在组件上方", "独立显示一行"),
+                        if (widgetPreferences.getWidgetPagerNavigationOverlay(entry.id)) 0 else 1
+                    ) { position ->
+                        widgetPreferences.setWidgetPagerNavigationOverlay(entry.id, position == 0)
+                    }
+                }
+
                 root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = dp(10)
                 })
@@ -203,6 +259,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         MultiWidgetDisplayMode.FLIPPER -> "单卡自动轮播"
         MultiWidgetDisplayMode.LIST -> "纵向列表"
         MultiWidgetDisplayMode.GRID -> "双列网格"
+        MultiWidgetDisplayMode.PAGER -> "手动翻页"
     }
 
     private fun cardBackground(dark: Boolean, radius: Int) =
