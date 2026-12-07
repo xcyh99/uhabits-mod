@@ -23,6 +23,10 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.URL
 
+internal val webDavSharedClient: OkHttpClient by lazy {
+    OkHttpClient.Builder().build()
+}
+
 class WebDavSync(private val context: Context) {
     enum class UploadKind(val fileLabel: String) {
         LOCAL_BACKUP("LOC"),
@@ -72,13 +76,9 @@ class WebDavSync(private val context: Context) {
     }
 
     private fun withClient(block: (OkHttpClient) -> Unit) {
-        val client = OkHttpClient.Builder().build()
-        try {
-            block(client)
-        } finally {
-            client.dispatcher.executorService.shutdown()
-            client.connectionPool.evictAll()
-        }
+        // Keep the shared connection pool alive so sequential WebDAV actions
+        // can reuse established HTTPS connections instead of repeating TLS setup.
+        block(webDavSharedClient)
     }
 
     private fun propfindBody(includeFileProperties: Boolean): RequestBody {
@@ -90,12 +90,17 @@ class WebDavSync(private val context: Context) {
         return xml.toRequestBody("application/xml; charset=utf-8".toMediaType())
     }
 
-    fun test(config: Config) = withClient { client ->
-        request(client, config, "PROPFIND", serverUrl(config), "0", propfindBody(false)).use { response ->
+    fun test(config: Config, onProgress: ((String) -> Unit)? = null) = withClient { client ->
+        onProgress?.invoke("正在检查服务器地址与 HTTPS 配置")
+        val baseUrl = serverUrl(config)
+        onProgress?.invoke("正在向 WebDAV 服务器发送目录访问验证请求")
+        request(client, config, "PROPFIND", baseUrl, "0", propfindBody(false)).use { response ->
             val code = response.code
+            onProgress?.invoke("服务器已响应，HTTP 状态码：$code；正在核对 WebDAV 返回结果")
             if (code != 207 && code != 200) {
                 throw IllegalStateException("WebDAV 连接失败，HTTP 状态码：$code")
             }
+            onProgress?.invoke("WebDAV 目录访问验证通过")
         }
     }
 
@@ -178,9 +183,12 @@ class WebDavSync(private val context: Context) {
                     }
                     event = parser.next()
                 }
-                result = files.sortedByDescending { file ->
-                    BackupFileName.remoteSortTimestamp(file.name, file.modified)
-                }
+                // Parse each timestamp once; sorting comparators otherwise repeat
+                // date parsing many times for the same remote file.
+                result = files
+                    .map { file -> file to BackupFileName.remoteSortTimestamp(file.name, file.modified) }
+                    .sortedByDescending { it.second }
+                    .map { it.first }
             }
         }
         return result
