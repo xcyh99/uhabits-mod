@@ -28,6 +28,7 @@ import android.view.View
 import android.widget.RemoteViews
 import org.isoron.platform.utils.StringUtils
 import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.receivers.WidgetReceiver
 
