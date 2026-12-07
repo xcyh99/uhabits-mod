@@ -159,17 +159,16 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
         when (displayMode) {
-            MultiWidgetDisplayMode.GRID -> {
-                // GridView needs the whole item surface to receive the fill-in
-                // intent; the decorative overlay button must not consume it.
+            MultiWidgetDisplayMode.LIST, MultiWidgetDisplayMode.GRID -> {
+                // Collection rows/cells receive clicks on their root surface.
+                // Disable the decorative Button so it cannot intercept the item click.
                 landscapeViews.setBoolean(R.id.button, "setClickable", false)
                 portraitViews.setBoolean(R.id.button, "setClickable", false)
                 landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
                 portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
             }
             else -> {
-                // Preserve the device-tested Button target for STACK, LIST and
-                // the restored native FLIPPER item.
+                // Preserve the native Button click target for STACK and FLIPPER.
                 landscapeViews.setOnClickFillInIntent(R.id.button, intent)
                 portraitViews.setOnClickFillInIntent(R.id.button, intent)
             }
