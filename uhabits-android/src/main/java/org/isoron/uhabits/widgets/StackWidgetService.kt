@@ -89,6 +89,20 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     }
 
     override fun getViewAt(position: Int): RemoteViews? {
+        Log.i("StackRemoteViewsFactory", "getViewAt $position started; mode=$displayMode; widgetId=$widgetId")
+        if (position < 0 || position >= habitIds.size) return null
+        return try {
+            buildItemRemoteViews(position)
+        } catch (e: Exception) {
+            Log.e("StackRemoteViewsFactory", "getViewAt failed; mode=$displayMode; position=$position; widgetId=$widgetId", e)
+            RemoteViews(context.packageName, R.layout.widget_error).apply {
+                val detail = e.javaClass.simpleName + ": " + (e.message ?: "no detail")
+                setCharSequence(R.id.label, "setText", "组合组件加载失败（$displayMode）：$detail")
+            }
+        }
+    }
+
+    private fun buildItemRemoteViews(position: Int): RemoteViews? {
         Log.i("StackRemoteViewsFactory", "getViewAt $position started")
         if (position < 0 || position >= habitIds.size) return null
         val app = context.applicationContext as HabitsApplication
@@ -101,66 +115,36 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
-        val useCompactItem = displayMode == MultiWidgetDisplayMode.LIST ||
-            displayMode == MultiWidgetDisplayMode.GRID
-        val landscapeViews = if (useCompactItem) {
-            widget.getCollectionItemRemoteViews(
-                widget.landscapeRemoteViews.let { fullDimensions.landscapeWidth / if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1 },
-                fullDimensions.landscapeHeight / if (displayMode == MultiWidgetDisplayMode.LIST) {
-                    habitIds.size.coerceAtMost(3).coerceAtLeast(1)
-                } else if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
-            )
+        // Only the proven native STACK and FLIPPER collection paths remain.
+        val marker = if (displayMode == MultiWidgetDisplayMode.STACK) {
+            "●".repeat(position + 1)
         } else {
-            widget.landscapeRemoteViews
+            (0 until habitIds.size).joinToString(" ") { index ->
+                if (index == position) "●" else "○"
+            }
         }
-        val portraitViews = if (useCompactItem) {
-            widget.getCollectionItemRemoteViews(
-                fullDimensions.portraitWidth / if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1,
-                fullDimensions.portraitHeight / if (displayMode == MultiWidgetDisplayMode.LIST) {
-                    habitIds.size.coerceAtMost(3).coerceAtLeast(1)
-                } else if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
-            )
-        } else {
-            widget.portraitRemoteViews
-        }
+        widget.setPositionMarker(marker, displayMode == MultiWidgetDisplayMode.FLIPPER)
+        val landscapeViews = widget.landscapeRemoteViews
+        val portraitViews = widget.portraitRemoteViews
+
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        val clickTargetId = R.id.button
-        landscapeViews.setOnClickFillInIntent(clickTargetId, intent)
-        portraitViews.setOnClickFillInIntent(clickTargetId, intent)
+        landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+        portraitViews.setOnClickFillInIntent(R.id.button, intent)
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
     }
 
-    private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions {
-        return when (displayMode) {
-            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER -> dimensions
-            MultiWidgetDisplayMode.LIST -> {
-                val visibleRows = habitIds.size.coerceAtMost(3).coerceAtLeast(1)
-                WidgetDimensions(
-                    dimensions.portraitWidth,
-                    (dimensions.portraitHeight / visibleRows).coerceAtLeast(1),
-                    dimensions.landscapeWidth,
-                    (dimensions.landscapeHeight / visibleRows).coerceAtLeast(1)
-                )
-            }
-            MultiWidgetDisplayMode.GRID -> WidgetDimensions(
-                (dimensions.portraitWidth / 2).coerceAtLeast(1),
-                (dimensions.portraitHeight / 2).coerceAtLeast(1),
-                (dimensions.landscapeWidth / 2).coerceAtLeast(1),
-                (dimensions.landscapeHeight / 2).coerceAtLeast(1)
-            )
-        }
-    }
+    private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions = dimensions
 
     private fun constructWidget(
         habit: Habit,
         prefs: Preferences
     ): BaseWidget {
         return when (widgetType) {
-            StackWidgetType.CHECKMARK -> CheckmarkWidget(context, widgetId, habit, true)
+            StackWidgetType.CHECKMARK -> CheckmarkWidget(context, widgetId, habit, true, true, displayMode == MultiWidgetDisplayMode.STACK)
             StackWidgetType.FREQUENCY -> FrequencyWidget(
                 context,
                 widgetId,

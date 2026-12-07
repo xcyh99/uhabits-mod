@@ -21,6 +21,7 @@ on:
     branches:
       - dev
       - 112b8-multi-widget-modes
+      - b10-widget-manager-enhanced-flipper
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position

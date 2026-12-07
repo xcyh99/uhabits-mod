@@ -198,6 +198,10 @@
         </activity>
 
         <activity
+            android:name="org.isoron.uhabits.activities.settings.MultiHabitWidgetManagementActivity"
+            android:exported="false"
+            android:label="组合组件管理" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.ComponentCenterActivity"
             android:exported="false"
             android:label="组件中心" />

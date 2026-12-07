@@ -64,6 +64,10 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, ComponentAddActivity::class.java))
         }
 
+        card("组合组件管理", "查看桌面上已有的组合组件，逐个切换显示模式") {
+            startActivity(Intent(this, MultiHabitWidgetManagementActivity::class.java))
+        }
+
         card("组件恢复向导", "从完全备份恢复组件设置，并重新添加到桌面") {
             startActivity(Intent(this, PictureWidgetRestoreActivity::class.java))
         }

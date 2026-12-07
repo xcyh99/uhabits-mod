@@ -87,6 +87,8 @@ class StackWidget(
             adapterViewId,
             StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
         )
+
+
         return remoteViews
     }
 }

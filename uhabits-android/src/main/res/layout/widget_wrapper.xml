@@ -43,7 +43,30 @@
             android:layout_height="match_parent"
             android:background="@drawable/widget_button_background"
             />
-    </FrameLayout>
 
+        <TextView
+            android:id="@+id/widgetPositionMarker"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="5dp"
+            android:clickable="false"
+            android:focusable="false"
+            android:includeFontPadding="false"
+            android:textSize="2sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widgetPositionMarkerFlipper"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="4dp"
+            android:clickable="false"
+            android:focusable="false"
+            android:includeFontPadding="false"
+            android:textSize="5sp"
+            android:visibility="gone" />
+    </FrameLayout>
 
 </RelativeLayout>

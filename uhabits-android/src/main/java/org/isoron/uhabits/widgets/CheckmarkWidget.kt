@@ -33,7 +33,9 @@ open class CheckmarkWidget(
     context: Context,
     widgetId: Int,
     protected val habit: Habit,
-    stacked: Boolean = false
+    stacked: Boolean = false,
+    private val fillAvailableBounds: Boolean = stacked,
+    private val maximizeIcon: Boolean = false
 ) : BaseWidget(context, widgetId, stacked) {
 
     override val defaultHeight: Int = 125
@@ -69,7 +71,7 @@ open class CheckmarkWidget(
     }
 
     override fun buildView(): View {
-        return CheckmarkWidgetView(context)
+        return CheckmarkWidgetView(context, fillAvailableBounds, maximizeIcon)
     }
 
     private fun getNumericalEntryState(): Int {

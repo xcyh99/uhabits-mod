@@ -27,6 +27,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.RemoteViews
+import android.widget.TextView
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.commands.CommandRunner
@@ -59,6 +60,13 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         view.setTitleColor(getContrastingTextColor(cardBackground, preferedBackgroundAlpha, isDarkWidgetTheme))
     }
     private var dimensions: WidgetDimensions
+    private var positionMarker: String? = null
+    private var useFlipperMarkerStyle: Boolean = false
+
+    fun setPositionMarker(marker: String?, flipperStyle: Boolean = false) {
+        positionMarker = marker
+        useFlipperMarkerStyle = flipperStyle
+    }
 
     /**
      * True when this widget is still using its configured default footprint.
@@ -123,6 +131,19 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     ) {
         val bitmap = getBitmapFromView(view)
         remoteViews.setImageViewBitmap(R.id.imageView, bitmap)
+        positionMarker?.let { marker ->
+            val markerId = if (useFlipperMarkerStyle) {
+                R.id.widgetPositionMarkerFlipper
+            } else {
+                R.id.widgetPositionMarker
+            }
+            remoteViews.setTextViewText(markerId, marker)
+            val titleColor = view.findViewById<TextView>(R.id.label)?.currentTextColor
+            if (titleColor != null) {
+                remoteViews.setTextColor(markerId, titleColor)
+            }
+            remoteViews.setViewVisibility(markerId, View.VISIBLE)
+        }
         adjustRemoteViewsPadding(remoteViews, view, width, height)
         val onClickIntent = getOnClickPendingIntent(context)
         if (onClickIntent != null) remoteViews.setOnClickPendingIntent(R.id.button, onClickIntent)
@@ -180,20 +201,6 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         specHeight = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
         view.measure(specWidth, specHeight)
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-    }
-
-    /**
-     * Builds a wrap-content collection item for ListView/GridView. The normal widget
-     * wrapper fills the whole widget viewport, which is unsuitable as a list row.
-     */
-    fun getCollectionItemRemoteViews(width: Int, height: Int): RemoteViews {
-        val view = buildView()!!
-        measureView(view, width, height)
-        refreshData(view)
-        if (view.isLayoutRequested) measureView(view, width, height)
-        val remoteViews = RemoteViews(context.packageName, R.layout.widget_collection_item)
-        remoteViews.setImageViewBitmap(R.id.collectionItemImage, getBitmapFromView(view))
-        return remoteViews
     }
 
     protected val preferedBackgroundAlpha: Int
