@@ -345,6 +345,38 @@ class WeatherDetailActivity : AppCompatActivity() {
         midnightCheckRunnable = null
     }
 
+    private fun scrollSectionToTopWhenLaidOut(scroll: ScrollView, target: View) {
+        // Wait for a completed layout pass. Posting immediately after render can run
+        // before ScrollView has measured its content, causing scrollTo() to be clamped
+        // to zero and silently losing the requested default section.
+        val observer = scroll.viewTreeObserver
+        val listener = object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                if (!scroll.isLaidOut || !target.isLaidOut || content.width == 0) return
+                if (scroll.viewTreeObserver.isAlive) {
+                    scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                }
+
+                val targetTop = target.top.coerceAtLeast(0)
+                val maxScroll = (content.height - scroll.height).coerceAtLeast(0)
+                // A section near the end of the page cannot reach the top unless the
+                // scroll range includes enough trailing space. Add only the missing
+                // amount so all four default choices can align to the top edge.
+                val extraBottom = (targetTop - maxScroll).coerceAtLeast(0)
+                if (extraBottom > 0) {
+                    content.setPadding(
+                        content.paddingLeft,
+                        content.paddingTop,
+                        content.paddingRight,
+                        content.paddingBottom + extraBottom
+                    )
+                }
+                scroll.post { scroll.scrollTo(0, targetTop) }
+            }
+        }
+        observer.addOnGlobalLayoutListener(listener)
+    }
+
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
         val pendingSection = pendingSectionTopScroll
@@ -357,7 +389,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             if (target != null) {
                 pendingSectionTopScroll = null
                 // Restore the exact section that was used to enter combined mode.
-                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
+                scrollSectionToTopWhenLaidOut(scroll, target)
             }
         } else if (initialSectionPending) {
             val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
@@ -374,8 +406,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             // Keep the initial positioning pending rather than incorrectly jumping to the top.
             if (target != null) {
                 initialSectionPending = false
-                // The selected section starts at the top edge of the visible scroll area.
-                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
+                scrollSectionToTopWhenLaidOut(scroll, target)
             }
         } else {
             // Rebuilds preserve the user's page position. Hour selection is stored
