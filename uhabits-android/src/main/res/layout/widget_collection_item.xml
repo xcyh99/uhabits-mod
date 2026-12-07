@@ -3,8 +3,8 @@
     android:id="@+id/collectionItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:clickable="true"
-    android:focusable="true">
+    android:clickable="false"
+    android:focusable="false">
 
     <ImageView
         android:id="@+id/imageView"
@@ -14,21 +14,28 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/checkmark" />
 
-    <Button
-        android:id="@+id/button"
+    <FrameLayout
+        android:id="@+id/buttonOverlay"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/widget_button_background"
-        android:text="" />
+        android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/widgetPositionMarker"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:clickable="false"
-        android:focusable="false"
-        android:includeFontPadding="false"
-        android:textSize="5sp"
-        android:visibility="gone" />
+        <Button
+            android:id="@+id/button"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/widget_button_background"
+            android:text="" />
+
+        <TextView
+            android:id="@+id/widgetPositionMarker"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="1dp"
+            android:clickable="false"
+            android:focusable="false"
+            android:includeFontPadding="false"
+            android:textSize="5sp"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>
