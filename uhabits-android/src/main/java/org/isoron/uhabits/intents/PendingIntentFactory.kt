@@ -185,6 +185,15 @@ class PendingIntentFactory(
         putExtra("timestamp", date.unixTime)
     }
 
+
+    fun collectionCheckmarkTemplate(): PendingIntent =
+        getBroadcast(
+            context,
+            4,
+            Intent(context, org.isoron.uhabits.receivers.CollectionWidgetClickReceiver::class.java),
+            getIntentTemplateFlags()
+        )
+
     private fun getIntentTemplateFlags(): Int {
         var flags = 0
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
