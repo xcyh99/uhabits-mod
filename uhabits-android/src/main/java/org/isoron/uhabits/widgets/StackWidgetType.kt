@@ -130,8 +130,13 @@ enum class StackWidgetType(val value: Int) {
             today: LocalDate
         ): Intent {
             return when (widgetType) {
-                CHECKMARK -> if (habit.isNumerical) {
-                    factory.showNumberPickerFillIn(habit, today)
+                CHECKMARK -> if (allHabitsInStackWidget.any { it.isNumerical }) {
+                    Intent().apply {
+                        if (!habit.isNumerical) data = android.net.Uri.parse(habit.uriString)
+                        putExtra("habit", habit.id)
+                        putExtra("timestamp", today.unixTime)
+                        putExtra("numerical", habit.isNumerical)
+                    }
                 } else {
                     factory.toggleCheckmarkFillIn(habit, today)
                 }
