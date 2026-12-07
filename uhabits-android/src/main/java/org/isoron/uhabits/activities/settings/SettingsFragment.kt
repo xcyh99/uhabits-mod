@@ -1714,10 +1714,19 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
 
     private fun showWebDavProgressDialog(title: String, message: String): ProgressDialog {
-        val styled = StyledResources(requireContext())
-        val backgroundColor = styled.getColor(R.attr.contrast0)
-        val primaryTextColor = styled.getColor(R.attr.contrast100)
-        val dialog = ProgressDialog(requireContext()).apply {
+        val appContext = requireContext()
+        val appStyled = StyledResources(appContext)
+        val backgroundColor = appStyled.getColor(R.attr.contrast0)
+
+        // Select the matching app dialog theme from the currently resolved
+        // surface color. This keeps the dialog's internal panel, title and
+        // message styling in step with light, dark and pure-black app themes.
+        val dialogTheme = if (Color.luminance(backgroundColor) < 0.5f) {
+            R.style.BaseDialogDark
+        } else {
+            R.style.BaseDialog
+        }
+        val dialog = ProgressDialog(appContext, dialogTheme).apply {
             setTitle(title)
             setMessage(message)
             setProgressStyle(ProgressDialog.STYLE_SPINNER)
@@ -1725,11 +1734,11 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             show()
         }
 
-        // ProgressDialog uses the platform alert-dialog surface by default,
-        // which can remain white in the app's dark theme. Explicitly apply
-        // the app's theme-aware surface and high-contrast text colors.
+        val dialogStyled = StyledResources(dialog.context)
+        val themedBackground = dialogStyled.getColor(R.attr.contrast0)
+        val primaryTextColor = dialogStyled.getColor(R.attr.contrast100)
         dialog.window?.setBackgroundDrawable(
-            android.graphics.drawable.ColorDrawable(backgroundColor)
+            android.graphics.drawable.ColorDrawable(themedBackground)
         )
         dialog.findViewById<TextView>(android.R.id.alertTitle)
             ?.setTextColor(primaryTextColor)
