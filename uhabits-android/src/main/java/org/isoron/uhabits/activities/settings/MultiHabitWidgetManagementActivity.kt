@@ -36,7 +36,9 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         val provider: Class<out BaseWidgetProvider>,
         val title: String,
         val habitNames: List<String>,
-        val mode: MultiWidgetDisplayMode
+        val mode: MultiWidgetDisplayMode,
+        val minWidthDp: Int,
+        val minHeightDp: Int
     )
 
     private val providers = listOf(
@@ -105,7 +107,9 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     entries.add(
                         WidgetEntry(
                             id, providerEntry.provider, providerEntry.title, names,
-                            MultiWidgetDisplayMode.fromValue(widgetPreferences.getWidgetDisplayMode(id))
+                            MultiWidgetDisplayMode.fromValue(widgetPreferences.getWidgetDisplayMode(id)),
+                            manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                            manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
                         )
                     )
                 }
@@ -139,6 +143,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     textSize = 13f
                     setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
                     setPadding(0, dp(7), 0, dp(8))
+                })
+                card.addView(TextView(this).apply {
+                    text = "桌面占用尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp（最小尺寸）"
+                    textSize = 11f
+                    setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                    setPadding(0, 0, 0, dp(3))
                 })
                 card.addView(TextView(this).apply {
                     text = "组件编号：${entry.id}"
