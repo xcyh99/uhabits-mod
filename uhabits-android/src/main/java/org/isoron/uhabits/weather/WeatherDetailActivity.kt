@@ -133,6 +133,9 @@ class WeatherDetailActivity : AppCompatActivity() {
         // A fresh shortcut launch must use the saved default section, not a stale
         // current-time/manual navigation request left by the previous page session.
         sectionScrollGeneration += 1
+        // Reset the previous session's vertical position immediately. The new
+        // default-section request below will position the selected divider later.
+        weatherScrollView?.scrollTo(0, 0)
         pendingSectionTopScroll = null
         pendingCurrentTimeLocate = false
         combinedLayout = PreferenceManager.getDefaultSharedPreferences(this).getString(
@@ -366,13 +369,19 @@ class WeatherDetailActivity : AppCompatActivity() {
                 override fun onPreDraw(): Boolean {
                     if (observer.isAlive) observer.removeOnPreDrawListener(this)
                     if (generation != sectionScrollGeneration || target.parent !== content) return true
-                    // The divider is a direct child of the ScrollView's content.
-                    // Pre-draw runs after the latest render has completed layout.
-                    scroll.scrollTo(0, target.top.coerceAtLeast(0))
-                    // ScrollView clamps positions that exceed its natural content range.
-                    // Keep the request pending unless the divider truly reaches the top;
-                    // a later render can retry if the content becomes taller.
-                    if (kotlin.math.abs(target.top - scroll.scrollY) <= dp(1)) {
+                    // Align the divider against the ScrollView's actual visible top,
+                    // rather than assuming child.top and scrollY share the same origin.
+                    val targetLocation = IntArray(2)
+                    val scrollLocation = IntArray(2)
+                    target.getLocationOnScreen(targetLocation)
+                    scroll.getLocationOnScreen(scrollLocation)
+                    val viewportTop = scrollLocation[1] + scroll.paddingTop
+                    val delta = targetLocation[1] - viewportTop
+                    if (delta != 0) scroll.scrollBy(0, delta)
+                    target.getLocationOnScreen(targetLocation)
+                    // ScrollView may clamp at its natural end. Do not add artificial
+                    // bottom space; retain the request until a later render can retry.
+                    if (kotlin.math.abs(targetLocation[1] - viewportTop) <= dp(1)) {
                         onPositioned()
                     }
                     return true
@@ -386,8 +395,8 @@ class WeatherDetailActivity : AppCompatActivity() {
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
         val pendingSection = pendingSectionTopScroll
-        // Do not consume the initial request until weather data has created the target section.
-        if (pendingSection == null && initialSectionPending && snapshot == null) return
+        // The forecast divider exists even while weather data is loading. Only the
+        // hourly divider may be absent until its data-backed section is rendered.
 
         if (pendingSection != null) {
             val target = when (pendingSection) {
@@ -407,9 +416,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                 WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
                 WeatherPageSettingsActivity.SECTION_ADDRESS
             )
-            // Address is already the first section; leave its natural initial position untouched.
+            // Address is the first section, but a reused Activity may still carry
+            // the previous session's scrollY. Explicitly restore the page top.
             if (section == WeatherPageSettingsActivity.SECTION_ADDRESS) {
-                initialSectionPending = false
+                val generation = ++sectionScrollGeneration
+                scroll.post {
+                    if (generation != sectionScrollGeneration || !initialSectionPending) return@post
+                    scroll.scrollTo(0, 0)
+                    if (scroll.scrollY == 0) initialSectionPending = false
+                }
                 return
             }
             val target = when (section) {
