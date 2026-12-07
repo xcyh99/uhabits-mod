@@ -2,8 +2,7 @@ package org.isoron.uhabits.widgets
 
 enum class MultiWidgetDisplayMode(val value: Int) {
     STACK(0),
-    FLIPPER(1),
-;
+    FLIPPER(1);
 
     companion object {
         fun fromValue(value: Int): MultiWidgetDisplayMode =
