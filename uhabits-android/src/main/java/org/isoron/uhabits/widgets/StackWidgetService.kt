@@ -101,13 +101,34 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
-        val landscapeViews = widget.landscapeRemoteViews
-        val portraitViews = widget.portraitRemoteViews
+        val useCompactItem = displayMode == MultiWidgetDisplayMode.LIST ||
+            displayMode == MultiWidgetDisplayMode.GRID
+        val landscapeViews = if (useCompactItem) {
+            widget.getCollectionItemRemoteViews(
+                widget.landscapeRemoteViews.let { fullDimensions.landscapeWidth / if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1 },
+                fullDimensions.landscapeHeight / if (displayMode == MultiWidgetDisplayMode.LIST) {
+                    habitIds.size.coerceAtMost(3).coerceAtLeast(1)
+                } else if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
+            )
+        } else {
+            widget.landscapeRemoteViews
+        }
+        val portraitViews = if (useCompactItem) {
+            widget.getCollectionItemRemoteViews(
+                fullDimensions.portraitWidth / if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1,
+                fullDimensions.portraitHeight / if (displayMode == MultiWidgetDisplayMode.LIST) {
+                    habitIds.size.coerceAtMost(3).coerceAtLeast(1)
+                } else if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
+            )
+        } else {
+            widget.portraitRemoteViews
+        }
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-        portraitViews.setOnClickFillInIntent(R.id.button, intent)
+        val clickTargetId = if (useCompactItem) R.id.collectionItemButton else R.id.button
+        landscapeViews.setOnClickFillInIntent(clickTargetId, intent)
+        portraitViews.setOnClickFillInIntent(clickTargetId, intent)
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
