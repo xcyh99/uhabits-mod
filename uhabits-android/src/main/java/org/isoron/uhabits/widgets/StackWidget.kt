@@ -29,6 +29,7 @@ import android.widget.RemoteViews
 import org.isoron.platform.utils.StringUtils
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.core.models.Habit
+import org.isoron.uhabits.receivers.WidgetReceiver
 
 class StackWidget(
     context: Context,
@@ -87,7 +88,30 @@ class StackWidget(
             adapterViewId,
             StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
         )
-
+        if (displayMode == MultiWidgetDisplayMode.MANUAL) {
+            val previousIntent = Intent(context, WidgetReceiver::class.java).apply {
+                action = WidgetReceiver.ACTION_SHOW_PREVIOUS_WIDGET_CARD
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            }
+            val nextIntent = Intent(context, WidgetReceiver::class.java).apply {
+                action = WidgetReceiver.ACTION_SHOW_NEXT_WIDGET_CARD
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            }
+            remoteViews.setOnClickPendingIntent(
+                R.id.manualPreviousArea,
+                PendingIntent.getBroadcast(
+                    context, id * 2, previousIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            remoteViews.setOnClickPendingIntent(
+                R.id.manualNextArea,
+                PendingIntent.getBroadcast(
+                    context, id * 2 + 1, nextIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
 
         return remoteViews
     }

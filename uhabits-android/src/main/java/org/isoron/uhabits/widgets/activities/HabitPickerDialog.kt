@@ -131,10 +131,10 @@ open class HabitPickerDialog : Activity() {
                 }
             }
             val displayMode = if (selectedIds.size > 1) {
-                if (displayModeGroup.checkedRadioButtonId == R.id.radioModeFlipper) {
-                    MultiWidgetDisplayMode.FLIPPER
-                } else {
-                    MultiWidgetDisplayMode.STACK
+                when (displayModeGroup.checkedRadioButtonId) {
+                    R.id.radioModeFlipper -> MultiWidgetDisplayMode.FLIPPER
+                    R.id.radioModeManual -> MultiWidgetDisplayMode.MANUAL
+                    else -> MultiWidgetDisplayMode.STACK
                 }
             } else {
                 MultiWidgetDisplayMode.STACK

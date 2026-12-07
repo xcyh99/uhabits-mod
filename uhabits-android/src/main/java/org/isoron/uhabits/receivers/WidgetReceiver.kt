@@ -18,6 +18,7 @@
  */
 package org.isoron.uhabits.receivers
 
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -28,6 +29,7 @@ import org.isoron.platform.time.computeToday
 import org.isoron.platform.time.setFirstWeekday
 import org.isoron.platform.time.setToday
 import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.R
 import org.isoron.uhabits.core.ui.widgets.WidgetBehavior
 import org.isoron.uhabits.inject.HabitsApplicationComponent
 import org.isoron.uhabits.intents.IntentParser.CheckmarkIntentData
@@ -71,10 +73,27 @@ class WidgetReceiver : BroadcastReceiver() {
         }
         try {
             var data: CheckmarkIntentData? = null
-            if (intent.action !== ACTION_UPDATE_WIDGETS_VALUE) {
+            if (intent.action !in setOf(
+                    ACTION_UPDATE_WIDGETS_VALUE,
+                    ACTION_SHOW_PREVIOUS_WIDGET_CARD,
+                    ACTION_SHOW_NEXT_WIDGET_CARD
+                )
+            ) {
                 data = parser.parseCheckmarkIntent(intent)
             }
             when (intent.action) {
+                ACTION_SHOW_PREVIOUS_WIDGET_CARD -> {
+                    val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                    if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        AppWidgetManager.getInstance(context).showPreviousView(widgetId, R.id.multiHabitCollectionView)
+                    }
+                }
+                ACTION_SHOW_NEXT_WIDGET_CARD -> {
+                    val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                    if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        AppWidgetManager.getInstance(context).showNextView(widgetId, R.id.multiHabitCollectionView)
+                    }
+                }
                 ACTION_ADD_REPETITION -> {
                     Log.d(
                         TAG,
@@ -140,6 +159,8 @@ class WidgetReceiver : BroadcastReceiver() {
         const val ACTION_REMOVE_REPETITION = "org.isoron.uhabits.ACTION_REMOVE_REPETITION"
         const val ACTION_TOGGLE_REPETITION = "org.isoron.uhabits.ACTION_TOGGLE_REPETITION"
         const val ACTION_UPDATE_WIDGETS_VALUE = "org.isoron.uhabits.ACTION_UPDATE_WIDGETS_VALUE"
+        const val ACTION_SHOW_PREVIOUS_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_PREVIOUS_WIDGET_CARD"
+        const val ACTION_SHOW_NEXT_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_NEXT_WIDGET_CARD"
         private const val TAG = "WidgetReceiver"
         var lastReceivedIntent: Intent? = null
             private set

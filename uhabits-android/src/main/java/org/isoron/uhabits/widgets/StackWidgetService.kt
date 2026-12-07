@@ -123,7 +123,10 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
                 if (index == position) "●" else "○"
             }
         }
-        widget.setPositionMarker(marker, displayMode == MultiWidgetDisplayMode.FLIPPER)
+        widget.setPositionMarker(
+            marker,
+            displayMode == MultiWidgetDisplayMode.FLIPPER || displayMode == MultiWidgetDisplayMode.MANUAL
+        )
         val landscapeViews = widget.landscapeRemoteViews
         val portraitViews = widget.portraitRemoteViews
 

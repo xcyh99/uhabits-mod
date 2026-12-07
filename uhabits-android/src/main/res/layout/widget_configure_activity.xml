@@ -43,7 +43,12 @@
                 android:id="@+id/radioModeFlipper"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="单卡自动轮播（每5秒切换）" />
+                android:text="幻灯片模式（自动切换）" />
+            <RadioButton
+                android:id="@+id/radioModeManual"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="手动点击切换模式" />
         </RadioGroup>
     </LinearLayout>
 

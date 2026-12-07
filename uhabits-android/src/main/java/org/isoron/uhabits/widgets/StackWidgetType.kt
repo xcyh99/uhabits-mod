@@ -85,20 +85,21 @@ enum class StackWidgetType(val value: Int) {
             return when (mode) {
                 MultiWidgetDisplayMode.STACK -> getStackWidgetLayoutId(type)
                 MultiWidgetDisplayMode.FLIPPER -> R.layout.multi_habit_flipper_widget
+                MultiWidgetDisplayMode.MANUAL -> R.layout.multi_habit_manual_widget
             }
         }
 
         fun getCollectionAdapterViewId(mode: MultiWidgetDisplayMode, type: StackWidgetType): Int {
             return when (mode) {
                 MultiWidgetDisplayMode.STACK -> getStackWidgetAdapterViewId(type)
-                MultiWidgetDisplayMode.FLIPPER -> R.id.multiHabitCollectionView
+                MultiWidgetDisplayMode.FLIPPER, MultiWidgetDisplayMode.MANUAL -> R.id.multiHabitCollectionView
             }
         }
 
         fun getCollectionEmptyViewId(mode: MultiWidgetDisplayMode, type: StackWidgetType): Int {
             return when (mode) {
                 MultiWidgetDisplayMode.STACK -> getStackWidgetEmptyViewId(type)
-                MultiWidgetDisplayMode.FLIPPER -> R.id.multiHabitCollectionEmptyView
+                MultiWidgetDisplayMode.FLIPPER, MultiWidgetDisplayMode.MANUAL -> R.id.multiHabitCollectionEmptyView
             }
         }
 
