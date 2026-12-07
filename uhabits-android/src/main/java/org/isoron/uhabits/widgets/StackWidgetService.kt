@@ -101,10 +101,10 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
-        // Only LIST and GRID need compact bitmap rows. STACK and FLIPPER retain
-        // the original native widget RemoteViews and their native clickable button.
-        val useCollectionItem = displayMode == MultiWidgetDisplayMode.LIST ||
-            displayMode == MultiWidgetDisplayMode.GRID
+        // LIST, GRID and FLIPPER use the same direct collection-item click surface.
+        // STACK keeps the original native StackView item so its native card sizing
+        // and overlap behavior remain unchanged.
+        val useCollectionItem = displayMode != MultiWidgetDisplayMode.STACK
         val columns = if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
         val rows = if (displayMode == MultiWidgetDisplayMode.LIST) {
             habitIds.size.coerceAtMost(3).coerceAtLeast(1)
@@ -129,13 +129,35 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         } else {
             widget.portraitRemoteViews
         }
+        val marker = if (displayMode == MultiWidgetDisplayMode.STACK) {
+            "●".repeat(position + 1)
+        } else if (displayMode == MultiWidgetDisplayMode.FLIPPER) {
+            (0 until habitIds.size).joinToString(" ") { index ->
+                if (index == position) "●" else "○"
+            }
+        } else {
+            null
+        }
+        widget.setPositionMarker(marker)
+
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        // The fill-in target must be a clickable child inside each collection row.
         if (useCollectionItem) {
-            landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-            portraitViews.setOnClickFillInIntent(R.id.button, intent)
+            if (displayMode == MultiWidgetDisplayMode.GRID ||
+                displayMode == MultiWidgetDisplayMode.FLIPPER
+            ) {
+                // These modes bind the collection click to the item root; the
+                // decorative overlay button must not consume the touch first.
+                landscapeViews.setBoolean(R.id.button, "setClickable", false)
+                portraitViews.setBoolean(R.id.button, "setClickable", false)
+                landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+                portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+            } else {
+                // Keep the already device-tested LIST click target unchanged.
+                landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+                portraitViews.setOnClickFillInIntent(R.id.button, intent)
+            }
         } else {
             landscapeViews.setOnClickFillInIntent(R.id.button, intent)
             portraitViews.setOnClickFillInIntent(R.id.button, intent)
