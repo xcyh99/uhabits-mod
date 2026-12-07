@@ -66,6 +66,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var relativeTimeView: TextView? = null
     private var timeTickReceiver: android.content.BroadcastReceiver? = null
     private var initialSectionPending = true
+    private var shortcutLaunchSuppressAutoLocate = false
     private var sectionScrollGeneration = 0
     private var darkTheme = false
     private var combinedLayout = false
@@ -103,6 +104,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         title = "天气"
         selectedDate = if (intent.getBooleanExtra(EXTRA_FROM_WIDGET, false)) null
             else intent.getStringExtra(EXTRA_DATE)
+        shortcutLaunchSuppressAutoLocate = intent.getBooleanExtra(EXTRA_FROM_DESKTOP_SHORTCUT, false)
         val pagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
         combinedLayout = pagePrefs.getString(
             WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
@@ -122,6 +124,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        shortcutLaunchSuppressAutoLocate = intent.getBooleanExtra(EXTRA_FROM_DESKTOP_SHORTCUT, false)
         selectedDate = null
         selectedHourlyDate = null
         selectedHourlyTime = null
@@ -160,8 +163,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             val locateMode = prefs.getInt(
                 WeatherPageSettingsActivity.PREF_CURRENT_TIME_AUTO_LOCATE, 0
             ).coerceIn(0, 2)
-            val shouldLocateNow = (!hasResumedOnce && locateMode >= 1) ||
-                (hasResumedOnce && stoppedSinceResume && locateMode >= 2)
+            val shouldLocateNow = !shortcutLaunchSuppressAutoLocate &&
+                ((!hasResumedOnce && locateMode >= 1) ||
+                    (hasResumedOnce && stoppedSinceResume && locateMode >= 2))
             val locateModeChanged = lastCurrentTimeLocateMode?.let { it != locateMode } ?: false
             if (shouldLocateNow) {
                 locateCurrentWeatherTime()
@@ -180,6 +184,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 render()
             }
             lastCurrentTimeLocateMode = locateMode
+            shortcutLaunchSuppressAutoLocate = false
             hasResumedOnce = true
             stoppedSinceResume = false
         }
@@ -364,7 +369,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                     // The divider is a direct child of the ScrollView's content.
                     // Pre-draw runs after the latest render has completed layout.
                     scroll.scrollTo(0, target.top.coerceAtLeast(0))
-                    onPositioned()
+                    // ScrollView clamps positions that exceed its natural content range.
+                    // Keep the request pending unless the divider truly reaches the top;
+                    // a later render can retry if the content becomes taller.
+                    if (kotlin.math.abs(target.top - scroll.scrollY) <= dp(1)) {
+                        onPositioned()
+                    }
                     return true
                 }
             }
@@ -2310,6 +2320,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         private const val PREF_LAST_HOURLY_TIME = "weather_last_selected_hour"
         const val EXTRA_DATE = "weather_selected_date"
         const val EXTRA_FROM_WIDGET = "weather_opened_from_widget"
+        const val EXTRA_FROM_DESKTOP_SHORTCUT = "weather_from_desktop_shortcut"
     }
 }
 
