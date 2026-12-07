@@ -101,10 +101,10 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
-        // Every non-STACK mode uses the same collection-item wrapper. This keeps
-        // click handling on the collection's PendingIntentTemplate path and avoids
-        // mixing per-widget PendingIntents into AdapterViewFlipper/ListView/GridView rows.
-        val useCollectionItem = displayMode != MultiWidgetDisplayMode.STACK
+        // Only LIST and GRID need compact bitmap rows. STACK and FLIPPER retain
+        // the original native widget RemoteViews and their native clickable button.
+        val useCollectionItem = displayMode == MultiWidgetDisplayMode.LIST ||
+            displayMode == MultiWidgetDisplayMode.GRID
         val columns = if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
         val rows = if (displayMode == MultiWidgetDisplayMode.LIST) {
             habitIds.size.coerceAtMost(3).coerceAtLeast(1)
