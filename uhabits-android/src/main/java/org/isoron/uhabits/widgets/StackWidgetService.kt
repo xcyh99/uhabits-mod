@@ -115,89 +115,29 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
-        // LIST and GRID need compact rows. FLIPPER keeps the original native
-        // widget RemoteViews: that was the proven clickable AdapterViewFlipper path.
-        // STACK also keeps its native StackView item and overlap behavior.
-        val useCollectionItem = displayMode == MultiWidgetDisplayMode.LIST ||
-            displayMode == MultiWidgetDisplayMode.GRID
+        // Only the proven native STACK and FLIPPER collection paths remain.
         val marker = if (displayMode == MultiWidgetDisplayMode.STACK) {
             "●".repeat(position + 1)
-        } else if (displayMode == MultiWidgetDisplayMode.FLIPPER) {
+        } else {
             (0 until habitIds.size).joinToString(" ") { index ->
                 if (index == position) "●" else "○"
             }
-        } else {
-            null
         }
         widget.setPositionMarker(marker, displayMode == MultiWidgetDisplayMode.FLIPPER)
-        val columns = if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
-        val rows = if (displayMode == MultiWidgetDisplayMode.LIST) {
-            habitIds.size.coerceAtMost(3).coerceAtLeast(1)
-        } else if (displayMode == MultiWidgetDisplayMode.GRID) {
-            2
-        } else {
-            1
-        }
-        val landscapeViews = if (useCollectionItem) {
-            widget.getCollectionItemRemoteViews(
-                (fullDimensions.landscapeWidth / columns).coerceAtLeast(1),
-                (fullDimensions.landscapeHeight / rows).coerceAtLeast(1)
-            )
-        } else {
-            widget.landscapeRemoteViews
-        }
-        val portraitViews = if (useCollectionItem) {
-            widget.getCollectionItemRemoteViews(
-                (fullDimensions.portraitWidth / columns).coerceAtLeast(1),
-                (fullDimensions.portraitHeight / rows).coerceAtLeast(1)
-            )
-        } else {
-            widget.portraitRemoteViews
-        }
+        val landscapeViews = widget.landscapeRemoteViews
+        val portraitViews = widget.portraitRemoteViews
 
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        when (displayMode) {
-            MultiWidgetDisplayMode.LIST, MultiWidgetDisplayMode.GRID -> {
-                // Collection rows/cells receive clicks on their root surface.
-                // Disable the decorative Button so it cannot intercept the item click.
-                landscapeViews.setBoolean(R.id.button, "setClickable", false)
-                portraitViews.setBoolean(R.id.button, "setClickable", false)
-                landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-                portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-            }
-            else -> {
-                // Preserve the native Button click target for STACK and FLIPPER.
-                landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-                portraitViews.setOnClickFillInIntent(R.id.button, intent)
-            }
-        }
+        landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+        portraitViews.setOnClickFillInIntent(R.id.button, intent)
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
     }
 
-    private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions {
-        return when (displayMode) {
-            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER -> dimensions
-            MultiWidgetDisplayMode.LIST -> {
-                val visibleRows = habitIds.size.coerceAtMost(3).coerceAtLeast(1)
-                WidgetDimensions(
-                    dimensions.portraitWidth,
-                    (dimensions.portraitHeight / visibleRows).coerceAtLeast(1),
-                    dimensions.landscapeWidth,
-                    (dimensions.landscapeHeight / visibleRows).coerceAtLeast(1)
-                )
-            }
-            MultiWidgetDisplayMode.GRID -> WidgetDimensions(
-                (dimensions.portraitWidth / 2).coerceAtLeast(1),
-                (dimensions.portraitHeight / 2).coerceAtLeast(1),
-                (dimensions.landscapeWidth / 2).coerceAtLeast(1),
-                (dimensions.landscapeHeight / 2).coerceAtLeast(1)
-            )
-        }
-    }
+    private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions = dimensions
 
     private fun constructWidget(
         habit: Habit,

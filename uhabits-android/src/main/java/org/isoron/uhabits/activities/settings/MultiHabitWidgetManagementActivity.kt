@@ -159,7 +159,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     adapter = ArrayAdapter(
                         this@MultiHabitWidgetManagementActivity,
                         android.R.layout.simple_spinner_dropdown_item,
-                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格")
+                        listOf("层叠模式", "单卡自动轮播")
                     )
                     setSelection(entry.mode.value, false)
                     var initialized = false
@@ -204,8 +204,6 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
     private fun modeLabel(mode: MultiWidgetDisplayMode): String = when (mode) {
         MultiWidgetDisplayMode.STACK -> "层叠模式"
         MultiWidgetDisplayMode.FLIPPER -> "单卡自动轮播"
-        MultiWidgetDisplayMode.LIST -> "纵向列表"
-        MultiWidgetDisplayMode.GRID -> "双列网格"
     }
 
     private fun cardBackground(dark: Boolean, radius: Int) =
