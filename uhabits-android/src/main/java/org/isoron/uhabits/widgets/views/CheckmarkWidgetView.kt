@@ -54,6 +54,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 class CheckmarkWidgetView : HabitWidgetView {
+    private var fillAvailableBounds = false
     var activeColor: Int = 0
 
     var percentage = 0f
@@ -80,6 +81,11 @@ class CheckmarkWidgetView : HabitWidgetView {
     }
 
     constructor(context: Context?, attrs: AttributeSet?) : super(context, attrs) {
+        init()
+    }
+
+    constructor(context: Context?, fillAvailableBounds: Boolean) : super(context) {
+        this.fillAvailableBounds = fillAvailableBounds
         init()
     }
 
@@ -221,10 +227,15 @@ class CheckmarkWidgetView : HabitWidgetView {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         var width = MeasureSpec.getSize(widthMeasureSpec)
         var height = MeasureSpec.getSize(heightMeasureSpec)
-        if (height >= width) {
-            height = min(height, (width * 1.5).roundToInt())
-        } else {
-            width = min(width, height)
+        // Preserve the legacy square-ish footprint for the original widget and
+        // STACK mode. Compact LIST/GRID cards can use the full cell allocated by
+        // the collection instead of being shrunk and centered inside it.
+        if (!fillAvailableBounds) {
+            if (height >= width) {
+                height = min(height, (width * 1.5).roundToInt())
+            } else {
+                width = min(width, height)
+            }
         }
         val textSize = min(0.175f * width, getDimension(context, R.dimen.smallTextSize))
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
