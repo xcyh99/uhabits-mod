@@ -68,12 +68,6 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
         return format("widget-%06d-display-mode", id)
     }
 
-    private fun getPagerArrowsKey(id: Int): String = format("widget-%06d-pager-arrows", id)
-
-    private fun getPagerNavigationKey(id: Int): String = format("widget-%06d-pager-navigation", id)
-
-    private fun getPagerPageKey(id: Int): String = format("widget-%06d-pager-page", id)
-
     private fun getSnoozeKey(id: Long): String {
         return format("snooze-%06d", id.toInt())
     }
