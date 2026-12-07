@@ -165,6 +165,16 @@ class StackWidget(
                 controlIntent(CarouselControlReceiver.ACTION_TOGGLE_PAUSE, 3)
             )
         } else {
+            // Stop any enhanced-carousel alarm before rendering one of the other modes.
+            CarouselControlReceiver.schedule(
+                context,
+                id,
+                context.getSharedPreferences(
+                    CarouselControlReceiver.PREFS,
+                    Context.MODE_PRIVATE
+                ).getInt(CarouselControlReceiver.intervalKey(id), 5),
+                false
+            )
             val serviceIntent = Intent(context, StackWidgetService::class.java)
             val habitIds = StringUtils.joinLongs(habits.map { it.id!! }.toLongArray())
             serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
