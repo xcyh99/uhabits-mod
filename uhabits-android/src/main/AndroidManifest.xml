@@ -184,7 +184,8 @@
         <activity
             android:name="org.isoron.uhabits.weather.WeatherDetailActivity"
             android:exported="false"
-            android:label="天气">
+            android:label="天气"
+            android:launchMode="singleTop">
             <meta-data
                 android:name="org.isoron.uhabits.shortcut.key"
                 android:value="weatherForecast" />
