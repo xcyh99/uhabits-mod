@@ -22,14 +22,7 @@ class CollectionWidgetClickReceiver : BroadcastReceiver() {
             return
         }
 
-        val app = context.applicationContext as HabitsApplication
-        val habit = app.component.habitList.getById(habitId)
-        if (habit == null) {
-            Log.e(TAG, "Collection click refers to missing habit: $habitId")
-            return
-        }
-
-        if (habit.isNumerical) {
+        if (intent.getBooleanExtra(EXTRA_NUMERICAL, false)) {
             context.startActivity(
                 Intent(context, ListHabitsActivity::class.java).apply {
                     action = ListHabitsActivity.ACTION_EDIT
@@ -39,10 +32,15 @@ class CollectionWidgetClickReceiver : BroadcastReceiver() {
                 }
             )
         } else {
+            val habitUri = intent.data
+            if (habitUri == null) {
+                Log.e(TAG, "Boolean collection click missing habit URI")
+                return
+            }
             context.sendBroadcast(
                 Intent(context, WidgetReceiver::class.java).apply {
                     action = WidgetReceiver.ACTION_TOGGLE_REPETITION
-                    data = Uri.parse(habit.uriString)
+                    data = habitUri
                     putExtra("timestamp", timestamp)
                 }
             )
@@ -52,6 +50,7 @@ class CollectionWidgetClickReceiver : BroadcastReceiver() {
     companion object {
         const val EXTRA_HABIT_ID = "habit"
         const val EXTRA_TIMESTAMP = "timestamp"
+        const val EXTRA_NUMERICAL = "numerical"
         private const val TAG = "CollectionWidgetClick"
     }
 }
