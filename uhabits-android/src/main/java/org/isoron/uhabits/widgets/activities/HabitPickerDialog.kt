@@ -108,6 +108,7 @@ open class HabitPickerDialog : Activity() {
         val listView = findViewById<ListView>(R.id.listView)
         val saveButton = findViewById<Button>(R.id.buttonSave)
         val displayModeGroup = findViewById<RadioGroup>(R.id.displayModeGroup)
+        val displayModeContainer = findViewById<View>(R.id.displayModeGroupContainer)
 
         with(listView) {
             adapter = ArrayAdapter(
@@ -119,7 +120,7 @@ open class HabitPickerDialog : Activity() {
             itemsCanFocus = false
             setOnItemClickListener { _, _, _, _ ->
                 val selectedCount = (0 until count).count { isItemChecked(it) }
-                displayModeGroup.visibility = if (selectedCount > 1) View.VISIBLE else View.GONE
+                displayModeContainer.visibility = if (selectedCount > 1) View.VISIBLE else View.GONE
             }
         }
         saveButton.setOnClickListener {
