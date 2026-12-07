@@ -66,6 +66,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var relativeTimeView: TextView? = null
     private var timeTickReceiver: android.content.BroadcastReceiver? = null
     private var initialSectionPending = true
+    private var sectionScrollGeneration = 0
     private var darkTheme = false
     private var combinedLayout = false
     private var pendingSectionTopScroll: String? = null
@@ -345,22 +346,46 @@ class WeatherDetailActivity : AppCompatActivity() {
         midnightCheckRunnable = null
     }
 
+    private fun scheduleSectionDividerScroll(target: View, onPositioned: () -> Unit) {
+        val scroll = weatherScrollView ?: return
+        val generation = ++sectionScrollGeneration
+        scroll.post {
+            if (generation != sectionScrollGeneration) return@post
+            val observer = scroll.viewTreeObserver
+            val listener = object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (observer.isAlive) observer.removeOnPreDrawListener(this)
+                    if (generation != sectionScrollGeneration || target.parent !== content) return true
+                    // The divider is a direct child of the ScrollView's content.
+                    // Pre-draw runs after the latest render has completed layout.
+                    scroll.scrollTo(0, target.top.coerceAtLeast(0))
+                    onPositioned()
+                    return true
+                }
+            }
+            observer.addOnPreDrawListener(listener)
+            scroll.invalidate()
+        }
+    }
+
     private fun restorePagePositionAfterRender(previousScrollY: Int) {
         val scroll = weatherScrollView ?: return
         val pendingSection = pendingSectionTopScroll
-        // Wait for real weather content before consuming the initial default-section request.
+        // Do not consume the initial request until weather data has created the target section.
         if (pendingSection == null && initialSectionPending && snapshot == null) return
 
         if (pendingSection != null) {
             val target = when (pendingSection) {
-                WeatherPageSettingsActivity.SECTION_HOURLY -> hourlySectionAnchor
+                WeatherPageSettingsActivity.SECTION_HOURLY ->
+                    hourlySectionAnchor ?: if (combinedLayout) forecastSectionAnchor else null
                 WeatherPageSettingsActivity.SECTION_FORECAST -> forecastSectionAnchor
                 else -> forecastSectionAnchor
             }
             if (target != null) {
-                pendingSectionTopScroll = null
-                // B46 positioning: scroll directly to the selected section's top.
-                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
+                // Keep the request pending until the newest rendered divider is positioned.
+                scheduleSectionDividerScroll(target) {
+                    if (pendingSectionTopScroll == pendingSection) pendingSectionTopScroll = null
+                }
             }
         } else if (initialSectionPending) {
             val section = PreferenceManager.getDefaultSharedPreferences(this).getString(
@@ -378,14 +403,15 @@ class WeatherDetailActivity : AppCompatActivity() {
                 WeatherPageSettingsActivity.SECTION_COMBINED -> forecastSectionAnchor
                 else -> null
             }
-            // The hourly section may not exist until forecast data has loaded.
             if (target != null) {
-                initialSectionPending = false
-                // Keep the simple B46 direct-scroll implementation.
-                scroll.post { scroll.scrollTo(0, target.top.coerceAtLeast(0)) }
+                // Keep the request pending across intermediate refresh renders. A newer render
+                // supersedes the older scroll task instead of restoring scrollY=0 over it.
+                scheduleSectionDividerScroll(target) {
+                    initialSectionPending = false
+                }
             }
         } else {
-            // Rebuilds preserve the user's page position.
+            // Rebuilds preserve the user's page position only when no section request is pending.
             scroll.post { scroll.scrollTo(0, previousScrollY) }
         }
     }
@@ -438,13 +464,15 @@ class WeatherDetailActivity : AppCompatActivity() {
         })
     }
 
-    private fun addSectionDivider() {
-        content.addView(View(this).apply {
+    private fun addSectionDivider(): View {
+        val divider = View(this).apply {
             setBackgroundColor(sectionDividerColor)
-        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+        }
+        content.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(8)
             bottomMargin = dp(8)
         })
+        return divider
     }
 
     private fun actionButton(text: String, primary: Boolean = false, onClick: () -> Unit): TextView =
@@ -1075,7 +1103,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             setPadding(0, dp(2), 0, dp(8))
         })
 
-        addSectionDivider()
+        forecastSectionAnchor = addSectionDivider()
         val forecastHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1106,7 +1134,6 @@ class WeatherDetailActivity : AppCompatActivity() {
             setPadding(dp(10), 0, dp(10), 0)
         }, LinearLayout.LayoutParams(-2, dp(30)))
         content.addView(forecastHeader)
-        forecastSectionAnchor = forecastHeader
 
         if (data == null) {
             val loadingRow = LinearLayout(this).apply {
@@ -1873,8 +1900,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 })
             }
 
-            if (!combinedLayout) addSectionDivider()
             if (!combinedLayout) {
+                hourlySectionAnchor = addSectionDivider()
                 val hourHeader = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -1892,7 +1919,6 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }, LinearLayout.LayoutParams(-2, dp(30)))
                 }
                 content.addView(hourHeader)
-                hourlySectionAnchor = hourHeader
             }
             // B39: normalize the selected day's hourly records into one chronological
             // 00:00–23:00 sequence. Keeping the hour number alongside each record
