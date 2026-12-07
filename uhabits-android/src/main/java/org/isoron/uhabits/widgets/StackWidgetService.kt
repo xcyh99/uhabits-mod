@@ -149,7 +149,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
 
     private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions {
         return when (displayMode) {
-            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER, MultiWidgetDisplayMode.PAGER -> dimensions
+            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER -> dimensions
             MultiWidgetDisplayMode.LIST -> {
                 val visibleRows = habitIds.size.coerceAtMost(3).coerceAtLeast(1)
                 WidgetDimensions(
