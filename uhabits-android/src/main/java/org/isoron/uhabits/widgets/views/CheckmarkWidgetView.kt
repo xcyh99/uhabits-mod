@@ -237,14 +237,17 @@ class CheckmarkWidgetView : HabitWidgetView {
                 width = min(width, height)
             }
         }
-        val textSize = min(0.175f * width, getDimension(context, R.dimen.smallTextSize))
+        // Keep glyph and ring proportions tied to the shorter cell side while
+        // allowing the outer card itself to occupy the complete allocated cell.
+        val contentSize = min(width, height)
+        val textSize = min(0.175f * contentSize, getDimension(context, R.dimen.smallTextSize))
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
         if (isNumerical) {
             ring.setTextSize(textSize * 0.9f)
         } else {
             ring.setTextSize(textSize)
         }
-        ring.setThickness(0.03f * width)
+        ring.setThickness(0.03f * contentSize)
         super.onMeasure(
             MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
