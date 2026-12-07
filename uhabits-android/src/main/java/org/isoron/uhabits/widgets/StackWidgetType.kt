@@ -111,8 +111,13 @@ enum class StackWidgetType(val value: Int) {
             widgetType: StackWidgetType,
             habits: List<Habit>
         ): PendingIntent {
+            val containsNumerical = habits.any { it.isNumerical }
             return when (widgetType) {
-                CHECKMARK -> factory.collectionCheckmarkTemplate()
+                CHECKMARK -> if (containsNumerical) {
+                    factory.collectionCheckmarkTemplate()
+                } else {
+                    factory.toggleCheckmarkTemplate()
+                }
                 FREQUENCY, SCORE, HISTORY, STREAKS, UNMARKED_STREAKS, TARGET -> factory.showHabitTemplate()
             }
         }
@@ -125,10 +130,10 @@ enum class StackWidgetType(val value: Int) {
             today: LocalDate
         ): Intent {
             return when (widgetType) {
-                CHECKMARK -> Intent().apply {
-                    putExtra("habit", habit.id)
-                    putExtra("timestamp", today.unixTime)
-                    putExtra("numerical", habit.isNumerical)
+                CHECKMARK -> if (habit.isNumerical) {
+                    factory.showNumberPickerFillIn(habit, today)
+                } else {
+                    factory.toggleCheckmarkFillIn(habit, today)
                 }
                 FREQUENCY, SCORE, HISTORY, STREAKS, UNMARKED_STREAKS, TARGET -> factory.showHabitFillIn(habit)
             }
