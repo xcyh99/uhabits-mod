@@ -70,12 +70,9 @@ class StackWidget(
                 CarouselControlReceiver.PREFS,
                 Context.MODE_PRIVATE
             )
-            val intervalSeconds = carouselPrefs.getInt(CarouselControlReceiver.intervalKey(id), 5)
-                .coerceIn(3, 60)
-            val paused = carouselPrefs.getBoolean(CarouselControlReceiver.pausedKey(id), false)
-            val showArrows = carouselPrefs.getBoolean(CarouselControlReceiver.arrowsKey(id), true)
+            val showArrows = carouselPrefs.getBoolean("carousel_arrows_$id", true)
             val separateNavigation = carouselPrefs.getBoolean(
-                CarouselControlReceiver.separateNavigationKey(id), true
+                "carousel_separate_navigation_$id", true
             )
             val navigationHeight = (38 * context.resources.displayMetrics.density).toInt()
             val itemHeight = if (separateNavigation) (height - navigationHeight).coerceAtLeast(1) else height
@@ -118,10 +115,7 @@ class StackWidget(
             }
 
             remoteViews.setTextViewText(R.id.carouselPage, "1 / ${habits.size}")
-            remoteViews.setTextColor(
-                R.id.carouselPage,
-                if (paused) android.graphics.Color.RED else android.graphics.Color.WHITE
-            )
+            remoteViews.setTextColor(R.id.carouselPage, android.graphics.Color.WHITE)
             remoteViews.setViewVisibility(
                 R.id.carouselPrevious,
                 if (showArrows) View.VISIBLE else View.GONE
@@ -136,10 +130,7 @@ class StackWidget(
             val initialIndex = carouselPrefs.getInt(CarouselControlReceiver.indexKey(id), 0)
                 .coerceIn(0, habits.lastIndex)
             remoteViews.setDisplayedChild(adapterViewId, initialIndex)
-            remoteViews.setInt(adapterViewId, "setFlipInterval", intervalSeconds * 1000)
-            CarouselControlReceiver.schedule(context, id, intervalSeconds, !paused)
-
-            fun controlIntent(action: String, requestOffset: Int): PendingIntent {
+fun controlIntent(action: String, requestOffset: Int): PendingIntent {
                 val intent = Intent(context, CarouselControlReceiver::class.java).apply {
                     this.action = action
                     data = Uri.parse("uhabits-carousel://$id/$requestOffset")
@@ -160,22 +151,8 @@ class StackWidget(
                 R.id.carouselNext,
                 controlIntent(CarouselControlReceiver.ACTION_NEXT, 2)
             )
-            remoteViews.setOnClickPendingIntent(
-                R.id.carouselPage,
-                controlIntent(CarouselControlReceiver.ACTION_TOGGLE_PAUSE, 3)
-            )
-        } else {
-            // Stop any enhanced-carousel alarm before rendering one of the other modes.
-            CarouselControlReceiver.schedule(
-                context,
-                id,
-                context.getSharedPreferences(
-                    CarouselControlReceiver.PREFS,
-                    Context.MODE_PRIVATE
-                ).getInt(CarouselControlReceiver.intervalKey(id), 5),
-                false
-            )
-            val serviceIntent = Intent(context, StackWidgetService::class.java)
+} else {
+val serviceIntent = Intent(context, StackWidgetService::class.java)
             val habitIds = StringUtils.joinLongs(habits.map { it.id!! }.toLongArray())
             serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             serviceIntent.putExtra(StackWidgetService.WIDGET_TYPE, widgetType.value)
