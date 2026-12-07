@@ -159,7 +159,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     adapter = ArrayAdapter(
                         this@MultiHabitWidgetManagementActivity,
                         android.R.layout.simple_spinner_dropdown_item,
-                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格", "增强轮播模式")
+                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格", "增强分页模式")
                     )
                     setSelection(entry.mode.value, false)
                     var initialized = false
