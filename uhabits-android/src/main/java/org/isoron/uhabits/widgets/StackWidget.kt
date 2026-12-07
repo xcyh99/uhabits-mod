@@ -22,7 +22,6 @@ package org.isoron.uhabits.widgets
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
@@ -88,41 +87,7 @@ class StackWidget(
             StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
         )
 
-        if (displayMode == MultiWidgetDisplayMode.PAGER) {
-            val pageCount = habits.size.coerceAtLeast(1)
-            val page = widgetPreferences.getWidgetPagerPage(id).coerceIn(0, pageCount - 1)
-            val showArrows = widgetPreferences.getWidgetPagerShowArrows(id)
-            val overlay = widgetPreferences.getWidgetPagerNavigationOverlay(id)
-            remoteViews.setTextViewText(R.id.pagerOverlayPageNumber, "${page + 1} / $pageCount")
-            remoteViews.setTextViewText(R.id.pagerSeparatePageNumber, "${page + 1} / $pageCount")
-            remoteViews.setViewVisibility(R.id.pagerOverlayNavigation, if (overlay) View.VISIBLE else View.GONE)
-            remoteViews.setViewVisibility(R.id.pagerSeparateNavigation, if (overlay) View.GONE else View.VISIBLE)
-            remoteViews.setViewVisibility(R.id.pagerOverlayPrevious, if (showArrows) View.VISIBLE else View.GONE)
-            remoteViews.setViewVisibility(R.id.pagerOverlayNext, if (showArrows) View.VISIBLE else View.GONE)
-            remoteViews.setViewVisibility(R.id.pagerSeparatePrevious, if (showArrows) View.VISIBLE else View.GONE)
-            remoteViews.setViewVisibility(R.id.pagerSeparateNext, if (showArrows) View.VISIBLE else View.GONE)
 
-            val previousIntent = Intent(context, MultiWidgetPagerReceiver::class.java).apply {
-                action = MultiWidgetPagerReceiver.ACTION_PREVIOUS
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            }
-            val nextIntent = Intent(context, MultiWidgetPagerReceiver::class.java).apply {
-                action = MultiWidgetPagerReceiver.ACTION_NEXT
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            }
-            val previousPending = PendingIntent.getBroadcast(
-                context, id * 2, previousIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val nextPending = PendingIntent.getBroadcast(
-                context, id * 2 + 1, nextIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            remoteViews.setOnClickPendingIntent(R.id.pagerOverlayPrevious, previousPending)
-            remoteViews.setOnClickPendingIntent(R.id.pagerSeparatePrevious, previousPending)
-            remoteViews.setOnClickPendingIntent(R.id.pagerOverlayNext, nextPending)
-            remoteViews.setOnClickPendingIntent(R.id.pagerSeparateNext, nextPending)
-        }
         return remoteViews
     }
 }
