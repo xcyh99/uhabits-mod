@@ -80,6 +80,32 @@ enum class StackWidgetType(val value: Int) {
             }
         }
 
+
+        fun getCollectionLayoutId(mode: MultiWidgetDisplayMode, type: StackWidgetType): Int {
+            return when (mode) {
+                MultiWidgetDisplayMode.STACK -> getStackWidgetLayoutId(type)
+                MultiWidgetDisplayMode.FLIPPER -> R.layout.multi_habit_flipper_widget
+                MultiWidgetDisplayMode.LIST -> R.layout.multi_habit_list_widget
+                MultiWidgetDisplayMode.GRID -> R.layout.multi_habit_grid_widget
+            }
+        }
+
+        fun getCollectionAdapterViewId(mode: MultiWidgetDisplayMode, type: StackWidgetType): Int {
+            return if (mode == MultiWidgetDisplayMode.STACK) {
+                getStackWidgetAdapterViewId(type)
+            } else {
+                R.id.multiHabitCollectionView
+            }
+        }
+
+        fun getCollectionEmptyViewId(mode: MultiWidgetDisplayMode, type: StackWidgetType): Int {
+            return if (mode == MultiWidgetDisplayMode.STACK) {
+                getStackWidgetEmptyViewId(type)
+            } else {
+                R.id.multiHabitCollectionEmptyView
+            }
+        }
+
         fun getPendingIntentTemplate(
             factory: PendingIntentFactory,
             widgetType: StackWidgetType,

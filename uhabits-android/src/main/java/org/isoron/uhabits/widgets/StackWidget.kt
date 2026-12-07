@@ -27,6 +27,7 @@ import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import org.isoron.platform.utils.StringUtils
+import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.core.models.Habit
 
 class StackWidget(
@@ -52,29 +53,38 @@ class StackWidget(
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val manager = AppWidgetManager.getInstance(context)
-        val remoteViews =
-            RemoteViews(context.packageName, StackWidgetType.getStackWidgetLayoutId(widgetType))
+        val widgetPreferences = (context.applicationContext as HabitsApplication)
+            .component.widgetPreferences
+        val displayMode = MultiWidgetDisplayMode.fromValue(
+            widgetPreferences.getWidgetDisplayMode(id)
+        )
+        val adapterViewId = StackWidgetType.getCollectionAdapterViewId(displayMode, widgetType)
+        val remoteViews = RemoteViews(
+            context.packageName,
+            StackWidgetType.getCollectionLayoutId(displayMode, widgetType)
+        )
         val serviceIntent = Intent(context, StackWidgetService::class.java)
         val habitIds = StringUtils.joinLongs(habits.map { it.id!! }.toLongArray())
 
         serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         serviceIntent.putExtra(StackWidgetService.WIDGET_TYPE, widgetType.value)
         serviceIntent.putExtra(StackWidgetService.HABIT_IDS, habitIds)
+        serviceIntent.putExtra(StackWidgetService.DISPLAY_MODE, displayMode.value)
         serviceIntent.data = Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME))
         remoteViews.setRemoteAdapter(
-            StackWidgetType.getStackWidgetAdapterViewId(widgetType),
+            adapterViewId,
             serviceIntent
         )
         manager.notifyAppWidgetViewDataChanged(
             id,
-            StackWidgetType.getStackWidgetAdapterViewId(widgetType)
+            adapterViewId
         )
         remoteViews.setEmptyView(
-            StackWidgetType.getStackWidgetAdapterViewId(widgetType),
-            StackWidgetType.getStackWidgetEmptyViewId(widgetType)
+            adapterViewId,
+            StackWidgetType.getCollectionEmptyViewId(displayMode, widgetType)
         )
         remoteViews.setPendingIntentTemplate(
-            StackWidgetType.getStackWidgetAdapterViewId(widgetType),
+            adapterViewId,
             StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
         )
         return remoteViews

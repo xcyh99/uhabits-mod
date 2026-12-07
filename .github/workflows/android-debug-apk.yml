@@ -20,6 +20,7 @@ on:
   push:
     branches:
       - dev
+      - 112b8-multi-widget-modes
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position

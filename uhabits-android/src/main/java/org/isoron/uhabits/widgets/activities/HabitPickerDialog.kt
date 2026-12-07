@@ -30,6 +30,9 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
+import android.view.View
+import android.widget.RadioGroup
+import org.isoron.uhabits.widgets.MultiWidgetDisplayMode
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
@@ -104,6 +107,8 @@ open class HabitPickerDialog : Activity() {
         setContentView(R.layout.widget_configure_activity)
         val listView = findViewById<ListView>(R.id.listView)
         val saveButton = findViewById<Button>(R.id.buttonSave)
+        val displayModeGroup = findViewById<RadioGroup>(R.id.displayModeGroup)
+        val displayModeContainer = findViewById<View>(R.id.displayModeGroupContainer)
 
         with(listView) {
             adapter = ArrayAdapter(
@@ -113,6 +118,10 @@ open class HabitPickerDialog : Activity() {
             )
             choiceMode = CHOICE_MODE_MULTIPLE
             itemsCanFocus = false
+            setOnItemClickListener { _, _, _, _ ->
+                val selectedCount = (0 until listView.count).count { listView.isItemChecked(it) }
+                displayModeContainer.visibility = if (selectedCount > 1) View.VISIBLE else View.GONE
+            }
         }
         saveButton.setOnClickListener {
             val selectedIds = mutableListOf<Long>()
@@ -121,6 +130,17 @@ open class HabitPickerDialog : Activity() {
                     selectedIds.add(habitIds[i])
                 }
             }
+            val displayMode = if (selectedIds.size > 1) {
+                when (displayModeGroup.checkedRadioButtonId) {
+                    R.id.radioModeFlipper -> MultiWidgetDisplayMode.FLIPPER
+                    R.id.radioModeList -> MultiWidgetDisplayMode.LIST
+                    R.id.radioModeGrid -> MultiWidgetDisplayMode.GRID
+                    else -> MultiWidgetDisplayMode.STACK
+                }
+            } else {
+                MultiWidgetDisplayMode.STACK
+            }
+            widgetPreferences.setWidgetDisplayMode(widgetId, displayMode.value)
             confirm(selectedIds)
         }
     }
