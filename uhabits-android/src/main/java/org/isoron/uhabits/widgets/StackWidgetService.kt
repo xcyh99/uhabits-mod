@@ -132,9 +132,16 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        val clickTargetId = R.id.button
-        landscapeViews.setOnClickFillInIntent(clickTargetId, intent)
-        portraitViews.setOnClickFillInIntent(clickTargetId, intent)
+        // Attach the fill-in intent to the collection row itself. A nested Button
+        // can consume the touch/ripple without dispatching the AdapterView template
+        // consistently across different launchers and collection types.
+        if (useCollectionItem) {
+            landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+            portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+        } else {
+            landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+            portraitViews.setOnClickFillInIntent(R.id.button, intent)
+        }
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
