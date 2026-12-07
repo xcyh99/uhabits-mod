@@ -26,6 +26,7 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
+import org.isoron.platform.time.getToday
 import org.isoron.platform.utils.StringUtils
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.core.models.Habit
@@ -63,30 +64,6 @@ class StackWidget(
             context.packageName,
             StackWidgetType.getCollectionLayoutId(displayMode, widgetType)
         )
-        val serviceIntent = Intent(context, StackWidgetService::class.java)
-        val habitIds = StringUtils.joinLongs(habits.map { it.id!! }.toLongArray())
-
-        serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-        serviceIntent.putExtra(StackWidgetService.WIDGET_TYPE, widgetType.value)
-        serviceIntent.putExtra(StackWidgetService.HABIT_IDS, habitIds)
-        serviceIntent.putExtra(StackWidgetService.DISPLAY_MODE, displayMode.value)
-        serviceIntent.data = Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME))
-        remoteViews.setRemoteAdapter(
-            adapterViewId,
-            serviceIntent
-        )
-        manager.notifyAppWidgetViewDataChanged(
-            id,
-            adapterViewId
-        )
-        remoteViews.setEmptyView(
-            adapterViewId,
-            StackWidgetType.getCollectionEmptyViewId(displayMode, widgetType)
-        )
-        remoteViews.setPendingIntentTemplate(
-            adapterViewId,
-            StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
-        )
         if (displayMode == MultiWidgetDisplayMode.ENHANCED_FLIPPER) {
             val carouselPrefs = context.getSharedPreferences(
                 CarouselControlReceiver.PREFS,
@@ -99,6 +76,46 @@ class StackWidget(
             val separateNavigation = carouselPrefs.getBoolean(
                 CarouselControlReceiver.separateNavigationKey(id), true
             )
+            val navigationHeight = (38 * context.resources.displayMetrics.density).toInt()
+            val itemHeight = if (separateNavigation) (height - navigationHeight).coerceAtLeast(1) else height
+            val app = context.applicationContext as HabitsApplication
+            val preferences = app.component.preferences
+
+            // Build a ViewFlipper with one independent RemoteViews child per habit.
+            // Unlike an AdapterViewFlipper, ViewFlipper supports RemoteViews.setFlipping,
+            // so pause/resume and interval changes are controllable from the host.
+            habits.forEach { habit ->
+                val itemWidget: BaseWidget = when (widgetType) {
+                    StackWidgetType.CHECKMARK -> CheckmarkWidget(context, id, habit, true)
+                    StackWidgetType.FREQUENCY -> FrequencyWidget(
+                        context, id, habit, preferences.firstWeekday, true
+                    )
+                    StackWidgetType.SCORE -> ScoreWidget(context, id, habit, true)
+                    StackWidgetType.HISTORY -> HistoryWidget(context, id, habit, true)
+                    StackWidgetType.STREAKS -> StreakWidget(context, id, habit, true)
+                    StackWidgetType.UNMARKED_STREAKS -> UnmarkedStreakWidget(context, id, habit, true)
+                    StackWidgetType.TARGET -> TargetWidget(context, id, habit, true)
+                }
+                itemWidget.setDimensions(
+                    WidgetDimensions(width, itemHeight, width, itemHeight)
+                )
+                val itemViews = itemWidget.getCollectionItemRemoteViews(width, itemHeight)
+                val clickIntent = when (widgetType) {
+                    StackWidgetType.CHECKMARK -> if (habit.isNumerical) {
+                        pendingIntentFactory.showNumberPicker(habit, getToday())
+                    } else {
+                        pendingIntentFactory.toggleCheckmark(habit, null)
+                    }
+                    StackWidgetType.FREQUENCY, StackWidgetType.SCORE, StackWidgetType.HISTORY,
+                    StackWidgetType.STREAKS, StackWidgetType.UNMARKED_STREAKS, StackWidgetType.TARGET ->
+                        pendingIntentFactory.showHabit(habit)
+                }
+                if (clickIntent != null) {
+                    itemViews.setOnClickPendingIntent(R.id.button, clickIntent)
+                }
+                remoteViews.addView(adapterViewId, itemViews)
+            }
+
             remoteViews.setTextViewText(R.id.carouselPage, "1 / ${habits.size}")
             remoteViews.setTextColor(
                 R.id.carouselPage,
@@ -112,17 +129,15 @@ class StackWidget(
                 R.id.carouselNext,
                 if (showArrows) View.VISIBLE else View.GONE
             )
-            remoteViews.setInt(
-                R.id.multiHabitCollectionView,
-                "setFlipInterval",
+            if (separateNavigation) {
+                remoteViews.setViewPadding(adapterViewId, 0, navigationHeight, 0, 0)
+            }
+            remoteViews.setFlipping(
+                adapterViewId,
+                !paused,
                 intervalSeconds * 1000
             )
-            if (separateNavigation) {
-                val topPadding = (38 * context.resources.displayMetrics.density).toInt()
-                remoteViews.setViewPadding(adapterViewId, 0, topPadding, 0, 0)
-            } else {
-                remoteViews.setViewPadding(adapterViewId, 0, 0, 0, 0)
-            }
+
             fun controlIntent(action: String, requestOffset: Int): PendingIntent {
                 val intent = Intent(context, CarouselControlReceiver::class.java).apply {
                     this.action = action
@@ -148,8 +163,24 @@ class StackWidget(
                 R.id.carouselPage,
                 controlIntent(CarouselControlReceiver.ACTION_TOGGLE_PAUSE, 3)
             )
-            if (paused) remoteViews.stopFlipping(R.id.multiHabitCollectionView)
-            else remoteViews.startFlipping(R.id.multiHabitCollectionView)
+        } else {
+            val serviceIntent = Intent(context, StackWidgetService::class.java)
+            val habitIds = StringUtils.joinLongs(habits.map { it.id!! }.toLongArray())
+            serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            serviceIntent.putExtra(StackWidgetService.WIDGET_TYPE, widgetType.value)
+            serviceIntent.putExtra(StackWidgetService.HABIT_IDS, habitIds)
+            serviceIntent.putExtra(StackWidgetService.DISPLAY_MODE, displayMode.value)
+            serviceIntent.data = Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME))
+            remoteViews.setRemoteAdapter(adapterViewId, serviceIntent)
+            manager.notifyAppWidgetViewDataChanged(id, adapterViewId)
+            remoteViews.setEmptyView(
+                adapterViewId,
+                StackWidgetType.getCollectionEmptyViewId(displayMode, widgetType)
+            )
+            remoteViews.setPendingIntentTemplate(
+                adapterViewId,
+                StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
+            )
         }
         return remoteViews
     }
