@@ -1714,13 +1714,31 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
 
     private fun showWebDavProgressDialog(title: String, message: String): ProgressDialog {
-        return ProgressDialog(requireContext()).apply {
+        val styled = StyledResources(requireContext())
+        val backgroundColor = styled.getColor(R.attr.contrast0)
+        val primaryTextColor = styled.getColor(R.attr.contrast100)
+        val dialog = ProgressDialog(requireContext()).apply {
             setTitle(title)
             setMessage(message)
             setProgressStyle(ProgressDialog.STYLE_SPINNER)
             setCancelable(false)
             show()
         }
+
+        // ProgressDialog uses the platform alert-dialog surface by default,
+        // which can remain white in the app's dark theme. Explicitly apply
+        // the app's theme-aware surface and high-contrast text colors.
+        dialog.window?.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(backgroundColor)
+        )
+        dialog.findViewById<TextView>(android.R.id.alertTitle)
+            ?.setTextColor(primaryTextColor)
+        dialog.findViewById<TextView>(android.R.id.message)
+            ?.setTextColor(primaryTextColor)
+        dialog.findViewById<android.widget.ProgressBar>(android.R.id.progress)
+            ?.indeterminateTintList = ColorStateList.valueOf(primaryTextColor)
+
+        return dialog
     }
 
     private fun updateWebDavProgress(dialog: ProgressDialog, message: String) {
