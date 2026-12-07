@@ -159,7 +159,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     adapter = ArrayAdapter(
                         this@MultiHabitWidgetManagementActivity,
                         android.R.layout.simple_spinner_dropdown_item,
-                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格")
+                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格", "增强分页模式")
                     )
                     setSelection(entry.mode.value, false)
                     var initialized = false
@@ -187,6 +187,37 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     }
                 }
                 card.addView(spinner)
+                if (entry.mode == MultiWidgetDisplayMode.ENHANCED_FLIPPER) {
+                    val pagePrefs = getSharedPreferences("multi_widget_carousel", MODE_PRIVATE)
+                    fun refreshPageWidget() {
+                        sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                        })
+                    }
+                    val arrowsSwitch = android.widget.Switch(this).apply {
+                        text = "显示左右翻页箭头"
+                        textSize = 13f
+                        setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                        isChecked = pagePrefs.getBoolean("carousel_arrows_${entry.id}", true)
+                        setOnCheckedChangeListener { _, checked ->
+                            pagePrefs.edit().putBoolean("carousel_arrows_${entry.id}", checked).apply()
+                            refreshPageWidget()
+                        }
+                    }
+                    card.addView(arrowsSwitch)
+                    val navigationSwitch = android.widget.Switch(this).apply {
+                        text = "导航栏独立占用一行（关闭则叠加）"
+                        textSize = 13f
+                        setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                        isChecked = pagePrefs.getBoolean("carousel_separate_navigation_${entry.id}", true)
+                        setOnCheckedChangeListener { _, checked ->
+                            pagePrefs.edit().putBoolean("carousel_separate_navigation_${entry.id}", checked).apply()
+                            refreshPageWidget()
+                        }
+                    }
+                    card.addView(navigationSwitch)
+                }
                 root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = dp(10)
                 })
@@ -203,6 +234,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         MultiWidgetDisplayMode.FLIPPER -> "单卡自动轮播"
         MultiWidgetDisplayMode.LIST -> "纵向列表"
         MultiWidgetDisplayMode.GRID -> "双列网格"
+        MultiWidgetDisplayMode.ENHANCED_FLIPPER -> "增强分页模式"
     }
 
     private fun cardBackground(dark: Boolean, radius: Int) =

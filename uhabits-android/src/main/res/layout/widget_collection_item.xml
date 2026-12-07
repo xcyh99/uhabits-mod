@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/collectionItemRoot"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@drawable/widget_button_background"
-    android:clickable="true"
-    android:focusable="true">
+    android:layout_height="wrap_content">
 
     <ImageView
         android:id="@+id/collectionItemImage"
@@ -14,4 +10,13 @@
         android:adjustViewBounds="true"
         android:scaleType="fitCenter"
         android:contentDescription="@string/checkmark" />
+
+    <!-- Keep a real child click target so the collection's PendingIntentTemplate
+         receives the row's fill-in intent on older launchers as well. -->
+    <Button
+        android:id="@+id/button"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_button_background"
+        android:text="" />
 </FrameLayout>

@@ -132,16 +132,13 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        // Attach the fill-in intent to the collection row itself. A nested Button
-        // can consume the touch/ripple without dispatching the AdapterView template
-        // consistently across different launchers and collection types.
-        if (useCollectionItem) {
-            landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-            portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-        } else {
-            landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-            portraitViews.setOnClickFillInIntent(R.id.button, intent)
-        }
+        // Use a dedicated child Button as the collection click target. Android's
+        // AdapterView PendingIntentTemplate is dispatched from child click targets;
+        // attaching the fill-in intent to the root container is not reliable across
+        // launchers (and can produce a visual press without delivering the action).
+        val clickTargetId = R.id.button
+        landscapeViews.setOnClickFillInIntent(clickTargetId, intent)
+        portraitViews.setOnClickFillInIntent(clickTargetId, intent)
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
@@ -149,7 +146,8 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
 
     private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions {
         return when (displayMode) {
-            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER -> dimensions
+            MultiWidgetDisplayMode.STACK, MultiWidgetDisplayMode.FLIPPER,
+            MultiWidgetDisplayMode.ENHANCED_FLIPPER -> dimensions
             MultiWidgetDisplayMode.LIST -> {
                 val visibleRows = habitIds.size.coerceAtMost(3).coerceAtLeast(1)
                 WidgetDimensions(
