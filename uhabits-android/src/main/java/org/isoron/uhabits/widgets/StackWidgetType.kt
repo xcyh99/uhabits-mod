@@ -114,7 +114,7 @@ enum class StackWidgetType(val value: Int) {
             val containsNumerical = habits.any { it.isNumerical }
             return when (widgetType) {
                 CHECKMARK -> if (containsNumerical) {
-                    factory.collectionCheckmarkTemplate()
+                    factory.showNumberPickerTemplate()
                 } else {
                     factory.toggleCheckmarkTemplate()
                 }
@@ -129,14 +129,10 @@ enum class StackWidgetType(val value: Int) {
             allHabitsInStackWidget: List<Habit>,
             today: LocalDate
         ): Intent {
+            val containsNumerical = allHabitsInStackWidget.any { it.isNumerical }
             return when (widgetType) {
-                CHECKMARK -> if (allHabitsInStackWidget.any { it.isNumerical }) {
-                    Intent().apply {
-                        if (!habit.isNumerical) data = android.net.Uri.parse(habit.uriString)
-                        putExtra("habit", habit.id)
-                        putExtra("timestamp", today.unixTime)
-                        putExtra("numerical", habit.isNumerical)
-                    }
+                CHECKMARK -> if (containsNumerical) {
+                    factory.showNumberPickerFillIn(habit, today)
                 } else {
                     factory.toggleCheckmarkFillIn(habit, today)
                 }
