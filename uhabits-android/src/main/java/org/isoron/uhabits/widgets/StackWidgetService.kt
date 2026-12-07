@@ -143,25 +143,12 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        if (useCollectionItem) {
-            if (displayMode == MultiWidgetDisplayMode.GRID ||
-                displayMode == MultiWidgetDisplayMode.FLIPPER
-            ) {
-                // These modes bind the collection click to the item root; the
-                // decorative overlay button must not consume the touch first.
-                landscapeViews.setBoolean(R.id.button, "setClickable", false)
-                portraitViews.setBoolean(R.id.button, "setClickable", false)
-                landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-                portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-            } else {
-                // Keep the already device-tested LIST click target unchanged.
-                landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-                portraitViews.setOnClickFillInIntent(R.id.button, intent)
-            }
-        } else {
-            landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-            portraitViews.setOnClickFillInIntent(R.id.button, intent)
-        }
+        // Use the same clickable Button target for every display mode.
+        // LIST already proved this collection-item click path works on-device;
+        // binding the fill-in intent to the FrameLayout root is not reliable
+        // across launchers (notably GridView and AdapterViewFlipper).
+        landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+        portraitViews.setOnClickFillInIntent(R.id.button, intent)
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
