@@ -127,6 +127,11 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedHourlyTime = null
         hourlyScrollView = null
         preservedForecastDates = null
+        // A fresh shortcut launch must use the saved default section, not a stale
+        // current-time/manual navigation request left by the previous page session.
+        sectionScrollGeneration += 1
+        pendingSectionTopScroll = null
+        pendingCurrentTimeLocate = false
         combinedLayout = PreferenceManager.getDefaultSharedPreferences(this).getString(
             WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
             WeatherPageSettingsActivity.SECTION_ADDRESS
