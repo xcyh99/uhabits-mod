@@ -101,24 +101,30 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
-        val useCompactItem = displayMode == MultiWidgetDisplayMode.LIST ||
-            displayMode == MultiWidgetDisplayMode.GRID
-        val landscapeViews = if (useCompactItem) {
+        // Every non-STACK mode uses the same collection-item wrapper. This keeps
+        // click handling on the collection's PendingIntentTemplate path and avoids
+        // mixing per-widget PendingIntents into AdapterViewFlipper/ListView/GridView rows.
+        val useCollectionItem = displayMode != MultiWidgetDisplayMode.STACK
+        val columns = if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
+        val rows = if (displayMode == MultiWidgetDisplayMode.LIST) {
+            habitIds.size.coerceAtMost(3).coerceAtLeast(1)
+        } else if (displayMode == MultiWidgetDisplayMode.GRID) {
+            2
+        } else {
+            1
+        }
+        val landscapeViews = if (useCollectionItem) {
             widget.getCollectionItemRemoteViews(
-                widget.landscapeRemoteViews.let { fullDimensions.landscapeWidth / if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1 },
-                fullDimensions.landscapeHeight / if (displayMode == MultiWidgetDisplayMode.LIST) {
-                    habitIds.size.coerceAtMost(3).coerceAtLeast(1)
-                } else if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
+                (fullDimensions.landscapeWidth / columns).coerceAtLeast(1),
+                (fullDimensions.landscapeHeight / rows).coerceAtLeast(1)
             )
         } else {
             widget.landscapeRemoteViews
         }
-        val portraitViews = if (useCompactItem) {
+        val portraitViews = if (useCollectionItem) {
             widget.getCollectionItemRemoteViews(
-                fullDimensions.portraitWidth / if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1,
-                fullDimensions.portraitHeight / if (displayMode == MultiWidgetDisplayMode.LIST) {
-                    habitIds.size.coerceAtMost(3).coerceAtLeast(1)
-                } else if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
+                (fullDimensions.portraitWidth / columns).coerceAtLeast(1),
+                (fullDimensions.portraitHeight / rows).coerceAtLeast(1)
             )
         } else {
             widget.portraitRemoteViews
