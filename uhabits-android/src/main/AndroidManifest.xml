@@ -503,6 +503,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name="org.isoron.uhabits.receivers.CollectionWidgetClickReceiver"
+            android:exported="false" />
+
         <receiver android:name="org.isoron.uhabits.receivers.WidgetReceiver"
             android:exported="true"
             android:permission="false">
