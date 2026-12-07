@@ -1740,7 +1740,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         dialog.window?.setBackgroundDrawable(
             android.graphics.drawable.ColorDrawable(themedBackground)
         )
-        dialog.findViewById<TextView>(android.R.id.alertTitle)
+        dialog.findViewById<TextView>(android.R.id.title)
             ?.setTextColor(primaryTextColor)
         dialog.findViewById<TextView>(android.R.id.message)
             ?.setTextColor(primaryTextColor)
