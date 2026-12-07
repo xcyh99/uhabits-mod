@@ -44,16 +44,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="单卡自动轮播（每5秒切换）" />
-            <RadioButton
-                android:id="@+id/radioModeList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="纵向列表" />
-            <RadioButton
-                android:id="@+id/radioModeGrid"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="双列网格" />
         </RadioGroup>
     </LinearLayout>
 
