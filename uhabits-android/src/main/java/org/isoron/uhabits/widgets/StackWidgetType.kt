@@ -87,6 +87,7 @@ enum class StackWidgetType(val value: Int) {
                 MultiWidgetDisplayMode.FLIPPER -> R.layout.multi_habit_flipper_widget
                 MultiWidgetDisplayMode.LIST -> R.layout.multi_habit_list_widget
                 MultiWidgetDisplayMode.GRID -> R.layout.multi_habit_grid_widget
+                MultiWidgetDisplayMode.PAGER -> R.layout.multi_habit_pager_widget
             }
         }
 
