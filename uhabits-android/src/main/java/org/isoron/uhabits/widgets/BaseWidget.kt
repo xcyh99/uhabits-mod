@@ -192,7 +192,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         refreshData(view)
         if (view.isLayoutRequested) measureView(view, width, height)
         val remoteViews = RemoteViews(context.packageName, R.layout.widget_collection_item)
-        remoteViews.setImageViewBitmap(R.id.collectionItemImage, getBitmapFromView(view))
+        remoteViews.setImageViewBitmap(R.id.imageView, getBitmapFromView(view))
         return remoteViews
     }
 
