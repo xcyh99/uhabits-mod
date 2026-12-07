@@ -357,20 +357,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                     scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
                 }
 
+                // Keep the existing content height and bottom padding unchanged.
+                // ScrollView naturally clamps sections near the bottom to its real
+                // maximum scroll range; never add artificial trailing blank space.
                 val targetTop = target.top.coerceAtLeast(0)
-                val maxScroll = (content.height - scroll.height).coerceAtLeast(0)
-                // A section near the end of the page cannot reach the top unless the
-                // scroll range includes enough trailing space. Add only the missing
-                // amount so all four default choices can align to the top edge.
-                val extraBottom = (targetTop - maxScroll).coerceAtLeast(0)
-                if (extraBottom > 0) {
-                    content.setPadding(
-                        content.paddingLeft,
-                        content.paddingTop,
-                        content.paddingRight,
-                        content.paddingBottom + extraBottom
-                    )
-                }
                 scroll.post { scroll.scrollTo(0, targetTop) }
             }
         }
