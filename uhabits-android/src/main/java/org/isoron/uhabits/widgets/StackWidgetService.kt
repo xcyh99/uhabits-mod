@@ -134,8 +134,8 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
         // The fill-in target must be a clickable child inside each collection row.
         if (useCollectionItem) {
-            landscapeViews.setOnClickFillInIntent(R.id.collectionItemImage, intent)
-            portraitViews.setOnClickFillInIntent(R.id.collectionItemImage, intent)
+            landscapeViews.setOnClickFillInIntent(R.id.collectionItemButton, intent)
+            portraitViews.setOnClickFillInIntent(R.id.collectionItemButton, intent)
         } else {
             landscapeViews.setOnClickFillInIntent(R.id.button, intent)
             portraitViews.setOnClickFillInIntent(R.id.button, intent)
