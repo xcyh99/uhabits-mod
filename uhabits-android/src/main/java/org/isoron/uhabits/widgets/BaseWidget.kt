@@ -203,28 +203,6 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
     }
 
-    /**
-     * Builds a wrap-content collection item for ListView/GridView. The normal widget
-     * wrapper fills the whole widget viewport, which is unsuitable as a list row.
-     */
-    fun getCollectionItemRemoteViews(width: Int, height: Int): RemoteViews {
-        val view = buildView()!!
-        measureView(view, width, height)
-        refreshData(view)
-        if (view.isLayoutRequested) measureView(view, width, height)
-        val remoteViews = RemoteViews(context.packageName, R.layout.widget_collection_item)
-        remoteViews.setImageViewBitmap(R.id.imageView, getBitmapFromView(view))
-        positionMarker?.let { marker ->
-            remoteViews.setTextViewText(R.id.widgetPositionMarker, marker)
-            val titleColor = view.findViewById<TextView>(R.id.label)?.currentTextColor
-            if (titleColor != null) {
-                remoteViews.setTextColor(R.id.widgetPositionMarker, titleColor)
-            }
-            remoteViews.setViewVisibility(R.id.widgetPositionMarker, View.VISIBLE)
-        }
-        return remoteViews
-    }
-
     protected val preferedBackgroundAlpha: Int
         get() {
             return if (stacked) {
