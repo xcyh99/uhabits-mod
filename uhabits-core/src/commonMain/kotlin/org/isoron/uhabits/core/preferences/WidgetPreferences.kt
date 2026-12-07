@@ -51,9 +51,33 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
         return storage.getLong(getDisplayModeKey(widgetId), 0L).toInt()
     }
 
+    open fun getWidgetPagerShowArrows(widgetId: Int): Boolean =
+        storage.getLong(getPagerArrowsKey(widgetId), 1L) != 0L
+
+    open fun setWidgetPagerShowArrows(widgetId: Int, show: Boolean) {
+        storage.putLong(getPagerArrowsKey(widgetId), if (show) 1L else 0L)
+    }
+
+    open fun getWidgetPagerNavigationOverlay(widgetId: Int): Boolean =
+        storage.getLong(getPagerNavigationKey(widgetId), 1L) != 0L
+
+    open fun setWidgetPagerNavigationOverlay(widgetId: Int, overlay: Boolean) {
+        storage.putLong(getPagerNavigationKey(widgetId), if (overlay) 1L else 0L)
+    }
+
+    open fun getWidgetPagerPage(widgetId: Int): Int =
+        storage.getLong(getPagerPageKey(widgetId), 0L).toInt()
+
+    open fun setWidgetPagerPage(widgetId: Int, page: Int) {
+        storage.putLong(getPagerPageKey(widgetId), page.coerceAtLeast(0).toLong())
+    }
+
     open fun removeWidget(id: Int) {
         storage.remove(getHabitIdKey(id))
         storage.remove(getDisplayModeKey(id))
+        storage.remove(getPagerArrowsKey(id))
+        storage.remove(getPagerNavigationKey(id))
+        storage.remove(getPagerPageKey(id))
     }
 
     open fun getSnoozeTime(id: Long): Long {
@@ -67,6 +91,12 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
     private fun getDisplayModeKey(id: Int): String {
         return format("widget-%06d-display-mode", id)
     }
+
+    private fun getPagerArrowsKey(id: Int): String = format("widget-%06d-pager-arrows", id)
+
+    private fun getPagerNavigationKey(id: Int): String = format("widget-%06d-pager-navigation", id)
+
+    private fun getPagerPageKey(id: Int): String = format("widget-%06d-pager-page", id)
 
     private fun getSnoozeKey(id: Long): String {
         return format("snooze-%06d", id.toInt())
