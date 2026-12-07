@@ -159,7 +159,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     adapter = ArrayAdapter(
                         this@MultiHabitWidgetManagementActivity,
                         android.R.layout.simple_spinner_dropdown_item,
-                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格")
+                        listOf("层叠模式", "单卡自动轮播", "纵向列表", "双列网格", "增强轮播模式")
                     )
                     setSelection(entry.mode.value, false)
                     var initialized = false
@@ -187,6 +187,88 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     }
                 }
                 card.addView(spinner)
+                if (entry.mode == MultiWidgetDisplayMode.ENHANCED_FLIPPER) {
+                    val carouselPrefs = getSharedPreferences(
+                        org.isoron.uhabits.widgets.CarouselControlReceiver.PREFS,
+                        MODE_PRIVATE
+                    )
+                    fun refreshCarouselWidget() {
+                        sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                        })
+                    }
+                    val intervalRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(8), 0, 0)
+                    }
+                    intervalRow.addView(TextView(this).apply {
+                        text = "自动轮播间隔"
+                        textSize = 13f
+                        setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                    }, LinearLayout.LayoutParams(0, -2, 1f))
+                    val intervalValues = listOf(3, 5, 8, 10, 15, 30)
+                    val intervalSpinner = Spinner(this).apply {
+                        adapter = ArrayAdapter(
+                            this@MultiHabitWidgetManagementActivity,
+                            android.R.layout.simple_spinner_dropdown_item,
+                            intervalValues.map { "${it} 秒" }
+                        )
+                        val saved = carouselPrefs.getInt(
+                            org.isoron.uhabits.widgets.CarouselControlReceiver.intervalKey(entry.id), 5
+                        )
+                        setSelection(intervalValues.indexOf(saved).takeIf { it >= 0 } ?: 1, false)
+                        var initialized = false
+                        onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, itemId: Long) {
+                                if (!initialized) {
+                                    initialized = true
+                                    return
+                                }
+                                carouselPrefs.edit().putInt(
+                                    org.isoron.uhabits.widgets.CarouselControlReceiver.intervalKey(entry.id),
+                                    intervalValues[position]
+                                ).apply()
+                                refreshCarouselWidget()
+                            }
+                        }
+                    }
+                    intervalRow.addView(intervalSpinner, LinearLayout.LayoutParams(dp(112), -2))
+                    card.addView(intervalRow)
+
+                    val arrowsSwitch = android.widget.Switch(this).apply {
+                        text = "显示左右翻页箭头"
+                        textSize = 13f
+                        setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                        isChecked = carouselPrefs.getBoolean(
+                            org.isoron.uhabits.widgets.CarouselControlReceiver.arrowsKey(entry.id), true
+                        )
+                        setOnCheckedChangeListener { _, checked ->
+                            carouselPrefs.edit().putBoolean(
+                                org.isoron.uhabits.widgets.CarouselControlReceiver.arrowsKey(entry.id), checked
+                            ).apply()
+                            refreshCarouselWidget()
+                        }
+                    }
+                    card.addView(arrowsSwitch)
+                    val navigationSwitch = android.widget.Switch(this).apply {
+                        text = "导航栏独立占用一行（关闭则叠加）"
+                        textSize = 13f
+                        setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                        isChecked = carouselPrefs.getBoolean(
+                            org.isoron.uhabits.widgets.CarouselControlReceiver.separateNavigationKey(entry.id), true
+                        )
+                        setOnCheckedChangeListener { _, checked ->
+                            carouselPrefs.edit().putBoolean(
+                                org.isoron.uhabits.widgets.CarouselControlReceiver.separateNavigationKey(entry.id), checked
+                            ).apply()
+                            refreshCarouselWidget()
+                        }
+                    }
+                    card.addView(navigationSwitch)
+                }
                 root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = dp(10)
                 })
@@ -203,6 +285,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         MultiWidgetDisplayMode.FLIPPER -> "单卡自动轮播"
         MultiWidgetDisplayMode.LIST -> "纵向列表"
         MultiWidgetDisplayMode.GRID -> "双列网格"
+        MultiWidgetDisplayMode.ENHANCED_FLIPPER -> "增强轮播模式"
     }
 
     private fun cardBackground(dark: Boolean, radius: Int) =
