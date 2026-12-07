@@ -27,6 +27,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.RemoteViews
+import android.widget.TextView
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.commands.CommandRunner
@@ -59,6 +60,11 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         view.setTitleColor(getContrastingTextColor(cardBackground, preferedBackgroundAlpha, isDarkWidgetTheme))
     }
     private var dimensions: WidgetDimensions
+    private var positionMarker: String? = null
+
+    fun setPositionMarker(marker: String?) {
+        positionMarker = marker
+    }
 
     /**
      * True when this widget is still using its configured default footprint.
@@ -123,6 +129,14 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     ) {
         val bitmap = getBitmapFromView(view)
         remoteViews.setImageViewBitmap(R.id.imageView, bitmap)
+        positionMarker?.let { marker ->
+            remoteViews.setTextViewText(R.id.widgetPositionMarker, marker)
+            val titleColor = view.findViewById<TextView>(R.id.title)?.currentTextColor
+            if (titleColor != null) {
+                remoteViews.setTextColor(R.id.widgetPositionMarker, titleColor)
+            }
+            remoteViews.setViewVisibility(R.id.widgetPositionMarker, View.VISIBLE)
+        }
         adjustRemoteViewsPadding(remoteViews, view, width, height)
         val onClickIntent = getOnClickPendingIntent(context)
         if (onClickIntent != null) remoteViews.setOnClickPendingIntent(R.id.button, onClickIntent)
@@ -193,6 +207,14 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         if (view.isLayoutRequested) measureView(view, width, height)
         val remoteViews = RemoteViews(context.packageName, R.layout.widget_collection_item)
         remoteViews.setImageViewBitmap(R.id.imageView, getBitmapFromView(view))
+        positionMarker?.let { marker ->
+            remoteViews.setTextViewText(R.id.widgetPositionMarker, marker)
+            val titleColor = view.findViewById<TextView>(R.id.title)?.currentTextColor
+            if (titleColor != null) {
+                remoteViews.setTextColor(R.id.widgetPositionMarker, titleColor)
+            }
+            remoteViews.setViewVisibility(R.id.widgetPositionMarker, View.VISIBLE)
+        }
         return remoteViews
     }
 
