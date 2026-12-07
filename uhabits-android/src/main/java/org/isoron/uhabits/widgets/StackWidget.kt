@@ -87,6 +87,70 @@ class StackWidget(
             adapterViewId,
             StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
         )
+        if (displayMode == MultiWidgetDisplayMode.ENHANCED_FLIPPER) {
+            val carouselPrefs = context.getSharedPreferences(
+                CarouselControlReceiver.PREFS,
+                Context.MODE_PRIVATE
+            )
+            val intervalSeconds = carouselPrefs.getInt(CarouselControlReceiver.intervalKey(id), 5)
+                .coerceIn(3, 60)
+            val paused = carouselPrefs.getBoolean(CarouselControlReceiver.pausedKey(id), false)
+            val showArrows = carouselPrefs.getBoolean(CarouselControlReceiver.arrowsKey(id), true)
+            val separateNavigation = carouselPrefs.getBoolean(
+                CarouselControlReceiver.separateNavigationKey(id), true
+            )
+            remoteViews.setTextViewText(R.id.carouselPage, "1 / ${habits.size}")
+            remoteViews.setTextColor(
+                R.id.carouselPage,
+                if (paused) android.graphics.Color.RED else android.graphics.Color.WHITE
+            )
+            remoteViews.setViewVisibility(
+                R.id.carouselPrevious,
+                if (showArrows) View.VISIBLE else View.GONE
+            )
+            remoteViews.setViewVisibility(
+                R.id.carouselNext,
+                if (showArrows) View.VISIBLE else View.GONE
+            )
+            remoteViews.setInt(
+                R.id.multiHabitCollectionView,
+                "setFlipInterval",
+                intervalSeconds * 1000
+            )
+            if (separateNavigation) {
+                val topPadding = (38 * context.resources.displayMetrics.density).toInt()
+                remoteViews.setViewPadding(adapterViewId, 0, topPadding, 0, 0)
+            } else {
+                remoteViews.setViewPadding(adapterViewId, 0, 0, 0, 0)
+            }
+            fun controlIntent(action: String, requestOffset: Int): PendingIntent {
+                val intent = Intent(context, CarouselControlReceiver::class.java).apply {
+                    this.action = action
+                    data = Uri.parse("uhabits-carousel://$id/$requestOffset")
+                    putExtra(CarouselControlReceiver.EXTRA_WIDGET_ID, id)
+                }
+                return PendingIntent.getBroadcast(
+                    context,
+                    id * 10 + requestOffset,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
+            remoteViews.setOnClickPendingIntent(
+                R.id.carouselPrevious,
+                controlIntent(CarouselControlReceiver.ACTION_PREVIOUS, 1)
+            )
+            remoteViews.setOnClickPendingIntent(
+                R.id.carouselNext,
+                controlIntent(CarouselControlReceiver.ACTION_NEXT, 2)
+            )
+            remoteViews.setOnClickPendingIntent(
+                R.id.carouselPage,
+                controlIntent(CarouselControlReceiver.ACTION_TOGGLE_PAUSE, 3)
+            )
+            if (paused) remoteViews.stopFlipping(R.id.multiHabitCollectionView)
+            else remoteViews.startFlipping(R.id.multiHabitCollectionView)
+        }
         return remoteViews
     }
 }
