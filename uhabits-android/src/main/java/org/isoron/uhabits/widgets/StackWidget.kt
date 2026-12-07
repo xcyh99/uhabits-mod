@@ -79,9 +79,7 @@ class StackWidget(
             val app = context.applicationContext as HabitsApplication
             val preferences = app.component.preferences
 
-            // Build a ViewFlipper with one independent RemoteViews child per habit.
-            // Unlike an AdapterViewFlipper, ViewFlipper supports RemoteViews.setFlipping,
-            // so pause/resume and interval changes are controllable from the host.
+            // Build a manually navigated ViewFlipper with one independent RemoteViews child per habit.
             habits.forEach { habit ->
                 val itemWidget: BaseWidget = when (widgetType) {
                     StackWidgetType.CHECKMARK -> CheckmarkWidget(context, id, habit, true)
@@ -130,7 +128,7 @@ class StackWidget(
             val initialIndex = carouselPrefs.getInt(CarouselControlReceiver.indexKey(id), 0)
                 .coerceIn(0, habits.lastIndex)
             remoteViews.setDisplayedChild(adapterViewId, initialIndex)
-fun controlIntent(action: String, requestOffset: Int): PendingIntent {
+            fun controlIntent(action: String, requestOffset: Int): PendingIntent {
                 val intent = Intent(context, CarouselControlReceiver::class.java).apply {
                     this.action = action
                     data = Uri.parse("uhabits-carousel://$id/$requestOffset")
@@ -151,8 +149,8 @@ fun controlIntent(action: String, requestOffset: Int): PendingIntent {
                 R.id.carouselNext,
                 controlIntent(CarouselControlReceiver.ACTION_NEXT, 2)
             )
-} else {
-val serviceIntent = Intent(context, StackWidgetService::class.java)
+        } else {
+            val serviceIntent = Intent(context, StackWidgetService::class.java)
             val habitIds = StringUtils.joinLongs(habits.map { it.id!! }.toLongArray())
             serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             serviceIntent.putExtra(StackWidgetService.WIDGET_TYPE, widgetType.value)
