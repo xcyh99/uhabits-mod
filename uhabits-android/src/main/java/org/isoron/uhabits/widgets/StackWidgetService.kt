@@ -105,6 +105,16 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         // STACK keeps the original native StackView item so its native card sizing
         // and overlap behavior remain unchanged.
         val useCollectionItem = displayMode != MultiWidgetDisplayMode.STACK
+        val marker = if (displayMode == MultiWidgetDisplayMode.STACK) {
+            "●".repeat(position + 1)
+        } else if (displayMode == MultiWidgetDisplayMode.FLIPPER) {
+            (0 until habitIds.size).joinToString(" ") { index ->
+                if (index == position) "●" else "○"
+            }
+        } else {
+            null
+        }
+        widget.setPositionMarker(marker)
         val columns = if (displayMode == MultiWidgetDisplayMode.GRID) 2 else 1
         val rows = if (displayMode == MultiWidgetDisplayMode.LIST) {
             habitIds.size.coerceAtMost(3).coerceAtLeast(1)
@@ -129,16 +139,6 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         } else {
             widget.portraitRemoteViews
         }
-        val marker = if (displayMode == MultiWidgetDisplayMode.STACK) {
-            "●".repeat(position + 1)
-        } else if (displayMode == MultiWidgetDisplayMode.FLIPPER) {
-            (0 until habitIds.size).joinToString(" ") { index ->
-                if (index == position) "●" else "○"
-            }
-        } else {
-            null
-        }
-        widget.setPositionMarker(marker)
 
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
