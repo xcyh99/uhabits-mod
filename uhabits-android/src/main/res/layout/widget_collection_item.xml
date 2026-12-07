@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/collectionItemRoot"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:foreground="@drawable/widget_button_background">
 
     <ImageView
         android:id="@+id/collectionItemImage"
@@ -10,13 +13,4 @@
         android:adjustViewBounds="true"
         android:scaleType="fitCenter"
         android:contentDescription="@string/checkmark" />
-
-    <!-- Keep the original collection click target: collection fill-in intents
-         are attached to this child, just as in the working STACK implementation. -->
-    <Button
-        android:id="@+id/button"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/widget_button_background"
-        android:text="" />
 </FrameLayout>
