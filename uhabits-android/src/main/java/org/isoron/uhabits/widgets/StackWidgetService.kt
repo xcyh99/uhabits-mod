@@ -136,8 +136,8 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         // A nested Button can consume the touch/ripple without dispatching the
         // AdapterView's PendingIntentTemplate on some launchers.
         if (useCollectionItem) {
-            landscapeViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
-            portraitViews.setOnClickFillInIntent(R.id.collectionItemRoot, intent)
+            landscapeViews.setOnClickFillInIntent(R.id.collectionItemImage, intent)
+            portraitViews.setOnClickFillInIntent(R.id.collectionItemImage, intent)
         } else {
             landscapeViews.setOnClickFillInIntent(R.id.button, intent)
             portraitViews.setOnClickFillInIntent(R.id.button, intent)
@@ -174,7 +174,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         fillAvailableBounds: Boolean
     ): BaseWidget {
         return when (widgetType) {
-            StackWidgetType.CHECKMARK -> CheckmarkWidget(context, widgetId, habit, true, fillAvailableBounds)
+            StackWidgetType.CHECKMARK -> CheckmarkWidget(context, widgetId, habit, true, true)
             StackWidgetType.FREQUENCY -> FrequencyWidget(
                 context,
                 widgetId,
