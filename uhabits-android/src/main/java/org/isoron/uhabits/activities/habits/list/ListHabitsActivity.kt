@@ -222,6 +222,12 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         // open directly with their declared intent extras.
         val discovered = org.isoron.uhabits.activities.settings.FeatureShortcutCatalog.createIntent(this, target)
         if (discovered != null) {
+            if (target == "weatherForecast") {
+                discovered.putExtra(
+                    org.isoron.uhabits.weather.WeatherDetailActivity.EXTRA_FROM_DESKTOP_SHORTCUT,
+                    true
+                )
+            }
             startActivity(discovered)
             return
         }
