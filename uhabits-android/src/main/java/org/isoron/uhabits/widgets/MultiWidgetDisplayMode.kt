@@ -4,7 +4,8 @@ enum class MultiWidgetDisplayMode(val value: Int) {
     STACK(0),
     FLIPPER(1),
     LIST(2),
-    GRID(3);
+    GRID(3),
+    PAGER(4);
 
     companion object {
         fun fromValue(value: Int): MultiWidgetDisplayMode =
