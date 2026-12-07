@@ -22,6 +22,7 @@ on:
       - dev
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
+      - b12-manual-card-navigation
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
