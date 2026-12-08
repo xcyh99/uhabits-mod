@@ -65,18 +65,15 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var positionMarker: CharSequence? = null
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
-    private var manualMarkerPosition: Int = -1
 
     fun setPositionMarker(
         marker: CharSequence?,
         flipperStyle: Boolean = false,
-        manualNavigation: Boolean = false,
-        currentPosition: Int = -1
+        manualNavigation: Boolean = false
     ) {
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
         useManualNavigationMarkers = manualNavigation
-        manualMarkerPosition = currentPosition
     }
 
     /**
