@@ -89,7 +89,8 @@ class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(2), 0, dp(2), dp(12))
         })
 
-        val colorButton = Button(this).apply {
+        lateinit var colorButton: Button
+        colorButton = Button(this).apply {
             text = arrowColorLabel()
             setOnClickListener {
                 val initial = preferences.getInt(KEY_COLOR, Color.TRANSPARENT)
@@ -99,7 +100,7 @@ class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
                     setDialogTitle("选择左右箭头颜色")
                     setListener { picked ->
                         preferences.edit().putInt(KEY_COLOR, picked.argb).apply()
-                        text = arrowColorLabel()
+                        colorButton.text = arrowColorLabel()
                         refreshCombinationWidgets()
                     }
                 }.show(supportFragmentManager, "multi_widget_arrow_color_picker")
