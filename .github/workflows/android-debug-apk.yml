@@ -27,6 +27,7 @@ on:
       - 113.2-stack-size-triangle-markers
       - 113.3-combination-settings-and-indicators
       - 113.4-manual-widget-display-fix
+      - 113.5-manual-status-dot-2dp
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -204,6 +205,7 @@ jobs:
             113.1-manual-arrows) OUTPUT_NAME="ShiziHabits-113.1.apk" ;;
             113.2-stack-size-triangle-markers) OUTPUT_NAME="ShiziHabits-113.2.apk" ;;
             113.4-manual-widget-display-fix) OUTPUT_NAME="ShiziHabits-113.4.apk" ;;
+            113.5-manual-status-dot-2dp) OUTPUT_NAME="ShiziHabits-113.5.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
