@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
@@ -63,6 +64,8 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var positionMarker: CharSequence? = null
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
+    private var manualMarkerStatuses: List<Boolean>? = null
+    private var manualMarkerCurrentIndex: Int = 0
 
     fun setPositionMarker(
         marker: CharSequence?,
@@ -72,6 +75,11 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
         useManualNavigationMarkers = manualNavigation
+    }
+
+    fun setManualMarkerStatuses(completed: List<Boolean>, currentIndex: Int) {
+        manualMarkerStatuses = completed
+        manualMarkerCurrentIndex = currentIndex
     }
 
     /**
@@ -150,6 +158,37 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
             if (useManualNavigationMarkers) {
+                val statuses = manualMarkerStatuses
+                if (statuses != null && statuses.isNotEmpty()) {
+                    val density = context.resources.displayMetrics.density
+                    val dotDiameter = 4f * density
+                    val dotGap = 4f * density
+                    val lineLength = 5f * density
+                    val lineGap = 2f * density
+                    val bitmapWidth = (statuses.size * dotDiameter + (statuses.size - 1) * dotGap).toInt().coerceAtLeast(1)
+                    val bitmapHeight = (lineLength + lineGap + dotDiameter).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
+                    val canvas = Canvas(bitmap)
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                    val markerColor = titleColor ?: android.graphics.Color.WHITE
+                    statuses.forEachIndexed { index, completed ->
+                        val centerX = dotDiameter / 2f + index * (dotDiameter + dotGap)
+                        if (completed) {
+                            paint.color = android.graphics.Color.WHITE
+                            paint.strokeWidth = 2f * density
+                            paint.strokeCap = Paint.Cap.ROUND
+                            canvas.drawLine(centerX, 0f, centerX, lineLength, paint)
+                        }
+                        paint.color = markerColor
+                        paint.style = if (index == manualMarkerCurrentIndex) Paint.Style.FILL else Paint.Style.STROKE
+                        paint.strokeWidth = density
+                        val centerY = lineLength + lineGap + dotDiameter / 2f
+                        canvas.drawCircle(centerX, centerY, dotDiameter / 2f - density / 2f, paint)
+                    }
+                    remoteViews.setImageViewBitmap(R.id.widgetManualPositionMarkers, bitmap)
+                    remoteViews.setViewVisibility(R.id.widgetManualPositionMarkers, View.VISIBLE)
+                }
+
                 if (titleColor != null) {
                     remoteViews.setTextColor(R.id.widgetManualPreviousMarker, titleColor)
                     remoteViews.setTextColor(R.id.widgetManualNextMarker, titleColor)
