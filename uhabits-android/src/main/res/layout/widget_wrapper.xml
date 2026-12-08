@@ -73,11 +73,11 @@
             android:visibility="gone" />
 
         <ImageView
-            android:id="@+id/widgetManualCompletionDots"
+            android:id="@+id/widgetManualPositionMarkers"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="1dp"
+            android:layout_marginTop="4dp"
             android:clickable="false"
             android:focusable="false"
             android:visibility="gone" />
