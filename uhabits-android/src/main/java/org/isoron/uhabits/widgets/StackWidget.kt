@@ -77,6 +77,13 @@ class StackWidget(
             adapterViewId,
             serviceIntent
         )
+        if (displayMode == MultiWidgetDisplayMode.MANUAL && habits.isNotEmpty()) {
+            val savedIndex = context.getSharedPreferences(
+                "manual_widget_navigation",
+                Context.MODE_PRIVATE
+            ).getInt("index_$id", 0).coerceIn(0, habits.lastIndex)
+            remoteViews.setDisplayedChild(adapterViewId, savedIndex)
+        }
         manager.notifyAppWidgetViewDataChanged(
             id,
             adapterViewId
@@ -93,10 +100,12 @@ class StackWidget(
             val previousIntent = Intent(context, WidgetReceiver::class.java).apply {
                 action = WidgetReceiver.ACTION_SHOW_PREVIOUS_WIDGET_CARD
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                putExtra(WidgetReceiver.EXTRA_MANUAL_CARD_COUNT, habits.size)
             }
             val nextIntent = Intent(context, WidgetReceiver::class.java).apply {
                 action = WidgetReceiver.ACTION_SHOW_NEXT_WIDGET_CARD
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                putExtra(WidgetReceiver.EXTRA_MANUAL_CARD_COUNT, habits.size)
             }
             remoteViews.setOnClickPendingIntent(
                 R.id.manualPreviousArea,
