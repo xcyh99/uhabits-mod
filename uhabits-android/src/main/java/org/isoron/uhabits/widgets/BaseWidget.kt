@@ -62,10 +62,16 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var dimensions: WidgetDimensions
     private var positionMarker: String? = null
     private var useFlipperMarkerStyle: Boolean = false
+    private var useManualNavigationMarkers: Boolean = false
 
-    fun setPositionMarker(marker: String?, flipperStyle: Boolean = false) {
+    fun setPositionMarker(
+        marker: String?,
+        flipperStyle: Boolean = false,
+        manualNavigation: Boolean = false
+    ) {
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
+        useManualNavigationMarkers = manualNavigation
     }
 
     /**
@@ -143,6 +149,14 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 remoteViews.setTextColor(markerId, titleColor)
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
+            if (useManualNavigationMarkers && titleColor != null) {
+                remoteViews.setTextViewText(R.id.widgetManualPreviousMarker, "◀")
+                remoteViews.setTextViewText(R.id.widgetManualNextMarker, "▶")
+                remoteViews.setTextColor(R.id.widgetManualPreviousMarker, titleColor)
+                remoteViews.setTextColor(R.id.widgetManualNextMarker, titleColor)
+                remoteViews.setViewVisibility(R.id.widgetManualPreviousMarker, View.VISIBLE)
+                remoteViews.setViewVisibility(R.id.widgetManualNextMarker, View.VISIBLE)
+            }
         }
         adjustRemoteViewsPadding(remoteViews, view, width, height)
         val onClickIntent = getOnClickPendingIntent(context)
