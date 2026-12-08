@@ -158,8 +158,10 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
             if (useManualNavigationMarkers) {
-                // Keep the original Flipper dots and their exact layout. Add only a small
-                // completion dot above each completed habit's existing marker.
+                // Recreate the original marker row at the same top position, with
+                // equal outer diameters for filled and hollow circles. Completed
+                // habits get a separate small dot above their corresponding circle.
+                remoteViews.setViewVisibility(markerId, View.GONE)
                 val statuses = manualMarkerStatuses
                 if (statuses != null && statuses.isNotEmpty()) {
                     val density = context.resources.displayMetrics.density
@@ -170,24 +172,43 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                     }
                     val markerText = marker.toString()
                     val bitmapWidth = kotlin.math.ceil(markerPaint.measureText(markerText)).toInt().coerceAtLeast(1)
-                    val bitmapHeight = (3f * density).toInt().coerceAtLeast(1)
+                    val outerRadius = 2f * density
+                    val outlineWidth = 0.5f * density
+                    val statusRadius = 0.75f * density
+                    val statusGap = 1f * density
+                    val centerY = statusRadius * 2f + statusGap + outerRadius
+                    val bitmapHeight = kotlin.math.ceil(centerY + outerRadius).toInt().coerceAtLeast(1)
                     val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
                     val canvas = Canvas(bitmap)
                     val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = titleColor ?: android.graphics.Color.WHITE
-                        style = Paint.Style.FILL
                     }
                     statuses.forEachIndexed { index, completed ->
+                        val charStart = index * 2
+                        val prefixWidth = markerPaint.measureText(markerText.substring(0, charStart))
+                        val symbolWidth = markerPaint.measureText(markerText.substring(charStart, charStart + 1))
+                        val centerX = prefixWidth + symbolWidth / 2f
+
+                        dotPaint.style = if (index == manualMarkerCurrentIndex) {
+                            Paint.Style.FILL
+                        } else {
+                            Paint.Style.STROKE
+                        }
+                        dotPaint.strokeWidth = outlineWidth
+                        val circleRadius = if (index == manualMarkerCurrentIndex) {
+                            outerRadius
+                        } else {
+                            outerRadius - outlineWidth / 2f
+                        }
+                        canvas.drawCircle(centerX, centerY, circleRadius, dotPaint)
+
                         if (completed) {
-                            val charStart = index * 2
-                            val prefixWidth = markerPaint.measureText(markerText.substring(0, charStart))
-                            val symbolWidth = markerPaint.measureText(markerText.substring(charStart, charStart + 1))
-                            val centerX = prefixWidth + symbolWidth / 2f
-                            canvas.drawCircle(centerX, bitmapHeight / 2f, density, dotPaint)
+                            dotPaint.style = Paint.Style.FILL
+                            canvas.drawCircle(centerX, statusRadius, statusRadius, dotPaint)
                         }
                     }
-                    remoteViews.setImageViewBitmap(R.id.widgetManualCompletionDots, bitmap)
-                    remoteViews.setViewVisibility(R.id.widgetManualCompletionDots, View.VISIBLE)
+                    remoteViews.setImageViewBitmap(R.id.widgetManualPositionMarkers, bitmap)
+                    remoteViews.setViewVisibility(R.id.widgetManualPositionMarkers, View.VISIBLE)
                 }
 
                 if (titleColor != null) {
