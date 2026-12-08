@@ -22,7 +22,6 @@ import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.widget.RemoteViews
 import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
 import me.tatarka.inject.annotations.Component
@@ -30,10 +29,17 @@ import org.isoron.platform.time.computeToday
 import org.isoron.platform.time.setFirstWeekday
 import org.isoron.platform.time.setToday
 import org.isoron.uhabits.HabitsApplication
-import org.isoron.uhabits.R
 import org.isoron.uhabits.core.ui.widgets.WidgetBehavior
 import org.isoron.uhabits.inject.HabitsApplicationComponent
 import org.isoron.uhabits.intents.IntentParser.CheckmarkIntentData
+import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
+import org.isoron.uhabits.widgets.FrequencyWidgetProvider
+import org.isoron.uhabits.widgets.HistoryWidgetProvider
+import org.isoron.uhabits.widgets.ScoreWidgetProvider
+import org.isoron.uhabits.widgets.StackWidgetType
+import org.isoron.uhabits.widgets.StreakWidgetProvider
+import org.isoron.uhabits.widgets.TargetWidgetProvider
+import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
 
 @ReceiverScope
 @Component
@@ -174,15 +180,39 @@ class WidgetReceiver : BroadcastReceiver() {
         } else {
             if (currentIndex == cardCount - 1) 0 else currentIndex + 1
         }
-        preferences.edit().putInt(key, nextIndex).apply()
+        // Persist the new page before asking its owning provider to rebuild the
+        // complete RemoteViews. A partial setDisplayedChild update changes the
+        // adapter's internal child but may not cause some launchers to redraw it.
+        if (!preferences.edit().putInt(key, nextIndex).commit()) {
+            Log.e(TAG, "Could not persist manual widget index for widgetId=$widgetId")
+            return
+        }
 
-        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(
-            widgetId,
-            RemoteViews(context.packageName, R.layout.multi_habit_manual_widget).apply {
-                setDisplayedChild(R.id.multiHabitCollectionView, nextIndex)
+        val widgetTypeValue = intent.getIntExtra(EXTRA_MANUAL_WIDGET_TYPE, -1)
+        val providerClass = when (StackWidgetType.getWidgetTypeFromValue(widgetTypeValue)) {
+            StackWidgetType.CHECKMARK -> CheckmarkWidgetProvider::class.java
+            StackWidgetType.FREQUENCY -> FrequencyWidgetProvider::class.java
+            StackWidgetType.SCORE -> ScoreWidgetProvider::class.java
+            StackWidgetType.HISTORY -> HistoryWidgetProvider::class.java
+            StackWidgetType.STREAKS -> StreakWidgetProvider::class.java
+            StackWidgetType.TARGET -> TargetWidgetProvider::class.java
+            StackWidgetType.UNMARKED_STREAKS -> UnmarkedStreakWidgetProvider::class.java
+            null -> {
+                Log.e(TAG, "Unknown manual widget type=$widgetTypeValue for widgetId=$widgetId")
+                return
+            }
+        }
+
+        // Rebuild only this widget through its normal provider path. This recreates
+        // the RemoteAdapter, restores the saved child index, and leaves the other
+        // display modes and widget instances untouched.
+        context.sendBroadcast(
+            Intent(context, providerClass).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
             }
         )
-        Log.i(TAG, "Manual widget navigation: widgetId=$widgetId index=$currentIndex->$nextIndex count=$cardCount")
+        Log.i(TAG, "Manual widget refresh requested: widgetId=$widgetId index=$currentIndex->$nextIndex count=$cardCount type=$widgetTypeValue")
     }
 
     companion object {
@@ -194,6 +224,7 @@ class WidgetReceiver : BroadcastReceiver() {
         const val ACTION_SHOW_PREVIOUS_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_PREVIOUS_WIDGET_CARD"
         const val ACTION_SHOW_NEXT_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_NEXT_WIDGET_CARD"
         const val EXTRA_MANUAL_CARD_COUNT = "org.isoron.uhabits.EXTRA_MANUAL_CARD_COUNT"
+        const val EXTRA_MANUAL_WIDGET_TYPE = "org.isoron.uhabits.EXTRA_MANUAL_WIDGET_TYPE"
         private const val MANUAL_WIDGET_INDEX_PREFS = "manual_widget_navigation"
         private const val TAG = "WidgetReceiver"
         var lastReceivedIntent: Intent? = null
