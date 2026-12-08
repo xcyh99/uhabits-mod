@@ -23,8 +23,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
-import androidx.preference.PreferenceManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
@@ -64,16 +62,13 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var dimensions: WidgetDimensions
     private var positionMarker: CharSequence? = null
     private var useFlipperMarkerStyle: Boolean = false
-    private var useManualNavigationMarkers: Boolean = false
 
     fun setPositionMarker(
         marker: CharSequence?,
         flipperStyle: Boolean = false,
-        manualNavigation: Boolean = false
     ) {
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
-        useManualNavigationMarkers = manualNavigation
     }
 
     /**
@@ -151,35 +146,6 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 remoteViews.setTextColor(markerId, titleColor)
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
-            if (useManualNavigationMarkers) {
-                val shared = PreferenceManager.getDefaultSharedPreferences(context)
-                val marginDp = shared.getInt("multi_widget_arrow_margin_dp", 0)
-                val arrowColor = shared.getInt("multi_widget_arrow_color", Color.TRANSPARENT)
-                val arrowAlpha = shared.getInt("multi_widget_arrow_alpha", 100).coerceIn(0, 100)
-                val baseColor = if (arrowColor == Color.TRANSPARENT) titleColor ?: Color.WHITE else arrowColor
-                val displayColor = Color.argb(
-                    (Color.alpha(baseColor) * arrowAlpha / 100f).toInt(),
-                    Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)
-                )
-                remoteViews.setTextViewText(R.id.widgetManualPreviousMarker, "◀")
-                remoteViews.setTextViewText(R.id.widgetManualNextMarker, "▶")
-                remoteViews.setTextColor(R.id.widgetManualPreviousMarker, displayColor)
-                remoteViews.setTextColor(R.id.widgetManualNextMarker, displayColor)
-                // Use RemoteViews-supported padding instead of reflection-based
-                // translation setters. Some launchers (including HarmonyOS) can
-                // fail to apply custom reflection actions to collection items.
-                val marginPx = (marginDp * context.resources.displayMetrics.density).toInt().coerceAtLeast(0)
-                remoteViews.setViewPadding(
-                    R.id.widgetManualPreviousMarker,
-                    marginPx, 0, 0, 0
-                )
-                remoteViews.setViewPadding(
-                    R.id.widgetManualNextMarker,
-                    0, 0, marginPx, 0
-                )
-                remoteViews.setViewVisibility(R.id.widgetManualPreviousMarker, View.VISIBLE)
-                remoteViews.setViewVisibility(R.id.widgetManualNextMarker, View.VISIBLE)
-            }
         }
         adjustRemoteViewsPadding(remoteViews, view, width, height)
         val onClickIntent = getOnClickPendingIntent(context)
