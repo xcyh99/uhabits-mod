@@ -101,11 +101,13 @@ class StackWidget(
                 action = WidgetReceiver.ACTION_SHOW_PREVIOUS_WIDGET_CARD
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 putExtra(WidgetReceiver.EXTRA_MANUAL_CARD_COUNT, habits.size)
+                putExtra(WidgetReceiver.EXTRA_MANUAL_WIDGET_TYPE, widgetType.value)
             }
             val nextIntent = Intent(context, WidgetReceiver::class.java).apply {
                 action = WidgetReceiver.ACTION_SHOW_NEXT_WIDGET_CARD
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 putExtra(WidgetReceiver.EXTRA_MANUAL_CARD_COUNT, habits.size)
+                putExtra(WidgetReceiver.EXTRA_MANUAL_WIDGET_TYPE, widgetType.value)
             }
             remoteViews.setOnClickPendingIntent(
                 R.id.manualPreviousArea,
