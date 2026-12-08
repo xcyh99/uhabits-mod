@@ -23,6 +23,11 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import androidx.preference.PreferenceManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
@@ -63,15 +68,18 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var positionMarker: String? = null
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
+    private var manualMarkerPosition: Int = -1
 
     fun setPositionMarker(
         marker: String?,
         flipperStyle: Boolean = false,
-        manualNavigation: Boolean = false
+        manualNavigation: Boolean = false,
+        currentPosition: Int = -1
     ) {
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
         useManualNavigationMarkers = manualNavigation
+        manualMarkerPosition = currentPosition
     }
 
     /**
@@ -150,12 +158,23 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
             if (useManualNavigationMarkers) {
+                val shared = PreferenceManager.getDefaultSharedPreferences(context)
+                val marginDp = shared.getInt("multi_widget_arrow_margin_dp", 0)
+                val arrowColor = shared.getInt("multi_widget_arrow_color", Color.TRANSPARENT)
+                val arrowAlpha = shared.getInt("multi_widget_arrow_alpha", 100).coerceIn(0, 100)
+                val baseColor = if (arrowColor == Color.TRANSPARENT) titleColor ?: Color.WHITE else arrowColor
+                val displayColor = Color.argb(
+                    (Color.alpha(baseColor) * arrowAlpha / 100f).toInt(),
+                    Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)
+                )
                 remoteViews.setTextViewText(R.id.widgetManualPreviousMarker, "◀")
                 remoteViews.setTextViewText(R.id.widgetManualNextMarker, "▶")
-                if (titleColor != null) {
-                    remoteViews.setTextColor(R.id.widgetManualPreviousMarker, titleColor)
-                    remoteViews.setTextColor(R.id.widgetManualNextMarker, titleColor)
-                }
+                remoteViews.setTextColor(R.id.widgetManualPreviousMarker, displayColor)
+                remoteViews.setTextColor(R.id.widgetManualNextMarker, displayColor)
+                val density = context.resources.displayMetrics.density
+                val translation = (marginDp - 4) * density
+                remoteViews.setFloat(R.id.widgetManualPreviousMarker, "setTranslationX", translation)
+                remoteViews.setFloat(R.id.widgetManualNextMarker, "setTranslationX", -translation)
                 remoteViews.setViewVisibility(R.id.widgetManualPreviousMarker, View.VISIBLE)
                 remoteViews.setViewVisibility(R.id.widgetManualNextMarker, View.VISIBLE)
             }
