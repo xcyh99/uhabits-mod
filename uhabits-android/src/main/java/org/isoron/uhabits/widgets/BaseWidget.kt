@@ -149,11 +149,13 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 remoteViews.setTextColor(markerId, titleColor)
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
-            if (useManualNavigationMarkers && titleColor != null) {
+            if (useManualNavigationMarkers) {
                 remoteViews.setTextViewText(R.id.widgetManualPreviousMarker, "◀")
                 remoteViews.setTextViewText(R.id.widgetManualNextMarker, "▶")
-                remoteViews.setTextColor(R.id.widgetManualPreviousMarker, titleColor)
-                remoteViews.setTextColor(R.id.widgetManualNextMarker, titleColor)
+                if (titleColor != null) {
+                    remoteViews.setTextColor(R.id.widgetManualPreviousMarker, titleColor)
+                    remoteViews.setTextColor(R.id.widgetManualNextMarker, titleColor)
+                }
                 remoteViews.setViewVisibility(R.id.widgetManualPreviousMarker, View.VISIBLE)
                 remoteViews.setViewVisibility(R.id.widgetManualNextMarker, View.VISIBLE)
             }
