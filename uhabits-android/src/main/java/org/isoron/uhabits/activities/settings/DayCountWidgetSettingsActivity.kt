@@ -124,7 +124,7 @@ class DayCountWidgetSettingsActivity : AppCompatActivity() {
     }
 
     private fun showGroupMenu() {
-        val content = root("天数组件参数")
+        val content = root("天数组件设置")
         content.addView(TextView(this).apply {
             text = "上下间距分别按组件内部可用高度的比例计算。两个数值设为相同，即为上下对称。"
             textSize = 13f
