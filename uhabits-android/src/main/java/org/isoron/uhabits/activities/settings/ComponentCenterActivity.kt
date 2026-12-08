@@ -64,15 +64,15 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, ComponentAddActivity::class.java))
         }
 
-        card("组合组件设置", "设置组合组件显示，并管理桌面上的组合组件") {
-            startActivity(Intent(this, MultiHabitWidgetManagementActivity::class.java))
-        }
-
         card("组件恢复向导", "从完全备份恢复组件设置，并重新添加到桌面") {
             startActivity(Intent(this, PictureWidgetRestoreActivity::class.java))
         }
 
         // Component settings stay on this page as a section, not another navigation level.
+        card("组合组件设置", "设置组合组件显示，并管理桌面上的组合组件") {
+            startActivity(Intent(this, MultiHabitWidgetManagementActivity::class.java))
+        }
+
         root.addView(TextView(this).apply {
             text = "组件板块"
             textSize = 17f
