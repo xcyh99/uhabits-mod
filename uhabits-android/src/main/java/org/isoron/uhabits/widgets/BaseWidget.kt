@@ -24,9 +24,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import androidx.preference.PreferenceManager
 import android.view.LayoutInflater
 import android.view.View
@@ -65,13 +62,13 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         view.setTitleColor(getContrastingTextColor(cardBackground, preferedBackgroundAlpha, isDarkWidgetTheme))
     }
     private var dimensions: WidgetDimensions
-    private var positionMarker: String? = null
+    private var positionMarker: CharSequence? = null
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
     private var manualMarkerPosition: Int = -1
 
     fun setPositionMarker(
-        marker: String?,
+        marker: CharSequence?,
         flipperStyle: Boolean = false,
         manualNavigation: Boolean = false,
         currentPosition: Int = -1
