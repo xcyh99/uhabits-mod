@@ -158,6 +158,8 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
             if (useManualNavigationMarkers) {
+                // The bitmap replaces the text marker so the dots and completion ticks stay precisely aligned.
+                remoteViews.setViewVisibility(markerId, View.GONE)
                 val statuses = manualMarkerStatuses
                 if (statuses != null && statuses.isNotEmpty()) {
                     val density = context.resources.displayMetrics.density
