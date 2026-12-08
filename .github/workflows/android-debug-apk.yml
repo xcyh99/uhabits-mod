@@ -23,6 +23,7 @@ on:
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
+      - 113.1-manual-arrows
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -196,14 +197,19 @@ jobs:
         run: |
           APK_PATH="$(find uhabits-android/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
-          cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/ShiziHabits-Test.apk"
+          if [ "$GITHUB_REF_NAME" = "113.1-manual-arrows" ]; then
+            OUTPUT_NAME="ShiziHabits-113.1.apk"
+          else
+            OUTPUT_NAME="ShiziHabits-Test.apk"
+          fi
+          cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
 
       - name: Upload signed release APK
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: shizi-habits-release
-          path: uhabits-android/build/outputs/apk/release/ShiziHabits-Test.apk
+          path: uhabits-android/build/outputs/apk/release/ShiziHabits-*.apk
           if-no-files-found: error
           retention-days: 14
 
