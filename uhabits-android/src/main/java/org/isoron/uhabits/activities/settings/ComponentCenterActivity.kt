@@ -64,7 +64,7 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, ComponentAddActivity::class.java))
         }
 
-        card("组合组件管理", "查看桌面上已有的组合组件，逐个切换显示模式") {
+        card("组合组件设置", "设置组合组件显示，并管理桌面上的组合组件") {
             startActivity(Intent(this, MultiHabitWidgetManagementActivity::class.java))
         }
 
@@ -81,7 +81,7 @@ class ComponentCenterActivity : AppCompatActivity() {
             setPadding(dp(2), dp(12), dp(2), dp(10))
         })
 
-        card("天数组件参数", "分别设置正计天和倒计天组件、未打卡天数组件的数字间距") {
+        card("天数组件设置", "分别设置正计天和倒计天组件、未打卡天数组件的数字间距") {
             startActivity(Intent(this, DayCountWidgetSettingsActivity::class.java))
         }
         card("数字时钟组件设置", "数字时钟的显示、布局、字体、颜色和点击区域") {
