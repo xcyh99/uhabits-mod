@@ -174,9 +174,13 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                     val bitmapWidth = kotlin.math.ceil(markerPaint.measureText(markerText)).toInt().coerceAtLeast(1)
                     val outerRadius = 2f * density
                     val outlineWidth = 0.5f * density
-                    val statusRadius = 0.75f * density
+                    val statusRadius = 1f * density
                     val statusGap = 1f * density
-                    val centerY = statusRadius * 2f + statusGap + outerRadius
+                    // Keep the completed-status dot's bottom edge and the main
+                    // circle row fixed; the extra radius expands only upward.
+                    val statusBottom = 1.5f * density
+                    val statusCenterY = statusBottom - statusRadius
+                    val centerY = outerRadius + statusGap + statusBottom
                     val bitmapHeight = kotlin.math.ceil(centerY + outerRadius).toInt().coerceAtLeast(1)
                     val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
                     val canvas = Canvas(bitmap)
@@ -204,7 +208,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
 
                         if (completed) {
                             dotPaint.style = Paint.Style.FILL
-                            canvas.drawCircle(centerX, statusRadius, statusRadius, dotPaint)
+                            canvas.drawCircle(centerX, statusCenterY, statusRadius, dotPaint)
                         }
                     }
                     remoteViews.setImageViewBitmap(R.id.widgetManualPositionMarkers, bitmap)
