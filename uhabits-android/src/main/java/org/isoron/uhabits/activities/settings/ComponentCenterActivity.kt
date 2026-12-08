@@ -68,11 +68,6 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, PictureWidgetRestoreActivity::class.java))
         }
 
-        // Component settings stay on this page as a section, not another navigation level.
-        card("组合组件设置", "设置组合组件显示，并管理桌面上的组合组件") {
-            startActivity(Intent(this, MultiHabitWidgetManagementActivity::class.java))
-        }
-
         root.addView(TextView(this).apply {
             text = "组件板块"
             textSize = 17f
@@ -80,6 +75,10 @@ class ComponentCenterActivity : AppCompatActivity() {
             setTextColor(if (dark) Color.WHITE else Color.BLACK)
             setPadding(dp(2), dp(12), dp(2), dp(10))
         })
+
+        card("组合组件设置", "设置手动切换箭头，并管理桌面上的组合组件") {
+            startActivity(Intent(this, MultiHabitWidgetSettingsActivity::class.java))
+        }
 
         card("天数组件设置", "分别设置正计天和倒计天组件、未打卡天数组件的数字间距") {
             startActivity(Intent(this, DayCountWidgetSettingsActivity::class.java))
