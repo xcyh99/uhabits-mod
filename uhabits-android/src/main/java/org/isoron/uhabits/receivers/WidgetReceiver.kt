@@ -51,6 +51,19 @@ internal abstract class WidgetComponent(
  */
 class WidgetReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Manual card navigation is self-contained: handle it before creating
+        // the application component or touching database-backed dependencies.
+        when (intent.action) {
+            ACTION_SHOW_PREVIOUS_WIDGET_CARD -> {
+                navigateManualWidget(context, intent, previous = true)
+                return
+            }
+            ACTION_SHOW_NEXT_WIDGET_CARD -> {
+                navigateManualWidget(context, intent, previous = false)
+                return
+            }
+        }
+
         val app = context.applicationContext as HabitsApplication
         val component = WidgetComponent::class.create(app.component)
         val parser = app.component.intentParser
@@ -75,16 +88,12 @@ class WidgetReceiver : BroadcastReceiver() {
         try {
             var data: CheckmarkIntentData? = null
             if (intent.action !in setOf(
-                    ACTION_UPDATE_WIDGETS_VALUE,
-                    ACTION_SHOW_PREVIOUS_WIDGET_CARD,
-                    ACTION_SHOW_NEXT_WIDGET_CARD
+                    ACTION_UPDATE_WIDGETS_VALUE
                 )
             ) {
                 data = parser.parseCheckmarkIntent(intent)
             }
             when (intent.action) {
-                ACTION_SHOW_PREVIOUS_WIDGET_CARD -> navigateManualWidget(context, intent, previous = true)
-                ACTION_SHOW_NEXT_WIDGET_CARD -> navigateManualWidget(context, intent, previous = false)
                 ACTION_ADD_REPETITION -> {
                     Log.d(
                         TAG,
