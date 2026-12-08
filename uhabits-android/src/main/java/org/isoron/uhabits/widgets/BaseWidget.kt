@@ -174,12 +174,13 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                     val bitmapWidth = kotlin.math.ceil(markerPaint.measureText(markerText)).toInt().coerceAtLeast(1)
                     val outerRadius = 2f * density
                     val outlineWidth = 0.5f * density
-                    val statusRadius = 1f * density
+                    val statusHalfHeight = 1f * density
+                    val statusHalfWidth = 2.5f * density
                     val statusGap = 1f * density
-                    // Keep the completed-status dot's bottom edge and the main
-                    // circle row fixed; the extra radius expands only upward.
+                    // Keep the completed-status indicator centered at the original
+                    // dot position; the main circle row remains fixed.
                     val statusBottom = 1.5f * density
-                    val statusCenterY = statusBottom - statusRadius
+                    val statusCenterY = statusBottom - statusHalfHeight
                     val centerY = outerRadius + statusGap + statusBottom
                     val bitmapHeight = kotlin.math.ceil(centerY + outerRadius).toInt().coerceAtLeast(1)
                     val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
@@ -208,7 +209,15 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
 
                         if (completed) {
                             dotPaint.style = Paint.Style.FILL
-                            canvas.drawCircle(centerX, statusCenterY, statusRadius, dotPaint)
+                            canvas.drawRoundRect(
+                                centerX - statusHalfWidth,
+                                statusCenterY - statusHalfHeight,
+                                centerX + statusHalfWidth,
+                                statusCenterY + statusHalfHeight,
+                                statusHalfHeight,
+                                statusHalfHeight,
+                                dotPaint
+                            )
                         }
                     }
                     remoteViews.setImageViewBitmap(R.id.widgetManualPositionMarkers, bitmap)
