@@ -165,10 +165,18 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 remoteViews.setTextViewText(R.id.widgetManualNextMarker, "▶")
                 remoteViews.setTextColor(R.id.widgetManualPreviousMarker, displayColor)
                 remoteViews.setTextColor(R.id.widgetManualNextMarker, displayColor)
-                val density = context.resources.displayMetrics.density
-                val translation = (marginDp - 4) * density
-                remoteViews.setFloat(R.id.widgetManualPreviousMarker, "setTranslationX", translation)
-                remoteViews.setFloat(R.id.widgetManualNextMarker, "setTranslationX", -translation)
+                // Use RemoteViews-supported padding instead of reflection-based
+                // translation setters. Some launchers (including HarmonyOS) can
+                // fail to apply custom reflection actions to collection items.
+                val marginPx = (marginDp * context.resources.displayMetrics.density).toInt().coerceAtLeast(0)
+                remoteViews.setViewPadding(
+                    R.id.widgetManualPreviousMarker,
+                    marginPx, 0, 0, 0
+                )
+                remoteViews.setViewPadding(
+                    R.id.widgetManualNextMarker,
+                    0, 0, marginPx, 0
+                )
                 remoteViews.setViewVisibility(R.id.widgetManualPreviousMarker, View.VISIBLE)
                 remoteViews.setViewVisibility(R.id.widgetManualNextMarker, View.VISIBLE)
             }
