@@ -23,10 +23,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
-import android.graphics.Color
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.util.Log
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -37,8 +33,6 @@ import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitNotFoundException
-import org.isoron.uhabits.core.ui.views.WidgetTheme
-import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.intents.IntentFactory
 import org.isoron.uhabits.intents.PendingIntentFactory
@@ -127,35 +121,8 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
             MultiWidgetDisplayMode.FLIPPER -> (0 until habitIds.size).joinToString(" ") { index ->
                 if (index == position) "●" else "○"
             }
-            MultiWidgetDisplayMode.MANUAL -> {
-                val dots = SpannableStringBuilder()
-                habits.forEachIndexed { index, item ->
-                    val start = dots.length
-                    dots.append("●")
-                    val color = if (item.isCompletedToday()) {
-                        WidgetTheme().color(item.color).toInt()
-                    } else {
-                        Color.GRAY
-                    }
-                    dots.setSpan(
-                        ForegroundColorSpan(color),
-                        start,
-                        start + 1,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                    if (index == position) {
-                        val ringStart = dots.length
-                        dots.append("\u20DD")
-                        dots.setSpan(
-                            ForegroundColorSpan(Color.WHITE),
-                            ringStart,
-                            dots.length,
-                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                        )
-                    }
-                    if (index != habits.lastIndex) dots.append(" ")
-                }
-                dots
+            MultiWidgetDisplayMode.MANUAL -> (0 until habitIds.size).joinToString(" ") { index ->
+                if (index == position) "●" else "○"
             }
         }
         widget.setPositionMarker(
@@ -163,6 +130,9 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
             displayMode == MultiWidgetDisplayMode.FLIPPER || displayMode == MultiWidgetDisplayMode.MANUAL,
             displayMode == MultiWidgetDisplayMode.MANUAL
         )
+        if (displayMode == MultiWidgetDisplayMode.MANUAL) {
+            widget.setManualMarkerStatuses(habits.map { it.isCompletedToday() }, position)
+        }
         val landscapeViews = widget.landscapeRemoteViews
         val portraitViews = widget.portraitRemoteViews
 
