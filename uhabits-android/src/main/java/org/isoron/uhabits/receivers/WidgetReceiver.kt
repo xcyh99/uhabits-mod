@@ -83,28 +83,8 @@ class WidgetReceiver : BroadcastReceiver() {
                 data = parser.parseCheckmarkIntent(intent)
             }
             when (intent.action) {
-                ACTION_SHOW_PREVIOUS_WIDGET_CARD -> {
-                    val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-                    if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(
-                            widgetId,
-                            RemoteViews(context.packageName, R.layout.multi_habit_manual_widget).apply {
-                                showPrevious(R.id.multiHabitCollectionView)
-                            }
-                        )
-                    }
-                }
-                ACTION_SHOW_NEXT_WIDGET_CARD -> {
-                    val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-                    if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(
-                            widgetId,
-                            RemoteViews(context.packageName, R.layout.multi_habit_manual_widget).apply {
-                                showNext(R.id.multiHabitCollectionView)
-                            }
-                        )
-                    }
-                }
+                ACTION_SHOW_PREVIOUS_WIDGET_CARD -> navigateManualWidget(context, intent, previous = true)
+                ACTION_SHOW_NEXT_WIDGET_CARD -> navigateManualWidget(context, intent, previous = false)
                 ACTION_ADD_REPETITION -> {
                     Log.d(
                         TAG,
@@ -164,6 +144,38 @@ class WidgetReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun navigateManualWidget(context: Context, intent: Intent, previous: Boolean) {
+        val widgetId = intent.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        )
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+
+        val cardCount = intent.getIntExtra(EXTRA_MANUAL_CARD_COUNT, 0)
+        if (cardCount <= 1) return
+
+        val preferences = context.getSharedPreferences(
+            MANUAL_WIDGET_INDEX_PREFS,
+            Context.MODE_PRIVATE
+        )
+        val key = "index_$widgetId"
+        val currentIndex = preferences.getInt(key, 0).coerceIn(0, cardCount - 1)
+        val nextIndex = if (previous) {
+            if (currentIndex == 0) cardCount - 1 else currentIndex - 1
+        } else {
+            if (currentIndex == cardCount - 1) 0 else currentIndex + 1
+        }
+        preferences.edit().putInt(key, nextIndex).apply()
+
+        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(
+            widgetId,
+            RemoteViews(context.packageName, R.layout.multi_habit_manual_widget).apply {
+                setDisplayedChild(R.id.multiHabitCollectionView, nextIndex)
+            }
+        )
+        Log.i(TAG, "Manual widget navigation: widgetId=$widgetId index=$currentIndex->$nextIndex count=$cardCount")
+    }
+
     companion object {
         const val ACTION_ADD_REPETITION = "org.isoron.uhabits.ACTION_ADD_REPETITION"
         const val ACTION_DISMISS_REMINDER = "org.isoron.uhabits.ACTION_DISMISS_REMINDER"
@@ -172,6 +184,8 @@ class WidgetReceiver : BroadcastReceiver() {
         const val ACTION_UPDATE_WIDGETS_VALUE = "org.isoron.uhabits.ACTION_UPDATE_WIDGETS_VALUE"
         const val ACTION_SHOW_PREVIOUS_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_PREVIOUS_WIDGET_CARD"
         const val ACTION_SHOW_NEXT_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_NEXT_WIDGET_CARD"
+        const val EXTRA_MANUAL_CARD_COUNT = "org.isoron.uhabits.EXTRA_MANUAL_CARD_COUNT"
+        private const val MANUAL_WIDGET_INDEX_PREFS = "manual_widget_navigation"
         private const val TAG = "WidgetReceiver"
         var lastReceivedIntent: Intent? = null
             private set
