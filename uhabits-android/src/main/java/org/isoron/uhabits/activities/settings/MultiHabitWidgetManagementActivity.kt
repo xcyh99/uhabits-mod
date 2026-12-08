@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -27,10 +28,7 @@ import org.isoron.uhabits.widgets.TargetWidgetProvider
 import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
 
 class MultiHabitWidgetManagementActivity : AppCompatActivity() {
-    private data class ProviderEntry(
-        val title: String,
-        val provider: Class<out BaseWidgetProvider>
-    )
+    private data class ProviderEntry(val title: String, val provider: Class<out BaseWidgetProvider>)
     private data class WidgetEntry(
         val id: Int,
         val provider: Class<out BaseWidgetProvider>,
@@ -50,13 +48,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         ProviderEntry("目标组件", TargetWidgetProvider::class.java),
         ProviderEntry("未打卡组件", UnmarkedStreakWidgetProvider::class.java)
     )
+    private val expandedWidgetIds = mutableSetOf<Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        (application as HabitsApplication).component.preferences.let {
-            AndroidThemeSwitcher(this, it).apply()
-        }
+        (application as HabitsApplication).component.preferences.let { AndroidThemeSwitcher(this, it).apply() }
         super.onCreate(savedInstanceState)
-        title = "组合组件管理"
+        title = "桌面组合组件管理"
         render()
     }
 
@@ -70,11 +67,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         val widgetPreferences = app.component.widgetPreferences
         val habitList = app.component.habitList
         val manager = AppWidgetManager.getInstance(this)
-        val dark = (resources.configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
+        val primary = if (dark) Color.WHITE else Color.BLACK
+        val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
 
         val root = LinearLayout(this).apply {
             id = ROOT_ID
@@ -83,17 +81,17 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
         }
         root.addView(TextView(this).apply {
-            text = "桌面上已添加的多习惯组合组件"
-            textSize = 19f
+            text = "桌面组合组件"
+            textSize = 20f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(if (dark) Color.WHITE else Color.BLACK)
-            setPadding(0, dp(4), 0, dp(8))
+            setTextColor(primary)
+            setPadding(dp(2), dp(4), dp(2), dp(8))
         })
         root.addView(TextView(this).apply {
-            text = "每个组件单独设置。修改后刷新桌面上的对应组件，不删除或重新添加。"
+            text = "点击某个组合组件标题，展开查看其中的全部项目及显示模式。再次点击标题可收起。"
             textSize = 13f
-            setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
-            setPadding(0, 0, 0, dp(14))
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(14))
         })
 
         val entries = mutableListOf<WidgetEntry>()
@@ -101,9 +99,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
             manager.getAppWidgetIds(ComponentName(this, providerEntry.provider)).forEach { id ->
                 val habitIds = widgetPreferences.getHabitIdsFromWidgetId(id)
                 if (habitIds.size > 1) {
-                    val names = habitIds.map { habitId ->
-                        habitList.getById(habitId)?.name
-                    }.filterNotNull()
+                    val names = habitIds.mapNotNull { habitId -> habitList.getById(habitId)?.name }
                     entries.add(
                         WidgetEntry(
                             id, providerEntry.provider, providerEntry.title, names,
@@ -120,7 +116,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
             root.addView(TextView(this).apply {
                 text = "目前没有检测到已添加的多习惯组合组件。\n\n先在桌面添加一个包含两个或更多习惯的组合组件，它就会出现在这里。"
                 textSize = 15f
-                setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+                setTextColor(secondary)
                 setPadding(dp(14), dp(18), dp(14), dp(18))
                 background = cardBackground(dark, dp(12))
             })
@@ -128,77 +124,109 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
             entries.forEachIndexed { index, entry ->
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(dp(14), dp(13), dp(14), dp(13))
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
                     background = cardBackground(dark, dp(12))
                 }
-                card.addView(TextView(this).apply {
+                val isExpanded = entry.id in expandedWidgetIds
+                val header = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        if (!expandedWidgetIds.add(entry.id)) expandedWidgetIds.remove(entry.id)
+                        render()
+                    }
+                }
+                header.addView(TextView(this).apply {
                     text = "${entry.title} · 组合组件 ${index + 1}"
                     textSize = 16f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(if (dark) Color.WHITE else Color.BLACK)
+                    setTextColor(primary)
+                    setPadding(0, dp(3), 0, dp(3))
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                header.addView(TextView(this).apply {
+                    text = if (isExpanded) "⌃" else "⌄"
+                    textSize = 22f
+                    setTextColor(secondary)
                 })
-                card.addView(TextView(this).apply {
-                    text = if (entry.habitNames.isEmpty()) "包含的习惯暂不可读取"
-                    else "包含习惯：\n" + entry.habitNames.joinToString("、")
-                    textSize = 13f
-                    setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
-                    setPadding(0, dp(7), 0, dp(8))
-                })
-                card.addView(TextView(this).apply {
-                    text = "桌面占用尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp（最小尺寸）"
-                    textSize = 11f
-                    setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
-                    setPadding(0, 0, 0, dp(3))
-                })
-                card.addView(TextView(this).apply {
-                    text = "组件编号：${entry.id}"
-                    textSize = 11f
-                    setTextColor(Color.GRAY)
-                })
-                val spinner = Spinner(this).apply {
-                    adapter = ArrayAdapter(
-                        this@MultiHabitWidgetManagementActivity,
-                        android.R.layout.simple_spinner_dropdown_item,
-                        listOf("层叠模式", "幻灯片模式", "手动点击切换模式")
-                    )
-                    setSelection(entry.mode.value, false)
-                    var initialized = false
-                    onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                        override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-                        override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, itemId: Long) {
-                            if (!initialized) {
-                                initialized = true
-                                return
+                card.addView(header)
+
+                if (isExpanded) {
+                    card.addView(TextView(this).apply {
+                        text = "包含项目（${entry.habitNames.size}）"
+                        textSize = 13f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        setTextColor(secondary)
+                        setPadding(0, dp(12), 0, dp(5))
+                    })
+                    entry.habitNames.forEachIndexed { itemIndex, name ->
+                        val item = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(10), dp(9), dp(8), dp(9))
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                setColor(if (dark) Color.rgb(36, 39, 45) else Color.rgb(246, 247, 249))
+                                cornerRadius = dp(8).toFloat()
                             }
-                            val selected = MultiWidgetDisplayMode.fromValue(position)
-                            if (selected == entry.mode) return
-                            widgetPreferences.setWidgetDisplayMode(entry.id, selected.value)
-                            sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
-                                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
-                            })
-                            Toast.makeText(
-                                this@MultiHabitWidgetManagementActivity,
-                                "已切换为${modeLabel(selected)}，正在刷新桌面组件",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            render()
+                        }
+                        item.addView(TextView(this).apply {
+                            text = "${itemIndex + 1}.  $name"
+                            textSize = 14f
+                            setTextColor(primary)
+                        })
+                        card.addView(item, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+                    }
+                    card.addView(TextView(this).apply {
+                        text = "显示模式"
+                        textSize = 13f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        setTextColor(secondary)
+                        setPadding(0, dp(13), 0, dp(4))
+                    })
+                    val spinner = Spinner(this).apply {
+                        adapter = ArrayAdapter(
+                            this@MultiHabitWidgetManagementActivity,
+                            android.R.layout.simple_spinner_dropdown_item,
+                            listOf("层叠模式", "幻灯片模式", "手动点击切换模式")
+                        )
+                        setSelection(entry.mode.value, false)
+                        var initialized = false
+                        onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, itemId: Long) {
+                                if (!initialized) {
+                                    initialized = true
+                                    return
+                                }
+                                val selected = MultiWidgetDisplayMode.fromValue(position)
+                                if (selected == entry.mode) return
+                                widgetPreferences.setWidgetDisplayMode(entry.id, selected.value)
+                                sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                                })
+                                Toast.makeText(
+                                    this@MultiHabitWidgetManagementActivity,
+                                    "已切换为${modeLabel(selected)}，正在刷新桌面组件",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                render()
+                            }
                         }
                     }
+                    card.addView(spinner)
+                    card.addView(TextView(this).apply {
+                        text = "桌面占用尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp"
+                        textSize = 11f
+                        setTextColor(secondary)
+                        setPadding(0, dp(7), 0, 0)
+                    })
                 }
-                card.addView(spinner)
-
-
-
-                root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = dp(10)
-                })
+                root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
             }
         }
-        setContentView(ScrollView(this).apply {
-            isFillViewport = true
-            addView(root)
-        })
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
     private fun modeLabel(mode: MultiWidgetDisplayMode): String = when (mode) {
