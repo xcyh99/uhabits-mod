@@ -24,6 +24,7 @@ on:
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
       - 113.1-manual-arrows
+      - 113.2-stack-size-triangle-markers
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -197,11 +198,11 @@ jobs:
         run: |
           APK_PATH="$(find uhabits-android/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
-          if [ "$GITHUB_REF_NAME" = "113.1-manual-arrows" ]; then
-            OUTPUT_NAME="ShiziHabits-113.1.apk"
-          else
-            OUTPUT_NAME="ShiziHabits-Test.apk"
-          fi
+          case "$GITHUB_REF_NAME" in
+            113.1-manual-arrows) OUTPUT_NAME="ShiziHabits-113.1.apk" ;;
+            113.2-stack-size-triangle-markers) OUTPUT_NAME="ShiziHabits-113.2.apk" ;;
+            *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
+          esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
 
       - name: Upload signed release APK
