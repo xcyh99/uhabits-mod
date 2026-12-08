@@ -198,9 +198,13 @@
         </activity>
 
         <activity
+            android:name="org.isoron.uhabits.activities.settings.MultiHabitWidgetSettingsActivity"
+            android:exported="false"
+            android:label="组合组件设置" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.MultiHabitWidgetManagementActivity"
             android:exported="false"
-            android:label="组合组件管理" />
+            android:label="桌面组合组件管理" />
         <activity
             android:name="org.isoron.uhabits.activities.settings.ComponentCenterActivity"
             android:exported="false"
@@ -212,7 +216,7 @@
         <activity
             android:name="org.isoron.uhabits.activities.settings.DayCountWidgetSettingsActivity"
             android:exported="false"
-            android:label="天数组件参数" />
+            android:label="天数组件设置" />
         <activity
             android:name="org.isoron.uhabits.activities.settings.ComponentAddActivity"
             android:exported="false"
