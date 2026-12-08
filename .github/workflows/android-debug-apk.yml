@@ -25,6 +25,7 @@ on:
       - b12-manual-card-navigation
       - 113.1-manual-arrows
       - 113.2-stack-size-triangle-markers
+      - 113.3-combination-settings-and-indicators
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
