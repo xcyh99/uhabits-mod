@@ -540,6 +540,11 @@
                     android:host="org.isoron.uhabits"
                     android:scheme="content" />
             </intent-filter>
+            <!-- Explicit broadcast actions for manual collection navigation. -->
+            <intent-filter>
+                <action android:name="org.isoron.uhabits.ACTION_SHOW_PREVIOUS_WIDGET_CARD" />
+                <action android:name="org.isoron.uhabits.ACTION_SHOW_NEXT_WIDGET_CARD" />
+            </intent-filter>
         </receiver>
 
         <!-- Locale/Tasker -->
