@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/big_clock_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:padding="2dp"
+    android:background="@drawable/time_record_widget_background">
+
+    <LinearLayout
+        android:id="@+id/big_clock_display"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/big_clock_mode_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="时间"
+            android:textColor="#CCFFFFFF"
+            android:textSize="9sp" />
+        <TextClock
+            android:id="@+id/big_clock_wall_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:format12Hour="h:mm a"
+            android:format24Hour="HH:mm"
+            android:textColor="#FFFFFFFF"
+            android:textSize="34sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="34sp"
+            android:autoSizeStepGranularity="1sp"
+            android:fontFamily="sans-serif-condensed"
+            android:maxLines="1" />
+        <Chronometer
+            android:id="@+id/big_clock_chronometer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:format="%s"
+            android:textColor="#FFFFFFFF"
+            android:textSize="34sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="34sp"
+            android:autoSizeStepGranularity="1sp"
+            android:fontFamily="sans-serif-condensed"
+            android:maxLines="1"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center">
+        <TextView
+            android:id="@+id/big_clock_tab_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="2dp"
+            android:text="时间"
+            android:textColor="#FFFFFFFF"
+            android:textSize="9sp" />
+        <TextView
+            android:id="@+id/big_clock_tab_up"
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="2dp"
+            android:text="正计时"
+            android:textColor="#FFFFFFFF"
+            android:textSize="9sp" />
+        <TextView
+            android:id="@+id/big_clock_tab_down"
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="2dp"
+            android:text="倒计时"
+            android:textColor="#FFFFFFFF"
+            android:textSize="9sp" />
+    </LinearLayout>
+</LinearLayout>
