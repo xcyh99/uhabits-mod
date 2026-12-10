@@ -54,7 +54,6 @@ class StackWidget(
     }
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
-        val manager = AppWidgetManager.getInstance(context)
         val widgetPreferences = (context.applicationContext as HabitsApplication)
             .component.widgetPreferences
         val displayMode = MultiWidgetDisplayMode.fromValue(
@@ -84,10 +83,6 @@ class StackWidget(
             ).getInt("index_$id", 0).coerceIn(0, habits.lastIndex)
             remoteViews.setDisplayedChild(adapterViewId, savedIndex)
         }
-        manager.notifyAppWidgetViewDataChanged(
-            id,
-            adapterViewId
-        )
         remoteViews.setEmptyView(
             adapterViewId,
             StackWidgetType.getCollectionEmptyViewId(displayMode, widgetType)
