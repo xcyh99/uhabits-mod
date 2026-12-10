@@ -305,6 +305,71 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                         card.addView(resetButton, LinearLayout.LayoutParams(-1, dp(46)))
                     }
 
+                    if (entry.provider == HistoryWidgetProvider::class.java) {
+                        card.addView(TextView(this).apply {
+                            text = "历史记录卡片背景"
+                            textSize = 13f
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                            setTextColor(secondary)
+                            setPadding(0, dp(14), 0, dp(5))
+                        })
+                        val currentColor = widgetPreferences.getHistoryCardBackgroundColor(entry.id)
+                        val defaultColor = StyledResources(this).getColor(R.attr.cardBgColor)
+                        val colorButton = Button(this).apply {
+                            text = "背景颜色：" + String.format("#%06X", 0xFFFFFF and (currentColor ?: defaultColor))
+                            setOnClickListener {
+                                ColorPickerDialog().apply {
+                                    setInitialColor(currentColor ?: defaultColor)
+                                    setDialogTitle("历史记录卡片背景颜色")
+                                    setListener { picked ->
+                                        widgetPreferences.setHistoryCardBackgroundColor(entry.id, picked.argb)
+                                        ComboWidgetTrace.log(this@MultiHabitWidgetManagementActivity, "HistoryStyle SAVE color widgetId=${entry.id} color=${String.format("#%08X", picked.argb)} alpha=${widgetPreferences.getHistoryCardBackgroundAlpha(entry.id)}")
+                                        refreshHistoryCollection(entry.id)
+                                        render()
+                                    }
+                                }.show(supportFragmentManager, "history-bg-${entry.id}")
+                            }
+                        }
+                        card.addView(colorButton, LinearLayout.LayoutParams(-1, dp(48)))
+
+                        val alphaLabel = TextView(this).apply {
+                            text = "背景透明度：${widgetPreferences.getHistoryCardBackgroundAlpha(entry.id) * 100 / 255}%"
+                            textSize = 13f
+                            setTextColor(secondary)
+                            setPadding(0, dp(8), 0, 0)
+                        }
+                        card.addView(alphaLabel)
+                        val alphaSeekBar = android.widget.SeekBar(this).apply {
+                            max = 255
+                            progress = widgetPreferences.getHistoryCardBackgroundAlpha(entry.id)
+                            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                                    alphaLabel.text = "背景透明度：${progress * 100 / 255}%"
+                                    if (fromUser) {
+                                        widgetPreferences.setHistoryCardBackgroundAlpha(entry.id, progress)
+                                        ComboWidgetTrace.log(this@MultiHabitWidgetManagementActivity, "HistoryStyle SAVE alpha widgetId=${entry.id} alpha=$progress")
+                                    }
+                                }
+                                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                                    refreshHistoryCollection(entry.id)
+                                }
+                            })
+                        }
+                        card.addView(alphaSeekBar)
+
+                        card.addView(Button(this).apply {
+                            text = "恢复历史记录背景默认值"
+                            setOnClickListener {
+                                widgetPreferences.setHistoryCardBackgroundColor(entry.id, null)
+                                widgetPreferences.setHistoryCardBackgroundAlpha(entry.id, 255)
+                                ComboWidgetTrace.log(this@MultiHabitWidgetManagementActivity, "HistoryStyle RESET widgetId=${entry.id}")
+                                refreshHistoryCollection(entry.id)
+                                render()
+                            }
+                        }, LinearLayout.LayoutParams(-1, dp(46)))
+                    }
+
                     card.addView(TextView(this).apply {
                         text = "桌面占用尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp"
                         textSize = 11f
@@ -368,6 +433,56 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
             })
         }
 
+        val historyEntries = entries.filter { it.provider == HistoryWidgetProvider::class.java }
+        if (historyEntries.isNotEmpty()) {
+            val historyBulkResetCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = cardBackground(dark, dp(12))
+            }
+            historyBulkResetCard.addView(TextView(this).apply {
+                text = "历史记录组件批量操作"
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+                setPadding(0, 0, 0, dp(5))
+            })
+            historyBulkResetCard.addView(TextView(this).apply {
+                text = "一次恢复所有历史记录组合组件的背景颜色和透明度，不影响打卡组件及其他设置。"
+                textSize = 12f
+                setTextColor(secondary)
+                setPadding(0, 0, 0, dp(8))
+            })
+            historyBulkResetCard.addView(Button(this).apply {
+                text = "历史记录组件全部恢复默认"
+                setOnClickListener {
+                    AlertDialog.Builder(this@MultiHabitWidgetManagementActivity)
+                        .setTitle("历史记录组件全部恢复默认")
+                        .setMessage("确定恢复所有历史记录组合组件的背景颜色和透明度吗？打卡组件及其他设置不会改变。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("确定") { _, _ ->
+                            historyEntries.forEach { entry ->
+                                widgetPreferences.setHistoryCardBackgroundColor(entry.id, null)
+                                widgetPreferences.setHistoryCardBackgroundAlpha(entry.id, 255)
+                                ComboWidgetTrace.log(this@MultiHabitWidgetManagementActivity, "HistoryStyle RESET_ALL widgetId=${entry.id}")
+                                refreshHistoryCollection(entry.id)
+                            }
+                            Toast.makeText(
+                                this@MultiHabitWidgetManagementActivity,
+                                "所有历史记录组合组件背景已恢复默认",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            render()
+                        }
+                        .show()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(48)))
+            root.addView(historyBulkResetCard, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(9)
+            })
+        }
+
         val scrollView = ScrollView(this).apply {
             id = SCROLL_ID
             isFillViewport = true
@@ -386,6 +501,14 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         val mode = MultiWidgetDisplayMode.fromValue(widgetPreferences.getWidgetDisplayMode(widgetId))
         val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, StackWidgetType.CHECKMARK)
         ComboWidgetTrace.log(this, "UnmarkedStyle NOTIFY widgetId=$widgetId mode=$mode adapterViewId=$adapterViewId color=${widgetPreferences.getUnmarkedCardBackgroundColor(widgetId)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId)}")
+        AppWidgetManager.getInstance(this).notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
+    }
+
+    private fun refreshHistoryCollection(widgetId: Int) {
+        val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
+        val mode = MultiWidgetDisplayMode.fromValue(widgetPreferences.getWidgetDisplayMode(widgetId))
+        val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, StackWidgetType.HISTORY)
+        ComboWidgetTrace.log(this, "HistoryStyle NOTIFY widgetId=$widgetId mode=$mode adapterViewId=$adapterViewId color=${widgetPreferences.getHistoryCardBackgroundColor(widgetId)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getHistoryCardBackgroundAlpha(widgetId)}")
         AppWidgetManager.getInstance(this).notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
     }
 
