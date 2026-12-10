@@ -93,11 +93,11 @@ class WidgetUpdater(
     /**
      * Refresh widgets when the main activity returns to the foreground.
      *
-     * StackView collection widgets reload their RemoteViewsFactory after every
-     * provider update. Rebuilding them here makes launchers briefly show the
-     * first/loading card and then populate the remaining cards one by one.
-     * Their data is already kept current by command updates; avoid this extra
-     * resume refresh for multi-habit combination widgets unless the logical day changed.
+     * Multi-habit combination widgets reload their collection after a provider
+     * update. Rebuilding them on every resume makes launchers briefly show
+     * incomplete content while the cards are repopulated. Their data is already
+     * kept current by command updates; avoid this extra resume refresh unless
+     * the logical day changed.
      */
     fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
         if (logicalDayChanged) {
