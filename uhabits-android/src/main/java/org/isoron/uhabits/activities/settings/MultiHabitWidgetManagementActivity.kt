@@ -275,7 +275,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                                     }
                                 }
                                 override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-                                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                                    sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                                    })
+                                }
                             })
                         }
                         card.addView(alphaSeekBar)
