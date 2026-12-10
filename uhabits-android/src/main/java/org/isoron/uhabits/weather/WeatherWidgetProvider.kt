@@ -1201,9 +1201,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             textSize = DAILY_TEMPERATURE_BASE_SP * scaledDensity
         }
 
-        // Drop the degree mark only in very narrow 1- and 2-cell layouts.
+        // Omit degree marks in the 7-day forecast so the temperature digits
+        // have more room, especially in narrow 1- and 2-cell widgets.
         val compactNarrow = columnWidthPx < 25f
-        val degreeSuffix = if (compactNarrow) "" else "°"
+        val degreeSuffix = ""
         val widestPair = values.maxOf { (high, low) ->
             measurePaint.measureText("$high$degreeSuffix/$low$degreeSuffix")
         }
@@ -1357,8 +1358,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 32
         private const val DAILY_TEMPERATURE_BASE_SP = 8f
-        private const val DAILY_TEMPERATURE_TWO_LINE_SP = 5.5f
-        private const val DAILY_TEMPERATURE_MIN_SP = 4f
+        private const val DAILY_TEMPERATURE_TWO_LINE_SP = 6.5f
+        private const val DAILY_TEMPERATURE_MIN_SP = 5f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
         private const val HOURLY_HORIZONTAL_PADDING_DP = 8
         private const val HOURLY_ARROW_WIDTH_DP = 20
