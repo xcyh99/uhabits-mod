@@ -56,8 +56,8 @@ open class CheckmarkWidget(
             val widgetPreferences = (context.applicationContext as org.isoron.uhabits.HabitsApplication)
                 .component.widgetPreferences
             setUnmarkedBackgroundStyle(
-                widgetPreferences.getUnmarkedCardBackgroundColor(id),
-                widgetPreferences.getUnmarkedCardBackgroundAlpha(id)
+                if (stacked) widgetPreferences.getUnmarkedCardBackgroundColor(id) else null,
+                if (stacked) widgetPreferences.getUnmarkedCardBackgroundAlpha(id) else preferedBackgroundAlpha
             )
             activeColor = WidgetTheme().color(habit.color).toInt()
             name = habit.name
