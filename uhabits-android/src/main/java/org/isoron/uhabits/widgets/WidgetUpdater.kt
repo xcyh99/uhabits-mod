@@ -162,17 +162,28 @@ class WidgetUpdater(
             val habitIds = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
             val matchesModifiedHabit = modifiedHabitId == null || habitIds.contains(modifiedHabitId)
             val isMultiHabitCollection = habitIds.size > 1
-            if (matchesModifiedHabit && isMultiHabitCollection && !skipMultiHabitCollections) {
-                // Refresh the collection data explicitly on real data updates.
-                // StackWidget.getRemoteViews() must not do this on every redraw:
-                // that makes launchers briefly show an empty/partial card stack.
-                if (stackWidgetType != null) {
-                    val mode = MultiWidgetDisplayMode.fromValue(widgetPrefs.getWidgetDisplayMode(widgetId))
-                    val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, stackWidgetType)
-                    manager.notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
-                }
+
+            // A collection widget has its own data-refresh path. Once its adapter
+            // has been notified, do not also send ACTION_APPWIDGET_UPDATE for the
+            // same widget: BaseWidgetProvider.onUpdate() would rebuild the whole
+            // RemoteViews and call setRemoteAdapter() again, making launchers
+            // briefly show a loading/partial stack while the adapter is rebound.
+            val refreshedCollectionData =
+                matchesModifiedHabit && isMultiHabitCollection &&
+                    !skipMultiHabitCollections && stackWidgetType != null
+            if (refreshedCollectionData) {
+                val mode = MultiWidgetDisplayMode.fromValue(widgetPrefs.getWidgetDisplayMode(widgetId))
+                val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, stackWidgetType!!)
+                manager.notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
+                ComboWidgetTrace.log(
+                    context,
+                    "WidgetUpdater COLLECTION_DATA_ONLY widgetId=$widgetId provider=" + providerClass.simpleName +
+                        " mode=$mode adapterViewId=$adapterViewId; skip full RemoteViews rebind"
+                )
             }
-            matchesModifiedHabit && !(skipMultiHabitCollections && isMultiHabitCollection)
+
+            matchesModifiedHabit &&
+                !(isMultiHabitCollection && (skipMultiHabitCollections || refreshedCollectionData))
         }
 
         ComboWidgetTrace.log(
