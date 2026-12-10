@@ -17,6 +17,9 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
+import org.isoron.uhabits.R
+import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.widgets.BaseWidgetProvider
 import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
 import org.isoron.uhabits.widgets.FrequencyWidgetProvider
@@ -221,6 +224,77 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                         }
                     }
                     card.addView(spinner)
+                    if (entry.provider == CheckmarkWidgetProvider::class.java) {
+                        card.addView(TextView(this).apply {
+                            text = "未打卡卡片背景"
+                            textSize = 13f
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                            setTextColor(secondary)
+                            setPadding(0, dp(14), 0, dp(5))
+                        })
+                        val currentColor = widgetPreferences.getUnmarkedCardBackgroundColor(entry.id)
+                        val defaultColor = StyledResources(this).getColor(R.attr.cardBgColor)
+                        val colorButton = Button(this).apply {
+                            text = "背景颜色：" + String.format("#%06X", 0xFFFFFF and (currentColor ?: defaultColor))
+                            setOnClickListener {
+                                ColorPickerDialog().apply {
+                                    setInitialColor(currentColor ?: defaultColor)
+                                    setDialogTitle("未打卡卡片背景颜色")
+                                    setListener { picked ->
+                                        widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, picked.argb)
+                                        sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                                        })
+                                        render()
+                                    }
+                                }.show(supportFragmentManager, "unmarked-bg-${entry.id}")
+                            }
+                        }
+                        card.addView(colorButton, LinearLayout.LayoutParams(-1, dp(48)))
+
+                        val alphaLabel = TextView(this).apply {
+                            text = "背景透明度：${widgetPreferences.getUnmarkedCardBackgroundAlpha(entry.id) * 100 / 255}%"
+                            textSize = 13f
+                            setTextColor(secondary)
+                            setPadding(0, dp(8), 0, 0)
+                        }
+                        card.addView(alphaLabel)
+                        val alphaSeekBar = android.widget.SeekBar(this).apply {
+                            max = 255
+                            progress = widgetPreferences.getUnmarkedCardBackgroundAlpha(entry.id)
+                            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                                    alphaLabel.text = "背景透明度：${progress * 100 / 255}%"
+                                    if (fromUser) {
+                                        widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, progress)
+                                        sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                                        })
+                                    }
+                                }
+                                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                            })
+                        }
+                        card.addView(alphaSeekBar)
+
+                        val resetButton = Button(this).apply {
+                            text = "恢复未打卡背景默认值"
+                            setOnClickListener {
+                                widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, null)
+                                widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, 255)
+                                sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
+                                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
+                                })
+                                render()
+                            }
+                        }
+                        card.addView(resetButton, LinearLayout.LayoutParams(-1, dp(46)))
+                    }
+
                     card.addView(TextView(this).apply {
                         text = "桌面占用尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp"
                         textSize = 11f
