@@ -68,7 +68,11 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="2dp"
+            android:padding="0dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="6sp"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeStepGranularity="1sp"
             android:text="时间"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp" />
