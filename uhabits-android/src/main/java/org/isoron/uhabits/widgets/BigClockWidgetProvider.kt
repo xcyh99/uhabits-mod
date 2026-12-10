@@ -61,6 +61,10 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 R.layout.widget_big_clock
             }
             val views = RemoteViews(context.packageName, layoutId)
+            val compactTabs = minWidth < 120
+            views.setTextViewText(R.id.big_clock_tab_clock, if (compactTabs) "时" else "时间")
+            views.setTextViewText(R.id.big_clock_tab_up, if (compactTabs) "正" else "正计时")
+            views.setTextViewText(R.id.big_clock_tab_down, if (compactTabs) "倒" else "倒计时")
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
