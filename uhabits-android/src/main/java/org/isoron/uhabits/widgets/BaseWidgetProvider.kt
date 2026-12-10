@@ -37,7 +37,7 @@ import java.util.ArrayList
 
 abstract class BaseWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: android.content.Intent) {
-        Log.i("ComboWidgetTrace", "provider=${javaClass.simpleName} onReceive action=${intent.action} ids=${intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)?.contentToString()}")
+        ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onReceive action=${intent.action} ids=${intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)?.contentToString()}")
         super.onReceive(context, intent)
     }
 
@@ -101,7 +101,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         options: Bundle
     ) {
         try {
-            Log.i("ComboWidgetTrace", "provider=${javaClass.simpleName} onAppWidgetOptionsChanged widgetId=$widgetId options=$options")
+            ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onAppWidgetOptionsChanged widgetId=$widgetId options=$options")
             updateDependencies(context)
             context.setTheme(R.style.WidgetTheme)
 
@@ -157,7 +157,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         manager: AppWidgetManager,
         widgetIds: IntArray
     ) {
-        Log.i("ComboWidgetTrace", "provider=${javaClass.simpleName} onUpdate ids=${widgetIds.contentToString()}")
+        ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onUpdate ids=${widgetIds.contentToString()}")
         updateDependencies(context)
         context.setTheme(R.style.WidgetTheme)
         Thread {
