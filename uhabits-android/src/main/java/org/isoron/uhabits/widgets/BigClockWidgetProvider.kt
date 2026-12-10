@@ -42,6 +42,16 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
             val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
+            val minWidth = manager.getAppWidgetOptions(id)
+                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val compact = minWidth in 1..89
+            views.setTextViewText(R.id.big_clock_tab_clock, if (compact) "时" else "时间")
+            views.setTextViewText(R.id.big_clock_tab_up, if (compact) "正" else "正计时")
+            views.setTextViewText(R.id.big_clock_tab_down, if (compact) "倒" else "倒计时")
+            if (compact) {
+                listOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down)
+                    .forEach { views.setTextViewTextSize(it, android.util.TypedValue.COMPLEX_UNIT_SP, 8f) }
+            }
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
