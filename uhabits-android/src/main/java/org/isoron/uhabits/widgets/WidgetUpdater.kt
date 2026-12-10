@@ -33,6 +33,7 @@ import org.isoron.uhabits.core.preferences.WidgetPreferences
 import org.isoron.uhabits.core.tasks.TaskRunner
 import org.isoron.uhabits.inject.AppContext
 import org.isoron.uhabits.intents.IntentScheduler
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * A WidgetUpdater listens to the commands being executed by the application and
@@ -47,6 +48,8 @@ class WidgetUpdater(
     private val intentScheduler: IntentScheduler,
     private val preferences: Preferences
 ) : CommandRunner.Listener {
+
+    private val updateCallSequence = AtomicLong(0)
 
     override fun onCommandFinished(command: Command) {
         val reason = "command:${command.javaClass.simpleName}"
@@ -85,9 +88,20 @@ class WidgetUpdater(
     }
 
     fun updateWidgets(modifiedHabitId: Long?, reason: String = "explicit") {
+        // Capture the synchronous caller before work is dispatched to TaskRunner.
+        // This identifies the exact Activity, command callback, or other code path
+        // that requested a broad widget refresh.
+        val callId = updateCallSequence.incrementAndGet()
+        val callerStack = Throwable().stackTrace
+            .drop(1)
+            .take(10)
+            .joinToString(" <- ") {
+                "${it.className}.${it.methodName}:${it.lineNumber}"
+            }
         ComboWidgetTrace.log(
             context,
-            "WidgetUpdater updateWidgets scheduled reason=${reason} modifiedHabitId=${modifiedHabitId ?: "all"}"
+            "WidgetUpdater updateWidgets scheduled callId=${callId} reason=${reason} " +
+                "modifiedHabitId=${modifiedHabitId ?: "all"} callerStack=${callerStack}"
         )
         taskRunner.execute {
             updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java, reason = reason)
