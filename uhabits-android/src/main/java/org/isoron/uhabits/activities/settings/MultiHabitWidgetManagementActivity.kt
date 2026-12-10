@@ -164,6 +164,18 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     setTextColor(secondary)
                 })
                 card.addView(header)
+                card.addView(TextView(this).apply {
+                    text = "包含习惯：${entry.habitNames.joinToString("、")}"
+                    textSize = 12f
+                    setTextColor(secondary)
+                    setPadding(0, dp(5), 0, dp(2))
+                })
+                card.addView(TextView(this).apply {
+                    text = "桌面尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp"
+                    textSize = 11f
+                    setTextColor(secondary)
+                    setPadding(0, 0, 0, dp(3))
+                })
 
                 if (isExpanded) {
                     card.addView(TextView(this).apply {
