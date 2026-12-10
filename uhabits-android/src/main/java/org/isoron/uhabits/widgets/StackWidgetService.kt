@@ -168,7 +168,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         prefs: Preferences
     ): BaseWidget {
         return when (widgetType) {
-            StackWidgetType.CHECKMARK -> CheckmarkWidget(context, widgetId, habit, true, true, displayMode == MultiWidgetDisplayMode.STACK)
+            StackWidgetType.CHECKMARK -> CheckmarkWidget(context, widgetId, habit, true, true, displayMode == MultiWidgetDisplayMode.STACK, true)
             StackWidgetType.FREQUENCY -> FrequencyWidget(
                 context,
                 widgetId,
