@@ -28,6 +28,23 @@ class ParameterCenterActivity : AppCompatActivity() {
         val dark = androidx.core.graphics.ColorUtils.calculateLuminance(background) < 0.5
         val primary = if (dark) Color.WHITE else Color.BLACK
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
+        val dialogBackground = if (dark) Color.rgb(38, 40, 46) else Color.WHITE
+        fun styleTraceDialog(dialog: androidx.appcompat.app.AlertDialog) {
+            dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+                setColor(dialogBackground)
+                cornerRadius = dp(16).toFloat()
+            })
+            dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.setTextColor(primary)
+            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(primary)
+            dialog.listView?.setBackgroundColor(dialogBackground)
+            listOf(
+                androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE,
+                androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE,
+                androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL
+            ).forEach { which ->
+                dialog.getButton(which)?.setTextColor(if (dark) Color.rgb(190, 170, 255) else Color.rgb(88, 55, 150))
+            }
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(24))
@@ -83,16 +100,18 @@ class ParameterCenterActivity : AppCompatActivity() {
                                 return optionView
                             }
                         }
-                        android.app.AlertDialog.Builder(this@ParameterCenterActivity)
+                        val optionsDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
                             .setTitle("组合组件闪动诊断")
                             .setAdapter(traceOptionsAdapter) { _, which ->
                                 if (which == 0) {
                                     val trace = traceTool.read(this@ParameterCenterActivity)
                                     if (trace.isBlank()) {
-                                        android.app.AlertDialog.Builder(this@ParameterCenterActivity)
+                                        val emptyDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
                                             .setMessage("还没有诊断记录。请先从十字习惯 APP 切换到桌面，等组合组件闪动出现后，再回来导出。")
                                             .setPositiveButton("知道了", null)
-                                            .show()
+                                            .create()
+                                        emptyDialog.show()
+                                        styleTraceDialog(emptyDialog)
                                     } else {
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
@@ -102,7 +121,7 @@ class ParameterCenterActivity : AppCompatActivity() {
                                         startActivity(Intent.createChooser(shareIntent, "导出组合组件诊断记录"))
                                     }
                                 } else {
-                                    android.app.AlertDialog.Builder(this@ParameterCenterActivity)
+                                    val clearDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
                                         .setMessage("确定清空以前的全部诊断记录吗？清空后将从零开始记录。")
                                         .setNegativeButton("取消", null)
                                         .setPositiveButton("清空") { _, _ ->
@@ -113,11 +132,15 @@ class ParameterCenterActivity : AppCompatActivity() {
                                                 android.widget.Toast.makeText(this@ParameterCenterActivity, "清空失败，请重试", android.widget.Toast.LENGTH_LONG).show()
                                             }
                                         }
-                                        .show()
+                                        .create()
+                                    clearDialog.show()
+                                    styleTraceDialog(clearDialog)
                                 }
                             }
                             .setNegativeButton("取消", null)
-                            .show()
+                            .create()
+                        optionsDialog.show()
+                        styleTraceDialog(optionsDialog)
                     } else {
                         startActivity(Intent(this@ParameterCenterActivity, SettingsActivity::class.java)
                             .putExtra("open_preference_key", key))
