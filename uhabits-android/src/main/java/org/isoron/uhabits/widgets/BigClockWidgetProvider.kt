@@ -42,6 +42,26 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
             val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
+            val options = manager.getAppWidgetOptions(id)
+            val widthDp = options.getInt(
+                AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150)
+            )
+            val heightDp = options.getInt(
+                AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 72)
+            )
+            // At 1x1, 1x2, or 2x1 footprints keep the clock face uncluttered.
+            // The display itself remains clickable and opens the full controls.
+            val compact = widthDp < 110 || heightDp < 90
+            views.setViewVisibility(
+                R.id.big_clock_mode_label,
+                if (compact) android.view.View.GONE else android.view.View.VISIBLE
+            )
+            views.setViewVisibility(
+                R.id.big_clock_tabs,
+                if (compact) android.view.View.GONE else android.view.View.VISIBLE
+            )
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
