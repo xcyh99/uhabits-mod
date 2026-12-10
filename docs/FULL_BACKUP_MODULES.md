@@ -29,6 +29,12 @@ A module must declare:
 
 The manager automatically includes registered module payloads in the archive, SHA-256 checksums, manifest, validation, restore staging, and failure rollback. A module must not modify the live app data during export or validation.
 
+## Backup scope and completeness
+
+Archives created with `module_manifest_version: 1` declare the `portable_app_data` scope and must contain the main database plus every module registered by that app version. Inspection rejects a marked archive if any registered module or payload is missing. Archives created before this marker remain readable under the legacy optional-module rules, preserving backward compatibility.
+
+The portable scope includes app-owned records and settings, including the main habit database and registered configuration modules. It deliberately excludes photos and other media files, image thumbnails, weather forecast cache, temporary files, logs, and device-local permissions/secrets. A picture-widget source URI may be retained as a configuration reference, but the referenced image bytes and external URI grants are not portable.
+
 ## Compatibility rules
 
 - A newly added module is optional by default: leave `requiredEntries` empty unless a deliberate format migration makes it mandatory.
