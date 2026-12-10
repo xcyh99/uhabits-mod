@@ -4,9 +4,9 @@
  * This file is part of Loop Habit Tracker.
  *
  * Loop Habit Tracker is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by the
- * Free Software Foundation, either version 3 of the License, or (at your
- * option) any later version.
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or (at
+ * your option) any later version.
  *
  * Loop Habit Tracker is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
@@ -51,14 +51,18 @@ open class CheckmarkWidget(
     }
 
     override fun refreshData(widgetView: View) {
+        // Capture BaseWidget.id before entering the View.apply scope. Inside that
+        // scope, an unqualified "id" resolves to View.id (normally -1), not the
+        // AppWidget ID supplied by StackRemoteViewsFactory.
+        val comboWidgetId = id
         (widgetView as CheckmarkWidgetView).apply {
             val today = getToday()
             setBackgroundAlpha(preferedBackgroundAlpha)
             val widgetPreferences = (context.applicationContext as org.isoron.uhabits.HabitsApplication)
                 .component.widgetPreferences
             setUnmarkedBackgroundStyle(
-                if (useUnmarkedBackgroundStyle) widgetPreferences.getUnmarkedCardBackgroundColor(id) else null,
-                if (useUnmarkedBackgroundStyle) widgetPreferences.getUnmarkedCardBackgroundAlpha(id) else preferedBackgroundAlpha
+                if (useUnmarkedBackgroundStyle) widgetPreferences.getUnmarkedCardBackgroundColor(comboWidgetId) else null,
+                if (useUnmarkedBackgroundStyle) widgetPreferences.getUnmarkedCardBackgroundAlpha(comboWidgetId) else preferedBackgroundAlpha
             )
             activeColor = WidgetTheme().color(habit.color).toInt()
             name = habit.name
@@ -74,7 +78,7 @@ open class CheckmarkWidget(
             }
             percentage = habit.scores[today].value.toFloat()
             if (useUnmarkedBackgroundStyle) {
-                ComboWidgetTrace.log(context, "UnmarkedStyle WIDGET_DATA widgetId=$id habitId=${habit.id} state=$entryState color=${widgetPreferences.getUnmarkedCardBackgroundColor(id)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(id)}")
+                ComboWidgetTrace.log(context, "UnmarkedStyle WIDGET_DATA widgetId=$comboWidgetId habitId=${habit.id} state=$entryState color=${widgetPreferences.getUnmarkedCardBackgroundColor(comboWidgetId)?.let { String.format(\"#%08X\", it) } ?: \"default\"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(comboWidgetId)}")
             }
             refresh()
         }
