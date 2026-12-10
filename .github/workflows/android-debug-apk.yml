@@ -38,6 +38,7 @@ on:
       - 113.14-big-clock-small-grid-and-combo-resume
       - 113.15-combo-refresh-root-and-clock-1x1
       - 113.16-combo-noop-options-guard
+      - 113.17-skip-combo-refresh-on-process-start
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -225,6 +226,7 @@ jobs:
             113.14-big-clock-small-grid-and-combo-resume) OUTPUT_NAME="ShiziHabits-113.14.apk" ;;
             113.15-combo-refresh-root-and-clock-1x1) OUTPUT_NAME="ShiziHabits-113.15.apk" ;;
             113.16-combo-noop-options-guard) OUTPUT_NAME="ShiziHabits-113.16.apk" ;;
+            113.17-skip-combo-refresh-on-process-start) OUTPUT_NAME="ShiziHabits-113.17.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
