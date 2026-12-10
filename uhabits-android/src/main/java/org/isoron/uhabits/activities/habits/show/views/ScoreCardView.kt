@@ -30,12 +30,14 @@ import org.isoron.uhabits.core.ui.screens.habits.show.views.ScoreCardState
 import org.isoron.uhabits.databinding.ShowHabitScoreBinding
 
 class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+    private var lastAppliedSpinnerPosition: Int? = null
     private var binding = ShowHabitScoreBinding.inflate(LayoutInflater.from(context), this)
 
     fun setState(state: ScoreCardState) {
         val androidColor = state.theme.color(state.color).toInt()
         binding.title.setTextColor(androidColor)
         applySectionTitleStyle(binding.title, androidColor)
+        lastAppliedSpinnerPosition = state.spinnerPosition
         binding.spinner.setSelection(state.spinnerPosition)
         binding.scoreView.setScores(state.scores)
         binding.scoreView.reset()
@@ -51,7 +53,10 @@ class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
                 position: Int,
                 id: Long
             ) {
-                presenter.onSpinnerPosition(position)
+                if (position != lastAppliedSpinnerPosition) {
+                    lastAppliedSpinnerPosition = position
+                    presenter.onSpinnerPosition(position)
+                }
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {
