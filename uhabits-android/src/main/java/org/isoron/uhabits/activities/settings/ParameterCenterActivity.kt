@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -63,9 +64,28 @@ class ParameterCenterActivity : AppCompatActivity() {
                         startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
                     } else if (key == "comboWidgetTrace") {
                         val traceTool = org.isoron.uhabits.widgets.ComboWidgetTrace
+                        val traceOptions = arrayOf("导出当前记录", "清空记录并重新开始")
+                        val traceOptionsAdapter = object : ArrayAdapter<String>(
+                            this@ParameterCenterActivity,
+                            android.R.layout.simple_list_item_1,
+                            traceOptions
+                        ) {
+                            override fun getView(
+                                position: Int,
+                                convertView: android.view.View?,
+                                parent: android.view.ViewGroup
+                            ): android.view.View {
+                                val optionView = super.getView(position, convertView, parent) as TextView
+                                optionView.setTextColor(primary)
+                                optionView.textSize = 16f
+                                optionView.setPadding(dp(24), dp(14), dp(24), dp(14))
+                                optionView.minHeight = dp(48)
+                                return optionView
+                            }
+                        }
                         android.app.AlertDialog.Builder(this@ParameterCenterActivity)
                             .setTitle("组合组件闪动诊断")
-                            .setItems(arrayOf("导出当前记录", "清空记录并重新开始")) { _, which ->
+                            .setAdapter(traceOptionsAdapter) { _, which ->
                                 if (which == 0) {
                                     val trace = traceTool.read(this@ParameterCenterActivity)
                                     if (trace.isBlank()) {
