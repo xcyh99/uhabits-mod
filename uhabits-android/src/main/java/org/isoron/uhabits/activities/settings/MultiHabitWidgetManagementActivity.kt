@@ -280,10 +280,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                             setOnClickListener {
                                 widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, null)
                                 widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, 255)
-                                sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
-                                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
-                                })
+                                refreshCheckmarkCollection(entry.id)
                                 render()
                             }
                         }
