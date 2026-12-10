@@ -41,6 +41,7 @@ on:
       - 113.17-skip-combo-refresh-on-process-start
       - 113.18-combo-refresh-diagnostics
       - 113.19-combo-trace-export
+      - 113.20-combo-refresh-sender-trace
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -231,6 +232,7 @@ jobs:
             113.17-skip-combo-refresh-on-process-start) OUTPUT_NAME="ShiziHabits-113.17.apk" ;;
             113.18-combo-refresh-diagnostics) OUTPUT_NAME="ShiziHabits-113.18.apk" ;;
             113.19-combo-trace-export) OUTPUT_NAME="ShiziHabits-113.19.apk" ;;
+            113.20-combo-refresh-sender-trace) OUTPUT_NAME="ShiziHabits-113.20.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
