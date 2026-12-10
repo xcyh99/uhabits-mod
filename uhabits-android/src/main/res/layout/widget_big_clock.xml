@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="8dp"
+    android:padding="4dp"
     android:background="@drawable/time_record_widget_background">
 
     <LinearLayout
@@ -22,7 +22,7 @@
             android:gravity="center"
             android:text="时间"
             android:textColor="#CCFFFFFF"
-            android:textSize="12sp" />
+            android:textSize="8sp" />
         <TextClock
             android:id="@+id/big_clock_wall_time"
             android:layout_width="match_parent"
@@ -32,10 +32,10 @@
             android:format12Hour="h:mm:ss a"
             android:format24Hour="HH:mm:ss"
             android:textColor="#FFFFFFFF"
-            android:textSize="42sp"
+            android:textSize="24sp"
             android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="18sp"
-            android:autoSizeMaxTextSize="42sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="24sp"
             android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
             android:maxLines="1" />
@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="7dp"
+            android:padding="2dp"
             android:text="时间"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp" />

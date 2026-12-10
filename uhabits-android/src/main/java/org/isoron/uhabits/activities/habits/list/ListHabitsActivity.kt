@@ -151,7 +151,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onResume() {
-        (application as HabitsApplication).refreshTodayIfNeeded()
+        val logicalDayChanged = (application as HabitsApplication).refreshTodayIfNeeded()
         // Refresh configurable drawing thresholds and widths after returning from Settings.
         component.themeSwitcher.apply()
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
@@ -184,7 +184,9 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         taskRunner.run {
             try {
                 AutoBackup(this@ListHabitsActivity).run()
-                appComponent.widgetUpdater.updateWidgets()
+                // Skip full widget collection rebuilds on ordinary foreground returns.
+                // Data mutations are already propagated by WidgetUpdater's command listener.
+                if (logicalDayChanged) appComponent.widgetUpdater.updateWidgets()
             } catch (e: Exception) {
                 Log.e("ListHabitActivity", "TaskRunner failed", e)
             }
