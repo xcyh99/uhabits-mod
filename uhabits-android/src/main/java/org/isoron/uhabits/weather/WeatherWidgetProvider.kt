@@ -1180,10 +1180,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * All seven columns share the same line count and font size. The degree
-     * sign is superscripted and reduced so it consumes less horizontal space.
-     */
-    /**
      * All seven columns share one line count and font size. Degree marks use
      * the original 113 styling (62% size, superscript) and remain visible when
      * the available column width can accommodate them.
