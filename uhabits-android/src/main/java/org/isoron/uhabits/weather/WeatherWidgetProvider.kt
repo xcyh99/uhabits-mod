@@ -632,8 +632,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val dayId = context.resources.getIdentifier("weather_day_${index}", "id", context.packageName)
                 val iconId = context.resources.getIdentifier("weather_icon_${index}", "id", context.packageName)
                 val tempId = context.resources.getIdentifier("weather_desc_${index}", "id", context.packageName)
+                val columnWidthDp = ((widgetWidthDp - DAILY_ROW_HORIZONTAL_PADDING_DP) / 7f).coerceAtLeast(1f)
+                val iconSizeByHeight = (dayIconHeightDp * 0.76f).coerceIn(8f, 20f)
+                // Seven forecast columns become very narrow in 1- and 2-cell widgets.
+                // Fit the emoji to the actual column width as well as its row height.
+                val iconSizeByWidth = (columnWidthDp * 0.72f).coerceIn(6f, 20f)
                 if (dayId != 0) views.setTextViewTextSize(dayId, TypedValue.COMPLEX_UNIT_SP, (dayLabelHeightDp * 0.72f).coerceIn(6f, 10f))
-                if (iconId != 0) views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, (dayIconHeightDp * 0.76f).coerceIn(8f, 20f))
+                if (iconId != 0) views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, minOf(iconSizeByHeight, iconSizeByWidth))
                 if (tempId != 0) views.setTextViewTextSize(tempId, TypedValue.COMPLEX_UNIT_SP, (dayTempHeightDp * 0.72f).coerceIn(6f, 9f))
             }
         }
@@ -1187,8 +1192,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         val density = android.content.res.Resources.getSystem().displayMetrics.density
         val scaledDensity = android.content.res.Resources.getSystem().displayMetrics.scaledDensity
-        val columnWidthPx = ((widgetWidthDp - DAILY_ROW_HORIZONTAL_PADDING_DP) / 7f *
-            density).coerceAtLeast(1f)
+        // Leave a small per-column safety margin for launcher/widget-host insets.
+        // This deliberately favors a compact two-line temperature over clipped digits.
+        val columnWidthPx = (((widgetWidthDp - DAILY_ROW_HORIZONTAL_PADDING_DP) / 7f) - 1.5f)
+            .coerceAtLeast(1f) * density
         val measurePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             textSize = DAILY_TEMPERATURE_BASE_SP * scaledDensity
         }
@@ -1360,7 +1367,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val CHART_MIN_HEIGHT_DP = 32
         private const val DAILY_TEMPERATURE_BASE_SP = 9f
         private const val DAILY_TEMPERATURE_TWO_LINE_SP = 6.5f
-        private const val DAILY_TEMPERATURE_MIN_SP = 5.5f
+        private const val DAILY_TEMPERATURE_MIN_SP = 4.5f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
         private const val HOURLY_HORIZONTAL_PADDING_DP = 8
         private const val HOURLY_ARROW_WIDTH_DP = 20
