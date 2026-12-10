@@ -95,6 +95,18 @@ class FullBackupManager(private val context: Context) {
             .put("android_sdk", Build.VERSION.SDK_INT)
             .put("device", Build.MANUFACTURER + " " + Build.MODEL)
             .put("modules", JSONArray(listOf("habits_database") + registeredModules.map { it.id }))
+            // Marks archives created by this implementation as complete for the
+            // portable-data scope. Older archives omit this marker and remain
+            // subject to the legacy optional-module compatibility rules.
+            .put("module_manifest_version", 1)
+            .put("backup_scope", "portable_app_data")
+            .put("excluded_data", JSONArray(listOf(
+                "photos_and_other_media_files",
+                "image_thumbnails",
+                "weather_forecast_cache",
+                "temporary_files_and_logs",
+                "device_local_permissions_and_secrets"
+            )))
             .put("payload_count", payloads.size)
             .put("checksums_sha256", sha256(checksumsFile))
 
@@ -190,6 +202,19 @@ class FullBackupManager(private val context: Context) {
         }.map { it.id }
         if (declaredModuleIds.toSet() != presentModuleIds) {
             throw IOException("备份说明中的模块清单与实际数据不一致")
+        }
+        // New archives promise a complete portable-data snapshot. Enforce every
+        // currently registered module for these archives, while retaining the
+        // old optional-module behavior for archives created before this marker.
+        if (manifest.optInt("module_manifest_version", 0) >= 1) {
+            if (manifest.optString("backup_scope") != "portable_app_data") {
+                throw IOException("备份范围标记无效")
+            }
+            if (declaredModuleIds.toSet() != supportedModuleIds ||
+                !payloadNames.containsAll(supportedPayloads)
+            ) {
+                throw IOException("完整备份缺少当前版本要求的数据模块")
+            }
         }
         if (!expectedNames.containsAll(REQUIRED_ENTRIES)) {
             throw IOException("备份包缺少必要的数据模块或校验记录")
