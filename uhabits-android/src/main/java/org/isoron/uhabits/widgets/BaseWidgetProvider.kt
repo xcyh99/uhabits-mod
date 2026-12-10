@@ -98,9 +98,33 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         try {
             updateDependencies(context)
             context.setTheme(R.style.WidgetTheme)
+
+            // Launcher implementations may dispatch this callback again when the
+            // widget is shown, even though its actual cell dimensions did not change.
+            // Re-submitting RemoteViews in that case rebinds the collection adapter
+            // and can make multi-habit cards briefly disappear/reload.
+            val dimensionPrefs = context.getSharedPreferences("widget_dimensions", Context.MODE_PRIVATE)
+            val prefix = "widget_${widgetId}_"
+            val previousPortraitWidth = dimensionPrefs.getInt(prefix + "portrait_width", Int.MIN_VALUE)
+            val previousPortraitHeight = dimensionPrefs.getInt(prefix + "portrait_height", Int.MIN_VALUE)
+            val previousLandscapeWidth = dimensionPrefs.getInt(prefix + "landscape_width", Int.MIN_VALUE)
+            val previousLandscapeHeight = dimensionPrefs.getInt(prefix + "landscape_height", Int.MIN_VALUE)
+
             val widget = getWidgetFromId(context, widgetId)
             val dims = getDimensionsFromOptions(context, options, widgetId, widget.defaultDimensions())
             widget.setDimensions(dims)
+
+            val dimensionsChanged =
+                previousPortraitWidth != dims.portraitWidth ||
+                previousPortraitHeight != dims.portraitHeight ||
+                previousLandscapeWidth != dims.landscapeWidth ||
+                previousLandscapeHeight != dims.landscapeHeight
+
+            if (!dimensionsChanged) {
+                Log.i("ShiziWidget", "Skip unchanged options callback for widgetId=$widgetId")
+                return
+            }
+
             updateAppWidget(manager, widget)
         } catch (e: RuntimeException) {
             drawErrorWidget(context, manager, widgetId, e)
