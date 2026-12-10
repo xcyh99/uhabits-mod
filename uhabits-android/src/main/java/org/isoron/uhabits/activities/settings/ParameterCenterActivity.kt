@@ -139,7 +139,8 @@ class ParameterCenterActivity : AppCompatActivity() {
                                         .setPositiveButton("清空") { _, _ ->
                                             try {
                                                 traceTool.clear(this@ParameterCenterActivity)
-                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "旧日志已清空，可以重新开始记录了", android.widget.Toast.LENGTH_LONG).show()
+                                                traceTool.setEnabled(this@ParameterCenterActivity, true)
+                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "旧日志已清空，已重新开始记录", android.widget.Toast.LENGTH_LONG).show()
                                             } catch (_: Exception) {
                                                 android.widget.Toast.makeText(this@ParameterCenterActivity, "清空失败，请重试", android.widget.Toast.LENGTH_LONG).show()
                                             }
