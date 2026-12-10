@@ -72,6 +72,12 @@ abstract class HabitWidgetView : FrameLayout {
         if (frame != null) frame!!.background = background
     }
 
+    protected fun setWidgetBackgroundColor(color: Int, alpha: Int) {
+        backgroundPaint?.color = color
+        backgroundPaint?.alpha = alpha.coerceIn(0, 255)
+        if (frame != null) frame!!.background = background
+    }
+
     protected abstract val innerLayoutId: Int
     fun rebuildBackground() {
         val context = context
