@@ -34,7 +34,7 @@
             android:textColor="#FFFFFFFF"
             android:textSize="42sp"
             android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="18sp"
+            android:autoSizeMinTextSize="10sp"
             android:autoSizeMaxTextSize="42sp"
             android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
