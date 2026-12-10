@@ -34,6 +34,8 @@ import java.util.Locale
 
 class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
+    private var lastAppliedNumericalSpinnerPosition: Int? = null
+    private var lastAppliedBoolSpinnerPosition: Int? = null
     private var binding = ShowHabitBarBinding.inflate(LayoutInflater.from(context), this)
 
     fun setState(state: BarCardState) {
@@ -54,6 +56,8 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
             binding.numericalSpinner.visibility = GONE
         }
 
+        lastAppliedNumericalSpinnerPosition = state.numericalSpinnerPosition
+        lastAppliedBoolSpinnerPosition = state.boolSpinnerPosition
         binding.numericalSpinner.setSelection(state.numericalSpinnerPosition)
         binding.boolSpinner.setSelection(state.boolSpinnerPosition)
     }
@@ -66,7 +70,10 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
                 position: Int,
                 id: Long
             ) {
-                presenter.onBoolSpinnerPosition(position)
+                if (position != lastAppliedBoolSpinnerPosition) {
+                    lastAppliedBoolSpinnerPosition = position
+                    presenter.onBoolSpinnerPosition(position)
+                }
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {
@@ -80,7 +87,10 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
                     position: Int,
                     id: Long
                 ) {
-                    presenter.onNumericalSpinnerPosition(position)
+                    if (position != lastAppliedNumericalSpinnerPosition) {
+                        lastAppliedNumericalSpinnerPosition = position
+                        presenter.onNumericalSpinnerPosition(position)
+                    }
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>?) {
