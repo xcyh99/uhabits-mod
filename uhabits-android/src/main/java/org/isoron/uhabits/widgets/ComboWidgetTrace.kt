@@ -1,0 +1,39 @@
+package org.isoron.uhabits.widgets
+
+import android.content.Context
+import android.util.Log
+import java.io.File
+
+/**
+ * Temporary diagnostics for investigating multi-habit launcher refreshes.
+ * The trace stays in the app's private files directory and is shared only
+ * when the user explicitly taps the export item.
+ */
+object ComboWidgetTrace {
+    private const val TAG = "ComboWidgetTrace"
+    private const val FILE_NAME = "combo_widget_trace.log"
+    private const val MAX_BYTES = 128 * 1024
+    private const val KEEP_BYTES = 64 * 1024
+    private val lock = Any()
+
+    fun log(context: Context, message: String) {
+        Log.i(TAG, message)
+        try {
+            synchronized(lock) {
+                val file = File(context.applicationContext.filesDir, FILE_NAME)
+                if (file.exists() && file.length() > MAX_BYTES) {
+                    val tail = file.readBytes().takeLast(KEEP_BYTES).toByteArray()
+                    file.writeBytes(tail)
+                }
+                file.appendText("${System.currentTimeMillis()} ${Thread.currentThread().name} $message\n")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to persist diagnostic trace", e)
+        }
+    }
+
+    fun read(context: Context): String {
+        val file = File(context.applicationContext.filesDir, FILE_NAME)
+        return if (file.exists()) file.readText() else ""
+    }
+}
