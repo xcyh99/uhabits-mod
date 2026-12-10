@@ -60,6 +60,16 @@ class HistoryWidget(
         val widgetView = view as GraphWidgetView
         widgetView.setBackgroundAlpha(preferedBackgroundAlpha)
         if (preferedBackgroundAlpha >= 255) widgetView.setShadowAlpha(0x4f)
+        if (stacked) {
+            val widgetPreferences = (context.applicationContext as org.isoron.uhabits.HabitsApplication)
+                .component.widgetPreferences
+            val defaultColor = org.isoron.uhabits.utils.StyledResources(context)
+                .getColor(org.isoron.uhabits.R.attr.cardBgColor)
+            widgetView.setCardBackgroundStyle(
+                widgetPreferences.getHistoryCardBackgroundColor(id) ?: defaultColor,
+                widgetPreferences.getHistoryCardBackgroundAlpha(id)
+            )
+        }
         val model = HistoryCardPresenter.buildState(
             habit = habit,
             firstWeekday = prefs.firstWeekday,
