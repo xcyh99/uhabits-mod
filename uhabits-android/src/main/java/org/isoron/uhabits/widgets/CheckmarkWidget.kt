@@ -35,7 +35,8 @@ open class CheckmarkWidget(
     protected val habit: Habit,
     stacked: Boolean = false,
     private val fillAvailableBounds: Boolean = stacked,
-    private val maximizeIcon: Boolean = false
+    private val maximizeIcon: Boolean = false,
+    private val useUnmarkedBackgroundStyle: Boolean = false
 ) : BaseWidget(context, widgetId, stacked) {
 
     override val defaultHeight: Int = 125
@@ -56,8 +57,8 @@ open class CheckmarkWidget(
             val widgetPreferences = (context.applicationContext as org.isoron.uhabits.HabitsApplication)
                 .component.widgetPreferences
             setUnmarkedBackgroundStyle(
-                if (stacked) widgetPreferences.getUnmarkedCardBackgroundColor(id) else null,
-                if (stacked) widgetPreferences.getUnmarkedCardBackgroundAlpha(id) else preferedBackgroundAlpha
+                if (useUnmarkedBackgroundStyle) widgetPreferences.getUnmarkedCardBackgroundColor(id) else null,
+                if (useUnmarkedBackgroundStyle) widgetPreferences.getUnmarkedCardBackgroundAlpha(id) else preferedBackgroundAlpha
             )
             activeColor = WidgetTheme().color(habit.color).toInt()
             name = habit.name
