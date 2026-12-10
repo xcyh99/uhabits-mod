@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - dev
+      - 113.13-all-combo-resume-refresh-fix
       - 'widget-day-count-*'
       - feature/custom-colors
       - fix/import-redundant-resort
