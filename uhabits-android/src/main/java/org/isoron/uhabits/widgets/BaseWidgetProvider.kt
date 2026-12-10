@@ -199,6 +199,9 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
             val portrait = widget.portraitRemoteViews
             val views = RemoteViews(landscape, portrait)
             manager.updateAppWidget(widget.id, views)
+            // Notify the collection once, after both orientation RemoteViews are submitted.
+            // Doing this inside getRemoteViews() notified it twice and reloaded StackView cards in waves.
+            if (widget is StackWidget) widget.notifyDataSetChanged(manager)
         }
     }
 }

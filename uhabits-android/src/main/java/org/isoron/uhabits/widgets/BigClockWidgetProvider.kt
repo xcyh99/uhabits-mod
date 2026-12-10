@@ -7,6 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.os.Bundle
+import android.util.TypedValue
 import android.widget.RemoteViews
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
@@ -28,6 +30,15 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         ids.forEach { updateWidget(context, manager, it) }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        updateWidget(context, manager, appWidgetId)
+    }
+
     companion object {
         private const val ACTION_MODE = "org.isoron.uhabits.BIG_CLOCK_WIDGET_MODE"
         private const val EXTRA_MODE = "mode"
@@ -42,6 +53,28 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
             val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
+            val options = manager.getAppWidgetOptions(id)
+            val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+                .takeIf { it > 0 }
+                ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                .takeIf { it > 0 }
+                ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            val available = minOf(widthDp - 8, heightDp - 34).coerceAtLeast(10)
+            val clockTextSize = (available * 0.65f).coerceIn(10f, 42f)
+            val smallTextSize = (clockTextSize * 0.55f).coerceIn(8f, 12f)
+            val horizontalPadding = (clockTextSize * 0.12f).toInt().coerceIn(2, 7)
+            val verticalPadding = (clockTextSize * 0.10f).toInt().coerceIn(2, 7)
+            views.setViewPadding(R.id.big_clock_root, horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
+            listOf(R.id.big_clock_wall_time, R.id.big_clock_chronometer).forEach {
+                views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, clockTextSize)
+            }
+            listOf(R.id.big_clock_mode_label, R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down).forEach {
+                views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, smallTextSize)
+            }
+            listOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down).forEach {
+                views.setViewPadding(it, horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
+            }
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
