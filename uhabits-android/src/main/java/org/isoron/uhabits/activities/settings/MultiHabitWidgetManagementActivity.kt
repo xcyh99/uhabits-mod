@@ -227,7 +227,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                                 val selected = MultiWidgetDisplayMode.fromValue(position)
                                 if (selected == entry.mode) return
                                 widgetPreferences.setWidgetDisplayMode(entry.id, selected.value)
-                                refreshCheckmarkCollection(entry.id)
+                                refreshWidgetLayout(entry.id, entry.provider, selected)
                                 Toast.makeText(
                                     this@MultiHabitWidgetManagementActivity,
                                     "已切换为${modeLabel(selected)}，正在刷新桌面组件",
@@ -490,6 +490,30 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         }
         setContentView(scrollView)
         scrollView.post { scrollView.scrollTo(0, previousScrollY) }
+    }
+
+    /**
+     * A display-mode change alters the outer widget layout, not just collection
+     * data. Rebuild only the selected widget through its owning provider so the
+     * launcher receives the new RemoteViews immediately. This is intentionally
+     * limited to explicit mode changes; routine data refreshes keep the
+     * non-rebinding path that avoids combo-widget flashing.
+     */
+    private fun refreshWidgetLayout(
+        widgetId: Int,
+        provider: Class<out BaseWidgetProvider>,
+        mode: MultiWidgetDisplayMode
+    ) {
+        ComboWidgetTrace.log(
+            this,
+            "ComboMode REFRESH_REQUEST widgetId=$widgetId provider=${provider.simpleName} mode=$mode"
+        )
+        sendBroadcast(
+            Intent(this, provider).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+            }
+        )
     }
 
     /**
