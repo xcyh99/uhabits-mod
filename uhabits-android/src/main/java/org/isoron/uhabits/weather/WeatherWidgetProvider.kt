@@ -1278,6 +1278,24 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    private fun appendTemperature(target: SpannableStringBuilder, value: String) {
+        target.append(value)
+        val degreeStart = target.length
+        target.append("°")
+        target.setSpan(
+            RelativeSizeSpan(DEGREE_SIGN_SCALE),
+            degreeStart,
+            target.length,
+            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        target.setSpan(
+            SuperscriptSpan(),
+            degreeStart,
+            target.length,
+            SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+    }
+
     private fun getChartHeightPx(
         options: Bundle,
         density: Float,
