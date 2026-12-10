@@ -106,11 +106,11 @@ class WidgetUpdater(
         }
         updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = true)
         updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java)
-        updateWidgets(null, HistoryWidgetProvider::class.java, skipStackCollections = true)
-        updateWidgets(null, ScoreWidgetProvider::class.java, skipStackCollections = true)
-        updateWidgets(null, StreakWidgetProvider::class.java, skipStackCollections = true)
-        updateWidgets(null, FrequencyWidgetProvider::class.java, skipStackCollections = true)
-        updateWidgets(null, TargetWidgetProvider::class.java, skipStackCollections = true)
+        updateWidgets(null, HistoryWidgetProvider::class.java, skipMultiHabitCollections = true)
+        updateWidgets(null, ScoreWidgetProvider::class.java, skipMultiHabitCollections = true)
+        updateWidgets(null, StreakWidgetProvider::class.java, skipMultiHabitCollections = true)
+        updateWidgets(null, FrequencyWidgetProvider::class.java, skipMultiHabitCollections = true)
+        updateWidgets(null, TargetWidgetProvider::class.java, skipMultiHabitCollections = true)
     }
 
     private fun updateWidgets(
