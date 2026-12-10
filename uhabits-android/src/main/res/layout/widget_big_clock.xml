@@ -34,7 +34,7 @@
             android:textColor="#FFFFFFFF"
             android:textSize="42sp"
             android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="18sp"
+            android:autoSizeMinTextSize="8sp"
             android:autoSizeMaxTextSize="42sp"
             android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
@@ -48,6 +48,10 @@
             android:format="%s"
             android:textColor="#FFFFFFFF"
             android:textSize="42sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="42sp"
+            android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
             android:maxLines="1"
             android:visibility="gone" />
@@ -64,7 +68,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="7dp"
+            android:padding="2dp"
             android:text="时间"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp" />
