@@ -36,4 +36,18 @@ object ComboWidgetTrace {
         val file = File(context.applicationContext.filesDir, FILE_NAME)
         return if (file.exists()) file.readText() else ""
     }
+
+    /** Clears all previous diagnostic entries so the next reproduction starts clean. */
+    fun clear(context: Context) {
+        try {
+            synchronized(lock) {
+                val file = File(context.applicationContext.filesDir, FILE_NAME)
+                if (file.exists()) file.writeText("")
+            }
+            Log.i(TAG, "Diagnostic trace cleared")
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to clear diagnostic trace", e)
+            throw e
+        }
+    }
 }
