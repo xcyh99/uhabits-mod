@@ -120,10 +120,31 @@ class WidgetUpdater(
             ComponentName(context, providerClass)
         )
 
+        val manager = AppWidgetManager.getInstance(context)
+        val stackWidgetType = when (providerClass) {
+            CheckmarkWidgetProvider::class.java -> StackWidgetType.CHECKMARK
+            HistoryWidgetProvider::class.java -> StackWidgetType.HISTORY
+            ScoreWidgetProvider::class.java -> StackWidgetType.SCORE
+            StreakWidgetProvider::class.java -> StackWidgetType.STREAKS
+            FrequencyWidgetProvider::class.java -> StackWidgetType.FREQUENCY
+            TargetWidgetProvider::class.java -> StackWidgetType.TARGET
+            else -> null
+        }
+
         val modifiedWidgetIds = widgetIds.filter { widgetId ->
             val habitIds = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
             val matchesModifiedHabit = modifiedHabitId == null || habitIds.contains(modifiedHabitId)
             val isMultiHabitCollection = habitIds.size > 1
+            if (matchesModifiedHabit && isMultiHabitCollection && !skipMultiHabitCollections) {
+                // Refresh the collection data explicitly on real data updates.
+                // StackWidget.getRemoteViews() must not do this on every redraw:
+                // that makes launchers briefly show an empty/partial card stack.
+                if (stackWidgetType != null) {
+                    val mode = MultiWidgetDisplayMode.fromValue(widgetPrefs.getWidgetDisplayMode(widgetId))
+                    val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, stackWidgetType)
+                    manager.notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
+                }
+            }
             matchesModifiedHabit && !(skipMultiHabitCollections && isMultiHabitCollection)
         }
 
