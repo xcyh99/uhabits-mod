@@ -97,14 +97,14 @@ class WidgetUpdater(
      * provider update. Rebuilding them here makes launchers briefly show the
      * first/loading card and then populate the remaining cards one by one.
      * Their data is already kept current by command updates; avoid this extra
-     * resume refresh for STACK collections unless the logical day changed.
+     * resume refresh for multi-habit combination widgets unless the logical day changed.
      */
     fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
         if (logicalDayChanged) {
             updateWidgets()
             return
         }
-        updateWidgets(null, CheckmarkWidgetProvider::class.java, skipStackCollections = true)
+        updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = true)
         updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java)
         updateWidgets(null, HistoryWidgetProvider::class.java, skipStackCollections = true)
         updateWidgets(null, ScoreWidgetProvider::class.java, skipStackCollections = true)
@@ -116,7 +116,7 @@ class WidgetUpdater(
     private fun updateWidgets(
         modifiedHabitId: Long?,
         providerClass: Class<*>,
-        skipStackCollections: Boolean = false
+        skipMultiHabitCollections: Boolean = false
     ) {
         val widgetIds = AppWidgetManager.getInstance(context).getAppWidgetIds(
             ComponentName(context, providerClass)
@@ -128,10 +128,8 @@ class WidgetUpdater(
                 widgetPrefs.getHabitIdsFromWidgetId(w).contains(modifiedHabitId)
             }
         }.filterNot { widgetId ->
-            skipStackCollections &&
-                widgetPrefs.getHabitIdsFromWidgetId(widgetId).size > 1 &&
-                MultiWidgetDisplayMode.fromValue(widgetPrefs.getWidgetDisplayMode(widgetId)) ==
-                MultiWidgetDisplayMode.STACK
+            skipMultiHabitCollections &&
+                widgetPrefs.getHabitIdsFromWidgetId(widgetId).size > 1
         }
 
         context.sendBroadcast(
