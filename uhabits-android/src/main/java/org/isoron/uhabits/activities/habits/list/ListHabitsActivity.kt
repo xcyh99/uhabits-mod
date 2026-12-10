@@ -151,7 +151,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onResume() {
-        (application as HabitsApplication).refreshTodayIfNeeded()
+        val logicalDayChanged = (application as HabitsApplication).refreshTodayIfNeeded()
         // Refresh configurable drawing thresholds and widths after returning from Settings.
         component.themeSwitcher.apply()
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
@@ -184,7 +184,13 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         taskRunner.run {
             try {
                 AutoBackup(this@ListHabitsActivity).run()
-                appComponent.widgetUpdater.updateWidgets()
+                if (logicalDayChanged) {
+                    appComponent.widgetUpdater.updateWidgets()
+                } else {
+                    // Keep non-stacked widgets and the other collection modes fresh,
+                    // but avoid restarting StackView's per-card loading animation.
+                    appComponent.widgetUpdater.updateWidgetsOnResume()
+                }
             } catch (e: Exception) {
                 Log.e("ListHabitActivity", "TaskRunner failed", e)
             }
