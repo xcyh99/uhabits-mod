@@ -1201,11 +1201,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             textSize = DAILY_TEMPERATURE_BASE_SP * scaledDensity
         }
 
-        val widestPair = values.maxOf { (high, low) -> measurePaint.measureText("$high/$low") }
+        // Drop the degree mark only in very narrow 1- and 2-cell layouts.
+        val compactNarrow = columnWidthPx < 25f
+        val degreeSuffix = if (compactNarrow) "" else "°"
+        val widestPair = values.maxOf { (high, low) ->
+            measurePaint.measureText("$high$degreeSuffix/$low$degreeSuffix")
+        }
         val oneLine = widestPair <= columnWidthPx
 
         val textSizeSp = if (oneLine) {
-            if (columnWidthPx < 25f) 7f else DAILY_TEMPERATURE_BASE_SP
+            if (compactNarrow) 7f else DAILY_TEMPERATURE_BASE_SP
         } else {
             // Two lines must occupy about the same visual height as one normal line.
             // Start smaller even when each number fits horizontally, then shrink
@@ -1225,12 +1230,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val (high, low) = values[index]
             val text = SpannableStringBuilder()
             text.append(high)
+            text.append(degreeSuffix)
             if (oneLine) {
                 text.append("/")
                 text.append(low)
+                text.append(degreeSuffix)
             } else {
                 text.append("\n")
                 text.append(low)
+                text.append(degreeSuffix)
             }
             views.setTextViewText(tempIds[index], text)
             views.setTextViewTextSize(
