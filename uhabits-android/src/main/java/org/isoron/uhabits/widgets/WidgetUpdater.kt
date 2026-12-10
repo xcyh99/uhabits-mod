@@ -49,10 +49,16 @@ class WidgetUpdater(
 ) : CommandRunner.Listener {
 
     override fun onCommandFinished(command: Command) {
+        val reason = "command:${command.javaClass.simpleName}"
+        ComboWidgetTrace.log(
+            context,
+            "WidgetUpdater onCommandFinished command=${command.javaClass.name} " +
+                "modifiedHabitId=${(command as? CreateRepetitionCommand)?.habit?.id ?: "all"}"
+        )
         if (command is CreateRepetitionCommand) {
-            updateWidgets(command.habit.id)
+            updateWidgets(command.habit.id, reason)
         } else {
-            updateWidgets()
+            updateWidgets(null, reason)
         }
     }
 
@@ -78,15 +84,19 @@ class WidgetUpdater(
         intentScheduler.scheduleWidgetUpdate(timestamp)
     }
 
-    fun updateWidgets(modifiedHabitId: Long?) {
+    fun updateWidgets(modifiedHabitId: Long?, reason: String = "explicit") {
+        ComboWidgetTrace.log(
+            context,
+            "WidgetUpdater updateWidgets scheduled reason=${reason} modifiedHabitId=${modifiedHabitId ?: "all"}"
+        )
         taskRunner.execute {
-            updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java)
-            updateWidgets(modifiedHabitId, DaysSinceLastCheckinWidgetProvider::class.java)
-            updateWidgets(modifiedHabitId, HistoryWidgetProvider::class.java)
-            updateWidgets(modifiedHabitId, ScoreWidgetProvider::class.java)
-            updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java)
-            updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java)
-            updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java)
+            updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java, reason = reason)
+            updateWidgets(modifiedHabitId, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason)
+            updateWidgets(modifiedHabitId, HistoryWidgetProvider::class.java, reason = reason)
+            updateWidgets(modifiedHabitId, ScoreWidgetProvider::class.java, reason = reason)
+            updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java, reason = reason)
+            updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java, reason = reason)
+            updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java, reason = reason)
         }
     }
 
@@ -96,25 +106,28 @@ class WidgetUpdater(
      * briefly rebuilding their cards. A logical-day change still refreshes all.
      */
     fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
+        val reason = if (logicalDayChanged) "activity_resume_logical_day_changed" else "activity_resume_ordinary"
+        ComboWidgetTrace.log(context, "WidgetUpdater updateWidgetsOnResume reason=${reason} logicalDayChanged=${logicalDayChanged}")
         if (logicalDayChanged) {
-            updateWidgets()
+            updateWidgets(null, reason)
             return
         }
         taskRunner.execute {
-            updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = true)
-            updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java)
-            updateWidgets(null, HistoryWidgetProvider::class.java, skipMultiHabitCollections = true)
-            updateWidgets(null, ScoreWidgetProvider::class.java, skipMultiHabitCollections = true)
-            updateWidgets(null, StreakWidgetProvider::class.java, skipMultiHabitCollections = true)
-            updateWidgets(null, FrequencyWidgetProvider::class.java, skipMultiHabitCollections = true)
-            updateWidgets(null, TargetWidgetProvider::class.java, skipMultiHabitCollections = true)
+            updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
+            updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason)
+            updateWidgets(null, HistoryWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
+            updateWidgets(null, ScoreWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
+            updateWidgets(null, StreakWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
+            updateWidgets(null, FrequencyWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
+            updateWidgets(null, TargetWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
         }
     }
 
     private fun updateWidgets(
         modifiedHabitId: Long?,
         providerClass: Class<*>,
-        skipMultiHabitCollections: Boolean = false
+        skipMultiHabitCollections: Boolean = false,
+        reason: String = "unspecified"
     ) {
         val widgetIds = AppWidgetManager.getInstance(context).getAppWidgetIds(
             ComponentName(context, providerClass)
@@ -148,6 +161,12 @@ class WidgetUpdater(
             matchesModifiedHabit && !(skipMultiHabitCollections && isMultiHabitCollection)
         }
 
+        ComboWidgetTrace.log(
+            context,
+            "WidgetUpdater SEND_APPWIDGET_UPDATE reason=${reason} provider=${providerClass.simpleName} " +
+                "modifiedHabitId=${modifiedHabitId ?: "all"} skipMultiHabitCollections=${skipMultiHabitCollections} " +
+                "installedIds=${widgetIds.contentToString()} broadcastIds=${modifiedWidgetIds.toIntArray().contentToString()}"
+        )
         context.sendBroadcast(
             Intent(context, providerClass).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
