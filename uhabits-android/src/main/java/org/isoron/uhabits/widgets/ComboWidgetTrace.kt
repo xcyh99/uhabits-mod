@@ -14,9 +14,21 @@ object ComboWidgetTrace {
     private const val FILE_NAME = "combo_widget_trace.log"
     private const val MAX_BYTES = 128 * 1024
     private const val KEEP_BYTES = 64 * 1024
+    private const val PREFS_NAME = "diagnostic_trace_settings"
+    private const val KEY_ENABLED = "recording_enabled"
     private val lock = Any()
 
+    fun isEnabled(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ENABLED, true)
+
+    fun setEnabled(context: Context, enabled: Boolean) {
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_ENABLED, enabled).apply()
+    }
+
     fun log(context: Context, message: String) {
+        if (!isEnabled(context)) return
         Log.i(TAG, message)
         try {
             synchronized(lock) {
