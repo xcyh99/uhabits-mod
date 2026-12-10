@@ -30,6 +30,7 @@ on:
       - 113.5-manual-status-dot-2dp
       - 113.6-manual-status-short-line
       - 113.7-manual-navigation-half
+      - 113.8-full-backup-audit
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
