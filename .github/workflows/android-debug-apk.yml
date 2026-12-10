@@ -35,6 +35,7 @@ on:
       - 113.9-weather-forecast-narrow-fit
       - 113.10-weather-forecast-spacing
       - 113.11-restore-forecast-temperature-degree
+      - 113.12-widget-stability-and-clock-resize
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -218,6 +219,7 @@ jobs:
             113.8-full-backup-audit) OUTPUT_NAME="ShiziHabits-113.8.apk" ;;
             113.9-weather-forecast-narrow-fit) OUTPUT_NAME="ShiziHabits-113.9.apk" ;;
             113.10-weather-forecast-spacing) OUTPUT_NAME="ShiziHabits-113.10.apk" ;;\n            113.11-restore-forecast-temperature-degree) OUTPUT_NAME="ShiziHabits-113.11.apk" ;;
+            113.12-widget-stability-and-clock-resize) OUTPUT_NAME="ShiziHabits-113.12.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
