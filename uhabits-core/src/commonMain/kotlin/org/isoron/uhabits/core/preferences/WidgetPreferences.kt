@@ -51,9 +51,28 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
         return storage.getLong(getDisplayModeKey(widgetId), 0L).toInt()
     }
 
+    open fun getUnmarkedCardBackgroundColor(widgetId: Int): Int? {
+        val value = storage.getLong(getUnmarkedCardColorKey(widgetId), Long.MIN_VALUE)
+        return if (value == Long.MIN_VALUE) null else value.toInt()
+    }
+
+    open fun setUnmarkedCardBackgroundColor(widgetId: Int, color: Int?) {
+        val key = getUnmarkedCardColorKey(widgetId)
+        if (color == null) storage.remove(key) else storage.putLong(key, color.toLong())
+    }
+
+    open fun getUnmarkedCardBackgroundAlpha(widgetId: Int): Int =
+        storage.getLong(getUnmarkedCardAlphaKey(widgetId), 255L).toInt().coerceIn(0, 255)
+
+    open fun setUnmarkedCardBackgroundAlpha(widgetId: Int, alpha: Int) {
+        storage.putLong(getUnmarkedCardAlphaKey(widgetId), alpha.coerceIn(0, 255).toLong())
+    }
+
     open fun removeWidget(id: Int) {
         storage.remove(getHabitIdKey(id))
         storage.remove(getDisplayModeKey(id))
+        storage.remove(getUnmarkedCardColorKey(id))
+        storage.remove(getUnmarkedCardAlphaKey(id))
     }
 
     open fun getSnoozeTime(id: Long): Long {
@@ -67,6 +86,10 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
     private fun getDisplayModeKey(id: Int): String {
         return format("widget-%06d-display-mode", id)
     }
+
+    private fun getUnmarkedCardColorKey(id: Int): String = format("widget-%06d-unmarked-bg-color", id)
+
+    private fun getUnmarkedCardAlphaKey(id: Int): String = format("widget-%06d-unmarked-bg-alpha", id)
 
     private fun getSnoozeKey(id: Long): String {
         return format("snooze-%06d", id.toInt())
