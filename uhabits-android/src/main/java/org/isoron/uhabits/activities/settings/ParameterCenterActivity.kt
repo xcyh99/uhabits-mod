@@ -61,6 +61,21 @@ class ParameterCenterActivity : AppCompatActivity() {
                 setOnClickListener {
                     if (key == "weatherForecast") {
                         startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
+                    } else if (key == "comboWidgetTrace") {
+                        val trace = org.isoron.uhabits.widgets.ComboWidgetTrace.read(this@ParameterCenterActivity)
+                        if (trace.isBlank()) {
+                            android.app.AlertDialog.Builder(this@ParameterCenterActivity)
+                                .setMessage("还没有诊断记录。请先从十字习惯 APP 切换到桌面，等组合组件闪动出现后，再回来导出。")
+                                .setPositiveButton("知道了", null)
+                                .show()
+                        } else {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "十字习惯 组合组件闪动诊断记录")
+                                putExtra(Intent.EXTRA_TEXT, trace)
+                            }
+                            startActivity(Intent.createChooser(shareIntent, "导出组合组件诊断记录"))
+                        }
                     } else {
                         startActivity(Intent(this@ParameterCenterActivity, SettingsActivity::class.java)
                             .putExtra("open_preference_key", key))
@@ -95,6 +110,7 @@ class ParameterCenterActivity : AppCompatActivity() {
         item("白边参数", "设置 APP 与桌面组件的白边阈值和宽度", "whiteOutline")
         item("启动首页设置", "选择每次打开 APP 时首先显示的页面", "startupPage")
         item("天气预报", "查看实时天气、未来预报与历史天气", "weatherForecast")
+        item("组合组件闪动诊断", "复现闪动后，导出记录并发送给开发者分析", "comboWidgetTrace")
 
         setContentView(ScrollView(this).apply {
             isFillViewport = true
