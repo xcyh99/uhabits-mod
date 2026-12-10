@@ -76,6 +76,14 @@ class CheckmarkWidgetView : HabitWidgetView {
     var entryState = 0
     var isNumerical = false
     private var preferences: Preferences? = null
+    private var unmarkedBackgroundColor: Int? = null
+    private var unmarkedBackgroundAlpha: Int = 255
+
+    fun setUnmarkedBackgroundStyle(color: Int?, alpha: Int) {
+        unmarkedBackgroundColor = color
+        unmarkedBackgroundAlpha = alpha.coerceIn(0, 255)
+    }
+
 
     constructor(context: Context?) : super(context) {
         init()
@@ -135,9 +143,9 @@ class CheckmarkWidgetView : HabitWidgetView {
                 frame!!.setBackgroundDrawable(background)
             }
             NO, UNKNOWN -> {
-                bgColor = res.getColor(R.attr.cardBgColor)
-                fgColor = getContrastingTextColor(bgColor, widgetBackgroundAlpha, isDarkTheme)
-                setWidgetBackgroundColor(bgColor)
+                bgColor = unmarkedBackgroundColor ?: res.getColor(R.attr.cardBgColor)
+                fgColor = getContrastingTextColor(bgColor, unmarkedBackgroundAlpha, isDarkTheme)
+                setWidgetBackgroundColor(bgColor, unmarkedBackgroundAlpha)
             }
             else -> {
                 bgColor = res.getColor(R.attr.cardBgColor)
