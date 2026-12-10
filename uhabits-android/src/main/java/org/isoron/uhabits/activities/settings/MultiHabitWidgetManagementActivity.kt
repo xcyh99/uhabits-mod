@@ -22,6 +22,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.R
 import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.widgets.BaseWidgetProvider
+import org.isoron.uhabits.widgets.ComboWidgetTrace
 import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
 import org.isoron.uhabits.widgets.FrequencyWidgetProvider
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
@@ -241,6 +242,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                                     setDialogTitle("未打卡卡片背景颜色")
                                     setListener { picked ->
                                         widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, picked.argb)
+                                        ComboWidgetTrace.log(this@MultiHabitWidgetManagementActivity, "UnmarkedStyle SAVE color widgetId=${entry.id} color=${String.format("#%08X", picked.argb)} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(entry.id)}")
                                         refreshCheckmarkCollection(entry.id)
                                         render()
                                     }
@@ -264,6 +266,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                                     alphaLabel.text = "背景透明度：${progress * 100 / 255}%"
                                     if (fromUser) {
                                         widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, progress)
+                                        ComboWidgetTrace.log(this@MultiHabitWidgetManagementActivity, "UnmarkedStyle SAVE alpha widgetId=${entry.id} alpha=$progress color=${widgetPreferences.getUnmarkedCardBackgroundColor(entry.id)?.let { String.format("#%08X", it) } ?: "default"}")
 
                                     }
                                 }
@@ -280,6 +283,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                             setOnClickListener {
                                 widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, null)
                                 widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, 255)
+                                ComboWidgetTrace.log(this@MultiHabitWidgetManagementActivity, "UnmarkedStyle RESET widgetId=${entry.id}")
                                 refreshCheckmarkCollection(entry.id)
                                 render()
                             }
@@ -308,6 +312,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
         val mode = MultiWidgetDisplayMode.fromValue(widgetPreferences.getWidgetDisplayMode(widgetId))
         val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, StackWidgetType.CHECKMARK)
+        ComboWidgetTrace.log(this, "UnmarkedStyle NOTIFY widgetId=$widgetId mode=$mode adapterViewId=$adapterViewId color=${widgetPreferences.getUnmarkedCardBackgroundColor(widgetId)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId)}")
         AppWidgetManager.getInstance(this).notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
     }
 
