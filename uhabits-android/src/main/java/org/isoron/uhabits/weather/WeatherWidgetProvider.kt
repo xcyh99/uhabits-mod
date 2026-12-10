@@ -623,8 +623,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             WeatherWidgetSettingsActivity.PREF_FORECAST_HEIGHT,
             WeatherWidgetSettingsActivity.DEFAULT_FORECAST_HEIGHT
         ).coerceIn(24, 300)
-        val dayLabelHeightDp = (forecastHeightDp * 0.26f).roundToInt().coerceAtLeast(1)
-        val dayIconHeightDp = (forecastHeightDp * 0.46f).roundToInt().coerceAtLeast(1)
+        val dayLabelHeightDp = (forecastHeightDp * 0.23f).roundToInt().coerceAtLeast(1)
+        // Tighten the vertical gaps around the icon; give the temperature row more room.
+        val dayIconHeightDp = (forecastHeightDp * 0.39f).roundToInt().coerceAtLeast(1)
         val dayTempHeightDp = (forecastHeightDp - dayLabelHeightDp - dayIconHeightDp).coerceAtLeast(1)
         views.setViewPadding(R.id.weather_day_desc_row, 0, 0, 0, 0)
         fun fitForecastTextSizes() {
@@ -639,7 +640,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val iconSizeByWidth = (columnWidthDp * 0.72f).coerceIn(6f, 20f)
                 if (dayId != 0) views.setTextViewTextSize(dayId, TypedValue.COMPLEX_UNIT_SP, (dayLabelHeightDp * 0.72f).coerceIn(6f, 10f))
                 if (iconId != 0) views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, minOf(iconSizeByHeight, iconSizeByWidth))
-                if (tempId != 0) views.setTextViewTextSize(tempId, TypedValue.COMPLEX_UNIT_SP, (dayTempHeightDp * 0.72f).coerceIn(6f, 9f))
+                // Temperature size is calculated once for all seven columns in setDailyTemperatures().
             }
         }
         for (index in 0..6) {
@@ -1200,17 +1201,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             textSize = DAILY_TEMPERATURE_BASE_SP * scaledDensity
         }
 
-        val widestPair = values.maxOf { (high, low) -> measurePaint.measureText("$high°/$low°") }
+        val widestPair = values.maxOf { (high, low) -> measurePaint.measureText("$high/$low") }
         val oneLine = widestPair <= columnWidthPx
 
         val textSizeSp = if (oneLine) {
-            DAILY_TEMPERATURE_BASE_SP
+            if (columnWidthPx < 25f) 7f else DAILY_TEMPERATURE_BASE_SP
         } else {
             // Two lines must occupy about the same visual height as one normal line.
             // Start smaller even when each number fits horizontally, then shrink
             // the shared size further only when a column is exceptionally narrow.
             val widestSingle = values.maxOf { (high, low) ->
-                maxOf(measurePaint.measureText("$high°"), measurePaint.measureText("$low°"))
+                maxOf(measurePaint.measureText(high), measurePaint.measureText(low))
             }
             if (widestSingle <= columnWidthPx) {
                 DAILY_TEMPERATURE_TWO_LINE_SP
@@ -1223,10 +1224,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         for (index in 0..6) {
             val (high, low) = values[index]
             val text = SpannableStringBuilder()
-            appendTemperature(text, high)
+            text.append(high)
             if (oneLine) {
                 text.append("/")
-                appendTemperature(text, low)
+                text.append(low)
             } else {
                 text.append("\n")
                 appendTemperature(text, low)
@@ -1260,24 +1261,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 degreeStart = indexOf("°", degreeEnd)
             }
         }
-    }
-
-    private fun appendTemperature(target: SpannableStringBuilder, value: String) {
-        target.append(value)
-        val degreeStart = target.length
-        target.append("°")
-        target.setSpan(
-            RelativeSizeSpan(DEGREE_SIGN_SCALE),
-            degreeStart,
-            target.length,
-            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-        target.setSpan(
-            SuperscriptSpan(),
-            degreeStart,
-            target.length,
-            SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
     }
 
     private fun getChartHeightPx(
@@ -1365,9 +1348,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val DEFAULT_WIDGET_HEIGHT_DP = 161
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 32
-        private const val DAILY_TEMPERATURE_BASE_SP = 9f
-        private const val DAILY_TEMPERATURE_TWO_LINE_SP = 6.5f
-        private const val DAILY_TEMPERATURE_MIN_SP = 4.5f
+        private const val DAILY_TEMPERATURE_BASE_SP = 8f
+        private const val DAILY_TEMPERATURE_TWO_LINE_SP = 5.5f
+        private const val DAILY_TEMPERATURE_MIN_SP = 4f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
         private const val HOURLY_HORIZONTAL_PADDING_DP = 8
         private const val HOURLY_ARROW_WIDTH_DP = 20
