@@ -53,19 +53,20 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             )
             val compact = widthDp < 90 || heightDp < 82
             val veryCompact = widthDp < 65 || heightDp < 58
+            val paddingPx = ((if (compact) 2f else 8f) * context.resources.displayMetrics.density).toInt()
             views.setViewPadding(
                 R.id.big_clock_root,
-                if (compact) 2 else 8,
-                if (compact) 2 else 8,
-                if (compact) 2 else 8,
-                if (compact) 2 else 8
+                paddingPx,
+                paddingPx,
+                paddingPx,
+                paddingPx
             )
             views.setViewVisibility(R.id.big_clock_tabs, if (compact) android.view.View.GONE else android.view.View.VISIBLE)
             views.setViewVisibility(R.id.big_clock_mode_label, if (veryCompact) android.view.View.GONE else android.view.View.VISIBLE)
             views.setTextViewTextSize(
                 R.id.big_clock_chronometer,
                 android.util.TypedValue.COMPLEX_UNIT_SP,
-                if (compact) (widthDp * 0.48f).coerceIn(10f, 30f) else 42f
+                if (compact) (widthDp * 0.24f).coerceIn(10f, 30f) else 42f
             )
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
