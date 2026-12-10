@@ -27,6 +27,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import java.util.Calendar
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat.checkSelfPermission
@@ -60,6 +61,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     private val scope = CoroutineScope(Dispatchers.Main)
 
     private var permissionAlreadyRequested = false
+    private var lastWidgetRefreshLogicalDay: String? = null
     private val permissionLauncher =
         registerForActivityResult(RequestPermission()) { isGranted: Boolean ->
             if (isGranted) {
@@ -181,10 +183,19 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             }
         }
 
+        val logicalDayCalendar = Calendar.getInstance().apply {
+            add(Calendar.HOUR_OF_DAY, -prefs.midnightDelayHours)
+        }
+        val logicalDayKey = "${logicalDayCalendar.get(Calendar.YEAR)}-" +
+            "${logicalDayCalendar.get(Calendar.MONTH)}-" +
+            "${logicalDayCalendar.get(Calendar.DAY_OF_MONTH)}"
+        val logicalDayChanged = lastWidgetRefreshLogicalDay != logicalDayKey
+        lastWidgetRefreshLogicalDay = logicalDayKey
+
         taskRunner.run {
             try {
                 AutoBackup(this@ListHabitsActivity).run()
-                appComponent.widgetUpdater.updateWidgets()
+                appComponent.widgetUpdater.updateWidgetsOnResume(logicalDayChanged)
             } catch (e: Exception) {
                 Log.e("ListHabitActivity", "TaskRunner failed", e)
             }
