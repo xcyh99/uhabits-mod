@@ -28,7 +28,6 @@ import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import java.util.Calendar
-import java.util.Calendar
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat.checkSelfPermission
