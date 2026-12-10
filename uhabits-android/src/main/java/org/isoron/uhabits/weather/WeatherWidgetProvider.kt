@@ -1183,6 +1183,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
      * All seven columns share the same line count and font size. The degree
      * sign is superscripted and reduced so it consumes less horizontal space.
      */
+    /**
+     * All seven columns share one line count and font size. Degree marks use
+     * the original 113 styling (62% size, superscript) and remain visible when
+     * the available column width can accommodate them.
+     */
     private fun setDailyTemperatures(
         views: RemoteViews,
         pairs: List<Pair<Int, Int>?>,
@@ -1193,59 +1198,64 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
         val density = android.content.res.Resources.getSystem().displayMetrics.density
         val scaledDensity = android.content.res.Resources.getSystem().displayMetrics.scaledDensity
-        // Leave a small per-column safety margin for launcher/widget-host insets.
-        // This deliberately favors a compact two-line temperature over clipped digits.
         val columnWidthPx = (((widgetWidthDp - DAILY_ROW_HORIZONTAL_PADDING_DP) / 7f) - 1.5f)
             .coerceAtLeast(1f) * density
         val measurePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             textSize = DAILY_TEMPERATURE_BASE_SP * scaledDensity
         }
+        val degreeWidth = measurePaint.measureText("°") * DEGREE_SIGN_SCALE
+        fun measuredTemperature(value: String, includeDegree: Boolean): Float =
+            measurePaint.measureText(value) + if (includeDegree) degreeWidth else 0f
 
-        // Omit degree marks in the 7-day forecast so the temperature digits
-        // have more room, especially in narrow 1- and 2-cell widgets.
-        val compactNarrow = columnWidthPx < 25f
-        val degreeSuffix = ""
+        // Keep the original 113 maximum (9sp). The degree mark is included
+        // in width calculations at its original 62% relative size.
         val widestPair = values.maxOf { (high, low) ->
-            measurePaint.measureText("$high$degreeSuffix/$low$degreeSuffix")
+            measuredTemperature(high, true) + measurePaint.measureText("/") +
+                measuredTemperature(low, true)
         }
         val oneLine = widestPair <= columnWidthPx
 
-        val textSizeSp = if (oneLine) {
-            if (compactNarrow) 7f else DAILY_TEMPERATURE_BASE_SP
+        val twoLineSizeSp = if (oneLine) {
+            DAILY_TEMPERATURE_BASE_SP
         } else {
-            // Two lines must occupy about the same visual height as one normal line.
-            // Start smaller even when each number fits horizontally, then shrink
-            // the shared size further only when a column is exceptionally narrow.
-            val widestSingle = values.maxOf { (high, low) ->
-                maxOf(measurePaint.measureText(high), measurePaint.measureText(low))
+            val widestSingleAtBase = values.maxOf { (high, low) ->
+                maxOf(measuredTemperature(high, true), measuredTemperature(low, true))
             }
-            if (widestSingle <= columnWidthPx) {
+            val baseTwoLineWidth = widestSingleAtBase * DAILY_TEMPERATURE_TWO_LINE_SP /
+                DAILY_TEMPERATURE_BASE_SP
+            if (baseTwoLineWidth <= columnWidthPx) {
                 DAILY_TEMPERATURE_TWO_LINE_SP
             } else {
-                (DAILY_TEMPERATURE_TWO_LINE_SP * columnWidthPx / widestSingle)
+                (DAILY_TEMPERATURE_TWO_LINE_SP * columnWidthPx / widestSingleAtBase)
                     .coerceIn(DAILY_TEMPERATURE_MIN_SP, DAILY_TEMPERATURE_TWO_LINE_SP)
             }
+        }
+
+        // If even the smallest permitted two-line value cannot fit with °,
+        // preserve readable temperature digits and omit only the degree mark.
+        val showDegree = oneLine || values.all { (high, low) ->
+            maxOf(
+                measuredTemperature(high, true),
+                measuredTemperature(low, true)
+            ) * twoLineSizeSp / DAILY_TEMPERATURE_BASE_SP <= columnWidthPx
         }
 
         for (index in 0..6) {
             val (high, low) = values[index]
             val text = SpannableStringBuilder()
-            text.append(high)
-            text.append(degreeSuffix)
+            if (showDegree) appendTemperature(text, high) else text.append(high)
             if (oneLine) {
                 text.append("/")
-                text.append(low)
-                text.append(degreeSuffix)
+                if (showDegree) appendTemperature(text, low) else text.append(low)
             } else {
                 text.append("\n")
-                text.append(low)
-                text.append(degreeSuffix)
+                if (showDegree) appendTemperature(text, low) else text.append(low)
             }
             views.setTextViewText(tempIds[index], text)
             views.setTextViewTextSize(
                 tempIds[index],
                 TypedValue.COMPLEX_UNIT_SP,
-                textSizeSp
+                twoLineSizeSp
             )
         }
     }
@@ -1357,9 +1367,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private const val DEFAULT_WIDGET_HEIGHT_DP = 161
         private const val CHART_VERTICAL_PADDING_DP = 4
         private const val CHART_MIN_HEIGHT_DP = 32
-        private const val DAILY_TEMPERATURE_BASE_SP = 8f
+        private const val DAILY_TEMPERATURE_BASE_SP = 9f
         private const val DAILY_TEMPERATURE_TWO_LINE_SP = 6.5f
-        private const val DAILY_TEMPERATURE_MIN_SP = 5f
+        private const val DAILY_TEMPERATURE_MIN_SP = 5.5f
         private const val DAILY_ROW_HORIZONTAL_PADDING_DP = 10f
         private const val HOURLY_HORIZONTAL_PADDING_DP = 8
         private const val HOURLY_ARROW_WIDTH_DP = 20
