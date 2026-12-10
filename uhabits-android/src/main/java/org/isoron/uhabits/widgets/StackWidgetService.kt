@@ -39,7 +39,18 @@ import org.isoron.uhabits.intents.PendingIntentFactory
 import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
 
 class StackWidgetService : RemoteViewsService() {
+    override fun onCreate() {
+        super.onCreate()
+        Log.i("ComboWidgetTrace", "StackWidgetService onCreate")
+    }
+
+    override fun onDestroy() {
+        Log.i("ComboWidgetTrace", "StackWidgetService onDestroy")
+        super.onDestroy()
+    }
+
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
+        Log.i("ComboWidgetTrace", "StackWidgetService onGetViewFactory widgetId=${intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)} type=${intent.getIntExtra(WIDGET_TYPE, -1)} mode=${intent.getIntExtra(DISPLAY_MODE, -1)} habits=${intent.getStringExtra(HABIT_IDS)}")
         return StackRemoteViewsFactory(this.applicationContext, intent)
     }
 
@@ -59,8 +70,12 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     private val habitIds: LongArray
     private val widgetType: StackWidgetType
     private val displayMode: MultiWidgetDisplayMode
-    override fun onCreate() {}
-    override fun onDestroy() {}
+    override fun onCreate() {
+        Log.i("ComboWidgetTrace", "Factory onCreate widgetId=$widgetId mode=$displayMode type=$widgetType")
+    }
+    override fun onDestroy() {
+        Log.i("ComboWidgetTrace", "Factory onDestroy widgetId=$widgetId mode=$displayMode type=$widgetType")
+    }
     override fun getCount(): Int {
         return habitIds.size
     }
@@ -191,6 +206,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     }
 
     override fun onDataSetChanged() {
+        Log.i("ComboWidgetTrace", "Factory onDataSetChanged widgetId=$widgetId mode=$displayMode type=$widgetType")
     }
 
     init {
@@ -204,5 +220,6 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
             intent.getIntExtra(StackWidgetService.DISPLAY_MODE, MultiWidgetDisplayMode.STACK.value)
         )
         habitIds = splitLongs(habitIdsStr)
+        Log.i("ComboWidgetTrace", "Factory init widgetId=$widgetId mode=$displayMode type=$widgetType count=${habitIds.size} ids=$habitIdsStr")
     }
 }
