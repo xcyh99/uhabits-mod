@@ -221,7 +221,8 @@ jobs:
             113.9-weather-forecast-narrow-fit) OUTPUT_NAME="ShiziHabits-113.9.apk" ;;
             113.10-weather-forecast-spacing) OUTPUT_NAME="ShiziHabits-113.10.apk" ;;
             113.11-restore-forecast-temperature-degree) OUTPUT_NAME="ShiziHabits-113.11.apk" ;;
-            113.12-resume-stack-refresh-and-clock-resize) OUTPUT_NAME="ShiziHabits-113.12.apk" ;;\n            113.13-all-combo-resume-refresh-fix) OUTPUT_NAME="ShiziHabits-113.13.apk" ;;
+            113.12-resume-stack-refresh-and-clock-resize) OUTPUT_NAME="ShiziHabits-113.12.apk" ;;
+            113.13-all-combo-resume-refresh-fix) OUTPUT_NAME="ShiziHabits-113.13.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
