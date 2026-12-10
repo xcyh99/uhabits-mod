@@ -28,6 +28,15 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         ids.forEach { updateWidget(context, manager, it) }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        updateWidget(context, manager, appWidgetId)
+    }
+
     companion object {
         private const val ACTION_MODE = "org.isoron.uhabits.BIG_CLOCK_WIDGET_MODE"
         private const val EXTRA_MODE = "mode"
@@ -41,7 +50,24 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
+            val options = manager.getAppWidgetOptions(id)
+            val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150)
+            val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 72)
+            val compact = widthDp < 150 || heightDp < 72
+            val clockTextSize = when {
+                widthDp < 90 -> 12f
+                widthDp < 120 -> 18f
+                widthDp < 150 -> 24f
+                else -> 42f
+            }
             val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
+            views.setViewVisibility(
+                R.id.big_clock_mode_label,
+                if (compact) android.view.View.GONE else android.view.View.VISIBLE
+            )
+            listOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down).forEach {
+                views.setViewVisibility(it, if (compact) android.view.View.GONE else android.view.View.VISIBLE)
+            }
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
@@ -51,20 +77,43 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.big_clock_wall_time, if (clockMode) android.view.View.VISIBLE else android.view.View.GONE)
             views.setViewVisibility(R.id.big_clock_chronometer, if (clockMode) android.view.View.GONE else android.view.View.VISIBLE)
             if (clockMode) {
-                views.setCharSequence(R.id.big_clock_wall_time, "setFormat12Hour", "h:mm:ss a")
-                views.setCharSequence(R.id.big_clock_wall_time, "setFormat24Hour", "HH:mm:ss")
+                views.setCharSequence(
+                    R.id.big_clock_wall_time,
+                    "setFormat12Hour",
+                    if (compact) "h:mm a" else "h:mm:ss a"
+                )
+                views.setCharSequence(
+                    R.id.big_clock_wall_time,
+                    "setFormat24Hour",
+                    if (compact) "HH:mm" else "HH:mm:ss"
+                )
+                views.setTextViewTextSize(
+                    R.id.big_clock_wall_time,
+                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                    clockTextSize
+                )
             } else if (mode == "up") {
                 val base = prefs.getLong("up_base", 0L)
                 val running = prefs.getBoolean("up_running", false)
                 val elapsed = base + if (running) (SystemClock.elapsedRealtime() - prefs.getLong("up_anchor", 0L)).coerceAtLeast(0) else 0L
                 views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - elapsed, "%s", running)
                 views.setChronometerCountDown(R.id.big_clock_chronometer, false)
+                views.setTextViewTextSize(
+                    R.id.big_clock_chronometer,
+                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                    clockTextSize
+                )
             } else {
                 val base = prefs.getLong("down_base", prefs.getLong("down_duration", 0L))
                 val running = prefs.getBoolean("down_running", false)
                 val remaining = (base - if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor", 0L)).coerceAtLeast(0) else 0L).coerceAtLeast(0)
                 views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + remaining, "%s", running && remaining > 0)
                 views.setChronometerCountDown(R.id.big_clock_chronometer, true)
+                views.setTextViewTextSize(
+                    R.id.big_clock_chronometer,
+                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                    clockTextSize
+                )
             }
 
             val open = PendingIntent.getActivity(
