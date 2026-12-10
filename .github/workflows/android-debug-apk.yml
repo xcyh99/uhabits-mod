@@ -46,6 +46,7 @@ on:
       - 113.22-combo-trace-menu-contrast
       - 113.23-combo-refresh-caller-trace
       - 113.24-combo-refresh-no-rebind
+      - 113.25-suppress-programmatic-spinner-and-dialog-contrast
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
