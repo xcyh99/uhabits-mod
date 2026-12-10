@@ -44,6 +44,8 @@ on:
       - 113.20-combo-refresh-sender-trace
       - 113.21-combo-trace-clear
       - 113.22-combo-trace-menu-contrast
+      - 113.23-combo-refresh-caller-trace
+      - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -236,6 +238,8 @@ jobs:
             113.19-combo-trace-export) OUTPUT_NAME="ShiziHabits-113.19.apk" ;;
             113.20-combo-refresh-sender-trace) OUTPUT_NAME="ShiziHabits-113.20.apk" ;;
             113.21-combo-trace-clear) OUTPUT_NAME="ShiziHabits-113.21.apk" ;;
+            113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
+            113.23-combo-refresh-caller-trace) OUTPUT_NAME="ShiziHabits-113.23.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
