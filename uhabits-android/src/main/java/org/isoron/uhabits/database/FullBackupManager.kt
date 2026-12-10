@@ -79,6 +79,9 @@ class FullBackupManager(private val context: Context) {
                     throw IOException("多个备份模块使用了相同文件路径：$entry")
                 }
             }
+            // Do not produce an archive that contains a structurally invalid
+            // module payload; validate the exported data before checksumming it.
+            module.validate(module.entries.associateWith { File(tempDir, it).readBytes() })
         }
 
         val checksums = JSONObject()
