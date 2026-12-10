@@ -62,20 +62,42 @@ class ParameterCenterActivity : AppCompatActivity() {
                     if (key == "weatherForecast") {
                         startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
                     } else if (key == "comboWidgetTrace") {
-                        val trace = org.isoron.uhabits.widgets.ComboWidgetTrace.read(this@ParameterCenterActivity)
-                        if (trace.isBlank()) {
-                            android.app.AlertDialog.Builder(this@ParameterCenterActivity)
-                                .setMessage("还没有诊断记录。请先从十字习惯 APP 切换到桌面，等组合组件闪动出现后，再回来导出。")
-                                .setPositiveButton("知道了", null)
-                                .show()
-                        } else {
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "十字习惯 组合组件闪动诊断记录")
-                                putExtra(Intent.EXTRA_TEXT, trace)
+                        val traceTool = org.isoron.uhabits.widgets.ComboWidgetTrace
+                        android.app.AlertDialog.Builder(this@ParameterCenterActivity)
+                            .setTitle("组合组件闪动诊断")
+                            .setItems(arrayOf("导出当前记录", "清空记录并重新开始")) { _, which ->
+                                if (which == 0) {
+                                    val trace = traceTool.read(this@ParameterCenterActivity)
+                                    if (trace.isBlank()) {
+                                        android.app.AlertDialog.Builder(this@ParameterCenterActivity)
+                                            .setMessage("还没有诊断记录。请先从十字习惯 APP 切换到桌面，等组合组件闪动出现后，再回来导出。")
+                                            .setPositiveButton("知道了", null)
+                                            .show()
+                                    } else {
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "十字习惯 组合组件闪动诊断记录")
+                                            putExtra(Intent.EXTRA_TEXT, trace)
+                                        }
+                                        startActivity(Intent.createChooser(shareIntent, "导出组合组件诊断记录"))
+                                    }
+                                } else {
+                                    android.app.AlertDialog.Builder(this@ParameterCenterActivity)
+                                        .setMessage("确定清空以前的全部诊断记录吗？清空后将从零开始记录。")
+                                        .setNegativeButton("取消", null)
+                                        .setPositiveButton("清空") { _, _ ->
+                                            try {
+                                                traceTool.clear(this@ParameterCenterActivity)
+                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "旧记录已清空，可以重新复现闪动了", android.widget.Toast.LENGTH_LONG).show()
+                                            } catch (_: Exception) {
+                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "清空失败，请重试", android.widget.Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                        .show()
+                                }
                             }
-                            startActivity(Intent.createChooser(shareIntent, "导出组合组件诊断记录"))
-                        }
+                            .setNegativeButton("取消", null)
+                            .show()
                     } else {
                         startActivity(Intent(this@ParameterCenterActivity, SettingsActivity::class.java)
                             .putExtra("open_preference_key", key))
