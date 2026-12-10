@@ -220,6 +220,6 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
             intent.getIntExtra(StackWidgetService.DISPLAY_MODE, MultiWidgetDisplayMode.STACK.value)
         )
         habitIds = splitLongs(habitIdsStr)
-        Log.i("ComboWidgetTrace", "Factory init widgetId=$widgetId mode=$displayMode type=$widgetType count=${habitIds.size} ids=$habitIdsStr")
+        ComboWidgetTrace.log(context, "Factory init widgetId=$widgetId mode=$displayMode type=$widgetType count=${habitIds.size} ids=$habitIdsStr")
     }
 }
