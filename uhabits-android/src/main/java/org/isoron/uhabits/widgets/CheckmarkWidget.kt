@@ -73,6 +73,9 @@ open class CheckmarkWidget(
                 entryState = habit.computedEntries.get(today).value
             }
             percentage = habit.scores[today].value.toFloat()
+            if (useUnmarkedBackgroundStyle) {
+                ComboWidgetTrace.log(context, "UnmarkedStyle WIDGET_DATA widgetId=$id habitId=${habit.id} state=$entryState color=${widgetPreferences.getUnmarkedCardBackgroundColor(id)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(id)}")
+            }
             refresh()
         }
     }
