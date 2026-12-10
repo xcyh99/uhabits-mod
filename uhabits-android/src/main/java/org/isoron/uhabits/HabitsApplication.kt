@@ -106,7 +106,11 @@ class HabitsApplication : Application() {
         val taskRunner = component.taskRunner
         taskRunner.execute {
             reminderScheduler.scheduleAll()
-            widgetUpdater.updateWidgets()
+            // The launcher keeps widget instances while the app process may be recreated.
+            // A blanket refresh here rebinds every multi-habit RemoteViews collection,
+            // causing the home screen to show a partial stack while cards reload.
+            // ListHabitsActivity.onResume() performs the appropriate refresh when the
+            // user opens the app, including a full refresh if the logical day changed.
             TimeRecordWidgetProvider.updateAll(this)
             StatusBarDaysNotifier.update(this)
         }
