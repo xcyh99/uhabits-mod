@@ -81,7 +81,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="7dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
             android:text="正计时"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp" />
@@ -91,7 +94,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="7dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
             android:text="倒计时"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp" />
