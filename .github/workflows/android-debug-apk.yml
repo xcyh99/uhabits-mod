@@ -50,6 +50,7 @@ on:
       - 115.1-unmarked-card-background-style
       - 115.2-unmarked-card-background-fix
       - 115.3-unmarked-background-bulk-reset
+      - 115.4-combo-mode-immediate-refresh
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
