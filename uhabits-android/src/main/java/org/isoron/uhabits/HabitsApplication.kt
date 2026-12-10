@@ -106,7 +106,7 @@ class HabitsApplication : Application() {
         val taskRunner = component.taskRunner
         taskRunner.execute {
             reminderScheduler.scheduleAll()
-            widgetUpdater.updateWidgets()
+            widgetUpdater.updateWidgetsOnStartup()
             TimeRecordWidgetProvider.updateAll(this)
             StatusBarDaysNotifier.update(this)
         }
