@@ -81,7 +81,7 @@ class ParameterCenterActivity : AppCompatActivity() {
                         startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
                     } else if (key == "comboWidgetTrace") {
                         val traceTool = org.isoron.uhabits.widgets.ComboWidgetTrace
-                        val traceOptions = arrayOf("导出当前记录", "清空记录并重新开始")
+                        val traceOptions = arrayOf("导出诊断日志", "清空日志并重新开始")
                         val traceOptionsAdapter = object : ArrayAdapter<String>(
                             this@ParameterCenterActivity,
                             android.R.layout.simple_list_item_1,
@@ -101,13 +101,13 @@ class ParameterCenterActivity : AppCompatActivity() {
                             }
                         }
                         val optionsDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
-                            .setTitle("组合组件闪动诊断")
+                            .setTitle("诊断日志")
                             .setAdapter(traceOptionsAdapter) { _, which ->
                                 if (which == 0) {
                                     val trace = traceTool.read(this@ParameterCenterActivity)
                                     if (trace.isBlank()) {
                                         val emptyDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
-                                            .setMessage("还没有诊断记录。请先从十字习惯 APP 切换到桌面，等组合组件闪动出现后，再回来导出。")
+                                            .setMessage("还没有诊断记录。请先复现需要排查的问题，再回来导出日志。")
                                             .setPositiveButton("知道了", null)
                                             .create()
                                         emptyDialog.show()
@@ -115,19 +115,19 @@ class ParameterCenterActivity : AppCompatActivity() {
                                     } else {
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, "十字习惯 组合组件闪动诊断记录")
+                                            putExtra(Intent.EXTRA_SUBJECT, "十字习惯诊断日志")
                                             putExtra(Intent.EXTRA_TEXT, trace)
                                         }
-                                        startActivity(Intent.createChooser(shareIntent, "导出组合组件诊断记录"))
+                                        startActivity(Intent.createChooser(shareIntent, "导出十字习惯诊断日志"))
                                     }
                                 } else {
                                     val clearDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
-                                        .setMessage("确定清空以前的全部诊断记录吗？清空后将从零开始记录。")
+                                        .setMessage("确定清空以前的全部诊断日志吗？清空后将从零开始记录。")
                                         .setNegativeButton("取消", null)
                                         .setPositiveButton("清空") { _, _ ->
                                             try {
                                                 traceTool.clear(this@ParameterCenterActivity)
-                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "旧记录已清空，可以重新复现闪动了", android.widget.Toast.LENGTH_LONG).show()
+                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "旧日志已清空，可以重新开始记录了", android.widget.Toast.LENGTH_LONG).show()
                                             } catch (_: Exception) {
                                                 android.widget.Toast.makeText(this@ParameterCenterActivity, "清空失败，请重试", android.widget.Toast.LENGTH_LONG).show()
                                             }
@@ -175,7 +175,7 @@ class ParameterCenterActivity : AppCompatActivity() {
         item("白边参数", "设置 APP 与桌面组件的白边阈值和宽度", "whiteOutline")
         item("启动首页设置", "选择每次打开 APP 时首先显示的页面", "startupPage")
         item("天气预报", "查看实时天气、未来预报与历史天气", "weatherForecast")
-        item("组合组件闪动诊断", "复现闪动后，导出记录并发送给开发者分析", "comboWidgetTrace")
+        item("诊断日志", "记录组件刷新与设置过程；可导出日志或清空旧记录", "comboWidgetTrace")
 
         setContentView(ScrollView(this).apply {
             isFillViewport = true
