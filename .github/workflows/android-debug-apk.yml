@@ -31,6 +31,7 @@ on:
       - 113.6-manual-status-short-line
       - 113.7-manual-navigation-half
       - 113.8-full-backup-audit
+      - 113.9-weather-forecast-narrow-fit
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
@@ -212,6 +213,7 @@ jobs:
             113.6-manual-status-short-line) OUTPUT_NAME="ShiziHabits-113.6.apk" ;;
             113.7-manual-navigation-half) OUTPUT_NAME="ShiziHabits-113.7.apk" ;;
             113.8-full-backup-audit) OUTPUT_NAME="ShiziHabits-113.8.apk" ;;
+            113.9-weather-forecast-narrow-fit) OUTPUT_NAME="ShiziHabits-113.9.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
