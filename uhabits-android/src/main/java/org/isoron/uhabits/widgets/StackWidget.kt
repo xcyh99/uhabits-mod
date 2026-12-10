@@ -72,7 +72,7 @@ class StackWidget(
         serviceIntent.putExtra(StackWidgetService.HABIT_IDS, habitIds)
         serviceIntent.putExtra(StackWidgetService.DISPLAY_MODE, displayMode.value)
         serviceIntent.data = Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME))
-        android.util.Log.i("ComboWidgetTrace", "StackWidget getRemoteViews binding adapter widgetId=$id type=$widgetType mode=$displayMode habits=${habits.size}")
+        ComboWidgetTrace.log(context, "StackWidget getRemoteViews binding adapter widgetId=$id type=$widgetType mode=$displayMode habits=${habits.size}")
         remoteViews.setRemoteAdapter(
             adapterViewId,
             serviceIntent
