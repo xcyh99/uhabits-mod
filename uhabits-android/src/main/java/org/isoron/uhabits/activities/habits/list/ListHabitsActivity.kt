@@ -142,6 +142,10 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onPause() {
+        org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+            this,
+            "Activity onPause activity=${javaClass.simpleName} isFinishing=${isFinishing} taskId=${taskId}"
+        )
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
             .edit().putString("startup_page_last", "main").apply()
         org.isoron.uhabits.notifications.StatusBarDaysNotifier.update(this)
@@ -152,6 +156,10 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onResume() {
+        org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+            this,
+            "Activity onResume activity=${javaClass.simpleName} taskId=${taskId} intentAction=${intent?.action}"
+        )
         (application as HabitsApplication).refreshTodayIfNeeded()
         // Refresh configurable drawing thresholds and widths after returning from Settings.
         component.themeSwitcher.apply()
@@ -190,6 +198,11 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             "${logicalDayCalendar.get(JavaCalendar.DAY_OF_MONTH)}"
         val widgetRefreshPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         val previousLogicalDay = widgetRefreshPrefs.getString("widget_resume_logical_day", null)
+        org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+            this,
+            "Activity resume widget decision previousLogicalDay=${previousLogicalDay ?: "none"} " +
+                "currentLogicalDay=${logicalDayKey} logicalDayChanged=${previousLogicalDay != null && previousLogicalDay != logicalDayKey}"
+        )
         // First launch only records the date; do not rebuild combo cards on app open.
         val logicalDayChanged = previousLogicalDay != null && previousLogicalDay != logicalDayKey
         widgetRefreshPrefs.edit().putString("widget_resume_logical_day", logicalDayKey).apply()
