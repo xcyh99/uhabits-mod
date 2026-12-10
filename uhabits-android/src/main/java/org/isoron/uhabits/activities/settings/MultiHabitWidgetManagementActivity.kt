@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
@@ -69,6 +70,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        val previousScrollY = (findViewById<View>(SCROLL_ID) as? ScrollView)?.scrollY ?: 0
         val app = application as HabitsApplication
         val widgetPreferences = app.component.widgetPreferences
         val habitList = app.component.habitList
@@ -301,7 +303,66 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                 root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
             }
         }
-        setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+        val checkmarkEntries = entries.filter { it.provider == CheckmarkWidgetProvider::class.java }
+        if (checkmarkEntries.isNotEmpty()) {
+            val bulkResetCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = cardBackground(dark, dp(12))
+            }
+            bulkResetCard.addView(TextView(this).apply {
+                text = "批量操作"
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+                setPadding(0, 0, 0, dp(5))
+            })
+            bulkResetCard.addView(TextView(this).apply {
+                text = "一次恢复所有打卡组合组件的未打卡卡片背景颜色和透明度，不影响其他设置。"
+                textSize = 12f
+                setTextColor(secondary)
+                setPadding(0, 0, 0, dp(8))
+            })
+            bulkResetCard.addView(Button(this).apply {
+                text = "全部恢复默认"
+                setOnClickListener {
+                    AlertDialog.Builder(this@MultiHabitWidgetManagementActivity)
+                        .setTitle("全部恢复默认")
+                        .setMessage("确定恢复所有打卡组合组件的未打卡卡片背景颜色和透明度吗？其他设置不会改变。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("确定") { _, _ ->
+                            checkmarkEntries.forEach { entry ->
+                                widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, null)
+                                widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, 255)
+                                ComboWidgetTrace.log(
+                                    this@MultiHabitWidgetManagementActivity,
+                                    "UnmarkedStyle RESET_ALL widgetId=${entry.id}"
+                                )
+                                refreshCheckmarkCollection(entry.id)
+                            }
+                            Toast.makeText(
+                                this@MultiHabitWidgetManagementActivity,
+                                "所有组合组件的未打卡背景已恢复默认",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            render()
+                        }
+                        .show()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(48)))
+            root.addView(bulkResetCard, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(9)
+            })
+        }
+
+        val scrollView = ScrollView(this).apply {
+            id = SCROLL_ID
+            isFillViewport = true
+            addView(root)
+        }
+        setContentView(scrollView)
+        scrollView.post { scrollView.scrollTo(0, previousScrollY) }
     }
 
     /**
@@ -334,5 +395,6 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
 
     companion object {
         private const val ROOT_ID = 0x0B100001
+        private const val SCROLL_ID = 0x0B100002
     }
 }
