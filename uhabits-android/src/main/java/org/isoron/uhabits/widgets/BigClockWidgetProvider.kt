@@ -52,14 +52,14 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val mode = prefs.getString("mode", "clock") ?: "clock"
             val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
             val options = manager.getAppWidgetOptions(id)
-            val widthDp = maxOf(
+            val widthDp = listOf(
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
-            ).takeIf { it > 0 } ?: 160
-            val heightDp = maxOf(
+            ).filter { it > 0 }.minOrNull() ?: 160
+            val heightDp = listOf(
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-            ).takeIf { it > 0 } ?: 90
+            ).filter { it > 0 }.minOrNull() ?: 90
             val compact = widthDp < 120 || heightDp < 82
             val clockTextSize = when {
                 widthDp < 90 || heightDp < 65 -> 14f
