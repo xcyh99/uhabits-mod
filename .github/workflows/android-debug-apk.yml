@@ -49,6 +49,7 @@ on:
       - 113.25-suppress-programmatic-spinner-and-dialog-contrast
       - 115.1-unmarked-card-background-style
       - 115.2-unmarked-card-background-fix
+      - 115.3-unmarked-background-bulk-reset
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -247,6 +248,7 @@ jobs:
             113.24-combo-refresh-no-rebind) OUTPUT_NAME="ShiziHabits-113.24.apk" ;;
             115.1-unmarked-card-background-style) OUTPUT_NAME="ShiziHabits-115.1.apk" ;;
             115.2-unmarked-card-background-fix) OUTPUT_NAME="ShiziHabits-115.2.apk" ;;
+            115.3-unmarked-background-bulk-reset) OUTPUT_NAME="ShiziHabits-115.3.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
