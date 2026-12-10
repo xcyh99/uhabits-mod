@@ -90,16 +90,41 @@ class WidgetUpdater(
         }
     }
 
-    private fun updateWidgets(modifiedHabitId: Long?, providerClass: Class<*>) {
+    /**
+     * Refresh widgets when the app returns to the foreground. On an ordinary
+     * resume, multi-habit collections are left untouched to avoid the launcher
+     * briefly rebuilding their cards. A logical-day change still refreshes all.
+     */
+    fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
+        if (logicalDayChanged) {
+            updateWidgets()
+            return
+        }
+        taskRunner.execute {
+            updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = true)
+            updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java)
+            updateWidgets(null, HistoryWidgetProvider::class.java, skipMultiHabitCollections = true)
+            updateWidgets(null, ScoreWidgetProvider::class.java, skipMultiHabitCollections = true)
+            updateWidgets(null, StreakWidgetProvider::class.java, skipMultiHabitCollections = true)
+            updateWidgets(null, FrequencyWidgetProvider::class.java, skipMultiHabitCollections = true)
+            updateWidgets(null, TargetWidgetProvider::class.java, skipMultiHabitCollections = true)
+        }
+    }
+
+    private fun updateWidgets(
+        modifiedHabitId: Long?,
+        providerClass: Class<*>,
+        skipMultiHabitCollections: Boolean = false
+    ) {
         val widgetIds = AppWidgetManager.getInstance(context).getAppWidgetIds(
             ComponentName(context, providerClass)
         )
 
-        val modifiedWidgetIds = when (modifiedHabitId) {
-            null -> widgetIds.toList()
-            else -> widgetIds.filter { w ->
-                widgetPrefs.getHabitIdsFromWidgetId(w).contains(modifiedHabitId)
-            }
+        val modifiedWidgetIds = widgetIds.filter { widgetId ->
+            val habitIds = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
+            val matchesModifiedHabit = modifiedHabitId == null || habitIds.contains(modifiedHabitId)
+            val isMultiHabitCollection = habitIds.size > 1
+            matchesModifiedHabit && !(skipMultiHabitCollections && isMultiHabitCollection)
         }
 
         context.sendBroadcast(

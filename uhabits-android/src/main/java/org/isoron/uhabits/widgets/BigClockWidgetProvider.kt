@@ -28,6 +28,15 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         ids.forEach { updateWidget(context, manager, it) }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        updateWidget(context, manager, appWidgetId)
+    }
+
     companion object {
         private const val ACTION_MODE = "org.isoron.uhabits.BIG_CLOCK_WIDGET_MODE"
         private const val EXTRA_MODE = "mode"
@@ -41,7 +50,21 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
-            val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
+            val options = manager.getAppWidgetOptions(id)
+            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            // 2x1 uses a horizontal layout; 1x1 and 1x2 remain vertical.
+            val horizontal = minWidth > minHeight * 1.3f
+            val layoutId = if (horizontal) {
+                R.layout.widget_big_clock_horizontal
+            } else {
+                R.layout.widget_big_clock
+            }
+            val views = RemoteViews(context.packageName, layoutId)
+            val compactTabs = minWidth < 120
+            views.setTextViewText(R.id.big_clock_tab_clock, if (compactTabs) "时" else "时间")
+            views.setTextViewText(R.id.big_clock_tab_up, if (compactTabs) "正" else "正计时")
+            views.setTextViewText(R.id.big_clock_tab_down, if (compactTabs) "倒" else "倒计时")
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
