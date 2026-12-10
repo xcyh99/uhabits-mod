@@ -1230,7 +1230,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 text.append(low)
             } else {
                 text.append("\n")
-                appendTemperature(text, low)
+                text.append(low)
             }
             views.setTextViewText(tempIds[index], text)
             views.setTextViewTextSize(
