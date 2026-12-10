@@ -28,6 +28,15 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         ids.forEach { updateWidget(context, manager, it) }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        updateWidget(context, manager, appWidgetId)
+    }
+
     companion object {
         private const val ACTION_MODE = "org.isoron.uhabits.BIG_CLOCK_WIDGET_MODE"
         private const val EXTRA_MODE = "mode"
