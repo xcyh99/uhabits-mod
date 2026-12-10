@@ -42,6 +42,31 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
             val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
+            val options = manager.getAppWidgetOptions(id)
+            val widthDp = options.getInt(
+                AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150)
+            )
+            val heightDp = options.getInt(
+                AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 72)
+            )
+            val compact = widthDp < 90 || heightDp < 82
+            val veryCompact = widthDp < 65 || heightDp < 58
+            views.setViewPadding(
+                R.id.big_clock_root,
+                if (compact) 2 else 8,
+                if (compact) 2 else 8,
+                if (compact) 2 else 8,
+                if (compact) 2 else 8
+            )
+            views.setViewVisibility(R.id.big_clock_tabs, if (compact) android.view.View.GONE else android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.big_clock_mode_label, if (veryCompact) android.view.View.GONE else android.view.View.VISIBLE)
+            views.setTextViewTextSize(
+                R.id.big_clock_chronometer,
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                if (compact) (widthDp * 0.48f).coerceIn(10f, 30f) else 42f
+            )
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
