@@ -634,10 +634,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val iconId = context.resources.getIdentifier("weather_icon_${index}", "id", context.packageName)
                 val tempId = context.resources.getIdentifier("weather_desc_${index}", "id", context.packageName)
                 val columnWidthDp = ((widgetWidthDp - DAILY_ROW_HORIZONTAL_PADDING_DP) / 7f).coerceAtLeast(1f)
-                val iconSizeByHeight = (dayIconHeightDp * 0.76f).coerceIn(8f, 20f)
+                val iconSizeByHeight = (dayIconHeightDp * 0.88f).coerceIn(8f, 20f)
                 // Seven forecast columns become very narrow in 1- and 2-cell widgets.
                 // Fit the emoji to the actual column width as well as its row height.
-                val iconSizeByWidth = (columnWidthDp * 0.72f).coerceIn(6f, 20f)
+                val iconSizeByWidth = (columnWidthDp * 0.90f).coerceIn(6f, 20f)
                 if (dayId != 0) views.setTextViewTextSize(dayId, TypedValue.COMPLEX_UNIT_SP, (dayLabelHeightDp * 0.72f).coerceIn(6f, 10f))
                 if (iconId != 0) views.setTextViewTextSize(iconId, TypedValue.COMPLEX_UNIT_SP, minOf(iconSizeByHeight, iconSizeByWidth))
                 // Temperature size is calculated once for all seven columns in setDailyTemperatures().
