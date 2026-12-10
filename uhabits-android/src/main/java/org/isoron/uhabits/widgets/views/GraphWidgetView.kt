@@ -34,6 +34,10 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         title.setTextColor(color)
     }
 
+    fun setCardBackgroundStyle(color: Int, alpha: Int) {
+        setWidgetBackgroundColor(color, alpha)
+    }
+
     override val innerLayoutId: Int
         get() = R.layout.widget_graph
 
