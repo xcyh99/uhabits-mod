@@ -90,16 +90,38 @@ class WidgetUpdater(
         }
     }
 
-    private fun updateWidgets(modifiedHabitId: Long?, providerClass: Class<*>) {
+    /**
+     * Refresh widgets when the app returns to the foreground without forcing the
+     * native StackView collection to reload every card. Data-changing commands
+     * still use updateWidgets() and refresh all cards immediately.
+     */
+    fun updateWidgetsOnResume() {
+        taskRunner.execute {
+            updateWidgets(null, CheckmarkWidgetProvider::class.java, skipStackModeCollections = true)
+            updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java, skipStackModeCollections = true)
+            updateWidgets(null, HistoryWidgetProvider::class.java, skipStackModeCollections = true)
+            updateWidgets(null, ScoreWidgetProvider::class.java, skipStackModeCollections = true)
+            updateWidgets(null, StreakWidgetProvider::class.java, skipStackModeCollections = true)
+            updateWidgets(null, FrequencyWidgetProvider::class.java, skipStackModeCollections = true)
+            updateWidgets(null, TargetWidgetProvider::class.java, skipStackModeCollections = true)
+        }
+    }
+
+    private fun updateWidgets(
+        modifiedHabitId: Long?,
+        providerClass: Class<*>,
+        skipStackModeCollections: Boolean = false
+    ) {
         val widgetIds = AppWidgetManager.getInstance(context).getAppWidgetIds(
             ComponentName(context, providerClass)
         )
 
-        val modifiedWidgetIds = when (modifiedHabitId) {
-            null -> widgetIds.toList()
-            else -> widgetIds.filter { w ->
-                widgetPrefs.getHabitIdsFromWidgetId(w).contains(modifiedHabitId)
-            }
+        val modifiedWidgetIds = widgetIds.filter { widgetId ->
+            val habitIds = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
+            val matchesHabit = modifiedHabitId == null || habitIds.contains(modifiedHabitId)
+            val isStackCollection = habitIds.size > 1 &&
+                widgetPrefs.getWidgetDisplayMode(widgetId) == MultiWidgetDisplayMode.STACK.value
+            matchesHabit && !(skipStackModeCollections && isStackCollection)
         }
 
         context.sendBroadcast(
