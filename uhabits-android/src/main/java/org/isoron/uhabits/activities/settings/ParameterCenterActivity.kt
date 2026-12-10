@@ -81,7 +81,12 @@ class ParameterCenterActivity : AppCompatActivity() {
                         startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
                     } else if (key == "comboWidgetTrace") {
                         val traceTool = org.isoron.uhabits.widgets.ComboWidgetTrace
-                        val traceOptions = arrayOf("导出诊断日志", "清空日志并重新开始")
+                        val recordingEnabled = traceTool.isEnabled(this@ParameterCenterActivity)
+                        val traceOptions = arrayOf(
+                            if (recordingEnabled) "停止记录" else "开始记录",
+                            "导出诊断日志",
+                            "清空日志并重新开始"
+                        )
                         val traceOptionsAdapter = object : ArrayAdapter<String>(
                             this@ParameterCenterActivity,
                             android.R.layout.simple_list_item_1,
@@ -104,6 +109,13 @@ class ParameterCenterActivity : AppCompatActivity() {
                             .setTitle("诊断日志")
                             .setAdapter(traceOptionsAdapter) { _, which ->
                                 if (which == 0) {
+                                    traceTool.setEnabled(this@ParameterCenterActivity, !recordingEnabled)
+                                    android.widget.Toast.makeText(
+                                        this@ParameterCenterActivity,
+                                        if (recordingEnabled) "已停止记录，现有日志保留" else "已开始记录",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                } else if (which == 1) {
                                     val trace = traceTool.read(this@ParameterCenterActivity)
                                     if (trace.isBlank()) {
                                         val emptyDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
