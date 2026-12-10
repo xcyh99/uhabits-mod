@@ -144,6 +144,7 @@ class CheckmarkWidgetView : HabitWidgetView {
             }
             NO, UNKNOWN -> {
                 bgColor = unmarkedBackgroundColor ?: res.getColor(R.attr.cardBgColor)
+                ComboWidgetTrace.log(context, "UnmarkedStyle VIEW_APPLY state=$entryState color=${String.format("#%08X", bgColor)} alpha=$unmarkedBackgroundAlpha")
                 fgColor = getContrastingTextColor(bgColor, unmarkedBackgroundAlpha, isDarkTheme)
                 setWidgetBackgroundColor(bgColor, unmarkedBackgroundAlpha)
             }
