@@ -35,6 +35,7 @@ on:
       - 113.9-weather-forecast-narrow-fit
       - 113.10-weather-forecast-spacing
       - 113.11-restore-forecast-temperature-degree
+      - 113.12-big-clock-stack-refresh-fix
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
