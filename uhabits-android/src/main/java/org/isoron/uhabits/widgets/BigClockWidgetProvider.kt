@@ -42,6 +42,51 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
             val views = RemoteViews(context.packageName, R.layout.widget_big_clock)
+            val options = manager.getAppWidgetOptions(id)
+            val widthDp = maxOf(
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+            ).takeIf { it > 0 } ?: 160
+            val heightDp = maxOf(
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+            ).takeIf { it > 0 } ?: 90
+            val compact = widthDp < 120 || heightDp < 82
+            val clockTextSize = when {
+                widthDp < 90 || heightDp < 65 -> 14f
+                compact -> 20f
+                else -> 42f
+            }
+            val tabTextSize = when {
+                widthDp < 90 -> 8f
+                compact -> 9f
+                else -> 12f
+            }
+            views.setViewVisibility(
+                R.id.big_clock_mode_label,
+                if (compact) android.view.View.GONE else android.view.View.VISIBLE
+            )
+            views.setTextViewTextSize(
+                R.id.big_clock_wall_time,
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                clockTextSize
+            )
+            views.setTextViewTextSize(
+                R.id.big_clock_chronometer,
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                clockTextSize
+            )
+            intArrayOf(
+                R.id.big_clock_tab_clock,
+                R.id.big_clock_tab_up,
+                R.id.big_clock_tab_down
+            ).forEach { tabId ->
+                views.setTextViewTextSize(
+                    tabId,
+                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                    tabTextSize
+                )
+            }
             views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
                 "up" -> "正计时"
                 "down" -> "倒计时"
