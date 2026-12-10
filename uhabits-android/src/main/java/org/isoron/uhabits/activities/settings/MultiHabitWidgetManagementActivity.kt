@@ -48,9 +48,9 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
 
     private val providers = listOf(
         ProviderEntry("打卡组件", CheckmarkWidgetProvider::class.java),
+        ProviderEntry("历史记录组件", HistoryWidgetProvider::class.java),
         ProviderEntry("频率组件", FrequencyWidgetProvider::class.java),
         ProviderEntry("习惯强度组件", ScoreWidgetProvider::class.java),
-        ProviderEntry("历史记录组件", HistoryWidgetProvider::class.java),
         ProviderEntry("连续记录组件", StreakWidgetProvider::class.java),
         ProviderEntry("目标组件", TargetWidgetProvider::class.java),
         ProviderEntry("未打卡组件", UnmarkedStreakWidgetProvider::class.java)
