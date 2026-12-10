@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -25,6 +26,7 @@ import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
 import org.isoron.uhabits.widgets.FrequencyWidgetProvider
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
 import org.isoron.uhabits.widgets.MultiWidgetDisplayMode
+import org.isoron.uhabits.widgets.StackWidgetType
 import org.isoron.uhabits.widgets.ScoreWidgetProvider
 import org.isoron.uhabits.widgets.StreakWidgetProvider
 import org.isoron.uhabits.widgets.TargetWidgetProvider
@@ -210,10 +212,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                                 val selected = MultiWidgetDisplayMode.fromValue(position)
                                 if (selected == entry.mode) return
                                 widgetPreferences.setWidgetDisplayMode(entry.id, selected.value)
-                                sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
-                                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
-                                })
+                                refreshCheckmarkCollection(entry.id)
                                 Toast.makeText(
                                     this@MultiHabitWidgetManagementActivity,
                                     "已切换为${modeLabel(selected)}，正在刷新桌面组件",
@@ -242,10 +241,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                                     setDialogTitle("未打卡卡片背景颜色")
                                     setListener { picked ->
                                         widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, picked.argb)
-                                        sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
-                                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
-                                        })
+                                        refreshCheckmarkCollection(entry.id)
                                         render()
                                     }
                                 }.show(supportFragmentManager, "unmarked-bg-${entry.id}")
@@ -268,18 +264,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                                     alphaLabel.text = "背景透明度：${progress * 100 / 255}%"
                                     if (fromUser) {
                                         widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, progress)
-                                        sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
-                                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
-                                        })
+
                                     }
                                 }
                                 override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
                                 override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
-                                    sendBroadcast(Intent(this@MultiHabitWidgetManagementActivity, entry.provider).apply {
-                                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(entry.id))
-                                    })
+                                    refreshCheckmarkCollection(entry.id)
                                 }
                             })
                         }
@@ -311,6 +301,17 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
             }
         }
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    /**
+     * Refresh only the collection data for this combo widget. Rebuilding the
+     * outer RemoteViews would rebind the adapter and can make the cards flash.
+     */
+    private fun refreshCheckmarkCollection(widgetId: Int) {
+        val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
+        val mode = MultiWidgetDisplayMode.fromValue(widgetPreferences.getWidgetDisplayMode(widgetId))
+        val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, StackWidgetType.CHECKMARK)
+        AppWidgetManager.getInstance(this).notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
     }
 
     private fun modeLabel(mode: MultiWidgetDisplayMode): String = when (mode) {
