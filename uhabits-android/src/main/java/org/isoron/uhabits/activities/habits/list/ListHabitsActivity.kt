@@ -27,7 +27,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
-import java.util.Calendar
+import java.util.Calendar as JavaCalendar
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat.checkSelfPermission
@@ -182,12 +182,12 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             }
         }
 
-        val logicalDayCalendar = Calendar.getInstance().apply {
-            add(Calendar.HOUR_OF_DAY, -prefs.midnightDelayHours)
+        val logicalDayCalendar = JavaCalendar.getInstance().apply {
+            add(JavaCalendar.HOUR_OF_DAY, -prefs.midnightDelayHours)
         }
-        val logicalDayKey = "${logicalDayCalendar.get(Calendar.YEAR)}-" +
-            "${logicalDayCalendar.get(Calendar.MONTH)}-" +
-            "${logicalDayCalendar.get(Calendar.DAY_OF_MONTH)}"
+        val logicalDayKey = "${logicalDayCalendar.get(JavaCalendar.YEAR)}-" +
+            "${logicalDayCalendar.get(JavaCalendar.MONTH)}-" +
+            "${logicalDayCalendar.get(JavaCalendar.DAY_OF_MONTH)}"
         val widgetRefreshPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         val previousLogicalDay = widgetRefreshPrefs.getString("widget_resume_logical_day", null)
         // First launch only records the date; do not rebuild combo cards on app open.
