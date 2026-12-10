@@ -53,6 +53,12 @@ open class CheckmarkWidget(
         (widgetView as CheckmarkWidgetView).apply {
             val today = getToday()
             setBackgroundAlpha(preferedBackgroundAlpha)
+            val widgetPreferences = (context.applicationContext as org.isoron.uhabits.HabitsApplication)
+                .component.widgetPreferences
+            setUnmarkedBackgroundStyle(
+                widgetPreferences.getUnmarkedCardBackgroundColor(id),
+                widgetPreferences.getUnmarkedCardBackgroundAlpha(id)
+            )
             activeColor = WidgetTheme().color(habit.color).toInt()
             name = habit.name
             // Notes are user-authored data; read the original entry so they remain
