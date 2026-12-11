@@ -247,6 +247,12 @@ class BigClockActivity : AppCompatActivity() {
             else -> buildCountdownEditor(primary, secondary)
         }
 
+        editor.addView(button("全屏") {
+            startActivity(android.content.Intent(this, BigClockFullscreenActivity::class.java)
+                .putExtra(BigClockFullscreenActivity.EXTRA_MODE, mode)
+                .putExtra(BigClockFullscreenActivity.EXTRA_GROUP, group))
+        })
+
         if (mode == "clock" || mode == "up" || mode == "down") {
             editor.addView(label("悬浮时钟", secondary))
             val floatingPrefs = getSharedPreferences("floating_timer_multi", MODE_PRIVATE)
