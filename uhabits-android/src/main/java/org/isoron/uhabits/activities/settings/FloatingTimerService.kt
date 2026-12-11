@@ -205,7 +205,11 @@ class FloatingTimerService : Service() {
     }
 
     private fun showManagement() {
+        val selectedMode = BigClockWidgetProvider.getSelectedMode(this, -1)
+        val selectedGroup = BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
         startActivity(Intent(this, FloatingTimerManagementActivity::class.java)
+            .putExtra(EXTRA_MODE, if (selectedMode == "down") "down" else "up")
+            .putExtra(EXTRA_GROUP, selectedGroup)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
 
