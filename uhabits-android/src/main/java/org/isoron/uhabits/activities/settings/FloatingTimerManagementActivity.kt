@@ -298,7 +298,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         }
         globalSection(6, "通用与恢复", "恢复全局默认值或清除单个时钟的覆盖") { section ->
             section.addView(button("恢复全局默认值") {
-                android.app.AlertDialog.Builder(this)
+                androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle("恢复全局默认值")
                     .setMessage("只恢复全局参数，不会清除各个悬浮时钟的单项覆盖。")
                     .setNegativeButton("取消", null)
@@ -306,7 +306,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     .show()
             })
             section.addView(button("全部悬浮时钟恢复跟随全局") {
-                android.app.AlertDialog.Builder(this)
+                androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle("全部恢复跟随全局")
                     .setMessage("清除所有悬浮时钟的单项覆盖，并让颜色也跟随全局默认值。")
                     .setNegativeButton("取消", null)
@@ -366,7 +366,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 renderPage()
             }, LinearLayout.LayoutParams(0, dp(38), 1f))
             actions.addView(button("删除") {
-                android.app.AlertDialog.Builder(this@FloatingTimerManagementActivity)
+                androidx.appcompat.app.AlertDialog.Builder(this@FloatingTimerManagementActivity)
                     .setTitle("删除悬浮时钟")
                     .setMessage("只删除这个悬浮窗口配置，不会删除大字钟的计时数据。")
                     .setNegativeButton("取消", null)
@@ -478,7 +478,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val currentGroup = multi.getInt(key(id, "group"), 0)
         val modeIndex = when (currentMode) { "clock" -> 0; "up" -> 1; else -> 2 }
         val selected = modeIndex * 3 + currentGroup
-        android.app.AlertDialog.Builder(this).setTitle("选择联动的数据组")
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("选择联动的数据组")
             .setSingleChoiceItems(choices, selected) { dialog, which ->
                 val selectedMode = when (which / 3) { 0 -> "clock"; 1 -> "up"; else -> "down" }
                 multi.edit().putString(key(id, "mode"), selectedMode)

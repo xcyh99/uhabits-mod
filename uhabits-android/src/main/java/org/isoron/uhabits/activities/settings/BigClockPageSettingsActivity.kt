@@ -26,6 +26,21 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val primary = if (dark) Color.WHITE else Color.BLACK
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
+        fun themedSpinnerAdapter(items: List<String>) = object : ArrayAdapter<String>(
+            this, android.R.layout.simple_spinner_item, items
+        ) {
+            private fun row(position: Int): TextView = TextView(this@BigClockPageSettingsActivity).apply {
+                text = getItem(position)
+                textSize = 15f
+                setTextColor(primary)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setBackgroundColor(if (dark) Color.rgb(48, 50, 56) else Color.WHITE)
+            }
+            override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                row(position)
+            override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                row(position)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(24))
@@ -52,8 +67,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         val modes = listOf("当前时间", "正计时", "倒计时")
         val modeKeys = listOf("clock", "up", "down")
         val modeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@BigClockPageSettingsActivity, android.R.layout.simple_spinner_item, modes)
-                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            adapter = themedSpinnerAdapter(modes)
             setSelection(modeKeys.indexOf(state.getString("page_default_mode", "clock")).coerceAtLeast(0), false)
         }
         root.addView(modeSpinner, LinearLayout.LayoutParams(-1, dp(48)))
@@ -64,8 +78,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(14), 0, 0)
         })
         val groupSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@BigClockPageSettingsActivity, android.R.layout.simple_spinner_item, (1..3).map { "第${it}组" })
-                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            adapter = themedSpinnerAdapter((1..3).map { "第${it}组" })
             setSelection((state.getInt("page_default_group", 0)).coerceIn(0, 2), false)
         }
         root.addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(48)))

@@ -97,6 +97,10 @@ class BigClockActivity : AppCompatActivity() {
         render()
     }
 
+    private fun isDarkTheme() =
+        (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density + 0.5f).toInt()
     private fun primaryColor(): Int = if (androidx.core.graphics.ColorUtils.calculateLuminance(
         org.isoron.uhabits.utils.StyledResources(this).getColor(R.attr.contrast0)) < .5) Color.WHITE else Color.BLACK
@@ -228,12 +232,12 @@ class BigClockActivity : AppCompatActivity() {
         val secondary = secondaryColor()
         modeButtons.forEachIndexed { index, button ->
             val active = listOf("clock", "up", "down")[index] == mode
-            button.setTextColor(if (active) Color.WHITE else secondary)
+            button.setTextColor(if (active) primary else secondary)
             button.background = if (active) selectionOutline() else null
         }
         groupButtons.forEachIndexed { index, button ->
             val active = index == group
-            button.setTextColor(if (active) Color.WHITE else secondary)
+            button.setTextColor(if (active) primary else secondary)
             button.background = if (active) selectionOutline() else null
         }
         editor.removeAllViews()
@@ -274,14 +278,27 @@ class BigClockActivity : AppCompatActivity() {
         editor.addView(label("第${group + 1}组城市时间", primary))
         cityName = AutoCompleteTextView(this).apply {
             hint = "输入城市名称，例如：旧金山"
+            setTextColor(primary)
+            setHintTextColor(secondary)
             threshold = 1
             setSingleLine(true)
             setText(state.getString(key("city_name"), if (group == 0) "本地时间" else ""))
-            setAdapter(ArrayAdapter(
-                this@BigClockActivity,
-                android.R.layout.simple_dropdown_item_1line,
-                CITY_OPTIONS.map { it.name }
-            ))
+            val cities = CITY_OPTIONS.map { it.name }
+            setAdapter(object : ArrayAdapter<String>(
+                this@BigClockActivity, android.R.layout.simple_dropdown_item_1line, cities
+            ) {
+                private fun row(position: Int): TextView = TextView(this@BigClockActivity).apply {
+                    text = getItem(position)
+                    textSize = 16f
+                    setTextColor(primary)
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    setBackgroundColor(if (isDarkTheme()) 0xFF303238.toInt() else Color.WHITE)
+                }
+                override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                    row(position)
+                override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                    row(position)
+            })
         }
         editor.addView(cityName)
         editor.addView(TextView(this).apply {
@@ -401,7 +418,7 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun selectionOutline() = GradientDrawable().apply {
         setColor(Color.TRANSPARENT)
-        setStroke(dp(1), Color.WHITE)
+        setStroke(dp(1), primaryColor())
         cornerRadius = dp(4).toFloat()
     }
 

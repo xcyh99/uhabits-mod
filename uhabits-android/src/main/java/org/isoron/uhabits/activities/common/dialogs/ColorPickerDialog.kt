@@ -29,6 +29,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.content.res.Configuration
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -70,9 +71,14 @@ class ColorPickerDialog : DialogFragment() {
         lateinit var hex: EditText
         lateinit var preview: View
 
+        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val primaryText = if (dark) Color.WHITE else Color.BLACK
+        val secondaryText = if (dark) 0xFFB8BEC9.toInt() else 0xFF555555.toInt()
+        val surface = if (dark) 0xFF303238.toInt() else Color.WHITE
         val root = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(18), dp(22), dp(8))
+            setBackgroundColor(surface)
         }
         val field = SaturationValueView(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -107,6 +113,8 @@ class ColorPickerDialog : DialogFragment() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             setSingleLine(true)
             setText(String.format("#%06X", 0xFFFFFF and initialColor))
+            setTextColor(primaryText)
+            setHintTextColor(secondaryText)
             hint = "#RRGGBB"
         }
         preview = View(requireContext()).apply {
@@ -162,6 +170,7 @@ class ColorPickerDialog : DialogFragment() {
             defaultRow.addView(TextView(requireContext()).apply {
                 text = "默认背景灰色  #${String.format("%06X", 0xFFFFFF and color)}"
                 textSize = 13f
+                setTextColor(primaryText)
             })
             root.addView(defaultRow)
         }
