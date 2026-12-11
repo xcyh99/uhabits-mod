@@ -85,6 +85,8 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             .putInt(key(id, "background"), globalBg)
             .putInt(key(id, "alpha"), multi.getInt("global_background_alpha", 220))
             .putInt(key(id, "text_color"), globalText)
+            .putBoolean(key(id, "follow_global_background"), true)
+            .putBoolean(key(id, "follow_global_text_color"), true)
             .putInt(key(id, "x"), 80 + ids.size * multi.getInt("global_multi_gap", 8))
             .putInt(key(id, "y"), 240 + ids.size * multi.getInt("global_multi_gap", 8))
             .putBoolean(key(id, "visible"), false)
@@ -304,7 +306,8 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             isEnabled = toggle.isChecked
         }
         fun updateText(v: Int) {
-            value.text = if (toggle.isChecked) "单独设置：$v$suffix" else "跟随全局：${multi.getInt("global_$field", default)}$suffix"
+            val globalPref = if (field == "alpha") "global_background_alpha" else "global_$field"
+            value.text = if (toggle.isChecked) "单独设置：$v$suffix" else "跟随全局：${multi.getInt(globalPref, default)}$suffix"
         }
         updateText(seek.progress + min)
         parent.addView(value)
@@ -349,7 +352,9 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             setInitialColor(multi.getInt(key(id, field), defaultColor))
             setDialogTitle(title)
             setListener { picked ->
-                multi.edit().putInt(key(id, field), picked.argb).apply()
+                multi.edit().putInt(key(id, field), picked.argb)
+                    .putBoolean(key(id, if (field == "background") "follow_global_background" else "follow_global_text_color"), false)
+                    .apply()
                 refreshOverlay()
                 renderPage()
             }
