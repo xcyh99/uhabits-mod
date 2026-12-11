@@ -176,10 +176,10 @@
             android:format12Hour="h:mm:ss a"
             android:format24Hour="HH:mm:ss"
             android:textColor="#FFFFFFFF"
-            android:textSize="46sp"
+            android:textSize="64sp"
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="46sp"
+            android:autoSizeMaxTextSize="64sp"
             android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
             android:maxLines="1" />
@@ -191,10 +191,10 @@
             android:includeFontPadding="false"
             android:format="%s"
             android:textColor="#FFFFFFFF"
-            android:textSize="46sp"
+            android:textSize="64sp"
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="46sp"
+            android:autoSizeMaxTextSize="64sp"
             android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
             android:maxLines="1"
@@ -206,7 +206,7 @@
             android:gravity="center"
             android:text="本地时间"
             android:textColor="#CCFFFFFF"
-            android:textSize="10sp"
+            android:textSize="8sp"
             android:maxLines="1" />
     </LinearLayout>
 </LinearLayout>
