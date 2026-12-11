@@ -352,11 +352,139 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun buildCountdownEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组倒计时", primary))
+        editor.addView(button(durationButtonText()) { chooseCountdownDuration() })
         editor.addView(button(timePointButtonText("target_at", "选择目标时间")) { chooseDateTime("target_at", "倒计时目标时间") })
-        editor.addView(label("自动计算距离目标时间还剩多久", secondary))
+        editor.addView(label("可直接设置持续时长，也可指定具体结束日期和时间", secondary))
         editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续") { toggleCountdown() })
         editor.addView(button("校准（按当前时间重新计算）") { calibrateTimePoint("target_at", true) })
         editor.addView(button("重置") { resetCountdown() })
+    }
+
+    private fun durationButtonText(): String {
+        val duration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
+        return if (duration > 0L) "计时时长：${format(duration)}（点击修改）" else "设置计时时长（例如10分钟、20分钟）"
+    }
+
+    private fun chooseCountdownDuration() {
+        val context = android.view.ContextThemeWrapper(this, android.R.style.Theme_Material_Dialog_Alert)
+        val white = Color.WHITE
+        val muted = 0xFFBDBDBD.toInt()
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(8))
+            setBackgroundColor(0xFF171717.toInt())
+        }
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val inputs = mutableListOf<EditText>()
+        val current = state.getLong(key("duration"), state.getLong(key("base"), 0L)).coerceAtLeast(0L) / 1000L
+        val initial = listOf(
+            (current / 3600L).toString(),
+            ((current % 3600L) / 60L).toString(),
+            (current % 60L).toString()
+        )
+        val units = listOf("小时", "分钟", "秒")
+        for (index in 0..2) {
+            val cell = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(4), 0, dp(4), 0)
+            }
+            val edit = EditText(context).apply {
+                setSingleLine(true)
+                gravity = Gravity.CENTER
+                textSize = 22f
+                setTextColor(white)
+                setHintTextColor(muted)
+                hint = "0"
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setText(initial[index])
+                background = GradientDrawable().apply {
+                    setColor(0xFF303030.toInt())
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), 0xFF555555.toInt())
+                }
+            }
+            inputs.add(edit)
+            cell.addView(edit, LinearLayout.LayoutParams(-1, dp(54)))
+            cell.addView(TextView(context).apply {
+                text = units[index]
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(muted)
+                setPadding(0, dp(5), 0, 0)
+            })
+            row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        content.addView(TextView(context).apply {
+            text = "输入时长：小时、分钟、秒"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(8))
+        })
+        content.addView(row)
+        content.addView(TextView(context).apply {
+            text = "快捷选择"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, dp(16), 0, dp(7))
+        })
+        val presets = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf(5, 10, 20, 30, 60).forEach { minutes ->
+            presets.addView(Button(context).apply {
+                text = "${minutes}分"
+                textSize = 12f
+                setTextColor(white)
+                setPadding(dp(3), 0, dp(3), 0)
+                setOnClickListener {
+                    inputs[0].setText("0")
+                    inputs[1].setText(minutes.toString())
+                    inputs[2].setText("0")
+                }
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(3) })
+        }
+        content.addView(presets)
+        val dialog = android.app.AlertDialog.Builder(context)
+            .setTitle("设置倒计时时长")
+            .setView(content)
+            .setPositiveButton("确定", null)
+            .setNegativeButton("取消", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.apply {
+                setTextColor(white)
+                setOnClickListener {
+                    try {
+                        val hours = inputs[0].text.toString().toLongOrNull() ?: 0L
+                        val minutes = inputs[1].text.toString().toLongOrNull() ?: 0L
+                        val seconds = inputs[2].text.toString().toLongOrNull() ?: 0L
+                        val totalSeconds = hours * 3600L + minutes * 60L + seconds
+                        if (totalSeconds <= 0L || totalSeconds > 999L * 3600L) {
+                            Toast.makeText(this@BigClockActivity, "时长须大于0，且不超过999小时", Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                        val duration = totalSeconds * 1000L
+                        val target = System.currentTimeMillis() + duration
+                        state.edit().putLong(key("target_at"), target)
+                            .putLong(key("duration"), duration)
+                            .putLong(key("base"), duration)
+                            .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                            .putBoolean(key("running"), false).apply()
+                        sync()
+                        rebuildEditor()
+                        dialog.dismiss()
+                    } catch (_: Exception) {
+                        Toast.makeText(this@BigClockActivity, "请输入有效的时长", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(white)
+        }
+        dialog.show()
     }
 
     private fun timePointButtonText(field: String, emptyText: String): String {
