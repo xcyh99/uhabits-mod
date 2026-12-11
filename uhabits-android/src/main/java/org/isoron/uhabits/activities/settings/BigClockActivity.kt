@@ -49,8 +49,19 @@ class BigClockActivity : AppCompatActivity() {
 
     private val ticker = object : Runnable {
         override fun run() {
+            refreshSelectionFromSharedState()
             render()
             handler.postDelayed(this, 1000L)
+        }
+    }
+
+    private fun refreshSelectionFromSharedState() {
+        val nextMode = BigClockWidgetProvider.getSelectedMode(this, appWidgetId)
+        val nextGroup = BigClockWidgetProvider.getSelectedGroup(this, appWidgetId, nextMode)
+        if (nextMode != mode || nextGroup != group) {
+            mode = nextMode
+            group = nextGroup
+            rebuildEditor()
         }
     }
 
