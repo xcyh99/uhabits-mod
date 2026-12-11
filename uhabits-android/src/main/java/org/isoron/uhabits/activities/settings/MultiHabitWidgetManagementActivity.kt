@@ -529,11 +529,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         } else {
             widgetPreferences.getUnmarkedCardBackgroundAlpha(firstId)
         }
-        val category = if (isHistory) "历史记录" else "打卡未打卡"
+        val category = if (isHistory) "历史记录" else "打卡"
+        val targetName = if (isHistory) "历史记录卡片" else "未打卡卡片"
         ColorPickerDialog().apply {
             setInitialColor(initialColor)
             setDefaultColor(defaultColor)
-            setDialogTitle("批量设置${category}卡片背景颜色")
+            setDialogTitle("批量设置${targetName}背景颜色")
             setListener { picked ->
                 val density = resources.displayMetrics.density
                 fun dp(value: Int) = (value * density + 0.5f).toInt()
@@ -563,8 +564,8 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                 panel.addView(alphaLabel)
                 panel.addView(alphaSeekBar)
                 AlertDialog.Builder(this@MultiHabitWidgetManagementActivity)
-                    .setTitle("批量设置${category}卡片背景透明度")
-                    .setMessage("所选颜色和透明度将应用到全部 ${entries.size} 个${category}组合组件。")
+                    .setTitle("批量设置${targetName}背景透明度")
+                    .setMessage("所选颜色和透明度将应用到全部 ${entries.size} 个组合组件的${targetName}。")
                     .setView(panel)
                     .setNegativeButton("取消", null)
                     .setPositiveButton("应用到全部") { _, _ ->
