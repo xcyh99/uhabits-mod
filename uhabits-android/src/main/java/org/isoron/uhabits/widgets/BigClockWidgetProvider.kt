@@ -57,13 +57,13 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private val MODE_BORDER_IDS = intArrayOf(R.id.big_clock_tab_clock_border, R.id.big_clock_tab_up_border, R.id.big_clock_tab_down_border)
         private val GROUP_BORDER_IDS = intArrayOf(R.id.big_clock_group_1_border, R.id.big_clock_group_2_border, R.id.big_clock_group_3_border)
 
-        private fun createSelectionBorder(context: Context, color: Int): Bitmap {
+        private fun createSelectionBorder(context: Context, color: Int, widthDp: Float): Bitmap {
             val density = context.resources.displayMetrics.density
             val bitmap = Bitmap.createBitmap((120 * density).toInt().coerceAtLeast(1), (80 * density).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = 2f * density
+                strokeWidth = widthDp.coerceIn(1f, 4f) * density
                 this.color = color
             }
             val inset = paint.strokeWidth / 2f + density
@@ -81,6 +81,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
             val group = prefs.getInt("${mode}_selected_group", 0).coerceIn(0, 2)
+            val borderWidthDp = prefs.getFloat("selection_border_width_dp", 2f).coerceIn(1f, 4f)
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
@@ -97,7 +98,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         arrayOf("selection_border_clock", "selection_border_up", "selection_border_down")[index],
                         intArrayOf(Color.WHITE, 0xFF4CAF50.toInt(), 0xFFF44336.toInt())[index]
                     )
-                    views.setImageViewBitmap(MODE_BORDER_IDS[index], createSelectionBorder(context, borderColor))
+                    views.setImageViewBitmap(MODE_BORDER_IDS[index], createSelectionBorder(context, borderColor, borderWidthDp))
                     views.setViewVisibility(MODE_BORDER_IDS[index], android.view.View.VISIBLE)
                 } else {
                     views.setViewVisibility(MODE_BORDER_IDS[index], android.view.View.GONE)
@@ -113,7 +114,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         "selection_border_group_${index + 1}",
                         intArrayOf(Color.WHITE, 0xFF4CAF50.toInt(), 0xFFF44336.toInt())[index]
                     )
-                    views.setImageViewBitmap(GROUP_BORDER_IDS[index], createSelectionBorder(context, borderColor))
+                    views.setImageViewBitmap(GROUP_BORDER_IDS[index], createSelectionBorder(context, borderColor, borderWidthDp))
                     views.setViewVisibility(GROUP_BORDER_IDS[index], android.view.View.VISIBLE)
                 } else {
                     views.setViewVisibility(GROUP_BORDER_IDS[index], android.view.View.GONE)
