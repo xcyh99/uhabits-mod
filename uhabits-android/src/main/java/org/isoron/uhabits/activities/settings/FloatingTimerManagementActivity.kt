@@ -36,7 +36,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         }
         val requestedMode = intent.getStringExtra(FloatingTimerService.EXTRA_MODE)
         val requestedGroup = intent.getIntExtra(FloatingTimerService.EXTRA_GROUP, -1)
-        if ((requestedMode == "up" || requestedMode == "down") && requestedGroup in 0..2) {
+        if ((requestedMode == "clock" || requestedMode == "up" || requestedMode == "down") && requestedGroup in 0..2) {
             val targetId = ids.firstOrNull {
                 multi.getString(key(it, "mode"), "down") == requestedMode &&
                     multi.getInt(key(it, "group"), 0) == requestedGroup
@@ -209,7 +209,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         root.addView(button("＋ 添加悬浮时钟") {
             val selectedMode = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1)
             val group = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
-            createConfig(if (selectedMode == "down") "down" else "up", group)
+            createConfig(selectedMode.takeIf { it == "clock" || it == "up" || it == "down" } ?: "up", group)
             renderPage()
         }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8); bottomMargin = dp(6) })
 
@@ -247,10 +247,10 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         globalSection(2, "字体与文字", "字号、粗细、组别标识与对齐") { section ->
             addSeek(section, "字体字号", "global_font_size", 10, 40, "sp", 18)
             addSeek(section, "字体粗细", "global_font_weight", 0, 2, "", 1)
-            addSeek(section, "字符间距", "global_letter_spacing", 0, 20, "‰", 0)
-            addSwitch(section, "显示正/倒计时组别标识", "global_label_enabled", true)
-            addSeek(section, "汉字字号比例（倒/正）", "global_label_hanzi_scale", 40, 80, "%", 55)
-            addSeek(section, "组号字号比例（1/2/3）", "global_label_number_scale", 50, 100, "%", 72)
+            addSeek(section, "字符间距", "global_letter_spacing", -20, 20, "‰", 0)
+            addSwitch(section, "显示时钟/正/倒计时组别标识", "global_label_enabled", true)
+            addSeek(section, "汉字字号比例（时/倒/正）", "global_label_hanzi_scale", 0, 100, "%", 55)
+            addSeek(section, "组号字号比例（1/2/3）", "global_label_number_scale", 0, 100, "%", 72)
             addSeek(section, "标识与时间间距", "global_label_gap", 0, 8, "dp", 1)
             addSeek(section, "文字水平对齐（0左/1中/2右）", "global_text_h_align", 0, 2, "", 1)
             addSeek(section, "文字垂直对齐（0上/1中/2下）", "global_text_v_align", 0, 2, "", 1)
@@ -322,7 +322,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary())
             })
-            item.addView(label("${if (mode == "down") "倒计时" else "正计时"} · 第${group + 1}组"))
+            item.addView(label("${when (mode) { "clock" -> "时钟"; "down" -> "倒计时"; else -> "正计时" }} · 第${group + 1}组"))
             item.addView(button("绑定数据组") { chooseBinding(id) })
             addSwitch(item, "背景颜色跟随全局默认", key(id, "follow_global_background"), false)
             addSwitch(item, "字体颜色跟随全局默认", key(id, "follow_global_text_color"), false)
@@ -461,13 +461,15 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     }
 
     private fun chooseBinding(id: String) {
-        val choices = arrayOf("正计时 · 第1组", "正计时 · 第2组", "正计时 · 第3组", "倒计时 · 第1组", "倒计时 · 第2组", "倒计时 · 第3组")
+        val choices = arrayOf("时钟 · 第1组", "时钟 · 第2组", "时钟 · 第3组", "正计时 · 第1组", "正计时 · 第2组", "正计时 · 第3组", "倒计时 · 第1组", "倒计时 · 第2组", "倒计时 · 第3组")
         val currentMode = multi.getString(key(id, "mode"), "down")
         val currentGroup = multi.getInt(key(id, "group"), 0)
-        val selected = (if (currentMode == "down") 3 else 0) + currentGroup
+        val modeIndex = when (currentMode) { "clock" -> 0; "up" -> 1; else -> 2 }
+        val selected = modeIndex * 3 + currentGroup
         android.app.AlertDialog.Builder(this).setTitle("选择联动的数据组")
             .setSingleChoiceItems(choices, selected) { dialog, which ->
-                multi.edit().putString(key(id, "mode"), if (which >= 3) "down" else "up")
+                val selectedMode = when (which / 3) { 0 -> "clock"; 1 -> "up"; else -> "down" }
+                multi.edit().putString(key(id, "mode"), selectedMode)
                     .putInt(key(id, "group"), which % 3).apply()
                 dialog.dismiss()
                 refreshOverlay()
