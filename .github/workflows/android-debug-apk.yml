@@ -71,6 +71,7 @@ on:
       - 115.22-floating-three-group-link-and-spacing
       - 115.23-floating-colon-spacing
       - 115.24-floating-label-vertical-alignment
+      - 115.25-floating-settings-compact
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -289,6 +290,7 @@ jobs:
             115.22-floating-three-group-link-and-spacing) OUTPUT_NAME="ShiziHabits-115.22.apk" ;;
             115.23-floating-colon-spacing) OUTPUT_NAME="ShiziHabits-115.23.apk" ;;
             115.24-floating-label-vertical-alignment) OUTPUT_NAME="ShiziHabits-115.24.apk" ;;
+            115.25-floating-settings-compact) OUTPUT_NAME="ShiziHabits-115.25.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
