@@ -171,7 +171,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     setPadding(0, dp(5), 0, dp(2))
                 })
                 card.addView(TextView(this).apply {
-                    text = "桌面尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp  ·  显示模式：${modeLabel(entry.mode)}"
+                    text = "桌面尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp  ·  模式：${modeSummaryLabel(entry.mode)}"
                     textSize = 11f
                     setTextColor(secondary)
                     setPadding(0, 0, 0, dp(3))
@@ -542,6 +542,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         MultiWidgetDisplayMode.STACK -> "层叠模式"
         MultiWidgetDisplayMode.FLIPPER -> "幻灯片模式"
         MultiWidgetDisplayMode.MANUAL -> "手动点击切换模式"
+    }
+
+    private fun modeSummaryLabel(mode: MultiWidgetDisplayMode): String = when (mode) {
+        MultiWidgetDisplayMode.STACK -> "层叠"
+        MultiWidgetDisplayMode.FLIPPER -> "幻灯片"
+        MultiWidgetDisplayMode.MANUAL -> "手动"
     }
 
     private fun cardBackground(dark: Boolean, radius: Int) =
