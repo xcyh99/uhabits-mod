@@ -227,7 +227,7 @@ class BigClockActivity : AppCompatActivity() {
             else -> buildCountdownEditor(primary, secondary)
         }
 
-        if (mode == "up" || mode == "down") {
+        if (mode == "clock" || mode == "up" || mode == "down") {
             editor.addView(label("悬浮时钟", secondary))
             val floatingPrefs = getSharedPreferences("floating_timer_multi", MODE_PRIVATE)
             val matchingId = floatingPrefs.getStringSet("ids", emptySet())?.firstOrNull {
