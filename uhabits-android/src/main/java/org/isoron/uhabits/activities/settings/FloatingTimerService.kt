@@ -18,6 +18,9 @@ import android.text.style.RelativeSizeSpan
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.TimeZone
+import java.util.Date
 
 /** One foreground service owns any number of independently configured floating clocks. */
 class FloatingTimerService : Service() {
@@ -161,7 +164,7 @@ class FloatingTimerService : Service() {
 
     private fun createConfig(mode: String, group: Int): String {
         val id = "fc_${System.currentTimeMillis()}_${(1000..9999).random()}"
-        val currentMode = if (mode == "down") "down" else "up"
+        val currentMode = if (mode == "clock" || mode == "down") mode else "up"
         val g = group.coerceIn(0, 2)
         val selectedColor = multi.getInt("global_background", TEMPLATES[0])
         multi.edit()
@@ -182,7 +185,7 @@ class FloatingTimerService : Service() {
     }
 
     private fun findOrCreateForSelection(mode: String?, group: Int): String {
-        if (mode == "up" || mode == "down") {
+        if (mode == "clock" || mode == "up" || mode == "down") {
             val match = ids().firstOrNull {
                 multi.getString(key(it, "mode"), "down") == mode &&
                     multi.getInt(key(it, "group"), 0) == group.coerceIn(0, 2)
@@ -198,7 +201,7 @@ class FloatingTimerService : Service() {
         val mode = legacy.getString("mode", "down") ?: "down"
         val selectedMode = BigClockWidgetProvider.getSelectedMode(this, -1)
         val selectedGroup = BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
-        val id = createConfig(if (selectedMode == "down" || selectedMode == "up") selectedMode else mode, selectedGroup)
+        val id = createConfig(if (selectedMode == "clock" || selectedMode == "down" || selectedMode == "up") selectedMode else mode, selectedGroup)
         multi.edit()
             .putInt(key(id, "x"), legacy.getInt("x", 80))
             .putInt(key(id, "y"), legacy.getInt("y", 240))
@@ -350,9 +353,10 @@ class FloatingTimerService : Service() {
         val mode = multi.getString(key(id, "mode"), "down") ?: "down"
         val groupIndex = multi.getInt(key(id, "group"), 0).coerceIn(0, 2)
         val group = groupIndex + 1
+        val isClock = mode == "clock"
         val down = mode == "down"
         val prefix = if (down) "down" else "up"
-        val running = big.getBoolean("${prefix}_running_${group}", false)
+        val running = if (isClock) false else big.getBoolean("${prefix}_running_${group}", false)
         val base = if (down) big.getLong("down_base_${group}", big.getLong("down_duration_${group}", 0L))
             else big.getLong("up_base_${group}", 0L)
         val anchor = big.getLong("${prefix}_anchor_${group}", 0L)
@@ -368,7 +372,10 @@ class FloatingTimerService : Service() {
         val padV = multi.getInt("global_pad_v", 6)
         val weight = resolvedInt(id, "font_weight", "global_font_weight", 1)
         val spacing = multi.getInt("global_letter_spacing", 0)
-        window.view.text = String.format(Locale.getDefault(), "%02d:%02d:%02d%s", total / 3600, (total % 3600) / 60, total % 60, mark)
+        window.view.text = if (isClock) {
+            val zone = big.getString("clock_city_zone_${group}", TimeZone.getDefault().id) ?: TimeZone.getDefault().id
+            SimpleDateFormat("HH:mm:ss", Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(Date())
+        } else String.format(Locale.getDefault(), "%02d:%02d:%02d%s", total / 3600, (total % 3600) / 60, total % 60, mark)
         window.view.textSize = fontSize.toFloat()
         window.view.letterSpacing = spacing / 1000f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
@@ -384,13 +391,14 @@ class FloatingTimerService : Service() {
         window.view.setPadding(0, 0, 0, 0)
         window.label.setTextColor(textColor)
         val labelEnabled = multi.getBoolean("global_label_enabled", true)
-        window.label.visibility = if (labelEnabled && (mode == "up" || mode == "down")) View.VISIBLE else View.GONE
-        val labelText = SpannableString((if (down) "倒" else "正") + "\n" + group.toString())
-        val hanziScale = multi.getInt("global_label_hanzi_scale", 55).coerceIn(40, 80)
-        val numberScale = multi.getInt("global_label_number_scale", 72).coerceIn(50, 100)
-        labelText.setSpan(RelativeSizeSpan(numberScale.toFloat() / hanziScale.toFloat()), 2, labelText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        window.label.visibility = if (labelEnabled) View.VISIBLE else View.GONE
+        val labelText = SpannableString((if (isClock) "时" else if (down) "倒" else "正") + "\n" + group.toString())
+        val hanziScale = multi.getInt("global_label_hanzi_scale", 55).coerceIn(0, 100)
+        val numberScale = multi.getInt("global_label_number_scale", 72).coerceIn(0, 100)
+        labelText.setSpan(RelativeSizeSpan(hanziScale / 100f), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        labelText.setSpan(RelativeSizeSpan(numberScale / 100f), 2, labelText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         window.label.text = labelText
-        window.label.textSize = (fontSize * hanziScale / 100f)
+        window.label.textSize = fontSize.toFloat()
         window.label.setLineSpacing(0f, 0.85f)
         window.label.setPadding(0, 0, (multi.getInt("global_label_gap", 1) * resources.displayMetrics.density).toInt(), 0)
         val touchSize = (multi.getInt("global_touch_area", 44) * resources.displayMetrics.density).toInt()
