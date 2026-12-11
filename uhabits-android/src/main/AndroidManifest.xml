@@ -234,6 +234,11 @@
             android:exported="false"
             android:label="大字钟页面设置" />
         <activity
+            android:name="org.isoron.uhabits.activities.settings.BigClockFullscreenActivity"
+            android:exported="false"
+            android:label="全屏"
+            android:screenOrientation="unspecified" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.BigClockActivity"
             android:exported="false"
             android:label="大字钟">
