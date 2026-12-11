@@ -183,6 +183,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     action = ACTION_GROUP
                     putExtra(EXTRA_GROUP, index)
                     putExtra(EXTRA_APPWIDGET_ID, id)
+                    data = android.net.Uri.parse("bigclock://group/$id/$index")
                 }
                 val pending = PendingIntent.getBroadcast(
                     context, 8910 + id * 3 + index, intent,
@@ -242,6 +243,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     action = ACTION_MODE
                     putExtra(EXTRA_MODE, item)
                     putExtra(EXTRA_APPWIDGET_ID, id)
+                    data = android.net.Uri.parse("bigclock://mode/$id/$index")
                 }
                 val pending = PendingIntent.getBroadcast(
                     context, 8800 + id * 3 + index, intent,
