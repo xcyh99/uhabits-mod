@@ -52,6 +52,7 @@ on:
       - 115.3-unmarked-background-bulk-reset
       - 115.4-combo-mode-immediate-refresh
       - 115.5-combo-management-ui
+      - 115.6-combo-default-color-labels
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -252,6 +253,7 @@ jobs:
             115.2-unmarked-card-background-fix) OUTPUT_NAME="ShiziHabits-115.2.apk" ;;
             115.3-unmarked-background-bulk-reset) OUTPUT_NAME="ShiziHabits-115.3.apk" ;;
             115.5-combo-management-ui) OUTPUT_NAME="ShiziHabits-115.5.apk" ;;
+            115.6-combo-default-color-labels) OUTPUT_NAME="ShiziHabits-115.6.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
