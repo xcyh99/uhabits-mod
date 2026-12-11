@@ -41,11 +41,16 @@ import org.isoron.uhabits.core.ui.callbacks.OnColorPickedCallback
 /** Color picker with a continuous HSV field and a HEX input. */
 class ColorPickerDialog : DialogFragment() {
     private var initialColor: Int = Color.RED
+    private var defaultColor: Int? = null
     private var callback: OnColorPickedCallback? = null
     private var dialogTitle: String? = null
 
     fun setInitialColor(color: Int) {
         initialColor = color
+    }
+
+    fun setDefaultColor(color: Int) {
+        defaultColor = color
     }
 
     fun setDialogTitle(title: String) {
@@ -126,6 +131,40 @@ class ColorPickerDialog : DialogFragment() {
         root.addView(hue)
         root.addView(hex)
         root.addView(preview)
+
+        defaultColor?.let { color ->
+            val defaultRow = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(12), 0, dp(4))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    selectedColor = color
+                    Color.colorToHSV(selectedColor, hsv)
+                    field.setHue(hsv[0])
+                    field.setSelection(hsv[1], hsv[2])
+                    hue.progress = hsv[0].toInt()
+                    hex.setText(String.format("#%06X", 0xFFFFFF and selectedColor))
+                    preview.setBackgroundColor(selectedColor)
+                }
+            }
+            defaultRow.addView(View(requireContext()).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply {
+                    marginEnd = dp(10)
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(color)
+                    cornerRadius = dp(5).toFloat()
+                    setStroke(dp(1), Color.GRAY)
+                }
+            })
+            defaultRow.addView(TextView(requireContext()).apply {
+                text = "默认背景灰色  #${String.format("%06X", 0xFFFFFF and color)}"
+                textSize = 13f
+            })
+            root.addView(defaultRow)
+        }
 
         return AlertDialog.Builder(requireContext())
             .setTitle(dialogTitle ?: "Choose habit color")
