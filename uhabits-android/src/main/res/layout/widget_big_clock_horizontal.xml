@@ -5,92 +5,113 @@
     android:layout_height="match_parent"
     android:orientation="horizontal"
     android:gravity="center"
-    android:padding="2dp"
+    android:padding="3dp"
     android:background="@drawable/time_record_widget_background">
 
     <LinearLayout
-        android:id="@+id/big_clock_display"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-        <TextView
-            android:id="@+id/big_clock_mode_label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="时间"
-            android:textColor="#CCFFFFFF"
-            android:textSize="9sp" />
-        <TextClock
-            android:id="@+id/big_clock_wall_time"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:format12Hour="h:mm a"
-            android:format24Hour="HH:mm"
-            android:textColor="#FFFFFFFF"
-            android:textSize="34sp"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="34sp"
-            android:autoSizeStepGranularity="1sp"
-            android:fontFamily="sans-serif-condensed"
-            android:maxLines="1" />
-        <Chronometer
-            android:id="@+id/big_clock_chronometer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:format="%s"
-            android:textColor="#FFFFFFFF"
-            android:textSize="34sp"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="34sp"
-            android:autoSizeStepGranularity="1sp"
-            android:fontFamily="sans-serif-condensed"
-            android:maxLines="1"
-            android:visibility="gone" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="28dp"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center">
         <TextView
             android:id="@+id/big_clock_tab_clock"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="2dp"
-            android:text="时间"
+            android:padding="1dp"
+            android:text="时"
             android:textColor="#FFFFFFFF"
-            android:textSize="9sp" />
+            android:textSize="13sp" />
         <TextView
             android:id="@+id/big_clock_tab_up"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="2dp"
-            android:text="正计时"
-            android:textColor="#FFFFFFFF"
-            android:textSize="9sp" />
+            android:padding="1dp"
+            android:text="正"
+            android:textColor="#CCFFFFFF"
+            android:textSize="13sp" />
         <TextView
             android:id="@+id/big_clock_tab_down"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="2dp"
-            android:text="倒计时"
-            android:textColor="#FFFFFFFF"
-            android:textSize="9sp" />
+            android:padding="1dp"
+            android:text="倒"
+            android:textColor="#CCFFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingStart="3dp"
+        android:paddingEnd="3dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:orientation="horizontal"
+            android:gravity="center">
+            <TextView android:id="@+id/big_clock_group_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:text="1" android:textColor="#FFFFFFFF" android:textSize="9sp" />
+            <TextView android:id="@+id/big_clock_group_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:text="2" android:textColor="#CCFFFFFF" android:textSize="9sp" />
+            <TextView android:id="@+id/big_clock_group_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:text="3" android:textColor="#CCFFFFFF" android:textSize="9sp" />
+            <TextView android:id="@+id/big_clock_group_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:text="4" android:textColor="#CCFFFFFF" android:textSize="9sp" />
+            <TextView android:id="@+id/big_clock_group_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:text="5" android:textColor="#CCFFFFFF" android:textSize="9sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/big_clock_display"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+            <TextClock
+                android:id="@+id/big_clock_wall_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:format12Hour="h:mm:ss a"
+                android:format24Hour="HH:mm:ss"
+                android:textColor="#FFFFFFFF"
+                android:textSize="32sp"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="32sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="sans-serif-condensed"
+                android:maxLines="1" />
+            <Chronometer
+                android:id="@+id/big_clock_chronometer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:format="%s"
+                android:textColor="#FFFFFFFF"
+                android:textSize="38sp"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="38sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="sans-serif-condensed"
+                android:maxLines="1"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/big_clock_city"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="本地时间"
+                android:textColor="#CCFFFFFF"
+                android:textSize="10sp"
+                android:maxLines="1" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>
