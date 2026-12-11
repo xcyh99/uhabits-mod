@@ -27,6 +27,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val component = (application as HabitsApplication).component
         AndroidThemeSwitcher(this, component.preferences).apply()
         super.onCreate(savedInstanceState)
+        migrateLegacyStrokeSettings()
         title = "悬浮时钟管理"
         if (ids.isEmpty()) {
             val selectedMode = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1)
@@ -43,6 +44,15 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             intent.putExtra(FloatingTimerService.EXTRA_ID, targetId)
         }
         renderPage()
+    }
+
+    private fun migrateLegacyStrokeSettings() {
+        if (!multi.getBoolean("global_text_stroke_width_migrated_v1", false)) {
+            if (!multi.getBoolean("global_text_stroke_enabled", false)) {
+                multi.edit().putInt("global_text_stroke_width", 0).apply()
+            }
+            multi.edit().putBoolean("global_text_stroke_width_migrated_v1", true).apply()
+        }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -250,7 +260,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             addGlobalColor(section, "默认背景颜色", "global_background", defaultBackground)
             addSeek(section, "默认背景透明度", "global_background_alpha", 0, 255, "", 220)
             addGlobalColor(section, "数字描边颜色", "global_text_stroke_color", Color.BLACK)
-            addSeek(section, "数字描边宽度", "global_text_stroke_width", 0, 5, "dp", 1)
+            addSeek(section, "数字描边宽度", "global_text_stroke_width", 0, 5, "dp", 0)
             addSwitch(section, "显示边框", "global_border_enabled", false)
             addGlobalColor(section, "边框颜色", "global_border_color", Color.WHITE)
             addSeek(section, "边框宽度", "global_border_width", 0, 6, "dp", 1)
@@ -391,7 +401,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             "global_default_x" to 80, "global_default_y" to 240, "global_min_width" to 0,
             "global_min_height" to 0, "global_fixed_width" to 180, "global_fixed_height" to 48,
             "global_text_h_align" to 1, "global_text_v_align" to 1,
-            "global_text_stroke_color" to Color.BLACK, "global_text_stroke_width" to 1,
+            "global_text_stroke_color" to Color.BLACK, "global_text_stroke_width" to 0,
             "global_snap_edge" to 0
         )
         val booleans = mapOf(
