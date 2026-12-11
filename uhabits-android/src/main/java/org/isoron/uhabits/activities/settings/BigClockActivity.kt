@@ -308,7 +308,7 @@ class BigClockActivity : AppCompatActivity() {
                 val timestamp = selected.timeInMillis
                 state.edit().putLong(key(field), timestamp).putBoolean(key("running"), false)
                     .putLong(key("base"), calculateFromTimePoint(field, timestamp))
-                    .putLong(key("anchor"), SystemClock.elapsedRealtime()).apply()
+                    .putLong(key("anchor"), if (field == "start_at") startAnchorForTimePoint(field) else SystemClock.elapsedRealtime()).apply()
                 if (mode == "down") state.edit().putLong(key("duration"), calculateFromTimePoint(field, timestamp)).apply()
                 sync()
                 rebuildEditor()
@@ -323,6 +323,12 @@ class BigClockActivity : AppCompatActivity() {
         return difference.coerceIn(0L, 999L * 60L * 60L * 1000L)
     }
 
+    private fun startAnchorForTimePoint(field: String): Long {
+        val timestamp = state.getLong(key(field), 0L)
+        val delay = if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
+        return SystemClock.elapsedRealtime() + delay
+    }
+
     private fun calibrateTimePoint(field: String, down: Boolean) {
         val timestamp = state.getLong(key(field), 0L)
         if (timestamp <= 0L) {
@@ -331,7 +337,7 @@ class BigClockActivity : AppCompatActivity() {
         }
         val running = state.getBoolean(key("running"), false)
         val base = calculateFromTimePoint(field, timestamp)
-        state.edit().putLong(key("base"), base).putLong(key("anchor"), SystemClock.elapsedRealtime())
+        state.edit().putLong(key("base"), base).putLong(key("anchor"), if (down) SystemClock.elapsedRealtime() else startAnchorForTimePoint(field))
             .putBoolean(key("running"), running && (!down || base > 0L))
             .apply()
         if (down) state.edit().putLong(key("duration"), base).apply()
@@ -378,7 +384,11 @@ class BigClockActivity : AppCompatActivity() {
                 val now = System.currentTimeMillis()
                 state.edit().putLong(key("start_at"), now).putLong(key("base"), 0L).apply()
             }
-            state.edit().putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), true).apply()
+            val startAt = state.getLong(key("start_at"), 0L)
+            val base = state.getLong(key("base"), 0L)
+            val resumedBase = if (base == 0L && startAt > 0L) calculateFromTimePoint("start_at", startAt) else base
+            state.edit().putLong(key("base"), resumedBase).putLong(key("anchor"), startAnchorForTimePoint("start_at"))
+                .putBoolean(key("running"), true).apply()
         }
         sync()
         rebuildEditor()
