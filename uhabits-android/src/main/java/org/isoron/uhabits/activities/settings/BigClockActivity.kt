@@ -135,6 +135,14 @@ class BigClockActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 background = chipBackground(false)
                 setOnClickListener { selectMode(key) }
+                setOnLongClickListener {
+                    if (key == "up" || key == "down") {
+                        startActivity(android.content.Intent(this@BigClockActivity, FloatingTimerManagementActivity::class.java)
+                            .putExtra(FloatingTimerService.EXTRA_MODE, key)
+                            .putExtra(FloatingTimerService.EXTRA_GROUP, group))
+                        true
+                    } else false
+                }
             }.also { modes.addView(it, LinearLayout.LayoutParams(0, dp(46), 1f)) }
         }
         root.addView(modes)
