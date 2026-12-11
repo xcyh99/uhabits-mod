@@ -234,7 +234,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 context, id,
                 Intent(context, BigClockActivity::class.java)
                     .putExtra(EXTRA_APPWIDGET_ID, id)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    .putExtra(BigClockActivity.EXTRA_OPEN_MODE, mode)
+                    .putExtra(BigClockActivity.EXTRA_OPEN_GROUP, group)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.big_clock_display, open)

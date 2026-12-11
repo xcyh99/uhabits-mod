@@ -215,6 +215,15 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             renderPage()
         }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8); bottomMargin = dp(6) })
 
+        // Keep the six global-setting cards and the per-clock cards on the exact same width.
+        fun addManagementCard(card: LinearLayout, bottomSpacingDp: Int) {
+            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                marginStart = dp(4)
+                marginEnd = dp(4)
+                bottomMargin = dp(bottomSpacingDp)
+            })
+        }
+
         // Global settings are split into focused, independently collapsible sections.
         fun globalSection(number: Int, title: String, subtitle: String, build: (LinearLayout) -> Unit) {
             val section = card()
@@ -231,7 +240,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 content.visibility = if (expand) View.VISIBLE else View.GONE
                 header.text = "$number  $title  " + if (expand) "▴" else "▾"
             }
-            root.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
+            addManagementCard(section, 5)
         }
 
         root.addView(label("全局参数作为默认值；单个悬浮时钟可以逐项覆盖。点击板块展开设置。"))
@@ -380,7 +389,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 (itemHeader as? TextView)?.text = "悬浮时钟 " + (index + 1) + "   ·   " + (if (visible) "显示中" else "未显示") + "   " + (if (expand) "▴" else "▾")
             }
             (itemHeader as? TextView)?.text = "悬浮时钟 " + (index + 1) + "   ·   " + (if (visible) "显示中" else "未显示") + "   " + (if (expandThisClock) "▴" else "▾")
-            root.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            addManagementCard(item, 8)
         }
 
         root.addView(button("允许显示在其他应用上层") {

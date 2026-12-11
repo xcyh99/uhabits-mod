@@ -32,8 +32,9 @@ import java.util.TimeZone
 /** One desktop widget containing three modes, each with three independent groups. */
 class BigClockActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
-    private fun floatingSyncEnabled() = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("big_clock_sync_floating", true)
-    private fun selectionWidgetId() = if (floatingSyncEnabled()) -1 else appWidgetId
+    // A widget-launched detail page must retain that widget's independent selection.
+    // The provider itself resolves linked widgets to the shared selection.
+    private fun selectionWidgetId() = appWidgetId
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var root: LinearLayout
     private lateinit var clock: TextClock
@@ -73,10 +74,25 @@ class BigClockActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         title = "大字钟"
         migrateLegacyState()
-        appWidgetId = intent.getIntExtra(BigClockWidgetProvider.EXTRA_APPWIDGET_ID, -1)
-        mode = BigClockWidgetProvider.getSelectedMode(this, selectionWidgetId())
-        group = BigClockWidgetProvider.getSelectedGroup(this, selectionWidgetId(), mode)
+        applyWidgetSelection(intent)
         buildPage()
+        rebuildEditor()
+        render()
+    }
+
+    private fun applyWidgetSelection(openIntent: android.content.Intent) {
+        appWidgetId = openIntent.getIntExtra(BigClockWidgetProvider.EXTRA_APPWIDGET_ID, -1)
+        val requestedMode = openIntent.getStringExtra(EXTRA_OPEN_MODE)?.takeIf { it in setOf("clock", "up", "down") }
+        mode = requestedMode ?: BigClockWidgetProvider.getSelectedMode(this, selectionWidgetId())
+        val requestedGroup = openIntent.getIntExtra(EXTRA_OPEN_GROUP, -1)
+        group = if (requestedGroup in 0..2) requestedGroup
+            else BigClockWidgetProvider.getSelectedGroup(this, selectionWidgetId(), mode)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyWidgetSelection(intent)
         rebuildEditor()
         render()
     }
@@ -561,6 +577,8 @@ class BigClockActivity : AppCompatActivity() {
             CityOption("莫斯科", "Europe/Moscow"), CityOption("开罗", "Africa/Cairo"),
             CityOption("约翰内斯堡", "Africa/Johannesburg"), CityOption("圣保罗", "America/Sao_Paulo")
         )
+        const val EXTRA_OPEN_MODE = "big_clock_open_mode"
+        const val EXTRA_OPEN_GROUP = "big_clock_open_group"
         const val PREFS = "big_clock_state"
     }
 }
