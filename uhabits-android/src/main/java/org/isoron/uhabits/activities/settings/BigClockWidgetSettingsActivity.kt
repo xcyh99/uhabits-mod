@@ -69,6 +69,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             Triple("2", "selection_border_group_2", 0xFF4CAF50.toInt()),
             Triple("3", "selection_border_group_3", 0xFFF44336.toInt())
         )
+        val colorResetters = mutableListOf<() -> Unit>()
         borderSettings.forEach { (name, key, defaultColor) ->
             fun colorCode(color: Int) = String.format("#%06X", 0xFFFFFF and color)
             val currentColor = state.getInt(key, defaultColor)
@@ -106,7 +107,17 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                 marginEnd = dp(10)
             })
             row.addView(swatch, LinearLayout.LayoutParams(dp(26), dp(26)))
+            colorResetters.add {
+                codeView.text = colorCode(defaultColor)
+                swatch.background = GradientDrawable().apply {
+                    setColor(defaultColor)
+                    cornerRadius = dp(4).toFloat()
+                    setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                }
+            }
             row.setOnClickListener {
+                val dialogTag = "big_clock_border_$key"
+                if (supportFragmentManager.findFragmentByTag(dialogTag) != null) return@setOnClickListener
                 ColorPickerDialog().apply {
                     setInitialColor(state.getInt(key, defaultColor))
                     setDialogTitle("$name 选中边框颜色")
@@ -120,18 +131,61 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                         }
                         BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
                     }
-                }.show(supportFragmentManager, "big_clock_border_$key")
+                }.showNow(supportFragmentManager, dialogTag)
             }
             root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         }
+        root.addView(TextView(this).apply {
+            text = "选中边框宽度"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(10), 0, dp(2))
+        })
+        val borderWidthLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(secondary)
+        }
+        val borderWidthSeek = SeekBar(this).apply {
+            max = 6
+            val width = state.getFloat("selection_border_width_dp", 2f).coerceIn(1f, 4f)
+            progress = ((width - 1f) * 2f + 0.5f).toInt()
+        }
+        fun updateBorderWidthLabel() {
+            val width = 1f + borderWidthSeek.progress * 0.5f
+            borderWidthLabel.text = "边框宽度：${String.format("%.1f", width)} dp"
+        }
+        updateBorderWidthLabel()
+        borderWidthSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateBorderWidthLabel()
+                if (fromUser) {
+                    state.edit().putFloat("selection_border_width_dp", 1f + progress * 0.5f).apply()
+                    BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
+                }
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+        root.addView(borderWidthLabel)
+        root.addView(borderWidthSeek, LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(this).apply {
+            text = "六个选中按钮共用此宽度；未选中的按钮仍不显示边框。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(2), 0, dp(4))
+        })
         root.addView(Button(this).apply {
-            text = "六个边框颜色恢复默认"
+            text = "恢复默认（六种颜色＋边框宽度）"
             setOnClickListener {
                 val edit = state.edit()
                 borderSettings.forEach { (_, key, _) -> edit.remove(key) }
+                edit.remove("selection_border_width_dp")
                 edit.apply()
+                colorResetters.forEach { it() }
+                borderWidthSeek.progress = 2
+                updateBorderWidthLabel()
                 BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
-                recreate()
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(10) })
 
