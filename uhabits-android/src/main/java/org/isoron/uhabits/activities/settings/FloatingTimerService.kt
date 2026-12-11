@@ -213,7 +213,59 @@ class FloatingTimerService : Service() {
             y = multi.getInt(key(id, "y"), 240)
         }
         val state = WindowState(container, label, view, p, id)
-        val touchListener = View.OnTouchListener { _, event -> handleTouch(id, state, event) }
+        var downRawX = 0f
+        var downRawY = 0f
+        var startX = 0
+        var startY = 0
+        var moved = false
+        val longPress = Runnable { if (!moved && multi.getBoolean("global_long_press_enabled", true)) showManagementFor(id) }
+        val touchListener = View.OnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    startX = p.x
+                    startY = p.y
+                    moved = false
+                    if (multi.getBoolean("global_long_press_enabled", true)) {
+                        handler.postDelayed(longPress, multi.getInt("global_long_press_ms", 650).toLong().coerceIn(300L, 1200L))
+                    }
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (event.rawX - downRawX).toInt()
+                    val dy = (event.rawY - downRawY).toInt()
+                    val threshold = (multi.getInt("global_touch_area", 44) / 6).coerceAtLeast(4)
+                    if (kotlin.math.abs(dx) > threshold || kotlin.math.abs(dy) > threshold) moved = true
+                    if (moved && multi.getBoolean("global_drag_enabled", true)) {
+                        handler.removeCallbacks(longPress)
+                        p.x = startX + dx
+                        p.y = startY + dy
+                        if (multi.getBoolean("global_keep_inside_screen", true)) {
+                            val dm = resources.displayMetrics
+                            p.x = p.x.coerceIn(0, (dm.widthPixels - container.width).coerceAtLeast(0))
+                            p.y = p.y.coerceIn(0, (dm.heightPixels - container.height).coerceAtLeast(0))
+                        }
+                        try { windowManager.updateViewLayout(container, p) } catch (_: Exception) {}
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    handler.removeCallbacks(longPress)
+                    if (moved) {
+                        if (multi.getBoolean("global_snap_enabled", false)) {
+                            val dm = resources.displayMetrics
+                            val margin = (multi.getInt("global_edge_margin", 8) * dm.density).toInt()
+                            p.x = if (p.x + container.width / 2 < dm.widthPixels / 2) margin else (dm.widthPixels - container.width - margin).coerceAtLeast(0)
+                            try { windowManager.updateViewLayout(container, p) } catch (_: Exception) {}
+                        }
+                        multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
+                    }
+                    true
+                }
+                else -> true
+            }
+        }
         container.setOnTouchListener(touchListener)
         label.setOnTouchListener(touchListener)
         view.setOnTouchListener(touchListener)
@@ -299,56 +351,6 @@ class FloatingTimerService : Service() {
         } else multi.getInt(globalField, default)
     }
 
-    private fun handleTouch(id: String, state: WindowState, event: MotionEvent): Boolean {
-        val p = state.params
-        when (event.action) {
-            MotionEvent.ACTION_DOWN -> {
-                touchStartX = event.rawX
-                touchStartY = event.rawY
-                touchWindowX = p.x
-                touchWindowY = p.y
-                touchMoved = false
-                handler.removeCallbacks(longPressActionForTouch)
-                if (multi.getBoolean("global_long_press_enabled", true)) {
-                    handler.postDelayed(longPressActionForTouch, multi.getInt("global_long_press_ms", 650).toLong().coerceIn(300L, 1200L))
-                }
-                return true
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val dx = (event.rawX - touchStartX).toInt()
-                val dy = (event.rawY - touchStartY).toInt()
-                val threshold = (multi.getInt("global_touch_area", 44) / 6).coerceAtLeast(4)
-                if (kotlin.math.abs(dx) > threshold || kotlin.math.abs(dy) > threshold) touchMoved = true
-                if (touchMoved && multi.getBoolean("global_drag_enabled", true)) {
-                    handler.removeCallbacks(longPressActionForTouch)
-                    p.x = touchWindowX + dx
-                    p.y = touchWindowY + dy
-                    if (multi.getBoolean("global_keep_inside_screen", true)) {
-                        val dm = resources.displayMetrics
-                        p.x = p.x.coerceIn(0, (dm.widthPixels - state.container.width).coerceAtLeast(0))
-                        p.y = p.y.coerceIn(0, (dm.heightPixels - state.container.height).coerceAtLeast(0))
-                    }
-                    try { windowManager.updateViewLayout(state.container, p) } catch (_: Exception) {}
-                }
-                return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                handler.removeCallbacks(longPressActionForTouch)
-                if (touchMoved) {
-                    if (multi.getBoolean("global_snap_enabled", false)) {
-                        val dm = resources.displayMetrics
-                        val margin = (multi.getInt("global_edge_margin", 8) * dm.density).toInt()
-                        p.x = if (p.x + state.container.width / 2 < dm.widthPixels / 2) margin else (dm.widthPixels - state.container.width - margin).coerceAtLeast(0)
-                        try { windowManager.updateViewLayout(state.container, p) } catch (_: Exception) {}
-                    }
-                    multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
-                }
-                return true
-            }
-        }
-        return true
-    }
-
     private fun showManagementFor(id: String) {
         startActivity(Intent(this, FloatingTimerManagementActivity::class.java)
             .putExtra(EXTRA_ID, id)
@@ -362,7 +364,7 @@ class FloatingTimerService : Service() {
     }
 
     private fun removeWindow(id: String) {
-        windows.remove(id)?.let { try { windowManager.removeView(it.view) } catch (_: Exception) {} }
+        windows.remove(id)?.let { try { windowManager.removeView(it.container) } catch (_: Exception) {} }
     }
 
     private fun removeConfig(id: String) {
