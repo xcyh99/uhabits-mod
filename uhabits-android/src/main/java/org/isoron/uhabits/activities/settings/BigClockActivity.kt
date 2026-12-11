@@ -220,14 +220,23 @@ class BigClockActivity : AppCompatActivity() {
 
         if (mode == "up" || mode == "down") {
             editor.addView(label("悬浮时钟", secondary))
-            editor.addView(button("显示本组悬浮时钟") {
+            val floatingPrefs = getSharedPreferences("floating_timer_multi", MODE_PRIVATE)
+            val matchingId = floatingPrefs.getStringSet("ids", emptySet())?.firstOrNull {
+                floatingPrefs.getString("clock_" + it + "_mode", "down") == mode &&
+                    floatingPrefs.getInt("clock_" + it + "_group", 0) == group
+            }
+            var visible = matchingId?.let { floatingPrefs.getBoolean("clock_" + it + "_visible", false) } ?: false
+            lateinit var visibilityButton: Button
+            visibilityButton = button(if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟") {
                 val intent = android.content.Intent(this, FloatingTimerService::class.java)
-                    .setAction(FloatingTimerService.ACTION_SHOW)
+                    .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group)
                 if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-                Toast.makeText(this, "正在打开对应的悬浮时钟", Toast.LENGTH_SHORT).show()
-            })
+                visible = !visible
+                visibilityButton.text = if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟"
+            }
+            editor.addView(visibilityButton)
         }
     }
 
