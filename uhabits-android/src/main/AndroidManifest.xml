@@ -237,7 +237,7 @@
             android:name="org.isoron.uhabits.activities.settings.BigClockFullscreenActivity"
             android:exported="false"
             android:label="全屏"
-            android:screenOrientation="unspecified" />
+            android:screenOrientation="portrait" />
         <activity
             android:name="org.isoron.uhabits.activities.settings.BigClockActivity"
             android:exported="false"
