@@ -13,6 +13,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
+import android.view.ContextThemeWrapper
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -247,7 +248,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                             setPadding(0, dp(14), 0, dp(5))
                         })
                         val currentColor = widgetPreferences.getUnmarkedCardBackgroundColor(entry.id)
-                        val defaultColor = StyledResources(this).getColor(R.attr.cardBgColor)
+                        val defaultColor = StyledResources(ContextThemeWrapper(this, R.style.WidgetTheme)).getColor(R.attr.cardBgColor)
                         val colorButton = Button(this).apply {
                             text = "背景颜色：" + String.format("#%06X", 0xFFFFFF and (currentColor ?: defaultColor))
                             setOnClickListener {
