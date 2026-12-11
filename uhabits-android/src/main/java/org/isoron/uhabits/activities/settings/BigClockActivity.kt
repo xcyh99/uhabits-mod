@@ -375,8 +375,8 @@ class BigClockActivity : AppCompatActivity() {
             state.edit().putLong(key("base"), elapsed()).putBoolean(key("running"), false).apply()
         } else {
             if (state.getLong(key("start_at"), 0L) <= 0L) {
-                Toast.makeText(this, "请先选择正计时起始时间", Toast.LENGTH_SHORT).show()
-                return
+                val now = System.currentTimeMillis()
+                state.edit().putLong(key("start_at"), now).putLong(key("base"), 0L).apply()
             }
             state.edit().putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), true).apply()
         }
@@ -398,8 +398,14 @@ class BigClockActivity : AppCompatActivity() {
             state.edit().putLong(key("base"), remaining()).putBoolean(key("running"), false).apply()
         } else {
             if (state.getLong(key("target_at"), 0L) <= 0L) {
-                Toast.makeText(this, "请先选择倒计时目标时间", Toast.LENGTH_SHORT).show()
-                return
+                val legacyBase = state.getLong(key("base"), state.getLong(key("duration"), 0L))
+                if (legacyBase > 0L) {
+                    val target = System.currentTimeMillis() + legacyBase
+                    state.edit().putLong(key("target_at"), target).apply()
+                } else {
+                    Toast.makeText(this, "请先选择倒计时目标时间", Toast.LENGTH_SHORT).show()
+                    return
+                }
             }
             val start = state.getLong(key("base"), 0L)
             if (start <= 0L) {
