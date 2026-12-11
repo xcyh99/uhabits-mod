@@ -3,6 +3,8 @@ package org.isoron.uhabits.activities.settings
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
+import android.graphics.drawable.GradientDrawable
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -68,22 +70,59 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             Triple("3", "selection_border_group_3", 0xFFF44336.toInt())
         )
         borderSettings.forEach { (name, key, defaultColor) ->
+            fun colorCode(color: Int) = String.format("#%06X", 0xFFFFFF and color)
             val currentColor = state.getInt(key, defaultColor)
-            val colorButton = Button(this).apply {
-                text = "$name  ·  ${String.format("#%06X", 0xFFFFFF and currentColor)}"
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isClickable = true
+                isFocusable = true
+                background = android.util.TypedValue().let {
+                    theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
+                    getDrawable(it.resourceId)
+                }
+                setPadding(dp(12), dp(7), dp(12), dp(7))
             }
-            colorButton.setOnClickListener {
+            val nameView = TextView(this).apply {
+                text = name
+                textSize = 15f
+                setTextColor(primary)
+            }
+            val codeView = TextView(this).apply {
+                text = colorCode(currentColor)
+                textSize = 13f
+                setTextColor(secondary)
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val swatch = View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(currentColor)
+                    cornerRadius = dp(4).toFloat()
+                    setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                }
+            }
+            row.addView(nameView, LinearLayout.LayoutParams(0, dp(38), 1f))
+            row.addView(codeView, LinearLayout.LayoutParams(-2, dp(38)).apply {
+                marginEnd = dp(10)
+            })
+            row.addView(swatch, LinearLayout.LayoutParams(dp(26), dp(26)))
+            row.setOnClickListener {
                 ColorPickerDialog().apply {
                     setInitialColor(state.getInt(key, defaultColor))
                     setDialogTitle("$name 选中边框颜色")
                     setListener { picked ->
                         state.edit().putInt(key, picked.argb).apply()
-                        colorButton.text = "$name  ·  ${String.format("#%06X", 0xFFFFFF and picked.argb)}"
+                        codeView.text = colorCode(picked.argb)
+                        swatch.background = GradientDrawable().apply {
+                            setColor(picked.argb)
+                            cornerRadius = dp(4).toFloat()
+                            setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                        }
                         BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
                     }
                 }.show(supportFragmentManager, "big_clock_border_$key")
             }
-            root.addView(colorButton, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         }
         root.addView(Button(this).apply {
             text = "六个边框颜色恢复默认"
