@@ -2,6 +2,7 @@ package org.isoron.uhabits.activities.settings
 
 import android.app.*
 import android.content.*
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -144,8 +145,8 @@ class FloatingTimerService : Service() {
             .putInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
             .putBoolean(key(id, "follow_global_background"), true)
             .putBoolean(key(id, "follow_global_text_color"), true)
-            .putInt(key(id, "x"), 80 + ids().size * 18)
-            .putInt(key(id, "y"), 240 + ids().size * 24)
+            .putInt(key(id, "x"), multi.getInt("global_default_x", 80) + if (multi.getBoolean("global_allow_overlap", true)) ids().size * multi.getInt("global_multi_gap", 8) else 0)
+            .putInt(key(id, "y"), multi.getInt("global_default_y", 240) + ids().size * (multi.getInt("global_font_size", 18) + 2 * multi.getInt("global_pad_v", 6) + multi.getInt("global_multi_gap", 8)))
             .putBoolean(key(id, "visible"), false)
             .apply()
         return id
@@ -184,6 +185,7 @@ class FloatingTimerService : Service() {
     private fun showWindow(id: String) {
         if (windows.containsKey(id)) {
             multi.edit().putBoolean(key(id, "visible"), true).apply()
+            scheduleAutoHide(id)
             return
         }
         if (!ids().contains(id)) return
@@ -262,7 +264,12 @@ class FloatingTimerService : Service() {
                         if (multi.getBoolean("global_snap_enabled", false)) {
                             val dm = resources.displayMetrics
                             val margin = (multi.getInt("global_edge_margin", 8) * dm.density).toInt()
-                            p.x = if (p.x + container.width / 2 < dm.widthPixels / 2) margin else (dm.widthPixels - container.width - margin).coerceAtLeast(0)
+                            val edge = multi.getInt("global_snap_edge", 0)
+                            p.x = when (edge) {
+                                1 -> margin
+                                2 -> (dm.widthPixels - container.width - margin).coerceAtLeast(0)
+                                else -> if (p.x + container.width / 2 < dm.widthPixels / 2) margin else (dm.widthPixels - container.width - margin).coerceAtLeast(0)
+                            }
                             try { windowManager.updateViewLayout(container, p) } catch (_: Exception) {}
                         }
                         multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
@@ -305,6 +312,13 @@ class FloatingTimerService : Service() {
         drawable.cornerRadius = radius.coerceIn(0, 30) * resources.displayMetrics.density
         if (borderEnabled && borderWidth > 0) drawable.setStroke(borderWidth, borderColor)
         windows[id]?.container?.background = drawable
+        val shadowEnabled = multi.getBoolean("global_shadow_enabled", false)
+        windows[id]?.container?.elevation = if (shadowEnabled) multi.getInt("global_shadow_radius", 8) * resources.displayMetrics.density else 0f
+        if (Build.VERSION.SDK_INT >= 28) {
+            val shadow = Color.argb(multi.getInt("global_shadow_alpha", 90).coerceIn(0, 255), 0, 0, 0)
+            windows[id]?.container?.outlineSpotShadowColor = shadow
+            windows[id]?.container?.outlineAmbientShadowColor = shadow
+        }
     }
 
     private fun updateWindow(window: WindowState) {
@@ -349,10 +363,23 @@ class FloatingTimerService : Service() {
         window.label.setLineSpacing(0f, 0.85f)
         window.label.setPadding(0, 0, (multi.getInt("global_label_gap", 1) * resources.displayMetrics.density).toInt(), 0)
         val touchSize = (multi.getInt("global_touch_area", 44) * resources.displayMetrics.density).toInt()
-        window.container.minimumHeight = touchSize
-        window.container.minimumWidth = touchSize
+        window.container.minimumHeight = maxOf(touchSize, (multi.getInt("global_min_height", 0) * resources.displayMetrics.density).toInt())
+        window.container.minimumWidth = maxOf(touchSize, (multi.getInt("global_min_width", 0) * resources.displayMetrics.density).toInt())
+        val fixedWidth = multi.getBoolean("global_fixed_width_enabled", false)
+        val fixedHeight = multi.getBoolean("global_fixed_height_enabled", false)
+        val targetWidth = if (fixedWidth) (multi.getInt("global_fixed_width", 180) * resources.displayMetrics.density).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
+        val targetHeight = if (fixedHeight) (multi.getInt("global_fixed_height", 48) * resources.displayMetrics.density).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
+        if (window.params.width != targetWidth || window.params.height != targetHeight) {
+            window.params.width = targetWidth
+            window.params.height = targetHeight
+            try { windowManager.updateViewLayout(window.container, window.params) } catch (_: Exception) {}
+        }
+        val horizontal = when (multi.getInt("global_text_h_align", 1)) { 0 -> Gravity.LEFT; 2 -> Gravity.RIGHT; else -> Gravity.CENTER_HORIZONTAL }
+        val vertical = when (multi.getInt("global_text_v_align", 1)) { 0 -> Gravity.TOP; 2 -> Gravity.BOTTOM; else -> Gravity.CENTER_VERTICAL }
+        window.view.gravity = horizontal or vertical
+        window.container.gravity = Gravity.CENTER_HORIZONTAL or vertical
         window.container.setPadding(
-            (padH * resources.displayMetrics.density).toInt(),
+            (if (window.label.visibility == View.VISIBLE) 0 else padH * resources.displayMetrics.density).toInt(),
             (padV * resources.displayMetrics.density).toInt(),
             (padH * resources.displayMetrics.density).toInt(),
             (padV * resources.displayMetrics.density).toInt()
@@ -420,6 +447,18 @@ class FloatingTimerService : Service() {
     private fun scheduleTicker() {
         handler.removeCallbacks(ticker)
         if (windows.isNotEmpty()) handler.postDelayed(ticker, 1000L)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (multi.getBoolean("global_rotation_adjust", true)) {
+            val dm = resources.displayMetrics
+            windows.values.forEach { state ->
+                state.params.x = state.params.x.coerceIn(0, (dm.widthPixels - state.container.width).coerceAtLeast(0))
+                state.params.y = state.params.y.coerceIn(0, (dm.heightPixels - state.container.height).coerceAtLeast(0))
+                try { windowManager.updateViewLayout(state.container, state.params) } catch (_: Exception) {}
+            }
+        }
     }
 
     override fun onDestroy() {
