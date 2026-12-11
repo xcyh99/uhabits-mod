@@ -73,6 +73,7 @@ on:
       - 115.24-floating-label-vertical-alignment
       - 115.25-floating-settings-compact
       - 115.26-floating-width-widget-open
+      - 115.27-bigclock-fullscreen-preview
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
