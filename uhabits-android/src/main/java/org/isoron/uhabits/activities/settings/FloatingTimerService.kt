@@ -193,38 +193,49 @@ class FloatingTimerService : Service() {
             y = multi.getInt(key(id, "y"), 240)
         }
         val state = WindowState(view, p, id)
+        var downX = 0f
+        var downY = 0f
+        var startX = 0
+        var startY = 0
+        var moved = false
+        var longPressTriggered = false
+        val longPressAction = Runnable {
+            if (!moved) {
+                longPressTriggered = true
+                showManagementFor(id)
+            }
+        }
         view.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    view.setTag(R.id.floating_timer_touch_down_x, event.rawX)
-                    view.setTag(R.id.floating_timer_touch_down_y, event.rawY)
-                    view.setTag(R.id.floating_timer_touch_start_x, p.x)
-                    view.setTag(R.id.floating_timer_touch_start_y, p.y)
-                    view.setTag(R.id.floating_timer_touch_moved, false)
-                    handler.postDelayed({
-                        if (view.getTag(R.id.floating_timer_touch_moved) != true) {
-                            showManagementFor(id)
-                        }
-                    }, 650L)
+                    downX = event.rawX
+                    downY = event.rawY
+                    startX = p.x
+                    startY = p.y
+                    moved = false
+                    longPressTriggered = false
+                    handler.postDelayed(longPressAction, 650L)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (event.rawX - (view.getTag(R.id.floating_timer_touch_down_x) as? Float ?: event.rawX)).toInt()
-                    val dy = (event.rawY - (view.getTag(R.id.floating_timer_touch_down_y) as? Float ?: event.rawY)).toInt()
-                    if (kotlin.math.abs(dx) > 7 || kotlin.math.abs(dy) > 7) view.setTag(R.id.floating_timer_touch_moved, true)
-                    if (view.getTag(R.id.floating_timer_touch_moved) == true) {
-                        handler.removeCallbacksAndMessages(null)
-                        p.x = (view.getTag(R.id.floating_timer_touch_start_x) as? Int ?: p.x) + dx
-                        p.y = (view.getTag(R.id.floating_timer_touch_start_y) as? Int ?: p.y) + dy
+                    val dx = (event.rawX - downX).toInt()
+                    val dy = (event.rawY - downY).toInt()
+                    if (kotlin.math.abs(dx) > 7 || kotlin.math.abs(dy) > 7) moved = true
+                    if (moved) {
+                        handler.removeCallbacks(longPressAction)
+                        p.x = startX + dx
+                        p.y = startY + dy
                         try { windowManager.updateViewLayout(view, p) } catch (_: Exception) {}
                     }
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    handler.removeCallbacksAndMessages(null)
-                    if (view.getTag(R.id.floating_timer_touch_moved) == true) {
+                    handler.removeCallbacks(longPressAction)
+                    if (moved) {
                         multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
-                    } else toggleBoundTimer(id)
+                    } else if (!longPressTriggered) {
+                        toggleBoundTimer(id)
+                    }
                     true
                 }
                 else -> true
