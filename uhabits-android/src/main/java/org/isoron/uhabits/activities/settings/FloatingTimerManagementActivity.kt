@@ -9,7 +9,7 @@ import android.net.Uri
 import android.view.Gravity
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
-import androidx.preference.PreferenceManager
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
@@ -21,11 +21,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     private val big by lazy { getSharedPreferences("big_clock_state", MODE_PRIVATE) }
     private val ids: List<String> get() = multi.getStringSet("ids", emptySet())?.toList()?.sorted() ?: emptyList()
     private fun key(id: String, field: String) = "clock_${id}_${field}"
-    private val templates = intArrayOf(
-        0xFF59417D.toInt(), 0xFF315C88.toInt(), 0xFF315D50.toInt(), 0xFF55545B.toInt(),
-        0xFF855C43.toInt(), 0xFF8B4050.toInt(), 0xFF252525.toInt(), 0xFFE5E1D8.toInt()
-    )
-    private val templateNames = arrayOf("紫色", "蓝色", "绿色", "灰色", "棕色", "红色", "黑色", "浅色")
+    private val defaultBackground = 0xFF59417D.toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val component = (application as HabitsApplication).component
@@ -42,9 +38,16 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density + 0.5f).toInt()
-    private fun primary() = if (androidx.core.graphics.ColorUtils.calculateLuminance(
-        StyledResources(this).getColor(R.attr.contrast0)) < .5) Color.WHITE else Color.BLACK
-    private fun secondary() = if (primary() == Color.WHITE) Color.LTGRAY else Color.DKGRAY
+    private fun isDark() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    private fun primary() = if (isDark()) Color.WHITE else Color.BLACK
+    private fun secondary() = if (isDark()) 0xFFB8BEC9.toInt() else 0xFF555555.toInt()
+    private fun compactButton(text: String, action: () -> Unit) = Button(this).apply {
+        this.text = text
+        minHeight = dp(36)
+        minimumHeight = dp(36)
+        setPadding(dp(8), 0, dp(8), 0)
+        setOnClickListener { action() }
+    }
 
     private fun createConfig(mode: String, group: Int): String {
         val id = "fc_${System.currentTimeMillis()}_${(1000..9999).random()}"
@@ -52,7 +55,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             .putStringSet("ids", (ids + id).toMutableSet())
             .putString(key(id, "mode"), mode)
             .putInt(key(id, "group"), group.coerceIn(0, 2))
-            .putInt(key(id, "background"), templates[0])
+            .putInt(key(id, "background"), defaultBackground)
             .putInt(key(id, "alpha"), 220)
             .putInt(key(id, "text_color"), Color.WHITE)
             .putInt(key(id, "x"), 80 + ids.size * 18)
@@ -66,7 +69,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val bg = StyledResources(this).getColor(R.attr.contrast0)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(24))
+            setPadding(dp(14), dp(10), dp(14), dp(16))
             setBackgroundColor(bg)
         }
         root.addView(TextView(this).apply {
@@ -79,63 +82,52 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             text = "每个悬浮时钟单独绑定一组计时数据，外观和位置互不影响；同一组允许创建多个悬浮时钟。"
             textSize = 13f
             setTextColor(secondary())
-            setPadding(0, dp(6), 0, dp(12))
+            setPadding(0, dp(4), 0, dp(8))
         })
-        root.addView(Button(this).apply {
-            text = "＋ 添加悬浮时钟"
-            setOnClickListener {
+        root.addView(compactButton("＋ 添加悬浮时钟") {
                 val selectedMode = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this@FloatingTimerManagementActivity, -1)
                 val mode = if (selectedMode == "down") "down" else "up"
                 val group = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this@FloatingTimerManagementActivity, -1, selectedMode)
                 createConfig(mode, group)
                 renderPage()
             }
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         ids.forEachIndexed { index, id ->
             val mode = multi.getString(key(id, "mode"), "down") ?: "down"
             val group = multi.getInt(key(id, "group"), 0).coerceIn(0, 2)
             val down = mode == "down"
-            val color = multi.getInt(key(id, "background"), templates[0])
+            val color = multi.getInt(key(id, "background"), defaultBackground)
             val alpha = multi.getInt(key(id, "alpha"), 220)
             val textColor = multi.getInt(key(id, "text_color"), Color.WHITE)
             val visible = multi.getBoolean(key(id, "visible"), false)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(12), dp(10), dp(12), dp(12))
+                setPadding(dp(10), dp(7), dp(10), dp(8))
                 background = GradientDrawable().apply {
                     setColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5) 0xFF303238.toInt() else Color.WHITE)
-                    cornerRadius = dp(12).toFloat()
+                    cornerRadius = dp(10).toFloat()
                     setStroke(dp(1), if (androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5) 0xFF555963.toInt() else 0xFFE0E0E0.toInt())
                 }
             }
             card.addView(TextView(this).apply {
                 text = "悬浮时钟 ${index + 1}   ·   ${if (visible) "显示中" else "未显示"}"
-                textSize = 17f
+                textSize = 15f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary())
             })
             card.addView(TextView(this).apply {
                 text = "${if (down) "倒计时" else "正计时"} · 第${group + 1}组"
-                textSize = 13f
+                textSize = 12f
                 setTextColor(secondary())
-                setPadding(0, dp(3), 0, dp(8))
+                setPadding(0, dp(2), 0, dp(5))
             })
-            val bindButton = Button(this).apply {
-                text = "绑定数据组"
-                setOnClickListener { chooseBinding(id) }
-            }
+            val bindButton = compactButton("绑定数据组") { chooseBinding(id) }
             card.addView(bindButton)
             val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            styleRow.addView(Button(this).apply {
-                text = "背景模板"
-                setOnClickListener { chooseBackground(id) }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            styleRow.addView(Button(this).apply {
-                text = "字体颜色"
-                setOnClickListener { chooseTextColor(id) }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            card.addView(styleRow)
+            styleRow.addView(compactButton("背景颜色") { chooseBackground(id) }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            styleRow.addView(compactButton("字体颜色") { chooseTextColor(id) }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            card.addView(styleRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             card.addView(TextView(this).apply {
                 text = "背景透明度：${(alpha * 100 / 255)}%"
                 textSize = 13f
@@ -154,18 +146,19 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             })
             val colors = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             colors.addView(TextView(this).apply { text = "背景"; setTextColor(secondary()); textSize = 12f })
-            colors.addView(android.view.View(this).apply { setBackgroundColor(color) }, LinearLayout.LayoutParams(dp(28), dp(22)).apply { marginStart = dp(6); marginEnd = dp(16) })
+            colors.addView(android.view.View(this).apply { background = GradientDrawable().apply { setColor(color); cornerRadius = dp(4).toFloat(); setStroke(dp(1), if (isDark()) 0xFF858B96.toInt() else 0xFF777777.toInt()) } }, LinearLayout.LayoutParams(dp(26), dp(20)).apply { marginStart = dp(6); marginEnd = dp(14) })
             colors.addView(TextView(this).apply { text = "字体"; setTextColor(secondary()); textSize = 12f })
-            colors.addView(android.view.View(this).apply { setBackgroundColor(textColor) }, LinearLayout.LayoutParams(dp(28), dp(22)).apply { marginStart = dp(6) })
+            colors.addView(android.view.View(this).apply { background = GradientDrawable().apply { setColor(textColor); cornerRadius = dp(4).toFloat(); setStroke(dp(1), if (isDark()) 0xFF858B96.toInt() else 0xFF777777.toInt()) } }, LinearLayout.LayoutParams(dp(26), dp(20)).apply { marginStart = dp(6) })
             card.addView(colors)
 
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            actions.addView(Button(this).apply {
-                text = if (visible) "隐藏" else "显示"
-                setOnClickListener { sendService(if (visible) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id); renderPage() }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            actions.addView(Button(this).apply {
-                text = "删除"
+            actions.addView(compactButton(if (visible) "隐藏" else "显示") {
+                sendService(if (visible) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id)
+                multi.edit().putBoolean(key(id, "visible"), !visible).apply()
+                renderPage()
+            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            actions.addView(compactButton("删除") {
+
                 setOnClickListener {
                     android.app.AlertDialog.Builder(this@FloatingTimerManagementActivity)
                         .setTitle("删除悬浮时钟")
@@ -179,13 +172,13 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                             renderPage()
                         }.show()
                 }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            }, LinearLayout.LayoutParams(0, dp(38), 1f))
             card.addView(actions)
             root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
 
-        root.addView(Button(this).apply {
-            text = "允许显示在其他应用上层"
+        root.addView(compactButton("允许显示在其他应用上层") {
+
             setOnClickListener {
                 if (!Settings.canDrawOverlays(this@FloatingTimerManagementActivity)) {
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -210,48 +203,23 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             }.setNegativeButton("取消", null).show()
     }
 
-    private fun chooseBackground(id: String) {
-        val choices = templateNames + "自定义颜色（HEX）"
-        android.app.AlertDialog.Builder(this).setTitle("背景颜色模板")
-            .setItems(choices) { _, which ->
-                if (which < templates.size) {
-                    multi.edit().putInt(key(id, "background"), templates[which]).apply()
-                    refreshOverlay()
-                    renderPage()
-                } else chooseCustomColor(id, "background", "自定义背景颜色")
-            }.show()
-    }
+    private fun chooseBackground(id: String) = chooseColor(id, "background", "悬浮时钟背景颜色")
 
-    private fun chooseTextColor(id: String) {
-        val labels = arrayOf("白色", "黑色", "黄色", "青色", "浅灰色", "自定义颜色（HEX）")
-        val values = intArrayOf(Color.WHITE, Color.BLACK, Color.YELLOW, Color.CYAN, Color.LTGRAY)
-        android.app.AlertDialog.Builder(this).setTitle("字体颜色")
-            .setItems(labels) { _, which ->
-                if (which < values.size) {
-                    multi.edit().putInt(key(id, "text_color"), values[which]).apply()
-                    refreshOverlay()
-                    renderPage()
-                } else chooseCustomColor(id, "text_color", "自定义字体颜色")
-            }.show()
-    }
+    private fun chooseTextColor(id: String) = chooseColor(id, "text_color", "悬浮时钟字体颜色")
 
-    private fun chooseCustomColor(id: String, field: String, title: String) {
-        val input = EditText(this).apply {
-            hint = "#RRGGBB"
-            setSingleLine(true)
-        }
-        android.app.AlertDialog.Builder(this).setTitle(title).setView(input)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("确定") { _, _ ->
-                try {
-                    val parsed = Color.parseColor(input.text.toString().trim())
-                    multi.edit().putInt(key(id, field), parsed).apply()
-                    refreshOverlay()
-                    renderPage()
-                } catch (_: Exception) {
-                    Toast.makeText(this, "颜色格式不正确，请输入 #RRGGBB", Toast.LENGTH_SHORT).show()
-                }
-            }.show()
+    private fun chooseColor(id: String, field: String, title: String) {
+        val defaultColor = if (field == "background") defaultBackground else Color.WHITE
+        val tag = "floating_clock_" + field + "_" + id
+        if (supportFragmentManager.isStateSaved || supportFragmentManager.findFragmentByTag(tag) != null) return
+        ColorPickerDialog().apply {
+            setInitialColor(multi.getInt(key(id, field), defaultColor))
+            setDialogTitle(title)
+            setListener { picked ->
+                multi.edit().putInt(key(id, field), picked.argb).apply()
+                refreshOverlay()
+                renderPage()
+            }
+        }.show(supportFragmentManager, tag)
     }
 
     private fun refreshOverlay() {
