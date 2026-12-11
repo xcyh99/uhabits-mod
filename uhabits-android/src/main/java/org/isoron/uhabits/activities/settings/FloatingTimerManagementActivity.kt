@@ -234,7 +234,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             state.edit().putLong("anchor", SystemClock.elapsedRealtime()).putBoolean("running", true).apply()
         }
         if (!Settings.canDrawOverlays(this)) {
-            if (syncEnabled()) bigState().edit().putBoolean(if (down) "down_running" else "up_running", false).apply()
+            if (syncEnabled()) bigState().edit().putBoolean(linkedKey(if (down) "down_running" else "up_running"), false).apply()
             else state.edit().putBoolean("running", false).apply()
             if (syncEnabled()) org.isoron.uhabits.widgets.BigClockWidgetProvider.updateAll(this)
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -292,6 +292,12 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     }
 
     private fun refreshStatus() {
+        if (syncEnabled()) {
+            when (linkedMode()) {
+                "up" -> modeGroup.check(ID_UP)
+                "down" -> modeGroup.check(ID_DOWN)
+            }
+        }
         val down = (if (syncEnabled()) linkedMode() else state.getString("mode", "down")) == "down"
         val p = if (syncEnabled()) bigState() else state
         val running = if (syncEnabled()) p.getBoolean(linkedKey(if (down) "down_running" else "up_running"), false) else p.getBoolean("running", false)
