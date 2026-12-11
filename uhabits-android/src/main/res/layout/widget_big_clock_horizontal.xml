@@ -6,6 +6,7 @@
     android:orientation="vertical"
     android:gravity="center"
     android:padding="3dp"
+    android:paddingBottom="0dp"
     android:background="@drawable/time_record_widget_background">
 
     <LinearLayout
@@ -165,7 +166,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:gravity="center"
+        android:gravity="center_horizontal|bottom"
         android:orientation="vertical">
         <TextClock
             android:id="@+id/big_clock_wall_time"
@@ -208,7 +209,9 @@
             android:gravity="center"
             android:text="本地时间"
             android:textColor="#CCFFFFFF"
-            android:textSize="7sp"
+            android:textSize="10sp"
+            android:includeFontPadding="false"
+            android:layout_gravity="bottom"
             android:maxLines="1" />
     </LinearLayout>
 </LinearLayout>
