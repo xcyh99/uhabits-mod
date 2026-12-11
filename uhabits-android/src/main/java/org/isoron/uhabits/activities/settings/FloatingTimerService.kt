@@ -4,6 +4,8 @@ import android.app.*
 import android.content.*
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.*
@@ -36,6 +38,31 @@ class FloatingTimerService : Service() {
         private const val PREF = "floating_timer_state"
         private const val MULTI_PREF = "floating_timer_multi"
         private val TEMPLATES = intArrayOf(0xFF59417D.toInt(), 0xFF315C88.toInt(), 0xFF315D50.toInt(), 0xFF55545B.toInt(), 0xFF855C43.toInt(), 0xFF8B4050.toInt(), 0xFF252525.toInt(), 0xFFE5E1D8.toInt())
+    }
+
+    private class OutlinedTextView(context: Context) : TextView(context) {
+        var outlineColor: Int = Color.BLACK
+        var outlineWidthPx: Float = 0f
+
+        override fun onDraw(canvas: Canvas) {
+            val fillColor = currentTextColor
+            val oldStyle = paint.style
+            val oldStrokeWidth = paint.strokeWidth
+            val oldJoin = paint.strokeJoin
+            if (outlineWidthPx > 0f) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeJoin = Paint.Join.ROUND
+                paint.strokeWidth = outlineWidthPx * 2f
+                setTextColor(outlineColor)
+                super.onDraw(canvas)
+            }
+            paint.style = Paint.Style.FILL
+            setTextColor(fillColor)
+            super.onDraw(canvas)
+            paint.style = oldStyle
+            paint.strokeWidth = oldStrokeWidth
+            paint.strokeJoin = oldJoin
+        }
     }
 
     private data class WindowState(
@@ -194,11 +221,10 @@ class FloatingTimerService : Service() {
             includeFontPadding = false
             setTextColor(multi.getInt(key(id, "text_color"), Color.WHITE))
         }
-        val view = TextView(this).apply {
+        val view = OutlinedTextView(this).apply {
             typeface = android.graphics.Typeface.MONOSPACE
             gravity = Gravity.CENTER
             includeFontPadding = false
-            elevation = 10f
             setTextColor(multi.getInt(key(id, "text_color"), Color.WHITE))
             maxLines = 1
         }
@@ -207,7 +233,6 @@ class FloatingTimerService : Service() {
             gravity = Gravity.CENTER_VERTICAL
             addView(label, LinearLayout.LayoutParams(-2, -2))
             addView(view, LinearLayout.LayoutParams(-2, -2))
-            elevation = 10f
         }
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -312,13 +337,6 @@ class FloatingTimerService : Service() {
         drawable.cornerRadius = radius.coerceIn(0, 30) * resources.displayMetrics.density
         if (borderEnabled && borderWidth > 0) drawable.setStroke(borderWidth, borderColor)
         windows[id]?.container?.background = drawable
-        val shadowEnabled = multi.getBoolean("global_shadow_enabled", false)
-        windows[id]?.container?.elevation = if (shadowEnabled) multi.getInt("global_shadow_radius", 8) * resources.displayMetrics.density else 0f
-        if (Build.VERSION.SDK_INT >= 28) {
-            val shadow = Color.argb(multi.getInt("global_shadow_alpha", 90).coerceIn(0, 255), 0, 0, 0)
-            windows[id]?.container?.outlineSpotShadowColor = shadow
-            windows[id]?.container?.outlineAmbientShadowColor = shadow
-        }
     }
 
     private fun updateWindow(window: WindowState) {
@@ -350,6 +368,12 @@ class FloatingTimerService : Service() {
         window.view.letterSpacing = spacing / 1000f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
         window.view.setTextColor(textColor)
+        if (window.view is OutlinedTextView) {
+            window.view.outlineColor = multi.getInt("global_text_stroke_color", Color.BLACK)
+            window.view.outlineWidthPx = if (multi.getBoolean("global_text_stroke_enabled", false))
+                multi.getInt("global_text_stroke_width", 1).coerceIn(0, 5) * resources.displayMetrics.density else 0f
+            window.view.invalidate()
+        }
         window.view.setPadding(0, 0, 0, 0)
         window.label.setTextColor(textColor)
         val labelEnabled = multi.getBoolean("global_label_enabled", true)
