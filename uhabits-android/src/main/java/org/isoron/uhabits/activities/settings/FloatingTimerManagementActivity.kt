@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.net.Uri
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
@@ -15,10 +16,9 @@ import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.utils.StyledResources
 
-/** Manager for multiple independently styled floating clocks. */
+/** Compact manager with global defaults and per-clock overrides. */
 class FloatingTimerManagementActivity : AppCompatActivity() {
     private val multi by lazy { getSharedPreferences("floating_timer_multi", MODE_PRIVATE) }
-    private val big by lazy { getSharedPreferences("big_clock_state", MODE_PRIVATE) }
     private val ids: List<String> get() = multi.getStringSet("ids", emptySet())?.toList()?.sorted() ?: emptyList()
     private fun key(id: String, field: String) = "clock_${id}_${field}"
     private val defaultBackground = 0xFF59417D.toInt()
@@ -28,12 +28,11 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         AndroidThemeSwitcher(this, component.preferences).apply()
         super.onCreate(savedInstanceState)
         title = "悬浮时钟管理"
-        if (ids.isEmpty()) createConfig(
-            if (org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1) == "down") "down" else "up",
-            org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(
-                this, -1, org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1)
-            )
-        )
+        if (ids.isEmpty()) {
+            val selectedMode = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1)
+            val selectedGroup = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
+            createConfig(if (selectedMode == "down") "down" else "up", selectedGroup)
+        }
         renderPage()
     }
 
@@ -41,23 +40,51 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     private fun isDark() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     private fun primary() = if (isDark()) Color.WHITE else Color.BLACK
     private fun secondary() = if (isDark()) 0xFFB8BEC9.toInt() else 0xFF555555.toInt()
-    private fun compactButton(text: String, action: () -> Unit) = Button(this).apply {
+    private fun panelColor() = if (isDark()) 0xFF303238.toInt() else Color.WHITE
+
+    private fun button(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         minHeight = dp(36)
         minimumHeight = dp(36)
-        setPadding(dp(8), 0, dp(8), 0)
+        setPadding(dp(7), 0, dp(7), 0)
         setOnClickListener { action() }
+    }
+
+    private fun heading(text: String) = TextView(this).apply {
+        this.text = text
+        textSize = 16f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(primary())
+        setPadding(0, dp(10), 0, dp(5))
+    }
+
+    private fun label(text: String) = TextView(this).apply {
+        this.text = text
+        textSize = 12f
+        setTextColor(secondary())
+    }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(10), dp(8), dp(10), dp(9))
+        background = GradientDrawable().apply {
+            setColor(panelColor())
+            cornerRadius = dp(10).toFloat()
+            setStroke(dp(1), if (isDark()) 0xFF555963.toInt() else 0xFFE0E0E0.toInt())
+        }
     }
 
     private fun createConfig(mode: String, group: Int): String {
         val id = "fc_${System.currentTimeMillis()}_${(1000..9999).random()}"
+        val globalBg = multi.getInt("global_background", defaultBackground)
+        val globalText = multi.getInt("global_text_color", Color.WHITE)
         multi.edit()
             .putStringSet("ids", (ids + id).toMutableSet())
             .putString(key(id, "mode"), mode)
             .putInt(key(id, "group"), group.coerceIn(0, 2))
-            .putInt(key(id, "background"), defaultBackground)
-            .putInt(key(id, "alpha"), 220)
-            .putInt(key(id, "text_color"), Color.WHITE)
+            .putInt(key(id, "background"), globalBg)
+            .putInt(key(id, "alpha"), multi.getInt("global_background_alpha", 220))
+            .putInt(key(id, "text_color"), globalText)
             .putInt(key(id, "x"), 80 + ids.size * 18)
             .putInt(key(id, "y"), 240 + ids.size * 24)
             .putBoolean(key(id, "visible"), false)
@@ -65,127 +92,235 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         return id
     }
 
+    private fun refreshOverlay() {
+        if (ids.any { multi.getBoolean(key(it, "visible"), false) }) sendService(FloatingTimerService.ACTION_REFRESH, null)
+    }
+
+    private fun sendService(action: String, id: String?) {
+        val intent = Intent(this, FloatingTimerService::class.java).setAction(action)
+        if (id != null) intent.putExtra(FloatingTimerService.EXTRA_ID, id)
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+    }
+
+    private fun addSeek(parent: LinearLayout, title: String, pref: String, min: Int, max: Int, suffix: String = "", default: Int) {
+        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val value = TextView(this).apply { setTextColor(secondary()); textSize = 12f; gravity = Gravity.END }
+        line.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, -2, 1f))
+        line.addView(value, LinearLayout.LayoutParams(dp(54), -2))
+        parent.addView(line)
+        val seek = SeekBar(this).apply {
+            this.max = max - min
+            progress = (multi.getInt(pref, default).coerceIn(min, max) - min)
+        }
+        fun show(v: Int) { value.text = "$v$suffix" }
+        show(seek.progress + min)
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, progress: Int, fromUser: Boolean) {
+                val v = progress + min
+                show(v)
+                if (fromUser) multi.edit().putInt(pref, v).apply()
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) { refreshOverlay() }
+        })
+        parent.addView(seek)
+    }
+
+    private fun addSwitch(parent: LinearLayout, title: String, pref: String, default: Boolean = false) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        row.addView(Switch(this).apply {
+            isChecked = multi.getBoolean(pref, default)
+            setOnCheckedChangeListener { _, checked ->
+                multi.edit().putBoolean(pref, checked).apply()
+                refreshOverlay()
+            }
+        })
+        parent.addView(row)
+    }
+
+    private fun addGlobalColor(parent: LinearLayout, title: String, pref: String, default: Int) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        val sample = View(this)
+        fun paint() {
+            sample.background = GradientDrawable().apply {
+                setColor(multi.getInt(pref, default))
+                cornerRadius = dp(4).toFloat()
+                setStroke(dp(1), if (isDark()) 0xFF858B96.toInt() else 0xFF777777.toInt())
+            }
+        }
+        paint()
+        row.addView(sample, LinearLayout.LayoutParams(dp(28), dp(22)).apply { marginEnd = dp(8) })
+        row.addView(button("选择") { chooseGlobalColor(pref, title, default) })
+        parent.addView(row)
+    }
+
+    private fun chooseGlobalColor(pref: String, title: String, default: Int) {
+        val tag = "floating_global_color_$pref"
+        if (supportFragmentManager.isStateSaved || supportFragmentManager.findFragmentByTag(tag) != null) return
+        ColorPickerDialog().apply {
+            setInitialColor(multi.getInt(pref, default))
+            setDialogTitle(title)
+            setListener { picked ->
+                multi.edit().putInt(pref, picked.argb).apply()
+                refreshOverlay()
+                renderPage()
+            }
+        }.show(supportFragmentManager, tag)
+    }
+
     private fun renderPage() {
         val bg = StyledResources(this).getColor(R.attr.contrast0)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(16))
+            setPadding(dp(12), dp(8), dp(12), dp(16))
             setBackgroundColor(bg)
         }
         root.addView(TextView(this).apply {
             text = "悬浮时钟管理"
-            textSize = 22f
+            textSize = 21f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary())
         })
-        root.addView(TextView(this).apply {
-            text = "每个悬浮时钟单独绑定一组计时数据，外观和位置互不影响；同一组允许创建多个悬浮时钟。"
-            textSize = 13f
-            setTextColor(secondary())
-            setPadding(0, dp(4), 0, dp(8))
-        })
-        root.addView(compactButton("＋ 添加悬浮时钟") {
-                val selectedMode = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this@FloatingTimerManagementActivity, -1)
-                val mode = if (selectedMode == "down") "down" else "up"
-                val group = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this@FloatingTimerManagementActivity, -1, selectedMode)
-                createConfig(mode, group)
-                renderPage()
-            }
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        root.addView(label("全局参数作为默认值；单个悬浮时钟可以逐项覆盖。未覆盖的项目自动跟随全局。"))
+        root.addView(button("＋ 添加悬浮时钟") {
+            val selectedMode = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1)
+            val group = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
+            createConfig(if (selectedMode == "down") "down" else "up", group)
+            renderPage()
+        }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8); bottomMargin = dp(6) })
+
+        val global = card()
+        global.addView(heading("① 全局通用设置"))
+        global.addView(label("尺寸与排版"))
+        addSeek(global, "字体字号", "global_font_size", 10, 40, "sp", 18)
+        addSeek(global, "字体粗细", "global_font_weight", 0, 2, "", 1)
+        addSeek(global, "字符间距", "global_letter_spacing", 0, 20, "‰", 0)
+        addSeek(global, "水平内边距", "global_pad_h", 0, 30, "dp", 10)
+        addSeek(global, "垂直内边距", "global_pad_v", 0, 24, "dp", 6)
+        addSeek(global, "圆角大小", "global_corner_radius", 0, 30, "dp", 10)
+        global.addView(label("颜色与边框"))
+        addGlobalColor(global, "默认背景颜色", "global_background", defaultBackground)
+        addGlobalColor(global, "默认字体颜色", "global_text_color", Color.WHITE)
+        addSeek(global, "默认背景透明度", "global_background_alpha", 0, 255, "", 220)
+        addSwitch(global, "显示边框", "global_border_enabled", false)
+        addGlobalColor(global, "边框颜色", "global_border_color", Color.WHITE)
+        addSeek(global, "边框宽度", "global_border_width", 0, 6, "dp", 1)
+        global.addView(label("左侧组别标识"))
+        addSwitch(global, "显示正/倒计时组别标识", "global_label_enabled", true)
+        addSeek(global, "汉字字号比例（倒/正）", "global_label_hanzi_scale", 40, 80, "%", 55)
+        addSeek(global, "组号字号比例（1/2/3）", "global_label_number_scale", 50, 100, "%", 72)
+        addSeek(global, "标识与时间间距", "global_label_gap", 0, 8, "dp", 1)
+        global.addView(label("触摸与拖动"))
+        addSeek(global, "透明触摸区域", "global_touch_area", 24, 64, "dp", 44)
+        addSeek(global, "长按响应时间", "global_long_press_ms", 300, 1200, "ms", 650)
+        addSwitch(global, "允许拖动", "global_drag_enabled", true)
+        addSwitch(global, "允许长按打开管理", "global_long_press_enabled", true)
+        global.addView(label("位置与显示"))
+        addSwitch(global, "拖动结束后吸附屏幕边缘", "global_snap_enabled", false)
+        addSeek(global, "屏幕边缘间距", "global_edge_margin", 0, 32, "dp", 8)
+        addSeek(global, "多个悬浮时钟排列间距", "global_multi_gap", 0, 40, "dp", 8)
+        addSwitch(global, "允许多个悬浮时钟重叠", "global_allow_overlap", true)
+        addSwitch(global, "自动隐藏悬浮时钟", "global_auto_hide_enabled", false)
+        addSeek(global, "自动隐藏等待时间", "global_auto_hide_seconds", 5, 300, "秒", 30)
+        addSwitch(global, "限制在屏幕可见范围内", "global_keep_inside_screen", true)
+        addSwitch(global, "屏幕旋转后自动调整位置", "global_rotation_adjust", true)
+        root.addView(global, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         ids.forEachIndexed { index, id ->
             val mode = multi.getString(key(id, "mode"), "down") ?: "down"
             val group = multi.getInt(key(id, "group"), 0).coerceIn(0, 2)
-            val down = mode == "down"
-            val color = multi.getInt(key(id, "background"), defaultBackground)
-            val alpha = multi.getInt(key(id, "alpha"), 220)
-            val textColor = multi.getInt(key(id, "text_color"), Color.WHITE)
             val visible = multi.getBoolean(key(id, "visible"), false)
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), dp(7), dp(10), dp(8))
-                background = GradientDrawable().apply {
-                    setColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5) 0xFF303238.toInt() else Color.WHITE)
-                    cornerRadius = dp(10).toFloat()
-                    setStroke(dp(1), if (androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5) 0xFF555963.toInt() else 0xFFE0E0E0.toInt())
-                }
-            }
-            card.addView(TextView(this).apply {
+            val item = card()
+            item.addView(TextView(this).apply {
                 text = "悬浮时钟 ${index + 1}   ·   ${if (visible) "显示中" else "未显示"}"
                 textSize = 15f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary())
             })
-            card.addView(TextView(this).apply {
-                text = "${if (down) "倒计时" else "正计时"} · 第${group + 1}组"
-                textSize = 12f
-                setTextColor(secondary())
-                setPadding(0, dp(2), 0, dp(5))
-            })
-            val bindButton = compactButton("绑定数据组") { chooseBinding(id) }
-            card.addView(bindButton)
-            val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            styleRow.addView(compactButton("背景颜色") { chooseBackground(id) }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            styleRow.addView(compactButton("字体颜色") { chooseTextColor(id) }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            card.addView(styleRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-            card.addView(TextView(this).apply {
-                text = "背景透明度：${(alpha * 100 / 255)}%"
-                textSize = 13f
-                setTextColor(secondary())
-            })
-            card.addView(SeekBar(this).apply {
-                max = 255
-                progress = alpha
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        if (fromUser) multi.edit().putInt(key(id, "alpha"), progress).apply()
-                    }
-                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                    override fun onStopTrackingTouch(seekBar: SeekBar?) { refreshOverlay() }
-                })
-            })
-            val colors = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            colors.addView(TextView(this).apply { text = "背景"; setTextColor(secondary()); textSize = 12f })
-            colors.addView(android.view.View(this).apply { background = GradientDrawable().apply { setColor(color); cornerRadius = dp(4).toFloat(); setStroke(dp(1), if (isDark()) 0xFF858B96.toInt() else 0xFF777777.toInt()) } }, LinearLayout.LayoutParams(dp(26), dp(20)).apply { marginStart = dp(6); marginEnd = dp(14) })
-            colors.addView(TextView(this).apply { text = "字体"; setTextColor(secondary()); textSize = 12f })
-            colors.addView(android.view.View(this).apply { background = GradientDrawable().apply { setColor(textColor); cornerRadius = dp(4).toFloat(); setStroke(dp(1), if (isDark()) 0xFF858B96.toInt() else 0xFF777777.toInt()) } }, LinearLayout.LayoutParams(dp(26), dp(20)).apply { marginStart = dp(6) })
-            card.addView(colors)
-
+            item.addView(label("${if (mode == "down") "倒计时" else "正计时"} · 第${group + 1}组"))
+            item.addView(button("绑定数据组") { chooseBinding(id) })
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(button("背景颜色") { chooseColor(id, "background", "悬浮时钟背景颜色") }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            row.addView(button("字体颜色") { chooseColor(id, "text_color", "悬浮时钟字体颜色") }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            item.addView(row)
+            item.addView(label("单项覆盖（关闭即跟随全局）"))
+            addOverrideSeek(item, id, "font_size", "字号", 10, 40, "sp", 18)
+            addOverrideSeek(item, id, "pad_h", "水平内边距", 0, 30, "dp", 10)
+            addOverrideSeek(item, id, "pad_v", "垂直内边距", 0, 24, "dp", 6)
+            addOverrideSeek(item, id, "corner_radius", "圆角", 0, 30, "dp", 10)
+            addOverrideSeek(item, id, "font_weight", "字体粗细（0常规/1中等/2加粗）", 0, 2, "", 1)
+            addOverrideSeek(item, id, "letter_spacing", "字符间距", 0, 20, "‰", 0)
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            actions.addView(compactButton(if (visible) "隐藏" else "显示") {
+            actions.addView(button(if (visible) "隐藏" else "显示") {
                 sendService(if (visible) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id)
                 multi.edit().putBoolean(key(id, "visible"), !visible).apply()
                 renderPage()
             }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            actions.addView(compactButton("删除") {
-
-                setOnClickListener {
-                    android.app.AlertDialog.Builder(this@FloatingTimerManagementActivity)
-                        .setTitle("删除悬浮时钟")
-                        .setMessage("只删除这个悬浮窗口配置，不会删除大字钟的计时数据。")
-                        .setNegativeButton("取消", null)
-                        .setPositiveButton("删除") { _, _ ->
-                            sendService(FloatingTimerService.ACTION_REMOVE, id)
-                            val edit = multi.edit().putStringSet("ids", (ids - id).toMutableSet())
-                            listOf("mode", "group", "background", "alpha", "text_color", "x", "y", "visible").forEach { edit.remove(key(id, it)) }
-                            edit.apply()
-                            renderPage()
-                        }.show()
-                }
+            actions.addView(button("删除") {
+                android.app.AlertDialog.Builder(this@FloatingTimerManagementActivity)
+                    .setTitle("删除悬浮时钟")
+                    .setMessage("只删除这个悬浮窗口配置，不会删除大字钟的计时数据。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("删除") { _, _ ->
+                        sendService(FloatingTimerService.ACTION_REMOVE, id)
+                        val edit = multi.edit().putStringSet("ids", (ids - id).toMutableSet())
+                        multi.all.keys.filter { it.startsWith("clock_${id}_") }.forEach { edit.remove(it) }
+                        edit.apply()
+                        renderPage()
+                    }.show()
             }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            card.addView(actions)
-            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+            item.addView(actions)
+            root.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
 
-        root.addView(compactButton("允许显示在其他应用上层") {
-
-            setOnClickListener {
-                if (!Settings.canDrawOverlays(this@FloatingTimerManagementActivity)) {
-                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                } else Toast.makeText(this@FloatingTimerManagementActivity, "悬浮窗权限已开启", Toast.LENGTH_SHORT).show()
-            }
+        root.addView(button("允许显示在其他应用上层") {
+            if (!Settings.canDrawOverlays(this@FloatingTimerManagementActivity)) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            } else Toast.makeText(this@FloatingTimerManagementActivity, "悬浮窗权限已开启", Toast.LENGTH_SHORT).show()
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    private fun addOverrideSeek(parent: LinearLayout, id: String, field: String, title: String, min: Int, max: Int, suffix: String, default: Int) {
+        val overrideKey = key(id, "override_$field")
+        val valueKey = key(id, field)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(TextView(this).apply { text = title; textSize = 12f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(38), 1f))
+        val toggle = Switch(this).apply {
+            isChecked = multi.getBoolean(overrideKey, false)
+            text = "单独"
+        }
+        row.addView(toggle)
+        parent.addView(row)
+        val value = TextView(this).apply { textSize = 11f; setTextColor(secondary()) }
+        val seek = SeekBar(this).apply {
+            this.max = max - min
+            progress = multi.getInt(valueKey, default).coerceIn(min, max) - min
+            isEnabled = toggle.isChecked
+        }
+        fun updateText(v: Int) {
+            value.text = if (toggle.isChecked) "单独设置：$v$suffix" else "跟随全局：${multi.getInt("global_$field", default)}$suffix"
+        }
+        updateText(seek.progress + min)
+        parent.addView(value)
+        parent.addView(seek)
+        toggle.setOnCheckedChangeListener { _, checked ->
+            multi.edit().putBoolean(overrideKey, checked).apply()
+            seek.isEnabled = checked
+            updateText(seek.progress + min)
+            refreshOverlay()
+        }
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, progress: Int, fromUser: Boolean) {
+                val v = progress + min
+                updateText(v)
+                if (fromUser) multi.edit().putInt(valueKey, v).apply()
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) { refreshOverlay() }
+        })
     }
 
     private fun chooseBinding(id: String) {
@@ -203,13 +338,9 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             }.setNegativeButton("取消", null).show()
     }
 
-    private fun chooseBackground(id: String) = chooseColor(id, "background", "悬浮时钟背景颜色")
-
-    private fun chooseTextColor(id: String) = chooseColor(id, "text_color", "悬浮时钟字体颜色")
-
     private fun chooseColor(id: String, field: String, title: String) {
-        val defaultColor = if (field == "background") defaultBackground else Color.WHITE
-        val tag = "floating_clock_" + field + "_" + id
+        val defaultColor = if (field == "background") multi.getInt("global_background", defaultBackground) else multi.getInt("global_text_color", Color.WHITE)
+        val tag = "floating_clock_${field}_${id}"
         if (supportFragmentManager.isStateSaved || supportFragmentManager.findFragmentByTag(tag) != null) return
         ColorPickerDialog().apply {
             setInitialColor(multi.getInt(key(id, field), defaultColor))
@@ -220,20 +351,5 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 renderPage()
             }
         }.show(supportFragmentManager, tag)
-    }
-
-    private fun refreshOverlay() {
-        ids.forEach { id ->
-            if (multi.getBoolean(key(id, "visible"), false)) {
-                sendService(FloatingTimerService.ACTION_REFRESH, null)
-                return
-            }
-        }
-    }
-
-    private fun sendService(action: String, id: String?) {
-        val intent = Intent(this, FloatingTimerService::class.java).setAction(action)
-        if (id != null) intent.putExtra(FloatingTimerService.EXTRA_ID, id)
-        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
     }
 }
