@@ -37,7 +37,7 @@ class FloatingTimerService : Service() {
     private val ticker = object : Runnable {
         override fun run() {
             updateText()
-            if (isTimerRunning()) handler.postDelayed(this, 1000)
+            if (syncEnabled() || isTimerRunning()) handler.postDelayed(this, 1000)
         }
     }
 
@@ -59,7 +59,7 @@ class FloatingTimerService : Service() {
 
     private fun updateTickerState() {
         handler.removeCallbacks(ticker)
-        if (isTimerRunning()) handler.post(ticker) else updateText()
+        if (syncEnabled() || isTimerRunning()) handler.post(ticker) else updateText()
     }
 
     override fun onBind(intent: Intent?) = null
