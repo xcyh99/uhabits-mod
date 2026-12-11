@@ -171,7 +171,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     setPadding(0, dp(5), 0, dp(2))
                 })
                 card.addView(TextView(this).apply {
-                    text = "桌面尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp"
+                    text = "桌面尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp  ·  显示模式：${modeLabel(entry.mode)}"
                     textSize = 11f
                     setTextColor(secondary)
                     setPadding(0, 0, 0, dp(3))
@@ -371,7 +371,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                     }
 
                     card.addView(TextView(this).apply {
-                        text = "桌面占用尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp"
+                        text = "桌面尺寸：约 ${entry.minWidthDp} × ${entry.minHeightDp} dp"
                         textSize = 11f
                         setTextColor(secondary)
                         setPadding(0, dp(7), 0, 0)
@@ -395,7 +395,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                 setPadding(0, 0, 0, dp(5))
             })
             bulkResetCard.addView(TextView(this).apply {
-                text = "一次恢复所有打卡组合组件的未打卡卡片背景颜色和透明度，不影响其他设置。"
+                text = "恢复所有打卡组合组件的未打卡卡片背景颜色和透明度；不影响历史记录组件及其他设置。"
                 textSize = 12f
                 setTextColor(secondary)
                 setPadding(0, 0, 0, dp(8))
@@ -441,23 +441,23 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                 background = cardBackground(dark, dp(12))
             }
             historyBulkResetCard.addView(TextView(this).apply {
-                text = "历史记录组件批量操作"
+                text = "批量操作"
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
                 setPadding(0, 0, 0, dp(5))
             })
             historyBulkResetCard.addView(TextView(this).apply {
-                text = "一次恢复所有历史记录组合组件的背景颜色和透明度，不影响打卡组件及其他设置。"
+                text = "恢复所有历史记录组合组件的背景颜色和透明度；不影响打卡组件及其他设置。"
                 textSize = 12f
                 setTextColor(secondary)
                 setPadding(0, 0, 0, dp(8))
             })
             historyBulkResetCard.addView(Button(this).apply {
-                text = "历史记录组件全部恢复默认"
+                text = "全部恢复默认"
                 setOnClickListener {
                     AlertDialog.Builder(this@MultiHabitWidgetManagementActivity)
-                        .setTitle("历史记录组件全部恢复默认")
+                        .setTitle("全部恢复默认")
                         .setMessage("确定恢复所有历史记录组合组件的背景颜色和透明度吗？打卡组件及其他设置不会改变。")
                         .setNegativeButton("取消", null)
                         .setPositiveButton("确定") { _, _ ->
