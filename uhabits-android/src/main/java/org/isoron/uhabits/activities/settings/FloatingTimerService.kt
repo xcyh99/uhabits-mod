@@ -439,13 +439,25 @@ class FloatingTimerService : Service() {
         val labelText = SpannableString((if (isClock) "时" else if (down) "倒" else "正") + "\n" + group.toString())
         val hanziScale = multi.getInt("global_label_hanzi_scale", 55).coerceIn(0, 100)
         val numberScale = multi.getInt("global_label_number_scale", 72).coerceIn(0, 100)
-        labelText.setSpan(RelativeSizeSpan(hanziScale / 100f), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        labelText.setSpan(RelativeSizeSpan(numberScale / 100f), 2, labelText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        // Use the original baseline: the Hanzi size is the TextView base size,
+        // and the group number is scaled relative to it. This keeps the two-line
+        // label's font metrics centered consistently beside the clock digits.
+        if (hanziScale > 0) {
+            labelText.setSpan(
+                RelativeSizeSpan(numberScale.toFloat() / hanziScale.toFloat()),
+                2, labelText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            window.label.setTextSize(
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                fontSize * hanziScale / 100f
+            )
+        } else {
+            labelText.setSpan(RelativeSizeSpan(0f), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            labelText.setSpan(RelativeSizeSpan(numberScale / 100f), 2, labelText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            window.label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
+        }
         window.label.text = labelText
-        window.label.textSize = fontSize.toFloat()
         window.label.setLineSpacing(0f, 0.85f)
-        // The two-line, mixed-size label has asymmetric font metrics; lift its visual block slightly to align its center with the time row.
-        window.label.translationY = -fontSize * resources.displayMetrics.scaledDensity * 0.06f
         window.label.setPadding(0, 0, (multi.getInt("global_label_gap", 1) * resources.displayMetrics.density).toInt(), 0)
         val touchSize = (multi.getInt("global_touch_area", 44) * resources.displayMetrics.density).toInt()
         // Minimum height is an independent visual-size setting. Do not force the
@@ -471,7 +483,6 @@ class FloatingTimerService : Service() {
             (padH * resources.displayMetrics.density).toInt(),
             (padV * resources.displayMetrics.density).toInt()
         )
-        window.label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         window.view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         applyBackground(id)
         if (down && running && ms == 0L) {
