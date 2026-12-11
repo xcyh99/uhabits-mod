@@ -16,7 +16,6 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.ReplacementSpan
-import android.text.TextPaint
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
@@ -80,7 +79,7 @@ class FloatingTimerService : Service() {
     /** Controls the colon's own glyph/advance independently of normal character spacing. */
     private class ColonSpacingSpan(private val percent: Int) : ReplacementSpan() {
         override fun getSize(
-            paint: TextPaint,
+            paint: Paint,
             text: CharSequence,
             start: Int,
             end: Int,
