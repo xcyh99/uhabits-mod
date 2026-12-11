@@ -67,6 +67,7 @@ on:
       - 115.18-floating-clock-global-settings
       - 115.19-floating-clock-settings-cleanup
       - 115.20-big-clock-original-detail-style
+      - 115.21-floating-stroke-unification
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -281,6 +282,7 @@ jobs:
             115.17-floating-clock-ui-polish) OUTPUT_NAME="ShiziHabits-115.17.apk" ;;
             115.18-floating-clock-global-settings) OUTPUT_NAME="ShiziHabits-115.18.apk" ;;
             115.20-big-clock-original-detail-style) OUTPUT_NAME="ShiziHabits-115.20.apk" ;;
+            115.21-floating-stroke-unification) OUTPUT_NAME="ShiziHabits-115.21.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
