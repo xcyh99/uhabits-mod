@@ -269,31 +269,75 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun buildStopwatchEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组正计时", primary))
-        editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始") { toggleStopwatch() })
+        editor.addView(button(timePointButtonText("start_at", "选择起始时间")) { chooseDateTime("start_at", "正计时起始时间") })
+        editor.addView(label("从设定的时间点累计到现在", secondary))
+        editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续") { toggleStopwatch() })
+        editor.addView(button("校准（按当前时间重新计算）") { calibrateTimePoint("start_at", false) })
         editor.addView(button("重置") { resetStopwatch() })
     }
 
     private fun buildCountdownEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组倒计时", primary))
-        val duration = state.getLong(key("duration"), 0L) / 1000L
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun field(hint: String, number: Long) = EditText(this).apply {
-            this.hint = hint
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setSingleLine(true)
-            gravity = Gravity.CENTER
-            textSize = 18f
-            setText(number.toString().padStart(2, '0'))
-        }
-        durationFields = listOf(field("时", duration / 3600), field("分", duration % 3600 / 60), field("秒", duration % 60))
-        durationFields.forEachIndexed { index, edit ->
-            row.addView(edit, LinearLayout.LayoutParams(0, dp(52), 1f))
-            if (index < 2) row.addView(TextView(this).apply { text = ":"; textSize = 20f; setTextColor(primary) })
-        }
-        editor.addView(row)
-        editor.addView(button("保存倒计时时长") { saveCountdownDuration() })
-        editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始") { toggleCountdown() })
+        editor.addView(button(timePointButtonText("target_at", "选择目标时间")) { chooseDateTime("target_at", "倒计时目标时间") })
+        editor.addView(label("自动计算距离目标时间还剩多久", secondary))
+        editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续") { toggleCountdown() })
+        editor.addView(button("校准（按当前时间重新计算）") { calibrateTimePoint("target_at", true) })
         editor.addView(button("重置") { resetCountdown() })
+    }
+
+    private fun timePointButtonText(field: String, emptyText: String): String {
+        val timestamp = state.getLong(key(field), 0L)
+        return if (timestamp <= 0L) emptyText else "设定时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(java.util.Date(timestamp))}"
+    }
+
+    private fun chooseDateTime(field: String, title: String) {
+        val now = java.util.Calendar.getInstance()
+        val selected = java.util.Calendar.getInstance().apply {
+            val saved = state.getLong(key(field), 0L)
+            timeInMillis = if (saved > 0L) saved else now.timeInMillis
+        }
+        android.app.DatePickerDialog(this, { _, year, month, day ->
+            selected.set(java.util.Calendar.YEAR, year)
+            selected.set(java.util.Calendar.MONTH, month)
+            selected.set(java.util.Calendar.DAY_OF_MONTH, day)
+            android.app.TimePickerDialog(this, { _, hour, minute ->
+                selected.set(java.util.Calendar.HOUR_OF_DAY, hour)
+                selected.set(java.util.Calendar.MINUTE, minute)
+                selected.set(java.util.Calendar.SECOND, 0)
+                selected.set(java.util.Calendar.MILLISECOND, 0)
+                val timestamp = selected.timeInMillis
+                state.edit().putLong(key(field), timestamp).putBoolean(key("running"), false)
+                    .putLong(key("base"), calculateFromTimePoint(field, timestamp))
+                    .putLong(key("anchor"), SystemClock.elapsedRealtime()).apply()
+                if (mode == "down") state.edit().putLong(key("duration"), calculateFromTimePoint(field, timestamp)).apply()
+                sync()
+                rebuildEditor()
+            }, selected.get(java.util.Calendar.HOUR_OF_DAY), selected.get(java.util.Calendar.MINUTE), true).show()
+        }, selected.get(java.util.Calendar.YEAR), selected.get(java.util.Calendar.MONTH),
+            selected.get(java.util.Calendar.DAY_OF_MONTH)).apply { setTitle(title) }.show()
+    }
+
+    private fun calculateFromTimePoint(field: String, timestamp: Long): Long {
+        val difference = if (field == "start_at") System.currentTimeMillis() - timestamp
+            else timestamp - System.currentTimeMillis()
+        return difference.coerceIn(0L, 999L * 60L * 60L * 1000L)
+    }
+
+    private fun calibrateTimePoint(field: String, down: Boolean) {
+        val timestamp = state.getLong(key(field), 0L)
+        if (timestamp <= 0L) {
+            Toast.makeText(this, "请先选择具体时间点", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val running = state.getBoolean(key("running"), false)
+        val base = calculateFromTimePoint(field, timestamp)
+        state.edit().putLong(key("base"), base).putLong(key("anchor"), SystemClock.elapsedRealtime())
+            .putBoolean(key("running"), running && (!down || base > 0L))
+            .apply()
+        if (down) state.edit().putLong(key("duration"), base).apply()
+        sync()
+        rebuildEditor()
+        Toast.makeText(this, "已按当前时间校准", Toast.LENGTH_SHORT).show()
     }
 
     private fun selectionOutline() = GradientDrawable().apply {
@@ -330,6 +374,10 @@ class BigClockActivity : AppCompatActivity() {
         if (state.getBoolean(key("running"), false)) {
             state.edit().putLong(key("base"), elapsed()).putBoolean(key("running"), false).apply()
         } else {
+            if (state.getLong(key("start_at"), 0L) <= 0L) {
+                Toast.makeText(this, "请先选择正计时起始时间", Toast.LENGTH_SHORT).show()
+                return
+            }
             state.edit().putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), true).apply()
         }
         sync()
@@ -337,21 +385,10 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun resetStopwatch() {
-        state.edit().putLong(key("base"), 0L).putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), false).apply()
-        sync()
-        rebuildEditor()
-    }
-
-    private fun readDuration(): Long {
-        val h = durationFields.getOrNull(0)?.text?.toString()?.toLongOrNull() ?: 0L
-        val m = durationFields.getOrNull(1)?.text?.toString()?.toLongOrNull() ?: 0L
-        val s = durationFields.getOrNull(2)?.text?.toString()?.toLongOrNull() ?: 0L
-        return ((h.coerceAtMost(999) * 3600 + m.coerceAtMost(59) * 60 + s.coerceAtMost(59)) * 1000L)
-    }
-
-    private fun saveCountdownDuration() {
-        val duration = readDuration()
-        state.edit().putLong(key("duration"), duration).putLong(key("base"), duration).putBoolean(key("running"), false).apply()
+        val startAt = state.getLong(key("start_at"), 0L)
+        val base = if (startAt > 0L) calculateFromTimePoint("start_at", startAt) else 0L
+        state.edit().putLong(key("base"), base).putLong(key("anchor"), SystemClock.elapsedRealtime())
+            .putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
     }
@@ -360,20 +397,26 @@ class BigClockActivity : AppCompatActivity() {
         if (state.getBoolean(key("running"), false)) {
             state.edit().putLong(key("base"), remaining()).putBoolean(key("running"), false).apply()
         } else {
-            val start = state.getLong(key("base"), state.getLong(key("duration"), 0L)).takeIf { it > 0L } ?: readDuration()
-            if (start <= 0L) {
-                Toast.makeText(this, "请先设置倒计时时长", Toast.LENGTH_SHORT).show()
+            if (state.getLong(key("target_at"), 0L) <= 0L) {
+                Toast.makeText(this, "请先选择倒计时目标时间", Toast.LENGTH_SHORT).show()
                 return
             }
-            state.edit().putLong(key("base"), start).putLong(key("duration"), start).putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), true).apply()
+            val start = state.getLong(key("base"), 0L)
+            if (start <= 0L) {
+                Toast.makeText(this, "目标时间已到或已过，请重新选择或校准", Toast.LENGTH_SHORT).show()
+                return
+            }
+            state.edit().putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), true).apply()
         }
         sync()
         rebuildEditor()
     }
 
     private fun resetCountdown() {
-        val duration = state.getLong(key("duration"), 0L)
-        state.edit().putLong(key("base"), duration).putBoolean(key("running"), false).apply()
+        val targetAt = state.getLong(key("target_at"), 0L)
+        val base = if (targetAt > 0L) calculateFromTimePoint("target_at", targetAt) else 0L
+        state.edit().putLong(key("duration"), base).putLong(key("base"), base)
+            .putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
     }
