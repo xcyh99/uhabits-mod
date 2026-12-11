@@ -41,13 +41,16 @@ class FloatingTimerService : Service() {
         }
     }
 
+    private fun linkedMode() = BigClockWidgetProvider.getSelectedMode(this, -1)
+    private fun linkedGroup() = BigClockWidgetProvider.getSelectedGroup(this, -1, linkedMode())
+    private fun linkedKey(name: String) = "${name}_${linkedGroup() + 1}"
+
     private fun isTimerRunning(): Boolean {
         if (syncEnabled()) {
-            val shared = bigClockPrefs()
-            return when (shared.getString("mode", "clock")) {
+            return when (linkedMode()) {
                 "clock" -> true
-                "down" -> shared.getBoolean("down_running", false) && remainingMs() > 0L
-                "up" -> shared.getBoolean("up_running", false)
+                "down" -> bigClockPrefs().getBoolean(linkedKey("down_running"), false) && remainingMs() > 0L
+                "up" -> bigClockPrefs().getBoolean(linkedKey("up_running"), false)
                 else -> false
             }
         }
@@ -167,9 +170,9 @@ class FloatingTimerService : Service() {
     private fun elapsedMs(): Long {
         if (syncEnabled()) {
             val shared = bigClockPrefs()
-            val running = shared.getBoolean("up_running", false)
-            val base = shared.getLong("up_base", 0L)
-            val anchor = shared.getLong("up_anchor", 0L)
+            val running = shared.getBoolean(linkedKey("up_running"), false)
+            val base = shared.getLong(linkedKey("up_base"), 0L)
+            val anchor = shared.getLong(linkedKey("up_anchor"), 0L)
             return (base + if (running) (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0) else 0).coerceAtLeast(0)
         }
         val running = prefs.getBoolean("running", false)
@@ -181,9 +184,9 @@ class FloatingTimerService : Service() {
     private fun remainingMs(): Long {
         if (syncEnabled()) {
             val shared = bigClockPrefs()
-            val running = shared.getBoolean("down_running", false)
-            val base = shared.getLong("down_base", shared.getLong("down_duration", 0L))
-            val anchor = shared.getLong("down_anchor", 0L)
+            val running = shared.getBoolean(linkedKey("down_running"), false)
+            val base = shared.getLong(linkedKey("down_base"), shared.getLong(linkedKey("down_duration"), 0L))
+            val anchor = shared.getLong(linkedKey("down_anchor"), 0L)
             return (base - if (running) (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0) else 0).coerceAtLeast(0)
         }
         val running = prefs.getBoolean("running", false)
@@ -193,7 +196,7 @@ class FloatingTimerService : Service() {
     }
 
     private fun updateText() {
-        val sharedMode = if (syncEnabled()) bigClockPrefs().getString("mode", "clock") else null
+        val sharedMode = if (syncEnabled()) linkedMode() else null
         if (syncEnabled() && sharedMode == "clock") {
             timerView?.text = java.text.SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(java.util.Date())
             return
@@ -201,7 +204,7 @@ class FloatingTimerService : Service() {
         val countdown = if (syncEnabled()) sharedMode == "down" else prefs.getString("mode", "down") == "down"
         val running = if (syncEnabled()) {
             val shared = bigClockPrefs()
-            shared.getBoolean(if (countdown) "down_running" else "up_running", false)
+            shared.getBoolean(linkedKey(if (countdown) "down_running" else "up_running"), false)
         } else prefs.getBoolean("running", false)
         val ms = if (countdown) remainingMs() else elapsedMs()
         val total = ms / 1000
@@ -219,15 +222,15 @@ class FloatingTimerService : Service() {
     private fun togglePause() {
         if (syncEnabled()) {
             val shared = bigClockPrefs()
-            val mode = shared.getString("mode", "clock")
+            val mode = linkedMode()
             if (mode == "clock") return
             val down = mode == "down"
-            val runningKey = if (down) "down_running" else "up_running"
-            val baseKey = if (down) "down_base" else "up_base"
-            val anchorKey = if (down) "down_anchor" else "up_anchor"
+            val runningKey = linkedKey(if (down) "down_running" else "up_running")
+            val baseKey = linkedKey(if (down) "down_base" else "up_base")
+            val anchorKey = linkedKey(if (down) "down_anchor" else "up_anchor")
             val running = shared.getBoolean(runningKey, false)
             val current = if (down) remainingMs() else elapsedMs()
-            val resumeValue = if (down && !running && current <= 0L) shared.getLong("down_duration", 0L) else current
+            val resumeValue = if (down && !running && current <= 0L) shared.getLong(linkedKey("down_duration"), 0L) else current
             shared.edit().putLong(baseKey, resumeValue).putLong(anchorKey, SystemClock.elapsedRealtime())
                 .putBoolean(runningKey, !running && resumeValue > 0L).apply()
             if (down) {
