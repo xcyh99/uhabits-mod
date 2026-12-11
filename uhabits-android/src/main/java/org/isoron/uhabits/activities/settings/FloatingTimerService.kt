@@ -146,7 +146,7 @@ class FloatingTimerService : Service() {
             .putBoolean(key(id, "follow_global_background"), true)
             .putBoolean(key(id, "follow_global_text_color"), true)
             .putInt(key(id, "x"), multi.getInt("global_default_x", 80) + if (multi.getBoolean("global_allow_overlap", true)) ids().size * multi.getInt("global_multi_gap", 8) else 0)
-            .putInt(key(id, "y"), multi.getInt("global_default_y", 240) + ids().size * (multi.getInt("global_font_size", 18) + 2 * multi.getInt("global_pad_v", 6) + multi.getInt("global_multi_gap", 8)))
+            .putInt(key(id, "y"), multi.getInt("global_default_y", 240) + ids().size * (if (multi.getBoolean("global_allow_overlap", true)) multi.getInt("global_multi_gap", 8) else multi.getInt("global_font_size", 18) + 2 * multi.getInt("global_pad_v", 6) + multi.getInt("global_multi_gap", 8)))
             .putBoolean(key(id, "visible"), false)
             .apply()
         return id
@@ -354,7 +354,7 @@ class FloatingTimerService : Service() {
         window.label.setTextColor(textColor)
         val labelEnabled = multi.getBoolean("global_label_enabled", true)
         window.label.visibility = if (labelEnabled && (mode == "up" || mode == "down")) View.VISIBLE else View.GONE
-        val labelText = SpannableString((if (down) "倒" else "正") + "\\n" + group.toString())
+        val labelText = SpannableString((if (down) "倒" else "正") + "\n" + group.toString())
         val hanziScale = multi.getInt("global_label_hanzi_scale", 55).coerceIn(40, 80)
         val numberScale = multi.getInt("global_label_number_scale", 72).coerceIn(50, 100)
         labelText.setSpan(RelativeSizeSpan(numberScale.toFloat() / hanziScale.toFloat()), 2, labelText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
