@@ -253,6 +253,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                             setOnClickListener {
                                 ColorPickerDialog().apply {
                                     setInitialColor(currentColor ?: defaultColor)
+                                    setDefaultColor(defaultColor)
                                     setDialogTitle("未打卡卡片背景颜色")
                                     setListener { picked ->
                                         widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, picked.argb)
@@ -320,6 +321,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                             setOnClickListener {
                                 ColorPickerDialog().apply {
                                     setInitialColor(currentColor ?: defaultColor)
+                                    setDefaultColor(defaultColor)
                                     setDialogTitle("历史记录卡片背景颜色")
                                     setListener { picked ->
                                         widgetPreferences.setHistoryCardBackgroundColor(entry.id, picked.argb)
