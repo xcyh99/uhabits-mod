@@ -91,6 +91,7 @@ class FloatingTimerService : Service() {
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        migrateLegacyStrokeSettings()
         if (intent?.action == ACTION_STOP) {
             windows.keys.toList().forEach { removeWindow(it) }
             stopSelf()
@@ -376,7 +377,7 @@ class FloatingTimerService : Service() {
             window.view.outlineColor = if (multi.getBoolean(key(id, "follow_global_text_stroke_color"), true))
                 multi.getInt("global_text_stroke_color", Color.BLACK)
             else multi.getInt(key(id, "text_stroke_color"), multi.getInt("global_text_stroke_color", Color.BLACK))
-            window.view.outlineWidthPx = resolvedInt(id, "text_stroke_width", "global_text_stroke_width", 1)
+            window.view.outlineWidthPx = resolvedInt(id, "text_stroke_width", "global_text_stroke_width", 0)
                 .coerceIn(0, 5) * resources.displayMetrics.density
             window.view.invalidate()
         }
@@ -435,6 +436,15 @@ class FloatingTimerService : Service() {
         }
         autoHideTasks[id] = task
         handler.postDelayed(task, delay)
+    }
+
+    private fun migrateLegacyStrokeSettings() {
+        if (!multi.getBoolean("global_text_stroke_width_migrated_v1", false)) {
+            if (!multi.getBoolean("global_text_stroke_enabled", false)) {
+                multi.edit().putInt("global_text_stroke_width", 0).apply()
+            }
+            multi.edit().putBoolean("global_text_stroke_width_migrated_v1", true).apply()
+        }
     }
 
     private fun resolvedInt(id: String, field: String, globalField: String, default: Int): Int {
