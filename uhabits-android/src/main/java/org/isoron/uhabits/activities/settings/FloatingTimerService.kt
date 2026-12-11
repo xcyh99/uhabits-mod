@@ -23,6 +23,7 @@ class FloatingTimerService : Service() {
         const val ACTION_HIDE = "org.isoron.uhabits.FLOAT_TIMER_HIDE"
         const val ACTION_REMOVE = "org.isoron.uhabits.FLOAT_TIMER_REMOVE"
         const val ACTION_REFRESH = "org.isoron.uhabits.FLOAT_TIMER_REFRESH"
+        const val ACTION_TOGGLE_VISIBILITY = "org.isoron.uhabits.FLOAT_TIMER_TOGGLE_VISIBILITY"
         const val EXTRA_ID = "floating_clock_id"
         const val EXTRA_MODE = "floating_clock_mode"
         const val EXTRA_GROUP = "floating_clock_group"
@@ -79,6 +80,12 @@ class FloatingTimerService : Service() {
             ACTION_HIDE -> intent.getStringExtra(EXTRA_ID)?.let { hideWindow(it) }
             ACTION_REMOVE -> intent.getStringExtra(EXTRA_ID)?.let { removeConfig(it) }
             ACTION_REFRESH -> refreshWindows()
+            ACTION_TOGGLE_VISIBILITY -> {
+                val mode = intent.getStringExtra(EXTRA_MODE)
+                val group = intent.getIntExtra(EXTRA_GROUP, 0)
+                val target = findOrCreateForSelection(mode, group)
+                if (multi.getBoolean(key(target, "visible"), false)) hideWindow(target) else showWindow(target)
+            }
             ACTION_SHOW -> {
                 val id = intent.getStringExtra(EXTRA_ID)
                 val mode = intent.getStringExtra(EXTRA_MODE)
@@ -173,10 +180,11 @@ class FloatingTimerService : Service() {
         }
         if (!ids().contains(id)) return
         val view = TextView(this).apply {
-            textSize = 20f
+            textSize = 18f
             typeface = android.graphics.Typeface.MONOSPACE
             gravity = Gravity.CENTER
-            setPadding(18, 12, 18, 12)
+            includeFontPadding = false
+            setPadding(10, 6, 10, 6)
             elevation = 10f
             setTextColor(multi.getInt(key(id, "text_color"), Color.WHITE))
             applyBackground(id)
@@ -233,8 +241,6 @@ class FloatingTimerService : Service() {
                     handler.removeCallbacks(longPressAction)
                     if (moved) {
                         multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
-                    } else if (!longPressTriggered) {
-                        toggleBoundTimer(id)
                     }
                     true
                 }
@@ -256,7 +262,7 @@ class FloatingTimerService : Service() {
         val alpha = multi.getInt(key(id, "alpha"), 220).coerceIn(0, 255)
         val drawable = GradientDrawable().apply {
             setColor(Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)))
-            cornerRadius = 14f
+            cornerRadius = 10f
         }
         windows[id]?.view?.background = drawable
     }
@@ -282,30 +288,6 @@ class FloatingTimerService : Service() {
             big.edit().putBoolean("down_running_${group}", false).putLong("down_base_${group}", 0L).apply()
             BigClockWidgetProvider.updateAll(this)
         }
-    }
-
-    private fun toggleBoundTimer(id: String) {
-        val mode = multi.getString(key(id, "mode"), "down") ?: "down"
-        val group = multi.getInt(key(id, "group"), 0).coerceIn(0, 2) + 1
-        val down = mode == "down"
-        val prefix = if (down) "down" else "up"
-        val runningKey = "${prefix}_running_${group}"
-        val baseKey = "${prefix}_base_${group}"
-        val anchorKey = "${prefix}_anchor_${group}"
-        val running = big.getBoolean(runningKey, false)
-        val base = if (down) big.getLong(baseKey, big.getLong("down_duration_${group}", 0L)) else big.getLong(baseKey, 0L)
-        val anchor = big.getLong(anchorKey, 0L)
-        val delta = if (running) (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L) else 0L
-        val current = if (down) (base - delta).coerceAtLeast(0L) else base + delta
-        val resume = if (down && !running && current <= 0L) big.getLong("down_duration_${group}", 0L) else current
-        big.edit().putLong(baseKey, resume).putLong(anchorKey, SystemClock.elapsedRealtime())
-            .putBoolean(runningKey, !running && resume > 0L).apply()
-        if (down) {
-            if (!running && resume > 0L) org.isoron.uhabits.notifications.BigClockAlarmReceiver.schedule(this, resume)
-            else org.isoron.uhabits.notifications.BigClockAlarmReceiver.cancel(this)
-        }
-        BigClockWidgetProvider.updateAll(this)
-        windows.values.toList().forEach { updateWindow(it) }
     }
 
     private fun showManagementFor(id: String) {
