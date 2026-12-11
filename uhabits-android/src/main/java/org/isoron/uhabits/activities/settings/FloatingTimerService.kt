@@ -9,6 +9,9 @@ import android.os.*
 import android.provider.Settings
 import android.view.*
 import android.widget.*
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
@@ -44,6 +47,7 @@ class FloatingTimerService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val windows = linkedMapOf<String, WindowState>()
+    private val autoHideTasks = mutableMapOf<String, Runnable>()
     private lateinit var windowManager: WindowManager
     private val legacy by lazy { getSharedPreferences(PREF, MODE_PRIVATE) }
     private val multi by lazy { getSharedPreferences(MULTI_PREF, MODE_PRIVATE) }
@@ -261,6 +265,7 @@ class FloatingTimerService : Service() {
                         }
                         multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
                     }
+                    scheduleAutoHide(id)
                     true
                 }
                 else -> true
@@ -274,14 +279,19 @@ class FloatingTimerService : Service() {
             windows[id] = state
             multi.edit().putBoolean(key(id, "visible"), true).apply()
             updateWindow(state)
+            scheduleAutoHide(id)
         } catch (_: Exception) {
             Toast.makeText(this, "无法显示悬浮时钟，请检查悬浮窗权限", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun applyBackground(id: String) {
-        val color = multi.getInt(key(id, "background"), TEMPLATES[0])
-        val alpha = multi.getInt(key(id, "alpha"), 220).coerceIn(0, 255)
+        val color = if (multi.getBoolean(key(id, "follow_global_background"), false))
+            multi.getInt("global_background", TEMPLATES[0])
+        else multi.getInt(key(id, "background"), multi.getInt("global_background", TEMPLATES[0]))
+        val alpha = if (multi.getBoolean(key(id, "override_alpha"), false))
+            multi.getInt(key(id, "alpha"), 220).coerceIn(0, 255)
+        else multi.getInt("global_background_alpha", 220).coerceIn(0, 255)
         val drawable = GradientDrawable().apply {
             setColor(Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)))
             cornerRadius = 10f
@@ -289,7 +299,8 @@ class FloatingTimerService : Service() {
         val borderEnabled = multi.getBoolean("global_border_enabled", false)
         val borderColor = multi.getInt("global_border_color", Color.WHITE)
         val borderWidth = (multi.getInt("global_border_width", 1) * resources.displayMetrics.density).toInt()
-        drawable.cornerRadius = multi.getInt("global_corner_radius", 10).coerceIn(0, 30) * resources.displayMetrics.density
+        val radius = resolvedInt(id, "corner_radius", "global_corner_radius", 10)
+        drawable.cornerRadius = radius.coerceIn(0, 30) * resources.displayMetrics.density
         if (borderEnabled && borderWidth > 0) drawable.setStroke(borderWidth, borderColor)
         windows[id]?.container?.background = drawable
     }
@@ -309,7 +320,9 @@ class FloatingTimerService : Service() {
         val ms = if (down) (base - delta).coerceAtLeast(0L) else (base + delta).coerceAtLeast(0L)
         val total = ms / 1000L
         val mark = if (running) "" else " Ⅱ"
-        val textColor = multi.getInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
+        val textColor = if (multi.getBoolean(key(id, "follow_global_text_color"), false))
+            multi.getInt("global_text_color", Color.WHITE)
+        else multi.getInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
         val fontSize = resolvedInt(id, "font_size", "global_font_size", 18)
         val padH = resolvedInt(id, "pad_h", "global_pad_h", 10)
         val padV = resolvedInt(id, "pad_v", "global_pad_v", 6)
@@ -325,10 +338,17 @@ class FloatingTimerService : Service() {
         window.label.setTextColor(textColor)
         val labelEnabled = multi.getBoolean("global_label_enabled", true)
         window.label.visibility = if (labelEnabled && (mode == "up" || mode == "down")) View.VISIBLE else View.GONE
-        window.label.text = (if (down) "倒" else "正") + "\\n" + group.toString()
-        window.label.textSize = (fontSize * multi.getInt("global_label_hanzi_scale", 55).coerceIn(40, 80) / 100f)
+        val labelText = SpannableString((if (down) "倒" else "正") + "\\n" + group.toString())
+        val hanziScale = multi.getInt("global_label_hanzi_scale", 55).coerceIn(40, 80)
+        val numberScale = multi.getInt("global_label_number_scale", 72).coerceIn(50, 100)
+        labelText.setSpan(RelativeSizeSpan(numberScale.toFloat() / hanziScale.toFloat()), 2, labelText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        window.label.text = labelText
+        window.label.textSize = (fontSize * hanziScale / 100f)
         window.label.setLineSpacing(0f, 0.85f)
         window.label.setPadding(0, 0, (multi.getInt("global_label_gap", 1) * resources.displayMetrics.density).toInt(), 0)
+        val touchSize = (multi.getInt("global_touch_area", 44) * resources.displayMetrics.density).toInt()
+        window.container.minimumHeight = touchSize
+        window.container.minimumWidth = touchSize
         window.container.setPadding(
             (padH * resources.displayMetrics.density).toInt(),
             (padV * resources.displayMetrics.density).toInt(),
@@ -345,6 +365,17 @@ class FloatingTimerService : Service() {
         }
     }
 
+    private fun scheduleAutoHide(id: String) {
+        autoHideTasks.remove(id)?.let { handler.removeCallbacks(it) }
+        if (!multi.getBoolean("global_auto_hide_enabled", false)) return
+        val delay = multi.getInt("global_auto_hide_seconds", 30).coerceIn(5, 300) * 1000L
+        val task = Runnable {
+            if (multi.getBoolean(key(id, "visible"), false)) hideWindow(id)
+        }
+        autoHideTasks[id] = task
+        handler.postDelayed(task, delay)
+    }
+
     private fun resolvedInt(id: String, field: String, globalField: String, default: Int): Int {
         return if (multi.getBoolean(key(id, "override_$field"), false)) {
             multi.getInt(key(id, field), default)
@@ -358,12 +389,14 @@ class FloatingTimerService : Service() {
     }
 
     private fun hideWindow(id: String) {
+        autoHideTasks.remove(id)?.let { handler.removeCallbacks(it) }
         windows.remove(id)?.let { try { windowManager.removeView(it.container) } catch (_: Exception) {} }
         multi.edit().putBoolean(key(id, "visible"), false).apply()
         if (windows.isEmpty()) stopSelf()
     }
 
     private fun removeWindow(id: String) {
+        autoHideTasks.remove(id)?.let { handler.removeCallbacks(it) }
         windows.remove(id)?.let { try { windowManager.removeView(it.container) } catch (_: Exception) {} }
     }
 
@@ -389,6 +422,8 @@ class FloatingTimerService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        autoHideTasks.values.forEach { handler.removeCallbacks(it) }
+        autoHideTasks.clear()
         windows.values.toList().forEach { try { windowManager.removeView(it.container) } catch (_: Exception) {} }
         windows.clear()
         stopForeground(STOP_FOREGROUND_REMOVE)
