@@ -32,6 +32,8 @@ import java.util.TimeZone
 /** One desktop widget containing three modes, each with three independent groups. */
 class BigClockActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
+    private fun floatingSyncEnabled() = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("big_clock_sync_floating", true)
+    private fun selectionWidgetId() = if (floatingSyncEnabled()) -1 else appWidgetId
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var root: LinearLayout
     private lateinit var clock: TextClock
@@ -56,8 +58,8 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun refreshSelectionFromSharedState() {
-        val nextMode = BigClockWidgetProvider.getSelectedMode(this, appWidgetId)
-        val nextGroup = BigClockWidgetProvider.getSelectedGroup(this, appWidgetId, nextMode)
+        val nextMode = BigClockWidgetProvider.getSelectedMode(this, selectionWidgetId())
+        val nextGroup = BigClockWidgetProvider.getSelectedGroup(this, selectionWidgetId(), nextMode)
         if (nextMode != mode || nextGroup != group) {
             mode = nextMode
             group = nextGroup
@@ -72,8 +74,8 @@ class BigClockActivity : AppCompatActivity() {
         title = "大字钟"
         migrateLegacyState()
         appWidgetId = intent.getIntExtra(BigClockWidgetProvider.EXTRA_APPWIDGET_ID, -1)
-        mode = BigClockWidgetProvider.getSelectedMode(this, appWidgetId)
-        group = BigClockWidgetProvider.getSelectedGroup(this, appWidgetId, mode)
+        mode = BigClockWidgetProvider.getSelectedMode(this, selectionWidgetId())
+        group = BigClockWidgetProvider.getSelectedGroup(this, selectionWidgetId(), mode)
         buildPage()
         rebuildEditor()
         render()
@@ -181,8 +183,8 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun selectMode(next: String) {
         mode = next
-        BigClockWidgetProvider.saveSelectedMode(this, appWidgetId, mode)
-        group = BigClockWidgetProvider.getSelectedGroup(this, appWidgetId, mode)
+        BigClockWidgetProvider.saveSelectedMode(this, selectionWidgetId(), mode)
+        group = BigClockWidgetProvider.getSelectedGroup(this, selectionWidgetId(), mode)
         rebuildEditor()
         render()
         BigClockWidgetProvider.updateAll(this)
@@ -190,7 +192,7 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun selectGroup(index: Int) {
         group = index.coerceIn(0, 2)
-        BigClockWidgetProvider.saveSelectedGroup(this, appWidgetId, mode, group)
+        BigClockWidgetProvider.saveSelectedGroup(this, selectionWidgetId(), mode, group)
         rebuildEditor()
         render()
         BigClockWidgetProvider.updateAll(this)
