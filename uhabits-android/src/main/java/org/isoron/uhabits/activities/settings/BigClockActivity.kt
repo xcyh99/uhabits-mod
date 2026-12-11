@@ -42,6 +42,7 @@ class BigClockActivity : AppCompatActivity() {
     private lateinit var groupButtons: List<TextView>
     private var mode = "clock"
     private var group = 0
+    private var appWidgetId = -1
     private var cityName: AutoCompleteTextView? = null
     private var durationFields: List<EditText> = emptyList()
     private var lastFinishedKey = ""
@@ -59,8 +60,9 @@ class BigClockActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         title = "大字钟"
         migrateLegacyState()
-        mode = state.getString("mode", state.getString("page_default_mode", "clock")) ?: "clock"
-        group = state.getInt(groupSelectionKey(mode), state.getInt("page_default_group", 0)).coerceIn(0, 2)
+        appWidgetId = intent.getIntExtra(BigClockWidgetProvider.EXTRA_APPWIDGET_ID, -1)
+        mode = BigClockWidgetProvider.getSelectedMode(this, appWidgetId)
+        group = BigClockWidgetProvider.getSelectedGroup(this, appWidgetId, mode)
         buildPage()
         rebuildEditor()
         render()
@@ -168,8 +170,8 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun selectMode(next: String) {
         mode = next
-        group = state.getInt(groupSelectionKey(mode), 0).coerceIn(0, 2)
-        state.edit().putString("mode", mode).apply()
+        BigClockWidgetProvider.saveSelectedMode(this, appWidgetId, mode)
+        group = BigClockWidgetProvider.getSelectedGroup(this, appWidgetId, mode)
         rebuildEditor()
         render()
         BigClockWidgetProvider.updateAll(this)
@@ -177,7 +179,7 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun selectGroup(index: Int) {
         group = index.coerceIn(0, 2)
-        state.edit().putInt(groupSelectionKey(mode), group).apply()
+        BigClockWidgetProvider.saveSelectedGroup(this, appWidgetId, mode, group)
         rebuildEditor()
         render()
         BigClockWidgetProvider.updateAll(this)
@@ -301,8 +303,6 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun key(field: String) = "${mode}_${field}_${group + 1}"
-    private fun groupSelectionKey(which: String) = "${which}_selected_group"
-
     private fun elapsed(): Long {
         val base = state.getLong(key("base"), 0L)
         return (base + if (state.getBoolean(key("running"), false)) (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0).coerceAtLeast(0)
