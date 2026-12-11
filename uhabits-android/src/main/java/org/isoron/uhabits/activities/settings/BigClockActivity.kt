@@ -122,9 +122,7 @@ class BigClockActivity : AppCompatActivity() {
             text = "页面设置"
             setOnClickListener { startActivity(android.content.Intent(this@BigClockActivity, BigClockPageSettingsActivity::class.java)) }
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(5) })
-        settingsRow.background = panelBackground()
-        settingsRow.setPadding(dp(8), dp(4), dp(8), dp(4))
-        root.addView(settingsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        root.addView(settingsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         modeButtons = listOf("时" to "clock", "正" to "up", "倒" to "down").map { (label, key) ->
@@ -133,7 +131,6 @@ class BigClockActivity : AppCompatActivity() {
                 textSize = 17f
                 gravity = Gravity.CENTER
                 setPadding(dp(12), dp(10), dp(12), dp(10))
-                background = chipBackground(false)
                 setOnClickListener { selectMode(key) }
                 setOnLongClickListener {
                     if (key == "up" || key == "down") {
@@ -154,7 +151,6 @@ class BigClockActivity : AppCompatActivity() {
                 textSize = 13f
                 gravity = Gravity.CENTER
                 setPadding(dp(5), dp(5), dp(5), dp(5))
-                background = chipBackground(false)
                 setOnClickListener { selectGroup(index) }
             }.also { groupRow.addView(it, LinearLayout.LayoutParams(0, dp(34), 1f).apply { marginStart = dp(3); marginEnd = dp(3) }) }
         }
@@ -184,25 +180,11 @@ class BigClockActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, dp(4), 0, dp(14))
         }
-        val timePanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = panelBackground()
-        }
-        timePanel.addView(clock, LinearLayout.LayoutParams(-1, dp(112)))
-        timePanel.addView(value, LinearLayout.LayoutParams(-1, dp(112)))
-        timePanel.addView(details, LinearLayout.LayoutParams(-1, -2))
-        root.addView(timePanel, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(10)
-            bottomMargin = dp(12)
-        })
+        root.addView(clock, LinearLayout.LayoutParams(-1, dp(108)))
+        root.addView(value, LinearLayout.LayoutParams(-1, dp(108)))
+        root.addView(details, LinearLayout.LayoutParams(-1, -2))
 
-        editor = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(12))
-            background = panelBackground()
-        }
+        editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(editor, LinearLayout.LayoutParams(-1, -2))
 
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
@@ -231,12 +213,12 @@ class BigClockActivity : AppCompatActivity() {
         modeButtons.forEachIndexed { index, button ->
             val active = listOf("clock", "up", "down")[index] == mode
             button.setTextColor(if (active) Color.WHITE else secondary)
-            button.background = chipBackground(active)
+            button.background = if (active) selectionOutline() else null
         }
         groupButtons.forEachIndexed { index, button ->
             val active = index == group
             button.setTextColor(if (active) Color.WHITE else secondary)
-            button.background = chipBackground(active)
+            button.background = if (active) selectionOutline() else null
         }
         editor.removeAllViews()
         when (mode) {
@@ -401,18 +383,10 @@ class BigClockActivity : AppCompatActivity() {
         Toast.makeText(this, "已按当前时间校准", Toast.LENGTH_SHORT).show()
     }
 
-    private fun panelBackground() = GradientDrawable().apply {
-        val dark = primaryColor() == Color.WHITE
-        setColor(if (dark) 0xFF292B31.toInt() else 0xFFF5F3F8.toInt())
-        cornerRadius = dp(14).toFloat()
-        setStroke(dp(1), if (dark) 0xFF444750.toInt() else 0xFFE3DFE9.toInt())
-    }
-
-    private fun chipBackground(active: Boolean) = GradientDrawable().apply {
-        val dark = primaryColor() == Color.WHITE
-        setColor(if (active) 0xFF59417D.toInt() else if (dark) 0xFF34363D.toInt() else 0xFFECE8F2.toInt())
-        cornerRadius = dp(9).toFloat()
-        if (!active) setStroke(dp(1), if (dark) 0xFF4B4E57.toInt() else 0xFFDDD7E7.toInt())
+    private fun selectionOutline() = GradientDrawable().apply {
+        setColor(Color.TRANSPARENT)
+        setStroke(dp(1), Color.WHITE)
+        cornerRadius = dp(4).toFloat()
     }
 
     private fun label(text: String, color: Int) = TextView(this).apply {
