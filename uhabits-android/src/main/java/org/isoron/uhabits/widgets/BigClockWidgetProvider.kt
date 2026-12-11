@@ -12,7 +12,7 @@ import android.widget.RemoteViews
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
 
-/** One compact desktop clock with three modes and five selectable groups per mode. */
+/** One compact desktop clock with three modes and three selectable groups per mode. */
 class BigClockWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
@@ -26,7 +26,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             }
             ACTION_GROUP -> {
                 val mode = prefs.getString("mode", "clock") ?: "clock"
-                val index = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 4)
+                val index = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 2)
                 prefs.edit().putInt("${mode}_selected_group", index).apply()
                 updateAll(context)
             }
@@ -49,7 +49,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private const val EXTRA_GROUP = "group"
         private val MODES = setOf("clock", "up", "down")
         private val MODE_IDS = intArrayOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down)
-        private val GROUP_IDS = intArrayOf(R.id.big_clock_group_1, R.id.big_clock_group_2, R.id.big_clock_group_3, R.id.big_clock_group_4, R.id.big_clock_group_5)
+        private val GROUP_IDS = intArrayOf(R.id.big_clock_group_1, R.id.big_clock_group_2, R.id.big_clock_group_3)
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -60,7 +60,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
-            val group = prefs.getInt("${mode}_selected_group", 0).coerceIn(0, 4)
+            val group = prefs.getInt("${mode}_selected_group", 0).coerceIn(0, 2)
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
@@ -72,13 +72,15 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 val active = MODES.elementAt(index) == mode
                 views.setTextViewText(viewId, labels[index])
                 views.setTextColor(viewId, if (active) Color.WHITE else 0xCCFFFFFF.toInt())
-                views.setInt(viewId, "setBackgroundColor", if (active) 0xFF7650C8.toInt() else Color.TRANSPARENT)
+                if (active) views.setInt(viewId, "setBackgroundResource", R.drawable.big_clock_selection_outline)
+                else views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
             }
             GROUP_IDS.forEachIndexed { index, viewId ->
                 val active = index == group
                 views.setTextViewText(viewId, (index + 1).toString())
                 views.setTextColor(viewId, if (active) Color.WHITE else 0xCCFFFFFF.toInt())
-                views.setInt(viewId, "setBackgroundColor", if (active) 0xFF7650C8.toInt() else Color.TRANSPARENT)
+                if (active) views.setInt(viewId, "setBackgroundResource", R.drawable.big_clock_selection_outline)
+                else views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
                 val intent = Intent(context, BigClockWidgetProvider::class.java).apply {
                     action = ACTION_GROUP
                     putExtra(EXTRA_GROUP, index)
