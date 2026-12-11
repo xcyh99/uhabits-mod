@@ -96,6 +96,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             .putInt(key(id, "text_color"), globalText)
             .putBoolean(key(id, "follow_global_background"), true)
             .putBoolean(key(id, "follow_global_text_color"), true)
+            .putBoolean(key(id, "follow_global_text_stroke_color"), true)
             .putInt(key(id, "x"), multi.getInt("global_default_x", 80) + if (multi.getBoolean("global_allow_overlap", true)) ids.size * multi.getInt("global_multi_gap", 8) else 0)
             .putInt(key(id, "y"), multi.getInt("global_default_y", 240) + ids.size * (if (multi.getBoolean("global_allow_overlap", true)) multi.getInt("global_multi_gap", 8) else multi.getInt("global_font_size", 18) + 2 * multi.getInt("global_pad_v", 6) + multi.getInt("global_multi_gap", 8)))
             .putBoolean(key(id, "visible"), false)
@@ -248,7 +249,6 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         globalSection(3, "背景与外观", "背景颜色、透明度、数字描边与边框") { section ->
             addGlobalColor(section, "默认背景颜色", "global_background", defaultBackground)
             addSeek(section, "默认背景透明度", "global_background_alpha", 0, 255, "", 220)
-            addSwitch(section, "启用数字描边", "global_text_stroke_enabled", false)
             addGlobalColor(section, "数字描边颜色", "global_text_stroke_color", Color.BLACK)
             addSeek(section, "数字描边宽度", "global_text_stroke_width", 0, 5, "dp", 1)
             addSwitch(section, "显示边框", "global_border_enabled", false)
@@ -292,7 +292,8 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                         ids.forEach { id ->
                             multi.all.keys.filter { it.startsWith("clock_${id}_override_") }.forEach { multi.edit().remove(it).apply() }
                             multi.edit().putBoolean(key(id, "follow_global_background"), true)
-                                .putBoolean(key(id, "follow_global_text_color"), true).apply()
+                                .putBoolean(key(id, "follow_global_text_color"), true)
+                                .putBoolean(key(id, "follow_global_text_stroke_color"), true).apply()
                         }
                         refreshOverlay()
                         renderPage()
@@ -315,24 +316,24 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             item.addView(button("绑定数据组") { chooseBinding(id) })
             addSwitch(item, "背景颜色跟随全局默认", key(id, "follow_global_background"), false)
             addSwitch(item, "字体颜色跟随全局默认", key(id, "follow_global_text_color"), false)
+            addSwitch(item, "描边颜色跟随全局默认", key(id, "follow_global_text_stroke_color"), true)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(button("背景颜色") { chooseColor(id, "background", "悬浮时钟背景颜色") }, LinearLayout.LayoutParams(0, dp(38), 1f))
             row.addView(button("字体颜色") { chooseColor(id, "text_color", "悬浮时钟字体颜色") }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            row.addView(button("描边颜色") { chooseColor(id, "text_stroke_color", "悬浮时钟描边颜色") }, LinearLayout.LayoutParams(0, dp(38), 1f))
             item.addView(row)
             item.addView(label("单项覆盖（关闭即跟随全局）"))
             addOverrideSeek(item, id, "alpha", "背景透明度", 0, 255, "", 220)
             addOverrideSeek(item, id, "font_size", "字号", 10, 40, "sp", 18)
-            addOverrideSeek(item, id, "pad_h", "水平内边距", 0, 30, "dp", 10)
-            addOverrideSeek(item, id, "pad_v", "垂直内边距", 0, 24, "dp", 6)
-            addOverrideSeek(item, id, "corner_radius", "圆角", 0, 30, "dp", 10)
             addOverrideSeek(item, id, "font_weight", "字体粗细（0常规/1中等/2加粗）", 0, 2, "", 1)
-            addOverrideSeek(item, id, "letter_spacing", "字符间距", 0, 20, "‰", 0)
+            addOverrideSeek(item, id, "text_stroke_width", "描边粗细", 0, 5, "dp", 1)
             item.addView(button("本悬浮时钟恢复跟随全局") {
-                listOf("font_size", "pad_h", "pad_v", "corner_radius", "font_weight", "letter_spacing", "alpha").forEach {
+                listOf("font_size", "font_weight", "alpha", "text_stroke_width").forEach {
                     multi.edit().remove(key(id, "override_$it")).apply()
                 }
                 multi.edit().putBoolean(key(id, "follow_global_background"), true)
-                    .putBoolean(key(id, "follow_global_text_color"), true).apply()
+                    .putBoolean(key(id, "follow_global_text_color"), true)
+                    .putBoolean(key(id, "follow_global_text_stroke_color"), true).apply()
                 refreshOverlay()
                 renderPage()
             })
@@ -399,7 +400,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             "global_snap_enabled" to false, "global_allow_overlap" to true,
             "global_auto_hide_enabled" to false, "global_keep_inside_screen" to true,
             "global_rotation_adjust" to true, "global_fixed_width_enabled" to false,
-            "global_fixed_height_enabled" to false, "global_text_stroke_enabled" to false
+            "global_fixed_height_enabled" to false
         )
         val edit = multi.edit()
         defaults.forEach { (k, v) -> edit.putInt(k, v) }
@@ -465,7 +466,11 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     }
 
     private fun chooseColor(id: String, field: String, title: String) {
-        val defaultColor = if (field == "background") multi.getInt("global_background", defaultBackground) else multi.getInt("global_text_color", Color.WHITE)
+        val defaultColor = when (field) {
+            "background" -> multi.getInt("global_background", defaultBackground)
+            "text_color" -> multi.getInt("global_text_color", Color.WHITE)
+            else -> multi.getInt("global_text_stroke_color", Color.BLACK)
+        }
         val tag = "floating_clock_${field}_${id}"
         if (supportFragmentManager.isStateSaved || supportFragmentManager.findFragmentByTag(tag) != null) return
         ColorPickerDialog().apply {
@@ -473,7 +478,11 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             setDialogTitle(title)
             setListener { picked ->
                 multi.edit().putInt(key(id, field), picked.argb)
-                    .putBoolean(key(id, if (field == "background") "follow_global_background" else "follow_global_text_color"), false)
+                    .putBoolean(key(id, when (field) {
+                        "background" -> "follow_global_background"
+                        "text_color" -> "follow_global_text_color"
+                        else -> "follow_global_text_stroke_color"
+                    }), false)
                     .apply()
                 refreshOverlay()
                 renderPage()
