@@ -20,36 +20,72 @@
             android:layout_weight="1"
             android:orientation="horizontal"
             android:gravity="center_vertical">
-            <TextView
-                android:id="@+id/big_clock_tab_clock"
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="1">
+                <ImageView
+                    android:id="@+id/big_clock_tab_clock_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/big_clock_tab_clock"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                
                 android:gravity="center"
                 android:padding="1dp"
                 android:text="时"
                 android:textColor="#FFFFFFFF"
-                android:textSize="12sp" />
-            <TextView
-                android:id="@+id/big_clock_tab_up"
+                android:textSize="12sp"
+                    />
+            </FrameLayout>
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="1">
+                <ImageView
+                    android:id="@+id/big_clock_tab_up_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/big_clock_tab_up"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                
                 android:gravity="center"
                 android:padding="1dp"
                 android:text="正"
                 android:textColor="#CCFFFFFF"
-                android:textSize="12sp" />
-            <TextView
-                android:id="@+id/big_clock_tab_down"
+                android:textSize="12sp"
+                    />
+            </FrameLayout>
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="1">
+                <ImageView
+                    android:id="@+id/big_clock_tab_down_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/big_clock_tab_down"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                
                 android:gravity="center"
                 android:padding="1dp"
                 android:text="倒"
                 android:textColor="#CCFFFFFF"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                    />
+            </FrameLayout>
         </LinearLayout>
 
         <LinearLayout
@@ -58,33 +94,69 @@
             android:layout_weight="1"
             android:orientation="horizontal"
             android:gravity="center_vertical">
-            <TextView
-                android:id="@+id/big_clock_group_1"
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="1">
+                <ImageView
+                    android:id="@+id/big_clock_group_1_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/big_clock_group_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                
                 android:gravity="center"
                 android:text="1"
                 android:textColor="#FFFFFFFF"
-                android:textSize="11sp" />
-            <TextView
-                android:id="@+id/big_clock_group_2"
+                android:textSize="11sp"
+                    />
+            </FrameLayout>
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="1">
+                <ImageView
+                    android:id="@+id/big_clock_group_2_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/big_clock_group_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                
                 android:gravity="center"
                 android:text="2"
                 android:textColor="#CCFFFFFF"
-                android:textSize="11sp" />
-            <TextView
-                android:id="@+id/big_clock_group_3"
+                android:textSize="11sp"
+                    />
+            </FrameLayout>
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="1">
+                <ImageView
+                    android:id="@+id/big_clock_group_3_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/big_clock_group_3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                
                 android:gravity="center"
                 android:text="3"
                 android:textColor="#CCFFFFFF"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                    />
+            </FrameLayout>
         </LinearLayout>
     </LinearLayout>
 
