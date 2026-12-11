@@ -142,6 +142,8 @@ class FloatingTimerService : Service() {
             .putInt(key(id, "background"), selectedColor)
             .putInt(key(id, "alpha"), multi.getInt("global_background_alpha", 220))
             .putInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
+            .putBoolean(key(id, "follow_global_background"), true)
+            .putBoolean(key(id, "follow_global_text_color"), true)
             .putInt(key(id, "x"), 80 + ids().size * 18)
             .putInt(key(id, "y"), 240 + ids().size * 24)
             .putBoolean(key(id, "visible"), false)
