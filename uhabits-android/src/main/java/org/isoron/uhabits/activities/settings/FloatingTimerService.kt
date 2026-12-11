@@ -425,8 +425,7 @@ class FloatingTimerService : Service() {
             (padH * resources.displayMetrics.density).toInt(),
             (padV * resources.displayMetrics.density).toInt()
         )
-        window.label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
-            fontSize * resources.displayMetrics.scaledDensity * multi.getInt("global_label_hanzi_scale", 55).coerceIn(40, 80) / 100f)
+        window.label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         window.view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         applyBackground(id)
         if (down && running && ms == 0L) {
