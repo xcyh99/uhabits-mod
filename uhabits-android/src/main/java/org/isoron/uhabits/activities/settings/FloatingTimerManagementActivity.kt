@@ -202,89 +202,103 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             renderPage()
         }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8); bottomMargin = dp(6) })
 
-        val global = card()
-        global.addView(heading("① 全局通用设置"))
-        global.addView(label("尺寸与排版"))
-        addSeek(global, "字体字号", "global_font_size", 10, 40, "sp", 18)
-        addSeek(global, "字体粗细", "global_font_weight", 0, 2, "", 1)
-        addSeek(global, "字符间距", "global_letter_spacing", 0, 20, "‰", 0)
-        addSeek(global, "水平内边距", "global_pad_h", 0, 30, "dp", 10)
-        addSeek(global, "垂直内边距", "global_pad_v", 0, 24, "dp", 6)
-        addSeek(global, "圆角大小", "global_corner_radius", 0, 30, "dp", 10)
-        global.addView(label("颜色与边框"))
-        addGlobalColor(global, "默认背景颜色", "global_background", defaultBackground)
-        addGlobalColor(global, "默认字体颜色", "global_text_color", Color.WHITE)
-        global.addView(label("数字描边（所有悬浮时钟通用）"))
-        addSwitch(global, "启用数字描边", "global_text_stroke_enabled", false)
-        addGlobalColor(global, "数字描边颜色", "global_text_stroke_color", Color.BLACK)
-        addSeek(global, "数字描边宽度", "global_text_stroke_width", 0, 5, "dp", 1)
-        addSeek(global, "默认背景透明度", "global_background_alpha", 0, 255, "", 220)
-        addSwitch(global, "显示边框", "global_border_enabled", false)
-        addGlobalColor(global, "边框颜色", "global_border_color", Color.WHITE)
-        addSeek(global, "边框宽度", "global_border_width", 0, 6, "dp", 1)
-        global.addView(label("左侧组别标识"))
-        addSwitch(global, "显示正/倒计时组别标识", "global_label_enabled", true)
-        addSeek(global, "汉字字号比例（倒/正）", "global_label_hanzi_scale", 40, 80, "%", 55)
-        addSeek(global, "组号字号比例（1/2/3）", "global_label_number_scale", 50, 100, "%", 72)
-        addSeek(global, "标识与时间间距", "global_label_gap", 0, 8, "dp", 1)
-        global.addView(label("触摸与拖动"))
-        addSeek(global, "透明触摸区域", "global_touch_area", 24, 64, "dp", 44)
-        addSeek(global, "长按响应时间", "global_long_press_ms", 300, 1200, "ms", 650)
-        addSwitch(global, "允许拖动", "global_drag_enabled", true)
-        addSwitch(global, "允许长按打开管理", "global_long_press_enabled", true)
-        global.addView(label("位置与显示"))
-        addSwitch(global, "拖动结束后吸附屏幕边缘", "global_snap_enabled", false)
-        addSeek(global, "屏幕边缘间距", "global_edge_margin", 0, 32, "dp", 8)
-        addSeek(global, "多个悬浮时钟排列间距", "global_multi_gap", 0, 40, "dp", 8)
-        addSwitch(global, "允许多个悬浮时钟重叠", "global_allow_overlap", true)
-        addSwitch(global, "自动隐藏悬浮时钟", "global_auto_hide_enabled", false)
-        addSeek(global, "自动隐藏等待时间", "global_auto_hide_seconds", 5, 300, "秒", 30)
-        addSwitch(global, "限制在屏幕可见范围内", "global_keep_inside_screen", true)
-        addSwitch(global, "屏幕旋转后自动调整位置", "global_rotation_adjust", true)
-        addSeek(global, "默认水平位置", "global_default_x", 0, 500, "dp", 80)
-        addSeek(global, "默认垂直位置", "global_default_y", 0, 900, "dp", 240)
-        addSeek(global, "最小宽度", "global_min_width", 0, 320, "dp", 0)
-        addSeek(global, "最小高度", "global_min_height", 0, 160, "dp", 0)
-        addSwitch(global, "固定宽度", "global_fixed_width_enabled", false)
-        addSeek(global, "固定宽度数值", "global_fixed_width", 40, 500, "dp", 180)
-        addSwitch(global, "固定高度", "global_fixed_height_enabled", false)
-        addSeek(global, "固定高度数值", "global_fixed_height", 24, 180, "dp", 48)
-        addSeek(global, "文字水平对齐（0左/1中/2右）", "global_text_h_align", 0, 2, "", 1)
-        addSeek(global, "文字垂直对齐（0上/1中/2下）", "global_text_v_align", 0, 2, "", 1)
-        addSeek(global, "吸附边缘（0自动/1左/2右）", "global_snap_edge", 0, 2, "", 0)
-        global.addView(button("恢复全局默认值") {
-            android.app.AlertDialog.Builder(this)
-                .setTitle("恢复全局默认值")
-                .setMessage("只恢复全局参数，不会清除各个悬浮时钟的单项覆盖。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("恢复") { _, _ -> resetGlobalDefaults(); renderPage() }
-                .show()
-        })
-        global.addView(button("全部悬浮时钟恢复跟随全局") {
-            android.app.AlertDialog.Builder(this)
-                .setTitle("全部恢复跟随全局")
-                .setMessage("清除所有悬浮时钟的单项覆盖，并让颜色也跟随全局默认值。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("恢复") { _, _ ->
-                    ids.forEach { id ->
-                        multi.all.keys.filter { it.startsWith("clock_${id}_override_") }.forEach { multi.edit().remove(it).apply() }
-                        multi.edit().putBoolean(key(id, "follow_global_background"), true)
-                            .putBoolean(key(id, "follow_global_text_color"), true).apply()
-                    }
-                    refreshOverlay()
-                    renderPage()
-                }.show()
-        })
-        // Keep global settings folded by default.
-        val globalHeader = global.getChildAt(0)
-        for (i in 1 until global.childCount) global.getChildAt(i).visibility = View.GONE
-        globalHeader.setOnClickListener {
-            val expand = global.getChildAt(1).visibility != View.VISIBLE
-            for (i in 1 until global.childCount) global.getChildAt(i).visibility = if (expand) View.VISIBLE else View.GONE
-            (globalHeader as? TextView)?.text = if (expand) "① 全局通用设置  ▴" else "① 全局通用设置  ▾"
+        // Global settings are split into focused, independently collapsible sections.
+        fun globalSection(number: Int, title: String, subtitle: String, build: (LinearLayout) -> Unit) {
+            val section = card()
+            val header = heading("$number  $title  ▾").apply {
+                setPadding(0, dp(7), 0, dp(7))
+            }
+            section.addView(header)
+            val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            build(content)
+            section.addView(content)
+            content.visibility = View.GONE
+            header.setOnClickListener {
+                val expand = content.visibility != View.VISIBLE
+                content.visibility = if (expand) View.VISIBLE else View.GONE
+                header.text = "$number  $title  " + if (expand) "▴" else "▾"
+            }
+            root.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
-        (globalHeader as? TextView)?.text = "① 全局通用设置  ▾"
-        root.addView(global, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+        root.addView(label("全局参数作为默认值；单个悬浮时钟可以逐项覆盖。点击板块展开设置。"))
+        globalSection(1, "尺寸与间距", "窗口大小、内边距与圆角") { section ->
+            addSeek(section, "最小宽度", "global_min_width", 0, 320, "dp", 0)
+            addSeek(section, "最小高度", "global_min_height", 0, 160, "dp", 0)
+            addSwitch(section, "固定宽度", "global_fixed_width_enabled", false)
+            addSeek(section, "固定宽度数值", "global_fixed_width", 40, 500, "dp", 180)
+            addSwitch(section, "固定高度", "global_fixed_height_enabled", false)
+            addSeek(section, "固定高度数值", "global_fixed_height", 24, 180, "dp", 48)
+            addSeek(section, "水平内边距", "global_pad_h", 0, 30, "dp", 10)
+            addSeek(section, "垂直内边距", "global_pad_v", 0, 24, "dp", 6)
+            addSeek(section, "圆角大小", "global_corner_radius", 0, 30, "dp", 10)
+        }
+        globalSection(2, "字体与文字", "字号、粗细、组别标识与对齐") { section ->
+            addSeek(section, "字体字号", "global_font_size", 10, 40, "sp", 18)
+            addSeek(section, "字体粗细", "global_font_weight", 0, 2, "", 1)
+            addSeek(section, "字符间距", "global_letter_spacing", 0, 20, "‰", 0)
+            addSwitch(section, "显示正/倒计时组别标识", "global_label_enabled", true)
+            addSeek(section, "汉字字号比例（倒/正）", "global_label_hanzi_scale", 40, 80, "%", 55)
+            addSeek(section, "组号字号比例（1/2/3）", "global_label_number_scale", 50, 100, "%", 72)
+            addSeek(section, "标识与时间间距", "global_label_gap", 0, 8, "dp", 1)
+            addSeek(section, "文字水平对齐（0左/1中/2右）", "global_text_h_align", 0, 2, "", 1)
+            addSeek(section, "文字垂直对齐（0上/1中/2下）", "global_text_v_align", 0, 2, "", 1)
+            addGlobalColor(section, "默认字体颜色", "global_text_color", Color.WHITE)
+        }
+        globalSection(3, "背景与外观", "背景颜色、透明度、数字描边与边框") { section ->
+            addGlobalColor(section, "默认背景颜色", "global_background", defaultBackground)
+            addSeek(section, "默认背景透明度", "global_background_alpha", 0, 255, "", 220)
+            addSwitch(section, "启用数字描边", "global_text_stroke_enabled", false)
+            addGlobalColor(section, "数字描边颜色", "global_text_stroke_color", Color.BLACK)
+            addSeek(section, "数字描边宽度", "global_text_stroke_width", 0, 5, "dp", 1)
+            addSwitch(section, "显示边框", "global_border_enabled", false)
+            addGlobalColor(section, "边框颜色", "global_border_color", Color.WHITE)
+            addSeek(section, "边框宽度", "global_border_width", 0, 6, "dp", 1)
+        }
+        globalSection(4, "触控与操作", "触摸区域、拖动与长按") { section ->
+            addSeek(section, "透明触摸区域", "global_touch_area", 24, 64, "dp", 44)
+            addSeek(section, "长按响应时间", "global_long_press_ms", 300, 1200, "ms", 650)
+            addSwitch(section, "允许拖动", "global_drag_enabled", true)
+            addSwitch(section, "允许长按打开管理", "global_long_press_enabled", true)
+        }
+        globalSection(5, "位置与行为", "默认位置、屏幕边缘、多个窗口与自动隐藏") { section ->
+            addSwitch(section, "拖动结束后吸附屏幕边缘", "global_snap_enabled", false)
+            addSeek(section, "吸附边缘（0自动/1左/2右）", "global_snap_edge", 0, 2, "", 0)
+            addSeek(section, "屏幕边缘间距", "global_edge_margin", 0, 32, "dp", 8)
+            addSeek(section, "默认水平位置", "global_default_x", 0, 500, "dp", 80)
+            addSeek(section, "默认垂直位置", "global_default_y", 0, 900, "dp", 240)
+            addSeek(section, "多个悬浮时钟排列间距", "global_multi_gap", 0, 40, "dp", 8)
+            addSwitch(section, "允许多个悬浮时钟重叠", "global_allow_overlap", true)
+            addSwitch(section, "自动隐藏悬浮时钟", "global_auto_hide_enabled", false)
+            addSeek(section, "自动隐藏等待时间", "global_auto_hide_seconds", 5, 300, "秒", 30)
+            addSwitch(section, "限制在屏幕可见范围内", "global_keep_inside_screen", true)
+            addSwitch(section, "屏幕旋转后自动调整位置", "global_rotation_adjust", true)
+        }
+        globalSection(6, "通用与恢复", "恢复全局默认值或清除单个时钟的覆盖") { section ->
+            section.addView(button("恢复全局默认值") {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("恢复全局默认值")
+                    .setMessage("只恢复全局参数，不会清除各个悬浮时钟的单项覆盖。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("恢复") { _, _ -> resetGlobalDefaults(); renderPage() }
+                    .show()
+            })
+            section.addView(button("全部悬浮时钟恢复跟随全局") {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("全部恢复跟随全局")
+                    .setMessage("清除所有悬浮时钟的单项覆盖，并让颜色也跟随全局默认值。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("恢复") { _, _ ->
+                        ids.forEach { id ->
+                            multi.all.keys.filter { it.startsWith("clock_${id}_override_") }.forEach { multi.edit().remove(it).apply() }
+                            multi.edit().putBoolean(key(id, "follow_global_background"), true)
+                                .putBoolean(key(id, "follow_global_text_color"), true).apply()
+                        }
+                        refreshOverlay()
+                        renderPage()
+                    }.show()
+            })
+        }
 
         ids.forEachIndexed { index, id ->
             val mode = multi.getString(key(id, "mode"), "down") ?: "down"
