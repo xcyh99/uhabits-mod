@@ -172,6 +172,7 @@ class FloatingTimerService : Service() {
             .putInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
             .putBoolean(key(id, "follow_global_background"), true)
             .putBoolean(key(id, "follow_global_text_color"), true)
+            .putBoolean(key(id, "follow_global_text_stroke_color"), true)
             .putInt(key(id, "x"), multi.getInt("global_default_x", 80) + if (multi.getBoolean("global_allow_overlap", true)) ids().size * multi.getInt("global_multi_gap", 8) else 0)
             .putInt(key(id, "y"), multi.getInt("global_default_y", 240) + ids().size * (if (multi.getBoolean("global_allow_overlap", true)) multi.getInt("global_multi_gap", 8) else multi.getInt("global_font_size", 18) + 2 * multi.getInt("global_pad_v", 6) + multi.getInt("global_multi_gap", 8)))
             .putBoolean(key(id, "visible"), false)
@@ -337,7 +338,7 @@ class FloatingTimerService : Service() {
         val borderEnabled = multi.getBoolean("global_border_enabled", false)
         val borderColor = multi.getInt("global_border_color", Color.WHITE)
         val borderWidth = (multi.getInt("global_border_width", 1) * resources.displayMetrics.density).toInt()
-        val radius = resolvedInt(id, "corner_radius", "global_corner_radius", 10)
+        val radius = multi.getInt("global_corner_radius", 10)
         drawable.cornerRadius = radius.coerceIn(0, 30) * resources.displayMetrics.density
         if (borderEnabled && borderWidth > 0) drawable.setStroke(borderWidth, borderColor)
         windows[id]?.container?.background = drawable
@@ -362,20 +363,21 @@ class FloatingTimerService : Service() {
             multi.getInt("global_text_color", Color.WHITE)
         else multi.getInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
         val fontSize = resolvedInt(id, "font_size", "global_font_size", 18)
-        val padH = resolvedInt(id, "pad_h", "global_pad_h", 10)
-        val padV = resolvedInt(id, "pad_v", "global_pad_v", 6)
-        val corner = resolvedInt(id, "corner_radius", "global_corner_radius", 10)
+        val padH = multi.getInt("global_pad_h", 10)
+        val padV = multi.getInt("global_pad_v", 6)
         val weight = resolvedInt(id, "font_weight", "global_font_weight", 1)
-        val spacing = resolvedInt(id, "letter_spacing", "global_letter_spacing", 0)
+        val spacing = multi.getInt("global_letter_spacing", 0)
         window.view.text = String.format(Locale.getDefault(), "%02d:%02d:%02d%s", total / 3600, (total % 3600) / 60, total % 60, mark)
         window.view.textSize = fontSize.toFloat()
         window.view.letterSpacing = spacing / 1000f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
         window.view.setTextColor(textColor)
         if (window.view is OutlinedTextView) {
-            window.view.outlineColor = multi.getInt("global_text_stroke_color", Color.BLACK)
-            window.view.outlineWidthPx = if (multi.getBoolean("global_text_stroke_enabled", false))
-                multi.getInt("global_text_stroke_width", 1).coerceIn(0, 5) * resources.displayMetrics.density else 0f
+            window.view.outlineColor = if (multi.getBoolean(key(id, "follow_global_text_stroke_color"), true))
+                multi.getInt("global_text_stroke_color", Color.BLACK)
+            else multi.getInt(key(id, "text_stroke_color"), multi.getInt("global_text_stroke_color", Color.BLACK))
+            window.view.outlineWidthPx = resolvedInt(id, "text_stroke_width", "global_text_stroke_width", 1)
+                .coerceIn(0, 5) * resources.displayMetrics.density
             window.view.invalidate()
         }
         window.view.setPadding(0, 0, 0, 0)
