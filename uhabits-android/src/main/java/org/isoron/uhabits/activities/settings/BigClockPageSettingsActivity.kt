@@ -64,9 +64,9 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(14), 0, 0)
         })
         val groupSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@BigClockPageSettingsActivity, android.R.layout.simple_spinner_item, (1..5).map { "第${it}组" })
+            adapter = ArrayAdapter(this@BigClockPageSettingsActivity, android.R.layout.simple_spinner_item, (1..3).map { "第${it}组" })
                 .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-            setSelection((state.getInt("page_default_group", 0)).coerceIn(0, 4), false)
+            setSelection((state.getInt("page_default_group", 0)).coerceIn(0, 2), false)
         }
         root.addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(48)))
         modeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
