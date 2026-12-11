@@ -6,40 +6,50 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.SystemClock
 import android.widget.RemoteViews
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
 
-/** Host-driven TextClock/Chronometer widget; no polling service or repeating alarm. */
+/** One compact desktop clock with three modes and five selectable groups per mode. */
 class BigClockWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_MODE) {
-            val mode = intent.getStringExtra(EXTRA_MODE)?.takeIf { it in setOf("clock", "up", "down") }
-            if (mode != null) {
-                context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
-                    .edit().putString("mode", mode).apply()
+        val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
+        when (intent.action) {
+            ACTION_MODE -> {
+                val mode = intent.getStringExtra(EXTRA_MODE)?.takeIf { it in MODES }
+                if (mode != null) {
+                    prefs.edit().putString("mode", mode).apply()
+                    updateAll(context)
+                }
+            }
+            ACTION_GROUP -> {
+                val mode = prefs.getString("mode", "clock") ?: "clock"
+                val index = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 4)
+                prefs.edit().putInt("${mode}_selected_group", index).apply()
                 updateAll(context)
             }
-        } else super.onReceive(context, intent)
+            else -> super.onReceive(context, intent)
+        }
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { updateWidget(context, manager, it) }
     }
 
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        manager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: android.os.Bundle
-    ) {
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
         updateWidget(context, manager, appWidgetId)
     }
 
     companion object {
         private const val ACTION_MODE = "org.isoron.uhabits.BIG_CLOCK_WIDGET_MODE"
+        private const val ACTION_GROUP = "org.isoron.uhabits.BIG_CLOCK_WIDGET_GROUP"
         private const val EXTRA_MODE = "mode"
+        private const val EXTRA_GROUP = "group"
+        private val MODES = setOf("clock", "up", "down")
+        private val MODE_IDS = intArrayOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down)
+        private val GROUP_IDS = intArrayOf(R.id.big_clock_group_1, R.id.big_clock_group_2, R.id.big_clock_group_3, R.id.big_clock_group_4, R.id.big_clock_group_5)
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -50,45 +60,73 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             val mode = prefs.getString("mode", "clock") ?: "clock"
+            val group = prefs.getInt("${mode}_selected_group", 0).coerceIn(0, 4)
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-            // 2x1 uses a horizontal layout; 1x1 and 1x2 remain vertical.
-            val horizontal = minWidth > minHeight * 1.3f
-            val layoutId = if (horizontal) {
-                R.layout.widget_big_clock_horizontal
-            } else {
-                R.layout.widget_big_clock
-            }
+            val layoutId = if (minWidth > minHeight * 1.3f) R.layout.widget_big_clock_horizontal else R.layout.widget_big_clock
             val views = RemoteViews(context.packageName, layoutId)
-            val compactTabs = minWidth < 120
-            views.setTextViewText(R.id.big_clock_tab_clock, if (compactTabs) "时" else "时间")
-            views.setTextViewText(R.id.big_clock_tab_up, if (compactTabs) "正" else "正计时")
-            views.setTextViewText(R.id.big_clock_tab_down, if (compactTabs) "倒" else "倒计时")
-            views.setTextViewText(R.id.big_clock_mode_label, when (mode) {
-                "up" -> "正计时"
-                "down" -> "倒计时"
-                else -> "时间"
-            })
-            val clockMode = mode == "clock"
-            views.setViewVisibility(R.id.big_clock_wall_time, if (clockMode) android.view.View.VISIBLE else android.view.View.GONE)
-            views.setViewVisibility(R.id.big_clock_chronometer, if (clockMode) android.view.View.GONE else android.view.View.VISIBLE)
-            if (clockMode) {
-                views.setCharSequence(R.id.big_clock_wall_time, "setFormat12Hour", "h:mm:ss a")
-                views.setCharSequence(R.id.big_clock_wall_time, "setFormat24Hour", "HH:mm:ss")
-            } else if (mode == "up") {
-                val base = prefs.getLong("up_base", 0L)
-                val running = prefs.getBoolean("up_running", false)
-                val elapsed = base + if (running) (SystemClock.elapsedRealtime() - prefs.getLong("up_anchor", 0L)).coerceAtLeast(0) else 0L
-                views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - elapsed, "%s", running)
-                views.setChronometerCountDown(R.id.big_clock_chronometer, false)
-            } else {
-                val base = prefs.getLong("down_base", prefs.getLong("down_duration", 0L))
-                val running = prefs.getBoolean("down_running", false)
-                val remaining = (base - if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor", 0L)).coerceAtLeast(0) else 0L).coerceAtLeast(0)
-                views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + remaining, "%s", running && remaining > 0)
-                views.setChronometerCountDown(R.id.big_clock_chronometer, true)
+            val compact = minWidth < 150
+            val labels = arrayOf("时", "正", "倒")
+            MODE_IDS.forEachIndexed { index, viewId ->
+                val active = MODES.elementAt(index) == mode
+                views.setTextViewText(viewId, labels[index])
+                views.setTextColor(viewId, if (active) Color.WHITE else 0xCCFFFFFF.toInt())
+                views.setInt(viewId, "setBackgroundColor", if (active) 0xFF7650C8.toInt() else Color.TRANSPARENT)
             }
+            GROUP_IDS.forEachIndexed { index, viewId ->
+                val active = index == group
+                views.setTextViewText(viewId, (index + 1).toString())
+                views.setTextColor(viewId, if (active) Color.WHITE else 0xCCFFFFFF.toInt())
+                views.setInt(viewId, "setBackgroundColor", if (active) 0xFF7650C8.toInt() else Color.TRANSPARENT)
+                val intent = Intent(context, BigClockWidgetProvider::class.java).apply {
+                    action = ACTION_GROUP
+                    putExtra(EXTRA_GROUP, index)
+                }
+                val pending = PendingIntent.getBroadcast(
+                    context, 8910 + index, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(viewId, pending)
+            }
+
+            val cityName = prefs.getString("clock_city_name_${group + 1}", if (group == 0) "本地时间" else "未设置") ?: "未设置"
+            when (mode) {
+                "clock" -> {
+                    views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.VISIBLE)
+                    views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.GONE)
+                    views.setCharSequence(R.id.big_clock_wall_time, "setFormat12Hour", "h:mm:ss a")
+                    views.setCharSequence(R.id.big_clock_wall_time, "setFormat24Hour", "HH:mm:ss")
+                    val zone = prefs.getString("clock_city_zone_${group + 1}", java.util.TimeZone.getDefault().id)
+                    if (!zone.isNullOrBlank()) views.setString(R.id.big_clock_wall_time, "setTimeZone", zone)
+                    views.setTextViewText(R.id.big_clock_city, cityName)
+                }
+                "up" -> {
+                    val base = prefs.getLong("up_base_${group + 1}", 0L)
+                    val running = prefs.getBoolean("up_running_${group + 1}", false)
+                    val elapsed = base + if (running) (SystemClock.elapsedRealtime() - prefs.getLong("up_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
+                    views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
+                    views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
+                    views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - elapsed, "%s", running)
+                    views.setChronometerCountDown(R.id.big_clock_chronometer, false)
+                    views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
+                }
+                else -> {
+                    val base = prefs.getLong("down_base_${group + 1}", prefs.getLong("down_duration_${group + 1}", 0L))
+                    val running = prefs.getBoolean("down_running_${group + 1}", false)
+                    val remaining = (base - if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L).coerceAtLeast(0)
+                    views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
+                    views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
+                    views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + remaining, "%s", running && remaining > 0)
+                    views.setChronometerCountDown(R.id.big_clock_chronometer, true)
+                    views.setTextViewText(R.id.big_clock_city, "第${group + 1}组倒计时")
+                }
+            }
+
+            val bg = prefs.getInt("background_color", 0xFF33343A.toInt())
+            val alpha = prefs.getInt("background_alpha", 190).coerceIn(0, 255)
+            val color = Color.argb(alpha, Color.red(bg), Color.green(bg), Color.blue(bg))
+            views.setInt(R.id.big_clock_root, "setBackgroundColor", color)
 
             val open = PendingIntent.getActivity(
                 context, id,
@@ -105,7 +143,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     context, 8800 + index, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                views.setOnClickPendingIntent(intArrayOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down)[index], pending)
+                views.setOnClickPendingIntent(MODE_IDS[index], pending)
             }
             manager.updateAppWidget(id, views)
         }
