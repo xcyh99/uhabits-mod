@@ -256,6 +256,11 @@ class BigClockActivity : AppCompatActivity() {
                 visibilityButton.text = if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟"
             }
             editor.addView(visibilityButton)
+            editor.addView(button("设置本组悬浮时钟") {
+                startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
+                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                    .putExtra(FloatingTimerService.EXTRA_GROUP, group))
+            })
         }
     }
 
