@@ -60,6 +60,7 @@ class BigClockActivity : AppCompatActivity() {
         mode = state.getString("mode", "clock") ?: "clock"
         group = state.getInt(groupSelectionKey(mode), 0).coerceIn(0, 4)
         buildPage()
+        rebuildEditor()
         render()
     }
 
@@ -362,7 +363,7 @@ class BigClockActivity : AppCompatActivity() {
             setInitialColor(current)
             setDialogTitle("大字钟背景颜色")
             setListener(OnColorPickedCallback { picked: PaletteColor ->
-                state.edit().putInt("background_color", picked.toInt()).apply()
+                state.edit().putInt("background_color", picked.argb).apply()
                 BigClockWidgetProvider.updateAll(this@BigClockActivity)
             })
         }
@@ -391,7 +392,6 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        rebuildEditor()
         val clockMode = mode == "clock"
         clock.visibility = if (clockMode) View.VISIBLE else View.GONE
         value.visibility = if (clockMode) View.GONE else View.VISIBLE
