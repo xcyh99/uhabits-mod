@@ -228,6 +228,43 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         addSeek(global, "自动隐藏等待时间", "global_auto_hide_seconds", 5, 300, "秒", 30)
         addSwitch(global, "限制在屏幕可见范围内", "global_keep_inside_screen", true)
         addSwitch(global, "屏幕旋转后自动调整位置", "global_rotation_adjust", true)
+        addSeek(global, "默认水平位置", "global_default_x", 0, 500, "dp", 80)
+        addSeek(global, "默认垂直位置", "global_default_y", 0, 900, "dp", 240)
+        addSeek(global, "最小宽度", "global_min_width", 0, 320, "dp", 0)
+        addSeek(global, "最小高度", "global_min_height", 0, 160, "dp", 0)
+        addSwitch(global, "固定宽度", "global_fixed_width_enabled", false)
+        addSeek(global, "固定宽度数值", "global_fixed_width", 40, 500, "dp", 180)
+        addSwitch(global, "固定高度", "global_fixed_height_enabled", false)
+        addSeek(global, "固定高度数值", "global_fixed_height", 24, 180, "dp", 48)
+        addSeek(global, "文字水平对齐（0左/1中/2右）", "global_text_h_align", 0, 2, "", 1)
+        addSeek(global, "文字垂直对齐（0上/1中/2下）", "global_text_v_align", 0, 2, "", 1)
+        addSwitch(global, "显示阴影", "global_shadow_enabled", false)
+        addSeek(global, "阴影范围", "global_shadow_radius", 0, 24, "dp", 8)
+        addSeek(global, "阴影透明度", "global_shadow_alpha", 0, 255, "", 90)
+        addSeek(global, "吸附边缘（0自动/1左/2右）", "global_snap_edge", 0, 2, "", 0)
+        global.addView(button("恢复全局默认值") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("恢复全局默认值")
+                .setMessage("只恢复全局参数，不会清除各个悬浮时钟的单项覆盖。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("恢复") { _, _ -> resetGlobalDefaults(); renderPage() }
+                .show()
+        })
+        global.addView(button("全部悬浮时钟恢复跟随全局") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("全部恢复跟随全局")
+                .setMessage("清除所有悬浮时钟的单项覆盖，并让颜色也跟随全局默认值。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("恢复") { _, _ ->
+                    ids.forEach { id ->
+                        multi.all.keys.filter { it.startsWith("clock_${id}_override_") }.forEach { multi.edit().remove(it).apply() }
+                        multi.edit().putBoolean(key(id, "follow_global_background"), true)
+                            .putBoolean(key(id, "follow_global_text_color"), true).apply()
+                    }
+                    refreshOverlay()
+                    renderPage()
+                }.show()
+        })
         root.addView(global, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         ids.forEachIndexed { index, id ->
@@ -257,6 +294,15 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             addOverrideSeek(item, id, "corner_radius", "圆角", 0, 30, "dp", 10)
             addOverrideSeek(item, id, "font_weight", "字体粗细（0常规/1中等/2加粗）", 0, 2, "", 1)
             addOverrideSeek(item, id, "letter_spacing", "字符间距", 0, 20, "‰", 0)
+            item.addView(button("本悬浮时钟恢复跟随全局") {
+                listOf("font_size", "pad_h", "pad_v", "corner_radius", "font_weight", "letter_spacing", "alpha").forEach {
+                    multi.edit().remove(key(id, "override_$it")).apply()
+                }
+                multi.edit().putBoolean(key(id, "follow_global_background"), true)
+                    .putBoolean(key(id, "follow_global_text_color"), true).apply()
+                refreshOverlay()
+                renderPage()
+            })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             actions.addView(button(if (visible) "隐藏" else "显示") {
                 sendService(if (visible) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id)
@@ -286,6 +332,36 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             } else Toast.makeText(this@FloatingTimerManagementActivity, "悬浮窗权限已开启", Toast.LENGTH_SHORT).show()
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    private fun resetGlobalDefaults() {
+        val defaults = mapOf(
+            "global_font_size" to 18, "global_font_weight" to 1, "global_letter_spacing" to 0,
+            "global_pad_h" to 10, "global_pad_v" to 6, "global_corner_radius" to 10,
+            "global_background" to defaultBackground, "global_text_color" to Color.WHITE,
+            "global_background_alpha" to 220, "global_border_color" to Color.WHITE,
+            "global_border_width" to 1, "global_label_hanzi_scale" to 55,
+            "global_label_number_scale" to 72, "global_label_gap" to 1,
+            "global_touch_area" to 44, "global_long_press_ms" to 650,
+            "global_edge_margin" to 8, "global_multi_gap" to 8, "global_auto_hide_seconds" to 30,
+            "global_default_x" to 80, "global_default_y" to 240, "global_min_width" to 0,
+            "global_min_height" to 0, "global_fixed_width" to 180, "global_fixed_height" to 48,
+            "global_text_h_align" to 1, "global_text_v_align" to 1, "global_shadow_radius" to 8,
+            "global_shadow_alpha" to 90, "global_snap_edge" to 0
+        )
+        val booleans = mapOf(
+            "global_border_enabled" to false, "global_label_enabled" to true,
+            "global_drag_enabled" to true, "global_long_press_enabled" to true,
+            "global_snap_enabled" to false, "global_allow_overlap" to true,
+            "global_auto_hide_enabled" to false, "global_keep_inside_screen" to true,
+            "global_rotation_adjust" to true, "global_fixed_width_enabled" to false,
+            "global_fixed_height_enabled" to false, "global_shadow_enabled" to false
+        )
+        val edit = multi.edit()
+        defaults.forEach { (k, v) -> edit.putInt(k, v) }
+        booleans.forEach { (k, v) -> edit.putBoolean(k, v) }
+        edit.apply()
+        refreshOverlay()
     }
 
     private fun addOverrideSeek(parent: LinearLayout, id: String, field: String, title: String, min: Int, max: Int, suffix: String, default: Int) {
