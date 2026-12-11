@@ -69,20 +69,21 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         )
         borderSettings.forEach { (name, key, defaultColor) ->
             val currentColor = state.getInt(key, defaultColor)
-            root.addView(Button(this).apply {
+            val colorButton = Button(this).apply {
                 text = "$name  ·  ${String.format("#%06X", 0xFFFFFF and currentColor)}"
-                setOnClickListener {
-                    ColorPickerDialog().apply {
-                        setInitialColor(state.getInt(key, defaultColor))
-                        setDialogTitle("$name 选中边框颜色")
-                        setListener { picked ->
-                            state.edit().putInt(key, picked.argb).apply()
-                            BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
-                            recreate()
-                        }
-                    }.show(supportFragmentManager, "big_clock_border_$key")
-                }
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            }
+            colorButton.setOnClickListener {
+                ColorPickerDialog().apply {
+                    setInitialColor(state.getInt(key, defaultColor))
+                    setDialogTitle("$name 选中边框颜色")
+                    setListener { picked ->
+                        state.edit().putInt(key, picked.argb).apply()
+                        colorButton.text = "$name  ·  ${String.format("#%06X", 0xFFFFFF and picked.argb)}"
+                        BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
+                    }
+                }.show(supportFragmentManager, "big_clock_border_$key")
+            }
+            root.addView(colorButton, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         }
         root.addView(Button(this).apply {
             text = "六个边框颜色恢复默认"
