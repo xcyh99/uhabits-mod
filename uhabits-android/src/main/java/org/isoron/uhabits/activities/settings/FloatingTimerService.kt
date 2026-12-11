@@ -163,7 +163,7 @@ class FloatingTimerService : Service() {
     }
 
     private fun syncEnabled() =
-        PreferenceManager.getDefaultSharedPreferences(this).getBoolean("big_clock_sync_floating", false)
+        PreferenceManager.getDefaultSharedPreferences(this).getBoolean("big_clock_sync_floating", true)
 
     private fun bigClockPrefs() = getSharedPreferences("big_clock_state", MODE_PRIVATE)
 
