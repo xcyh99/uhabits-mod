@@ -226,6 +226,14 @@
             android:exported="false" />
 
         <activity
+            android:name="org.isoron.uhabits.activities.settings.BigClockWidgetSettingsActivity"
+            android:exported="false"
+            android:label="大字钟组件设置" />
+        <activity
+            android:name="org.isoron.uhabits.activities.settings.BigClockPageSettingsActivity"
+            android:exported="false"
+            android:label="大字钟页面设置" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.BigClockActivity"
             android:exported="false"
             android:label="大字钟">
