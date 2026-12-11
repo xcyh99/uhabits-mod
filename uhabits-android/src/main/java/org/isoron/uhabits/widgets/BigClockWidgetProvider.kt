@@ -50,11 +50,6 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private val MODES = setOf("clock", "up", "down")
         private val MODE_IDS = intArrayOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down)
         private val GROUP_IDS = intArrayOf(R.id.big_clock_group_1, R.id.big_clock_group_2, R.id.big_clock_group_3)
-        private val SELECTION_OUTLINE_IDS = intArrayOf(
-            R.drawable.big_clock_selection_outline,
-            R.drawable.big_clock_selection_outline_green,
-            R.drawable.big_clock_selection_outline_red
-        )
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -77,15 +72,31 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 val active = MODES.elementAt(index) == mode
                 views.setTextViewText(viewId, labels[index])
                 views.setTextColor(viewId, if (active) Color.WHITE else 0xCCFFFFFF.toInt())
-                if (active) views.setInt(viewId, "setBackgroundResource", SELECTION_OUTLINE_IDS[index])
-                else views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                if (active) {
+                    val borderColor = prefs.getInt(
+                        arrayOf("selection_border_clock", "selection_border_up", "selection_border_down")[index],
+                        intArrayOf(Color.WHITE, 0xFF4CAF50.toInt(), 0xFFF44336.toInt())[index]
+                    )
+                    views.setInt(viewId, "setBackgroundResource", R.drawable.big_clock_selection_outline)
+                    views.setDrawableTint(viewId, "setBackgroundResource", true, borderColor)
+                } else {
+                    views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                }
             }
             GROUP_IDS.forEachIndexed { index, viewId ->
                 val active = index == group
                 views.setTextViewText(viewId, (index + 1).toString())
                 views.setTextColor(viewId, if (active) Color.WHITE else 0xCCFFFFFF.toInt())
-                if (active) views.setInt(viewId, "setBackgroundResource", SELECTION_OUTLINE_IDS[index])
-                else views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                if (active) {
+                    val borderColor = prefs.getInt(
+                        "selection_border_group_${index + 1}",
+                        intArrayOf(Color.WHITE, 0xFF4CAF50.toInt(), 0xFFF44336.toInt())[index]
+                    )
+                    views.setInt(viewId, "setBackgroundResource", R.drawable.big_clock_selection_outline)
+                    views.setDrawableTint(viewId, "setBackgroundResource", true, borderColor)
+                } else {
+                    views.setInt(viewId, "setBackgroundColor", Color.TRANSPARENT)
+                }
                 val intent = Intent(context, BigClockWidgetProvider::class.java).apply {
                     action = ACTION_GROUP
                     putExtra(EXTRA_GROUP, index)
