@@ -57,8 +57,8 @@ class BigClockActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         title = "大字钟"
         migrateLegacyState()
-        mode = state.getString("mode", "clock") ?: "clock"
-        group = state.getInt(groupSelectionKey(mode), 0).coerceIn(0, 4)
+        mode = state.getString("mode", state.getString("page_default_mode", "clock")) ?: "clock"
+        group = state.getInt(groupSelectionKey(mode), state.getInt("page_default_group", 0)).coerceIn(0, 4)
         buildPage()
         rebuildEditor()
         render()
@@ -90,8 +90,21 @@ class BigClockActivity : AppCompatActivity() {
             textSize = 12f
             setTextColor(secondary)
             gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, dp(14))
+            setPadding(0, dp(4), 0, dp(10))
         })
+        val settingsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        settingsRow.addView(Button(this).apply {
+            text = "组件设置"
+            setOnClickListener { startActivity(android.content.Intent(this@BigClockActivity, BigClockWidgetSettingsActivity::class.java)) }
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
+        settingsRow.addView(Button(this).apply {
+            text = "页面设置"
+            setOnClickListener { startActivity(android.content.Intent(this@BigClockActivity, BigClockPageSettingsActivity::class.java)) }
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(5) })
+        root.addView(settingsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         modeButtons = listOf("时" to "clock", "正" to "up", "倒" to "down").map { (label, key) ->
@@ -148,40 +161,6 @@ class BigClockActivity : AppCompatActivity() {
         editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(editor, LinearLayout.LayoutParams(-1, -2))
 
-        root.addView(TextView(this).apply {
-            text = "桌面背景"
-            textSize = 15f
-            setTextColor(primary)
-            setPadding(0, dp(18), 0, dp(6))
-        })
-        val colorButton = Button(this).apply {
-            text = "背景颜色（通用调色板）"
-            setOnClickListener { openColorPicker() }
-        }
-        root.addView(colorButton, LinearLayout.LayoutParams(-1, -2))
-        val opacityLabel = TextView(this).apply {
-            textSize = 13f
-            setTextColor(secondary)
-            setPadding(0, dp(8), 0, 0)
-        }
-        val opacity = SeekBar(this).apply {
-            max = 255
-            progress = state.getInt("background_alpha", 190)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    opacityLabel.text = "背景透明度：${progress * 100 / 255}%"
-                    if (fromUser) {
-                        state.edit().putInt("background_alpha", progress).apply()
-                        BigClockWidgetProvider.updateAll(this@BigClockActivity)
-                    }
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-            })
-        }
-        opacityLabel.text = "背景透明度：${opacity.progress * 100 / 255}%"
-        root.addView(opacityLabel)
-        root.addView(opacity, LinearLayout.LayoutParams(-1, -2))
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
@@ -355,19 +334,6 @@ class BigClockActivity : AppCompatActivity() {
         state.edit().putLong(key("base"), duration).putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
-    }
-
-    private fun openColorPicker() {
-        val current = state.getInt("background_color", 0xFF33343A.toInt())
-        val dialog = ColorPickerDialog().apply {
-            setInitialColor(current)
-            setDialogTitle("大字钟背景颜色")
-            setListener(OnColorPickedCallback { picked: PaletteColor ->
-                state.edit().putInt("background_color", picked.argb).apply()
-                BigClockWidgetProvider.updateAll(this@BigClockActivity)
-            })
-        }
-        dialog.show(supportFragmentManager, "big-clock-color")
     }
 
     private fun migrateLegacyState() {
