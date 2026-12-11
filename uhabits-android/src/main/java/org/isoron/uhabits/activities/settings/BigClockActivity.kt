@@ -442,7 +442,8 @@ class BigClockActivity : AppCompatActivity() {
             setBackgroundColor(0xFF303030.toInt())
             setOnClickListener { onClick() }
         }
-        val dateButton = makeValueButton(dateText()) {
+        lateinit var dateButton: Button
+        dateButton = makeValueButton(dateText()) {
             android.app.DatePickerDialog(dialogContext, { _, year, month, day ->
                 selected.set(java.util.Calendar.YEAR, year)
                 selected.set(java.util.Calendar.MONTH, month)
@@ -457,7 +458,8 @@ class BigClockActivity : AppCompatActivity() {
                 }
             }.show()
         }
-        val timeButton = makeValueButton(timeText()) {
+        lateinit var timeButton: Button
+        timeButton = makeValueButton(timeText()) {
             android.app.TimePickerDialog(dialogContext, { _, hour, minute ->
                 selected.set(java.util.Calendar.HOUR_OF_DAY, hour)
                 selected.set(java.util.Calendar.MINUTE, minute)
@@ -548,6 +550,16 @@ class BigClockActivity : AppCompatActivity() {
         })
         inputPanel.addView(row2)
         content.addView(inputPanel)
+        calendarTab.setOnClickListener { showTab(false) }
+        inputTab.setOnClickListener {
+            inputs[0].setText(selected.get(java.util.Calendar.YEAR).toString())
+            inputs[1].setText((selected.get(java.util.Calendar.MONTH) + 1).toString().padStart(2, '0'))
+            inputs[2].setText(selected.get(java.util.Calendar.DAY_OF_MONTH).toString().padStart(2, '0'))
+            inputs[3].setText(selected.get(java.util.Calendar.HOUR_OF_DAY).toString().padStart(2, '0'))
+            inputs[4].setText(selected.get(java.util.Calendar.MINUTE).toString().padStart(2, '0'))
+            inputs[5].setText(selected.get(java.util.Calendar.SECOND).toString().padStart(2, '0'))
+            showTab(true)
+        }
 
         val dialog = android.app.AlertDialog.Builder(dialogContext)
             .setTitle(title)
