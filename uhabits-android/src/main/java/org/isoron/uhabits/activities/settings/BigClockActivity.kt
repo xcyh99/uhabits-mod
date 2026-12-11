@@ -217,6 +217,18 @@ class BigClockActivity : AppCompatActivity() {
             "up" -> buildStopwatchEditor(primary, secondary)
             else -> buildCountdownEditor(primary, secondary)
         }
+
+        if (mode == "up" || mode == "down") {
+            editor.addView(label("悬浮时钟", secondary))
+            editor.addView(button("显示本组悬浮时钟") {
+                val intent = android.content.Intent(this, FloatingTimerService::class.java)
+                    .setAction(FloatingTimerService.ACTION_SHOW)
+                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                    .putExtra(FloatingTimerService.EXTRA_GROUP, group)
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                Toast.makeText(this, "正在打开对应的悬浮时钟", Toast.LENGTH_SHORT).show()
+            })
+        }
     }
 
     private fun buildCityEditor(primary: Int, secondary: Int) {
