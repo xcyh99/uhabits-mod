@@ -306,9 +306,11 @@ class BigClockActivity : AppCompatActivity() {
                 selected.set(java.util.Calendar.SECOND, 0)
                 selected.set(java.util.Calendar.MILLISECOND, 0)
                 val timestamp = selected.timeInMillis
+                val anchor = SystemClock.elapsedRealtime() +
+                    if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
                 state.edit().putLong(key(field), timestamp).putBoolean(key("running"), false)
                     .putLong(key("base"), calculateFromTimePoint(field, timestamp))
-                    .putLong(key("anchor"), if (field == "start_at") startAnchorForTimePoint(field) else SystemClock.elapsedRealtime()).apply()
+                    .putLong(key("anchor"), anchor).apply()
                 if (mode == "down") state.edit().putLong(key("duration"), calculateFromTimePoint(field, timestamp)).apply()
                 sync()
                 rebuildEditor()
