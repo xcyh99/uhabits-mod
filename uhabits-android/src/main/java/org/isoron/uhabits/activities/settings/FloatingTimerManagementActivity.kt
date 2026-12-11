@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.net.Uri
 import android.view.Gravity
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -26,8 +27,11 @@ import java.util.Locale
 /** Full-page controls for the independently running floating timer overlay. */
 class FloatingTimerManagementActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences("floating_timer_state", MODE_PRIVATE) }
-    private fun syncEnabled() = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("big_clock_sync_floating", false)
+    private fun syncEnabled() = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("big_clock_sync_floating", true)
     private fun bigState() = getSharedPreferences("big_clock_state", MODE_PRIVATE)
+    private fun linkedMode() = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1)
+    private fun linkedGroup() = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this, -1, linkedMode())
+    private fun linkedKey(name: String) = "${name}_${linkedGroup() + 1}"
     private lateinit var modeGroup: RadioGroup
     private lateinit var hours: EditText
     private lateinit var minutes: EditText
@@ -81,11 +85,35 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         }
         root.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
 
+        val syncToggle = CheckBox(this).apply {
+            text = "与大字钟联动"
+            textSize = 15f
+            setTextColor(primary)
+            isChecked = syncEnabled()
+            setOnCheckedChangeListener { _, checked ->
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this@FloatingTimerManagementActivity)
+                    .edit().putBoolean("big_clock_sync_floating", checked).apply()
+                if (checked) {
+                    val selected = linkedMode()
+                    modeGroup.check(if (selected == "up") ID_UP else ID_DOWN)
+                }
+                refreshStatus()
+                if (checked) org.isoron.uhabits.widgets.BigClockWidgetProvider.updateAll(this@FloatingTimerManagementActivity)
+            }
+        }
+        root.addView(syncToggle)
+        root.addView(TextView(this).apply {
+            text = "开启后，悬浮计时器与大字钟当前选中的模式和组共用计时数据；在任一端开始、暂停或切换，另一端同步显示。关闭后悬浮计时器独立运行。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(4), 0, dp(4), dp(10))
+        })
+
         root.addView(TextView(this).apply { text = "计时方式"; textSize = 15f; setTextColor(primary) })
         modeGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
         modeGroup.addView(RadioButton(this).apply { id = ID_UP; text = "正计时"; setTextColor(primary) })
         modeGroup.addView(RadioButton(this).apply { id = ID_DOWN; text = "倒计时"; setTextColor(primary) })
-        modeGroup.check(if ((if (syncEnabled()) bigState().getString("mode", "down") else state.getString("mode", "down")) == "up") ID_UP else ID_DOWN)
+        modeGroup.check(if ((if (syncEnabled()) linkedMode() else state.getString("mode", "down")) == "up") ID_UP else ID_DOWN)
         root.addView(modeGroup)
 
         root.addView(TextView(this).apply {
@@ -103,7 +131,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setText(value.toString().padStart(2, '0'))
         }
-        val duration = (if (syncEnabled()) bigState().getLong("down_duration", 0L) else state.getLong("duration", 0L)) / 1000
+        val duration = (if (syncEnabled()) bigState().getLong(linkedKey("down_duration"), 0L) else state.getLong("duration", 0L)) / 1000
         hours = timeField("时", duration / 3600)
         minutes = timeField("分", (duration % 3600) / 60)
         seconds = timeField("秒", duration % 60)
@@ -153,7 +181,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val h = hours.text.toString().toLongOrNull() ?: 0L
         val m = minutes.text.toString().toLongOrNull() ?: 0L
         val s = seconds.text.toString().toLongOrNull() ?: 0L
-        return ((h.coerceAtMost(99) * 3600 + m.coerceAtMost(59) * 60 + s.coerceAtMost(59)) * 1000L)
+        return ((h.coerceAtMost(999) * 3600 + m.coerceAtMost(59) * 60 + s.coerceAtMost(59)) * 1000L)
     }
 
     private fun saveSettings() {
@@ -161,11 +189,12 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val duration = durationMs()
         if (syncEnabled()) {
             val p = bigState()
-            val edit = p.edit().putString("mode", if (down) "down" else "up")
-                .putLong(if (down) "down_duration" else "up_base", if (down) duration else 0L)
-                .putLong(if (down) "down_base" else "up_base", if (down) duration else 0L)
-                .putLong(if (down) "down_anchor" else "up_anchor", SystemClock.elapsedRealtime())
-                .putBoolean(if (down) "down_running" else "up_running", false)
+            org.isoron.uhabits.widgets.BigClockWidgetProvider.saveSelectedMode(this, -1, if (down) "down" else "up")
+            val edit = p.edit()
+                .putLong(linkedKey(if (down) "down_duration" else "up_base"), if (down) duration else 0L)
+                .putLong(linkedKey(if (down) "down_base" else "up_base"), if (down) duration else 0L)
+                .putLong(linkedKey(if (down) "down_anchor" else "up_anchor"), SystemClock.elapsedRealtime())
+                .putBoolean(linkedKey(if (down) "down_running" else "up_running"), false)
             edit.apply()
             if (down) BigClockAlarmReceiver.cancel(this)
         } else state.edit().putString("mode", if (down) "down" else "up")
@@ -181,17 +210,18 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val expectedMode = if (down) "down" else "up"
         if (syncEnabled()) {
             val p = bigState()
-            val runningKey = if (down) "down_running" else "up_running"
+            org.isoron.uhabits.widgets.BigClockWidgetProvider.saveSelectedMode(this, -1, expectedMode)
+            val runningKey = linkedKey(if (down) "down_running" else "up_running")
             if (p.getBoolean(runningKey, false)) { refreshStatus(); return }
-            val baseKey = if (down) "down_base" else "up_base"
-            if (down && p.getLong(baseKey, p.getLong("down_duration", 0L)) <= 0L) {
+            val baseKey = linkedKey(if (down) "down_base" else "up_base")
+            if (down && p.getLong(baseKey, p.getLong(linkedKey("down_duration"), 0L)) <= 0L) {
                 val duration = durationMs()
                 if (duration <= 0L) { Toast.makeText(this, "请先设置倒计时时长", Toast.LENGTH_SHORT).show(); return }
-                p.edit().putLong("down_duration", duration).putLong("down_base", duration).apply()
+                p.edit().putLong(linkedKey("down_duration"), duration).putLong(linkedKey("down_base"), duration).apply()
             }
-            p.edit().putString("mode", expectedMode).putLong(if (down) "down_anchor" else "up_anchor", SystemClock.elapsedRealtime())
+            p.edit().putLong(linkedKey(if (down) "down_anchor" else "up_anchor"), SystemClock.elapsedRealtime())
                 .putBoolean(runningKey, true).apply()
-            if (down) BigClockAlarmReceiver.schedule(this, p.getLong("down_base", 0L))
+            if (down) BigClockAlarmReceiver.schedule(this, p.getLong(linkedKey("down_base"), 0L))
             else BigClockAlarmReceiver.cancel(this)
         } else {
             if (state.getBoolean("running", false)) { refreshStatus(); return }
@@ -220,10 +250,10 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val down = modeGroup.checkedRadioButtonId == ID_DOWN
         if (syncEnabled()) {
             val p = bigState()
-            val runningKey = if (down) "down_running" else "up_running"
+            val runningKey = linkedKey(if (down) "down_running" else "up_running")
             if (!p.getBoolean(runningKey, false)) { refreshStatus(); return }
-            val baseKey = if (down) "down_base" else "up_base"
-            val anchor = p.getLong(if (down) "down_anchor" else "up_anchor", 0L)
+            val baseKey = linkedKey(if (down) "down_base" else "up_base")
+            val anchor = p.getLong(linkedKey(if (down) "down_anchor" else "up_anchor"), 0L)
             val base = p.getLong(baseKey, 0L)
             val delta = (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0)
             val current = if (down) (base - delta).coerceAtLeast(0) else base + delta
@@ -247,11 +277,12 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val duration = durationMs()
         if (syncEnabled()) {
             val p = bigState()
-            p.edit().putString("mode", if (down) "down" else "up")
-                .putLong(if (down) "down_duration" else "up_base", if (down) duration else 0L)
-                .putLong(if (down) "down_base" else "up_base", if (down) duration else 0L)
-                .putLong(if (down) "down_anchor" else "up_anchor", SystemClock.elapsedRealtime())
-                .putBoolean(if (down) "down_running" else "up_running", false).apply()
+            org.isoron.uhabits.widgets.BigClockWidgetProvider.saveSelectedMode(this, -1, if (down) "down" else "up")
+            p.edit()
+                .putLong(linkedKey(if (down) "down_duration" else "up_base"), if (down) duration else 0L)
+                .putLong(linkedKey(if (down) "down_base" else "up_base"), if (down) duration else 0L)
+                .putLong(linkedKey(if (down) "down_anchor" else "up_anchor"), SystemClock.elapsedRealtime())
+                .putBoolean(linkedKey(if (down) "down_running" else "up_running"), false).apply()
             if (down) BigClockAlarmReceiver.cancel(this)
         } else state.edit().putString("mode", if (down) "down" else "up")
             .putLong("duration", duration).putLong("base", if (down) duration else 0L)
@@ -261,11 +292,11 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     }
 
     private fun refreshStatus() {
-        val down = if (syncEnabled()) bigState().getString("mode", "down") == "down" else state.getString("mode", "down") == "down"
+        val down = (if (syncEnabled()) linkedMode() else state.getString("mode", "down")) == "down"
         val p = if (syncEnabled()) bigState() else state
-        val running = if (syncEnabled()) p.getBoolean(if (down) "down_running" else "up_running", false) else p.getBoolean("running", false)
-        val base = if (syncEnabled()) p.getLong(if (down) "down_base" else "up_base", p.getLong("down_duration", 0L)) else p.getLong("base", p.getLong("duration", 0L))
-        val anchor = if (syncEnabled()) p.getLong(if (down) "down_anchor" else "up_anchor", 0L) else p.getLong("anchor", 0L)
+        val running = if (syncEnabled()) p.getBoolean(linkedKey(if (down) "down_running" else "up_running"), false) else p.getBoolean("running", false)
+        val base = if (syncEnabled()) p.getLong(linkedKey(if (down) "down_base" else "up_base"), p.getLong(linkedKey("down_duration"), 0L)) else p.getLong("base", p.getLong("duration", 0L))
+        val anchor = if (syncEnabled()) p.getLong(linkedKey(if (down) "down_anchor" else "up_anchor"), 0L) else p.getLong("anchor", 0L)
         val delta = if (running) (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0) else 0L
         val ms = if (down) (base - delta).coerceAtLeast(0) else (base + delta).coerceAtLeast(0)
         val total = ms / 1000
