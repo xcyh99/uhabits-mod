@@ -47,6 +47,55 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(16))
         })
         root.addView(TextView(this).apply {
+            text = "选中边框颜色"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(8), 0, dp(4))
+        })
+        root.addView(TextView(this).apply {
+            text = "只改变当前选中框的边框颜色；未选中的框保持透明。六个颜色分别保存。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        val borderSettings = listOf(
+            Triple("时", "selection_border_clock", Color.WHITE),
+            Triple("正", "selection_border_up", 0xFF4CAF50.toInt()),
+            Triple("倒", "selection_border_down", 0xFFF44336.toInt()),
+            Triple("1", "selection_border_group_1", Color.WHITE),
+            Triple("2", "selection_border_group_2", 0xFF4CAF50.toInt()),
+            Triple("3", "selection_border_group_3", 0xFFF44336.toInt())
+        )
+        borderSettings.forEach { (name, key, defaultColor) ->
+            val currentColor = state.getInt(key, defaultColor)
+            root.addView(Button(this).apply {
+                text = "$name  ·  ${String.format("#%06X", 0xFFFFFF and currentColor)}"
+                setOnClickListener {
+                    ColorPickerDialog().apply {
+                        setInitialColor(state.getInt(key, defaultColor))
+                        setDialogTitle("$name 选中边框颜色")
+                        setListener { picked ->
+                            state.edit().putInt(key, picked.argb).apply()
+                            BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
+                            recreate()
+                        }
+                    }.show(supportFragmentManager, "big_clock_border_$key")
+                }
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        }
+        root.addView(Button(this).apply {
+            text = "六个边框颜色恢复默认"
+            setOnClickListener {
+                val edit = state.edit()
+                borderSettings.forEach { (_, key, _) -> edit.remove(key) }
+                edit.apply()
+                BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
+                recreate()
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(10) })
+
+        root.addView(TextView(this).apply {
             text = "背景颜色"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
