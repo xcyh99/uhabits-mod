@@ -65,6 +65,7 @@ on:
       - 115.16-multi-floating-clocks
       - 115.17-floating-clock-ui-polish
       - 115.18-floating-clock-global-settings
+      - 115.19-floating-clock-settings-cleanup
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
