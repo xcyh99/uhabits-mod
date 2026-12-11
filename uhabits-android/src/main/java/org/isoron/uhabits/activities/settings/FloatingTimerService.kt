@@ -391,7 +391,9 @@ class FloatingTimerService : Service() {
         window.label.setLineSpacing(0f, 0.85f)
         window.label.setPadding(0, 0, (multi.getInt("global_label_gap", 1) * resources.displayMetrics.density).toInt(), 0)
         val touchSize = (multi.getInt("global_touch_area", 44) * resources.displayMetrics.density).toInt()
-        window.container.minimumHeight = maxOf(touchSize, (multi.getInt("global_min_height", 0) * resources.displayMetrics.density).toInt())
+        // Minimum height is an independent visual-size setting. Do not force the
+        // 44dp touch target into the window height, or zero can never become compact.
+        window.container.minimumHeight = (multi.getInt("global_min_height", 0) * resources.displayMetrics.density).toInt()
         window.container.minimumWidth = maxOf(touchSize, (multi.getInt("global_min_width", 0) * resources.displayMetrics.density).toInt())
         val fixedWidth = multi.getBoolean("global_fixed_width_enabled", false)
         val fixedHeight = multi.getBoolean("global_fixed_height_enabled", false)
