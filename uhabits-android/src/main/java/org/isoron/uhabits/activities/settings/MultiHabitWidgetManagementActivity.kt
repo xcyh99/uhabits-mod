@@ -390,7 +390,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                 background = cardBackground(dark, dp(12))
             }
             bulkResetCard.addView(TextView(this).apply {
-                text = "批量操作"
+                text = "打卡组件 · 批量操作"
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
@@ -443,7 +443,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                 background = cardBackground(dark, dp(12))
             }
             historyBulkResetCard.addView(TextView(this).apply {
-                text = "批量操作"
+                text = "历史记录组件 · 批量操作"
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
