@@ -60,6 +60,7 @@ on:
       - 115.11-big-clock-shorter-control-row
       - 115.12-big-clock-colored-selection-borders
       - 115.13-big-clock-picker-and-label-fix
+      - 115.14-big-clock-display-link-mode
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -268,6 +269,7 @@ jobs:
             115.11-big-clock-shorter-control-row) OUTPUT_NAME="ShiziHabits-115.11.apk" ;;
             115.12-big-clock-colored-selection-borders) OUTPUT_NAME="ShiziHabits-115.12.apk" ;;
             115.13-big-clock-picker-and-label-fix) OUTPUT_NAME="ShiziHabits-115.13.apk" ;;
+            115.14-big-clock-display-link-mode) OUTPUT_NAME="ShiziHabits-115.14.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
