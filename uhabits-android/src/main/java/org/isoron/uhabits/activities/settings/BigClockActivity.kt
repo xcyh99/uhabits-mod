@@ -7,7 +7,10 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
 import android.widget.Button
+import android.graphics.drawable.GradientDrawable
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,7 +29,7 @@ import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
 import java.util.TimeZone
 
-/** One desktop widget containing three modes, each with five independent groups. */
+/** One desktop widget containing three modes, each with three independent groups. */
 class BigClockActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
     private val handler = Handler(Looper.getMainLooper())
@@ -39,8 +42,7 @@ class BigClockActivity : AppCompatActivity() {
     private lateinit var groupButtons: List<TextView>
     private var mode = "clock"
     private var group = 0
-    private var cityName: EditText? = null
-    private var cityZone: EditText? = null
+    private var cityName: AutoCompleteTextView? = null
     private var durationFields: List<EditText> = emptyList()
     private var lastFinishedKey = ""
 
@@ -58,7 +60,7 @@ class BigClockActivity : AppCompatActivity() {
         title = "大字钟"
         migrateLegacyState()
         mode = state.getString("mode", state.getString("page_default_mode", "clock")) ?: "clock"
-        group = state.getInt(groupSelectionKey(mode), state.getInt("page_default_group", 0)).coerceIn(0, 4)
+        group = state.getInt(groupSelectionKey(mode), state.getInt("page_default_group", 0)).coerceIn(0, 2)
         buildPage()
         rebuildEditor()
         render()
@@ -86,7 +88,7 @@ class BigClockActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
-            text = "每种功能独立管理五组"
+            text = "每种功能独立管理三组"
             textSize = 12f
             setTextColor(secondary)
             gravity = Gravity.CENTER
@@ -119,7 +121,7 @@ class BigClockActivity : AppCompatActivity() {
         root.addView(modes)
 
         val groupRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        groupButtons = (0..4).map { index ->
+        groupButtons = (0..2).map { index ->
             TextView(this).apply {
                 text = (index + 1).toString()
                 textSize = 13f
@@ -166,7 +168,7 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun selectMode(next: String) {
         mode = next
-        group = state.getInt(groupSelectionKey(mode), 0).coerceIn(0, 4)
+        group = state.getInt(groupSelectionKey(mode), 0).coerceIn(0, 2)
         state.edit().putString("mode", mode).apply()
         rebuildEditor()
         render()
@@ -174,7 +176,7 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun selectGroup(index: Int) {
-        group = index.coerceIn(0, 4)
+        group = index.coerceIn(0, 2)
         state.edit().putInt(groupSelectionKey(mode), group).apply()
         rebuildEditor()
         render()
@@ -187,12 +189,12 @@ class BigClockActivity : AppCompatActivity() {
         modeButtons.forEachIndexed { index, button ->
             val active = listOf("clock", "up", "down")[index] == mode
             button.setTextColor(if (active) Color.WHITE else secondary)
-            button.setBackgroundColor(if (active) 0xFF7650C8.toInt() else Color.TRANSPARENT)
+            button.background = if (active) selectionOutline() else null
         }
         groupButtons.forEachIndexed { index, button ->
             val active = index == group
             button.setTextColor(if (active) Color.WHITE else secondary)
-            button.setBackgroundColor(if (active) 0xFF7650C8.toInt() else Color.TRANSPARENT)
+            button.background = if (active) selectionOutline() else null
         }
         editor.removeAllViews()
         when (mode) {
@@ -204,28 +206,49 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun buildCityEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组城市时间", primary))
-        cityName = EditText(this).apply {
-            hint = "城市名称，例如：东京"
+        cityName = AutoCompleteTextView(this).apply {
+            hint = "输入城市名称，例如：旧金山"
+            threshold = 1
             setSingleLine(true)
             setText(state.getString(key("city_name"), if (group == 0) "本地时间" else ""))
-        }
-        cityZone = EditText(this).apply {
-            hint = "时区，例如：Asia/Tokyo"
-            setSingleLine(true)
-            setText(state.getString(key("city_zone"), if (group == 0) TimeZone.getDefault().id else ""))
+            setAdapter(ArrayAdapter(
+                this@BigClockActivity,
+                android.R.layout.simple_dropdown_item_1line,
+                CITY_OPTIONS.map { it.name }
+            ))
         }
         editor.addView(cityName)
-        editor.addView(cityZone)
+        editor.addView(TextView(this).apply {
+            text = "选择城市后自动匹配当地时区，无需填写时区。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(4), dp(3), dp(4), dp(6))
+        })
         editor.addView(button("保存第${group + 1}组城市") {
-            val name = cityName?.text?.toString()?.trim().orEmpty()
-            val zone = cityZone?.text?.toString()?.trim().orEmpty()
-            if (name.isBlank() || zone.isBlank() || TimeZone.getTimeZone(zone).id == "GMT" && zone != "GMT") {
-                Toast.makeText(this, "请填写城市名称和有效时区，例如 Asia/Tokyo", Toast.LENGTH_LONG).show()
+            val typedName = cityName?.text?.toString()?.trim().orEmpty()
+            if (typedName.isBlank()) {
+                Toast.makeText(this, "请输入城市名称", Toast.LENGTH_SHORT).show()
                 return@button
             }
-            state.edit().putString(key("city_name"), name).putString(key("city_zone"), zone).apply()
+            val option = CITY_OPTIONS.firstOrNull { it.name.equals(typedName, true) }
+                ?: CITY_OPTIONS.firstOrNull { it.name.startsWith(typedName, true) }
+            val oldName = state.getString(key("city_name"), "") ?: ""
+            val oldZone = state.getString(key("city_zone"), "") ?: ""
+            val zone = when {
+                typedName == "本地时间" -> TimeZone.getDefault().id
+                option != null -> option.zone
+                typedName == oldName && oldZone.isNotBlank() -> oldZone
+                else -> null
+            }
+            if (zone == null) {
+                cityName?.showDropDown()
+                Toast.makeText(this, "请从自动补全列表中选择一个城市", Toast.LENGTH_LONG).show()
+                return@button
+            }
+            val displayName = option?.name ?: typedName
+            state.edit().putString(key("city_name"), displayName).putString(key("city_zone"), zone).apply()
             sync()
-            Toast.makeText(this, "已保存第${group + 1}组", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "已保存：$displayName", Toast.LENGTH_SHORT).show()
         })
     }
 
@@ -256,6 +279,12 @@ class BigClockActivity : AppCompatActivity() {
         editor.addView(button("保存倒计时时长") { saveCountdownDuration() })
         editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始") { toggleCountdown() })
         editor.addView(button("重置") { resetCountdown() })
+    }
+
+    private fun selectionOutline() = GradientDrawable().apply {
+        setColor(Color.TRANSPARENT)
+        setStroke(dp(1), Color.WHITE)
+        cornerRadius = dp(4).toFloat()
     }
 
     private fun label(text: String, color: Int) = TextView(this).apply {
@@ -403,6 +432,26 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     companion object {
+        private data class CityOption(val name: String, val zone: String)
+        private val CITY_OPTIONS = listOf(
+            CityOption("北京", "Asia/Shanghai"), CityOption("上海", "Asia/Shanghai"),
+            CityOption("广州", "Asia/Shanghai"), CityOption("深圳", "Asia/Shanghai"),
+            CityOption("香港", "Asia/Hong_Kong"), CityOption("台北", "Asia/Taipei"),
+            CityOption("东京", "Asia/Tokyo"), CityOption("大阪", "Asia/Tokyo"),
+            CityOption("首尔", "Asia/Seoul"), CityOption("新加坡", "Asia/Singapore"),
+            CityOption("曼谷", "Asia/Bangkok"), CityOption("河内", "Asia/Ho_Chi_Minh"),
+            CityOption("雅加达", "Asia/Jakarta"), CityOption("迪拜", "Asia/Dubai"),
+            CityOption("孟买", "Asia/Kolkata"), CityOption("悉尼", "Australia/Sydney"),
+            CityOption("墨尔本", "Australia/Melbourne"), CityOption("奥克兰", "Pacific/Auckland"),
+            CityOption("旧金山", "America/Los_Angeles"), CityOption("洛杉矶", "America/Los_Angeles"),
+            CityOption("西雅图", "America/Los_Angeles"), CityOption("温哥华", "America/Vancouver"),
+            CityOption("纽约", "America/New_York"), CityOption("华盛顿", "America/New_York"),
+            CityOption("芝加哥", "America/Chicago"), CityOption("多伦多", "America/Toronto"),
+            CityOption("伦敦", "Europe/London"), CityOption("巴黎", "Europe/Paris"),
+            CityOption("柏林", "Europe/Berlin"), CityOption("罗马", "Europe/Rome"),
+            CityOption("莫斯科", "Europe/Moscow"), CityOption("开罗", "Africa/Cairo"),
+            CityOption("约翰内斯堡", "Africa/Johannesburg"), CityOption("圣保罗", "America/Sao_Paulo")
+        )
         const val PREFS = "big_clock_state"
     }
 }
