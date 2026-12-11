@@ -83,6 +83,9 @@ class ComponentCenterActivity : AppCompatActivity() {
         card("天数组件设置", "分别设置正计天和倒计天组件、未打卡天数组件的数字间距") {
             startActivity(Intent(this, DayCountWidgetSettingsActivity::class.java))
         }
+        card("大字钟组件设置", "设置大字钟桌面组件的背景颜色、透明度及显示参数") {
+            startActivity(Intent(this, BigClockWidgetSettingsActivity::class.java))
+        }
         card("数字时钟组件设置", "数字时钟的显示、布局、字体、颜色和点击区域") {
             startActivity(
                 Intent(this, DesktopWidgetSettingsActivity::class.java)
