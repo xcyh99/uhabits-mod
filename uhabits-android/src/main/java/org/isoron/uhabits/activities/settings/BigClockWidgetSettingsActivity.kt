@@ -117,6 +117,11 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             }
             row.setOnClickListener {
                 val dialogTag = "big_clock_border_$key"
+                if (supportFragmentManager.isStateSaved) return@setOnClickListener
+                // Only one ColorPickerDialog may exist at a time, regardless of row/tag.
+                if (supportFragmentManager.fragments.any {
+                    it is ColorPickerDialog && it.dialog?.isShowing == true
+                }) return@setOnClickListener
                 if (supportFragmentManager.findFragmentByTag(dialogTag) != null) return@setOnClickListener
                 ColorPickerDialog().apply {
                     setInitialColor(state.getInt(key, defaultColor))
