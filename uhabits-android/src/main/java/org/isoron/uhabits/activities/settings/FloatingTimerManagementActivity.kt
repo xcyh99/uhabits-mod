@@ -85,7 +85,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(10), dp(8), dp(10), dp(9))
+        setPadding(dp(8), dp(5), dp(8), dp(6))
         background = GradientDrawable().apply {
             setColor(panelColor())
             cornerRadius = dp(10).toFloat()
@@ -133,6 +133,8 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         val seek = SeekBar(this).apply {
             this.max = max - min
             progress = (multi.getInt(pref, default).coerceIn(min, max) - min)
+            minimumHeight = dp(20)
+            setPadding(0, 0, 0, 0)
         }
         fun show(v: Int) { value.text = "$v$suffix" }
         show(seek.progress + min)
@@ -145,12 +147,12 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(s: SeekBar?) {}
             override fun onStopTrackingTouch(s: SeekBar?) { refreshOverlay() }
         })
-        parent.addView(seek)
+        parent.addView(seek, LinearLayout.LayoutParams(-1, dp(26)))
     }
 
     private fun addSwitch(parent: LinearLayout, title: String, pref: String, default: Boolean = false) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        row.addView(TextView(this).apply { text = title; textSize = 12f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(34), 1f))
         row.addView(Switch(this).apply {
             isChecked = multi.getBoolean(pref, default)
             setOnCheckedChangeListener { _, checked ->
@@ -163,7 +165,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
 
     private fun addGlobalColor(parent: LinearLayout, title: String, pref: String, default: Int) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        row.addView(TextView(this).apply { text = title; textSize = 12f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(34), 1f))
         val sample = View(this)
         fun paint() {
             sample.background = GradientDrawable().apply {
@@ -217,7 +219,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         fun globalSection(number: Int, title: String, subtitle: String, build: (LinearLayout) -> Unit) {
             val section = card()
             val header = heading("$number  $title  ▾").apply {
-                setPadding(0, dp(7), 0, dp(7))
+                setPadding(0, dp(3), 0, dp(3))
             }
             section.addView(header)
             val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -229,7 +231,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 content.visibility = if (expand) View.VISIBLE else View.GONE
                 header.text = "$number  $title  " + if (expand) "▴" else "▾"
             }
-            root.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            root.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
 
         root.addView(label("全局参数作为默认值；单个悬浮时钟可以逐项覆盖。点击板块展开设置。"))
@@ -443,7 +445,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         }
         updateText(seek.progress + min)
         parent.addView(value)
-        parent.addView(seek)
+        parent.addView(seek, LinearLayout.LayoutParams(-1, dp(26)))
         toggle.setOnCheckedChangeListener { _, checked ->
             multi.edit().putBoolean(overrideKey, checked).apply()
             seek.isEnabled = checked
