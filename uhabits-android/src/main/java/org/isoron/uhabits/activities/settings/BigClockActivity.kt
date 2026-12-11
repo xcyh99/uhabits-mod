@@ -365,32 +365,224 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun chooseDateTime(field: String, title: String) {
-        val now = java.util.Calendar.getInstance()
+        val dialogContext = android.view.ContextThemeWrapper(this, android.R.style.Theme_Material_Dialog_Alert)
         val selected = java.util.Calendar.getInstance().apply {
             val saved = state.getLong(key(field), 0L)
-            timeInMillis = if (saved > 0L) saved else now.timeInMillis
+            timeInMillis = if (saved > 0L) saved else System.currentTimeMillis()
         }
-        android.app.DatePickerDialog(this, { _, year, month, day ->
-            selected.set(java.util.Calendar.YEAR, year)
-            selected.set(java.util.Calendar.MONTH, month)
-            selected.set(java.util.Calendar.DAY_OF_MONTH, day)
-            android.app.TimePickerDialog(this, { _, hour, minute ->
+        val white = Color.WHITE
+        val muted = 0xFFBDBDBD.toInt()
+        val panel = 0xFF171717.toInt()
+        val fieldBg = GradientDrawable().apply {
+            setColor(0xFF303030.toInt())
+            cornerRadius = dp(8).toFloat()
+            setStroke(dp(1), 0xFF555555.toInt())
+        }
+
+        fun dateText() = java.text.SimpleDateFormat("yyyy年MM月dd日", Locale.getDefault()).format(selected.time)
+        fun timeText() = java.text.SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(selected.time)
+        fun persistSelection() {
+            val timestamp = selected.timeInMillis
+            val anchor = SystemClock.elapsedRealtime() +
+                if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
+            state.edit().putLong(key(field), timestamp).putBoolean(key("running"), false)
+                .putLong(key("base"), calculateFromTimePoint(field, timestamp))
+                .putLong(key("anchor"), anchor).apply()
+            if (mode == "down") state.edit()
+                .putLong(key("duration"), calculateFromTimePoint(field, timestamp)).apply()
+            sync()
+            rebuildEditor()
+        }
+
+        val content = LinearLayout(dialogContext).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(panel)
+        }
+        val tabs = LinearLayout(dialogContext).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val calendarPanel = LinearLayout(dialogContext).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(14), 0, dp(4))
+        }
+        val inputPanel = LinearLayout(dialogContext).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(14), 0, dp(4))
+        }
+        fun makeTab(label: String, active: Boolean, action: () -> Unit) = Button(dialogContext).apply {
+            text = label
+            textSize = 14f
+            setTextColor(if (active) white else muted)
+            setBackgroundColor(if (active) 0xFF514078.toInt() else 0xFF292929.toInt())
+            setOnClickListener { action() }
+        }
+        lateinit var calendarTab: Button
+        lateinit var inputTab: Button
+        fun showTab(manual: Boolean) {
+            calendarPanel.visibility = if (manual) View.GONE else View.VISIBLE
+            inputPanel.visibility = if (manual) View.VISIBLE else View.GONE
+            calendarTab.setTextColor(if (manual) muted else white)
+            inputTab.setTextColor(if (manual) white else muted)
+            calendarTab.setBackgroundColor(if (manual) 0xFF292929.toInt() else 0xFF514078.toInt())
+            inputTab.setBackgroundColor(if (manual) 0xFF514078.toInt() else 0xFF292929.toInt())
+        }
+        calendarTab = makeTab("日历选择", true) { showTab(false) }
+        inputTab = makeTab("直接输入", false) { showTab(true) }
+        tabs.addView(calendarTab, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
+        tabs.addView(inputTab, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(5) })
+        content.addView(tabs)
+
+        fun makeValueButton(initial: String, onClick: () -> Unit) = Button(dialogContext).apply {
+            text = initial
+            textSize = 16f
+            setTextColor(white)
+            setBackgroundColor(0xFF303030.toInt())
+            setOnClickListener { onClick() }
+        }
+        val dateButton = makeValueButton(dateText()) {
+            android.app.DatePickerDialog(dialogContext, { _, year, month, day ->
+                selected.set(java.util.Calendar.YEAR, year)
+                selected.set(java.util.Calendar.MONTH, month)
+                selected.set(java.util.Calendar.DAY_OF_MONTH, day)
+                dateButton.text = dateText()
+            }, selected.get(java.util.Calendar.YEAR), selected.get(java.util.Calendar.MONTH),
+                selected.get(java.util.Calendar.DAY_OF_MONTH)).apply {
+                setTitle("选择目标日期")
+                setOnShowListener {
+                    getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(white)
+                    getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(white)
+                }
+            }.show()
+        }
+        val timeButton = makeValueButton(timeText()) {
+            android.app.TimePickerDialog(dialogContext, { _, hour, minute ->
                 selected.set(java.util.Calendar.HOUR_OF_DAY, hour)
                 selected.set(java.util.Calendar.MINUTE, minute)
-                selected.set(java.util.Calendar.SECOND, 0)
-                selected.set(java.util.Calendar.MILLISECOND, 0)
-                val timestamp = selected.timeInMillis
-                val anchor = SystemClock.elapsedRealtime() +
-                    if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
-                state.edit().putLong(key(field), timestamp).putBoolean(key("running"), false)
-                    .putLong(key("base"), calculateFromTimePoint(field, timestamp))
-                    .putLong(key("anchor"), anchor).apply()
-                if (mode == "down") state.edit().putLong(key("duration"), calculateFromTimePoint(field, timestamp)).apply()
-                sync()
-                rebuildEditor()
-            }, selected.get(java.util.Calendar.HOUR_OF_DAY), selected.get(java.util.Calendar.MINUTE), true).show()
-        }, selected.get(java.util.Calendar.YEAR), selected.get(java.util.Calendar.MONTH),
-            selected.get(java.util.Calendar.DAY_OF_MONTH)).apply { setTitle(title) }.show()
+                timeButton.text = timeText()
+            }, selected.get(java.util.Calendar.HOUR_OF_DAY), selected.get(java.util.Calendar.MINUTE), true).apply {
+                setTitle("选择目标时间")
+                setOnShowListener {
+                    getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(white)
+                    getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(white)
+                }
+            }.show()
+        }
+        calendarPanel.addView(TextView(dialogContext).apply {
+            text = "目标日期"
+            textSize = 13f
+            setTextColor(muted)
+        })
+        calendarPanel.addView(dateButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
+        calendarPanel.addView(TextView(dialogContext).apply {
+            text = "目标时间"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, dp(12), 0, 0)
+        })
+        calendarPanel.addView(timeButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
+        content.addView(calendarPanel)
+
+        val fields = listOf(
+            "年" to java.util.Calendar.YEAR,
+            "月" to java.util.Calendar.MONTH,
+            "日" to java.util.Calendar.DAY_OF_MONTH,
+            "时" to java.util.Calendar.HOUR_OF_DAY,
+            "分" to java.util.Calendar.MINUTE,
+            "秒" to java.util.Calendar.SECOND
+        )
+        val inputs = mutableListOf<EditText>()
+        val values = listOf(
+            selected.get(java.util.Calendar.YEAR).toString(),
+            (selected.get(java.util.Calendar.MONTH) + 1).toString().padStart(2, '0'),
+            selected.get(java.util.Calendar.DAY_OF_MONTH).toString().padStart(2, '0'),
+            selected.get(java.util.Calendar.HOUR_OF_DAY).toString().padStart(2, '0'),
+            selected.get(java.util.Calendar.MINUTE).toString().padStart(2, '0'),
+            selected.get(java.util.Calendar.SECOND).toString().padStart(2, '0')
+        )
+        val row1 = LinearLayout(dialogContext).apply { orientation = LinearLayout.HORIZONTAL }
+        val row2 = LinearLayout(dialogContext).apply { orientation = LinearLayout.HORIZONTAL }
+        fields.forEachIndexed { index, item ->
+            val cell = LinearLayout(dialogContext).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(3), dp(3), dp(3), dp(8))
+            }
+            val edit = EditText(dialogContext).apply {
+                setSingleLine(true)
+                textSize = 19f
+                gravity = Gravity.CENTER
+                setTextColor(white)
+                setHintTextColor(muted)
+                background = fieldBg
+                inputType = if (index == 0) android.text.InputType.TYPE_CLASS_NUMBER
+                    else android.text.InputType.TYPE_CLASS_NUMBER
+                setText(values[index])
+                filters = arrayOf(android.text.InputFilter.LengthFilter(if (index == 0) 4 else 2))
+                selectAll()
+            }
+            inputs.add(edit)
+            cell.addView(edit, LinearLayout.LayoutParams(-1, dp(48)))
+            cell.addView(TextView(dialogContext).apply {
+                text = item.first
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(muted)
+                setPadding(0, dp(4), 0, 0)
+            })
+            (if (index < 3) row1 else row2).addView(cell,
+                LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        inputPanel.addView(TextView(dialogContext).apply {
+            text = "日期"
+            textSize = 13f
+            setTextColor(muted)
+        })
+        inputPanel.addView(row1)
+        inputPanel.addView(TextView(dialogContext).apply {
+            text = "时间"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, dp(8), 0, 0)
+        })
+        inputPanel.addView(row2)
+        content.addView(inputPanel)
+
+        val dialog = android.app.AlertDialog.Builder(dialogContext)
+            .setTitle(title)
+            .setView(content)
+            .setPositiveButton("确定", null)
+            .setNegativeButton("取消", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(white)
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(white)
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+                if (inputPanel.visibility == View.VISIBLE) {
+                    try {
+                        val year = inputs[0].text.toString().toInt()
+                        val month = inputs[1].text.toString().toInt()
+                        val day = inputs[2].text.toString().toInt()
+                        val hour = inputs[3].text.toString().toInt()
+                        val minute = inputs[4].text.toString().toInt()
+                        val second = inputs[5].text.toString().toInt()
+                        val validated = java.util.GregorianCalendar().apply {
+                            isLenient = false
+                            set(year, month - 1, day, hour, minute, second)
+                            set(java.util.Calendar.MILLISECOND, 0)
+                        }
+                        selected.timeInMillis = validated.timeInMillis
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "日期或时间格式不正确，请检查输入", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                }
+                persistSelection()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
     }
 
     private fun calculateFromTimePoint(field: String, timestamp: Long): Long {
