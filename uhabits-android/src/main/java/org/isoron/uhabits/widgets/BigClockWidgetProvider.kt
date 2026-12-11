@@ -24,14 +24,16 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             ACTION_MODE -> {
                 val mode = intent.getStringExtra(EXTRA_MODE)?.takeIf { it in MODES }
                 if (mode != null) {
-                    prefs.edit().putString("mode", mode).apply()
+                    val widgetId = intent.getIntExtra(EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                    saveSelectedMode(context, widgetId, mode)
                     updateAll(context)
                 }
             }
             ACTION_GROUP -> {
-                val mode = prefs.getString("mode", "clock") ?: "clock"
+                val widgetId = intent.getIntExtra(EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                val mode = getSelectedMode(context, widgetId)
                 val index = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 2)
-                prefs.edit().putInt("${mode}_selected_group", index).apply()
+                saveSelectedGroup(context, widgetId, mode, index)
                 updateAll(context)
             }
             else -> super.onReceive(context, intent)
@@ -51,6 +53,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private const val ACTION_GROUP = "org.isoron.uhabits.BIG_CLOCK_WIDGET_GROUP"
         private const val EXTRA_MODE = "mode"
         private const val EXTRA_GROUP = "group"
+        const val EXTRA_APPWIDGET_ID = "big_clock_app_widget_id"
+        private const val INVALID_WIDGET_ID = AppWidgetManager.INVALID_APPWIDGET_ID
         private val MODES = setOf("clock", "up", "down")
         private val MODE_IDS = intArrayOf(R.id.big_clock_tab_clock, R.id.big_clock_tab_up, R.id.big_clock_tab_down)
         private val GROUP_IDS = intArrayOf(R.id.big_clock_group_1, R.id.big_clock_group_2, R.id.big_clock_group_3)
@@ -71,6 +75,61 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             return bitmap
         }
 
+        private fun preferences(context: Context) =
+            context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
+
+        private fun globalMode(prefs: android.content.SharedPreferences): String =
+            prefs.getString("mode", prefs.getString("page_default_mode", "clock"))?.takeIf { it in MODES } ?: "clock"
+
+        private fun globalGroup(prefs: android.content.SharedPreferences, mode: String): Int =
+            prefs.getInt("${mode}_selected_group", prefs.getInt("page_default_group", 0)).coerceIn(0, 2)
+
+        private fun widgetModeKey(id: Int) = "widget_${id}_display_mode"
+        private fun widgetGroupKey(id: Int, mode: String) = "widget_${id}_${mode}_selected_group"
+        private fun standaloneModeKey() = "standalone_display_mode"
+        private fun standaloneGroupKey(mode: String) = "standalone_${mode}_selected_group"
+
+        fun getSelectedMode(context: Context, widgetId: Int): String {
+            val prefs = preferences(context)
+            if (prefs.getBoolean("display_linked", true)) return globalMode(prefs)
+            if (widgetId == INVALID_WIDGET_ID) {
+                return prefs.getString(standaloneModeKey(), globalMode(prefs))?.takeIf { it in MODES } ?: "clock"
+            }
+            return prefs.getString(widgetModeKey(widgetId), globalMode(prefs))?.takeIf { it in MODES } ?: "clock"
+        }
+
+        fun getSelectedGroup(context: Context, widgetId: Int, mode: String): Int {
+            val prefs = preferences(context)
+            if (prefs.getBoolean("display_linked", true)) return globalGroup(prefs, mode)
+            return if (widgetId == INVALID_WIDGET_ID) {
+                prefs.getInt(standaloneGroupKey(mode), globalGroup(prefs, mode)).coerceIn(0, 2)
+            } else {
+                prefs.getInt(widgetGroupKey(widgetId, mode), globalGroup(prefs, mode)).coerceIn(0, 2)
+            }
+        }
+
+        fun saveSelectedMode(context: Context, widgetId: Int, mode: String) {
+            if (mode !in MODES) return
+            val prefs = preferences(context)
+            val key = when {
+                prefs.getBoolean("display_linked", true) -> "mode"
+                widgetId == INVALID_WIDGET_ID -> standaloneModeKey()
+                else -> widgetModeKey(widgetId)
+            }
+            prefs.edit().putString(key, mode).apply()
+        }
+
+        fun saveSelectedGroup(context: Context, widgetId: Int, mode: String, group: Int) {
+            if (mode !in MODES) return
+            val prefs = preferences(context)
+            val key = when {
+                prefs.getBoolean("display_linked", true) -> "${mode}_selected_group"
+                widgetId == INVALID_WIDGET_ID -> standaloneGroupKey(mode)
+                else -> widgetGroupKey(widgetId, mode)
+            }
+            prefs.edit().putInt(key, group.coerceIn(0, 2)).apply()
+        }
+
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, BigClockWidgetProvider::class.java))
@@ -78,9 +137,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         }
 
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
-            val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
-            val mode = prefs.getString("mode", "clock") ?: "clock"
-            val group = prefs.getInt("${mode}_selected_group", 0).coerceIn(0, 2)
+            val prefs = preferences(context)
+            val mode = getSelectedMode(context, id)
+            val group = getSelectedGroup(context, id, mode)
             val borderWidthDp = prefs.getFloat("selection_border_width_dp", 2f).coerceIn(1f, 4f)
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
@@ -123,9 +182,10 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 val intent = Intent(context, BigClockWidgetProvider::class.java).apply {
                     action = ACTION_GROUP
                     putExtra(EXTRA_GROUP, index)
+                    putExtra(EXTRA_APPWIDGET_ID, id)
                 }
                 val pending = PendingIntent.getBroadcast(
-                    context, 8910 + index, intent,
+                    context, 8910 + id * 3 + index, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 views.setOnClickPendingIntent(viewId, pending)
@@ -171,7 +231,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
 
             val open = PendingIntent.getActivity(
                 context, id,
-                Intent(context, BigClockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                Intent(context, BigClockActivity::class.java)
+                    .putExtra(EXTRA_APPWIDGET_ID, id)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.big_clock_display, open)
@@ -179,9 +241,10 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 val intent = Intent(context, BigClockWidgetProvider::class.java).apply {
                     action = ACTION_MODE
                     putExtra(EXTRA_MODE, item)
+                    putExtra(EXTRA_APPWIDGET_ID, id)
                 }
                 val pending = PendingIntent.getBroadcast(
-                    context, 8800 + index, intent,
+                    context, 8800 + id * 3 + index, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 views.setOnClickPendingIntent(MODE_IDS[index], pending)
