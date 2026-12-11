@@ -15,6 +15,8 @@ import android.widget.*
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
+import android.text.style.ReplacementSpan
+import android.text.TextPaint
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
@@ -75,6 +77,41 @@ class FloatingTimerService : Service() {
         val params: WindowManager.LayoutParams,
         val id: String
     )
+    /** Controls the colon's own glyph/advance independently of normal character spacing. */
+    private class ColonSpacingSpan(private val percent: Int) : ReplacementSpan() {
+        override fun getSize(
+            paint: TextPaint,
+            text: CharSequence,
+            start: Int,
+            end: Int,
+            fm: android.graphics.Paint.FontMetricsInt?
+        ): Int {
+            val base = paint.measureText(text, start, end)
+            return (base * (1f + percent.coerceIn(-100, 100) / 100f)).toInt().coerceAtLeast(1)
+        }
+
+        override fun draw(
+            canvas: Canvas,
+            text: CharSequence,
+            start: Int,
+            end: Int,
+            x: Float,
+            top: Int,
+            y: Int,
+            bottom: Int,
+            paint: Paint
+        ) {
+            val glyph = text.subSequence(start, end).toString()
+            val originalWidth = paint.measureText(glyph).coerceAtLeast(1f)
+            val targetWidth = (originalWidth * (1f + percent.coerceIn(-100, 100) / 100f)).coerceAtLeast(1f)
+            val save = canvas.save()
+            canvas.translate(x, 0f)
+            canvas.scale(targetWidth / originalWidth, 1f)
+            canvas.drawText(glyph, 0f, y.toFloat(), paint)
+            canvas.restoreToCount(save)
+        }
+    }
+
 
     private val handler = Handler(Looper.getMainLooper())
     private val windows = linkedMapOf<String, WindowState>()
@@ -372,12 +409,20 @@ class FloatingTimerService : Service() {
         val padV = multi.getInt("global_pad_v", 6)
         val weight = resolvedInt(id, "font_weight", "global_font_weight", 1)
         val spacing = multi.getInt("global_letter_spacing", 0)
-        window.view.text = if (isClock) {
+        val displayText = if (isClock) {
             val zone = big.getString("clock_city_zone_${group}", TimeZone.getDefault().id) ?: TimeZone.getDefault().id
             SimpleDateFormat("HH:mm:ss", Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(Date())
         } else String.format(Locale.getDefault(), "%02d:%02d:%02d%s", total / 3600, (total % 3600) / 60, total % 60, mark)
+        val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
+        window.view.text = SpannableString(displayText).apply {
+            for (index in displayText.indices) {
+                if (displayText[index] == ':') {
+                    setSpan(ColonSpacingSpan(colonSpacing), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        }
         window.view.textSize = fontSize.toFloat()
-        window.view.letterSpacing = spacing / 1000f
+        window.view.letterSpacing = spacing / 100f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
         window.view.setTextColor(textColor)
         if (window.view is OutlinedTextView) {
@@ -400,6 +445,8 @@ class FloatingTimerService : Service() {
         window.label.text = labelText
         window.label.textSize = fontSize.toFloat()
         window.label.setLineSpacing(0f, 0.85f)
+        // The two-line, mixed-size label has asymmetric font metrics; lift its visual block slightly to align its center with the time row.
+        window.label.translationY = -fontSize * resources.displayMetrics.scaledDensity * 0.06f
         window.label.setPadding(0, 0, (multi.getInt("global_label_gap", 1) * resources.displayMetrics.density).toInt(), 0)
         val touchSize = (multi.getInt("global_touch_area", 44) * resources.displayMetrics.density).toInt()
         // Minimum height is an independent visual-size setting. Do not force the
