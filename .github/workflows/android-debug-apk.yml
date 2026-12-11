@@ -57,6 +57,7 @@ on:
       - 115.8-big-clock-five-groups
       - 115.9-big-clock-city-three-groups-subtle-tabs
       - 115.10-big-clock-compact-top-controls
+      - 115.11-big-clock-shorter-control-row
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -262,6 +263,7 @@ jobs:
             115.8-big-clock-five-groups) OUTPUT_NAME="ShiziHabits-115.8.apk" ;;
             115.9-big-clock-city-three-groups-subtle-tabs) OUTPUT_NAME="ShiziHabits-115.9.apk" ;;
             115.10-big-clock-compact-top-controls) OUTPUT_NAME="ShiziHabits-115.10.apk" ;;
+            115.11-big-clock-shorter-control-row) OUTPUT_NAME="ShiziHabits-115.11.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
