@@ -35,6 +35,8 @@ class FloatingTimerService : Service() {
     }
 
     private data class WindowState(
+        val container: LinearLayout,
+        val label: TextView,
         val view: TextView,
         val params: WindowManager.LayoutParams,
         val id: String
@@ -128,14 +130,14 @@ class FloatingTimerService : Service() {
         val id = "fc_${System.currentTimeMillis()}_${(1000..9999).random()}"
         val currentMode = if (mode == "down") "down" else "up"
         val g = group.coerceIn(0, 2)
-        val selectedColor = TEMPLATES[0]
+        val selectedColor = multi.getInt("global_background", TEMPLATES[0])
         multi.edit()
             .putStringSet("ids", (ids() + id).toMutableSet())
             .putString(key(id, "mode"), currentMode)
             .putInt(key(id, "group"), g)
             .putInt(key(id, "background"), selectedColor)
-            .putInt(key(id, "alpha"), 220)
-            .putInt(key(id, "text_color"), if (currentMode == "down") Color.WHITE else Color.WHITE)
+            .putInt(key(id, "alpha"), multi.getInt("global_background_alpha", 220))
+            .putInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
             .putInt(key(id, "x"), 80 + ids().size * 18)
             .putInt(key(id, "y"), 240 + ids().size * 24)
             .putBoolean(key(id, "visible"), false)
@@ -179,15 +181,25 @@ class FloatingTimerService : Service() {
             return
         }
         if (!ids().contains(id)) return
+        val label = TextView(this).apply {
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(multi.getInt(key(id, "text_color"), Color.WHITE))
+        }
         val view = TextView(this).apply {
-            textSize = 18f
             typeface = android.graphics.Typeface.MONOSPACE
             gravity = Gravity.CENTER
             includeFontPadding = false
-            setPadding(10, 6, 10, 6)
             elevation = 10f
             setTextColor(multi.getInt(key(id, "text_color"), Color.WHITE))
-            applyBackground(id)
+            maxLines = 1
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label, LinearLayout.LayoutParams(-2, -2))
+            addView(view, LinearLayout.LayoutParams(-2, -2))
+            elevation = 10f
         }
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -200,55 +212,13 @@ class FloatingTimerService : Service() {
             x = multi.getInt(key(id, "x"), 80)
             y = multi.getInt(key(id, "y"), 240)
         }
-        val state = WindowState(view, p, id)
-        var downX = 0f
-        var downY = 0f
-        var startX = 0
-        var startY = 0
-        var moved = false
-        var longPressTriggered = false
-        val longPressAction = Runnable {
-            if (!moved) {
-                longPressTriggered = true
-                showManagementFor(id)
-            }
-        }
-        view.setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX
-                    downY = event.rawY
-                    startX = p.x
-                    startY = p.y
-                    moved = false
-                    longPressTriggered = false
-                    handler.postDelayed(longPressAction, 650L)
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = (event.rawX - downX).toInt()
-                    val dy = (event.rawY - downY).toInt()
-                    if (kotlin.math.abs(dx) > 7 || kotlin.math.abs(dy) > 7) moved = true
-                    if (moved) {
-                        handler.removeCallbacks(longPressAction)
-                        p.x = startX + dx
-                        p.y = startY + dy
-                        try { windowManager.updateViewLayout(view, p) } catch (_: Exception) {}
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    handler.removeCallbacks(longPressAction)
-                    if (moved) {
-                        multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
-                    }
-                    true
-                }
-                else -> true
-            }
-        }
+        val state = WindowState(container, label, view, p, id)
+        val touchListener = View.OnTouchListener { _, event -> handleTouch(id, state, event) }
+        container.setOnTouchListener(touchListener)
+        label.setOnTouchListener(touchListener)
+        view.setOnTouchListener(touchListener)
         try {
-            windowManager.addView(view, p)
+            windowManager.addView(container, p)
             windows[id] = state
             multi.edit().putBoolean(key(id, "visible"), true).apply()
             updateWindow(state)
@@ -264,13 +234,19 @@ class FloatingTimerService : Service() {
             setColor(Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)))
             cornerRadius = 10f
         }
-        windows[id]?.view?.background = drawable
+        val borderEnabled = multi.getBoolean("global_border_enabled", false)
+        val borderColor = multi.getInt("global_border_color", Color.WHITE)
+        val borderWidth = (multi.getInt("global_border_width", 1) * resources.displayMetrics.density).toInt()
+        drawable.cornerRadius = multi.getInt("global_corner_radius", 10).coerceIn(0, 30) * resources.displayMetrics.density
+        if (borderEnabled && borderWidth > 0) drawable.setStroke(borderWidth, borderColor)
+        windows[id]?.container?.background = drawable
     }
 
     private fun updateWindow(window: WindowState) {
         val id = window.id
         val mode = multi.getString(key(id, "mode"), "down") ?: "down"
-        val group = multi.getInt(key(id, "group"), 0).coerceIn(0, 2) + 1
+        val groupIndex = multi.getInt(key(id, "group"), 0).coerceIn(0, 2)
+        val group = groupIndex + 1
         val down = mode == "down"
         val prefix = if (down) "down" else "up"
         val running = big.getBoolean("${prefix}_running_${group}", false)
@@ -281,13 +257,96 @@ class FloatingTimerService : Service() {
         val ms = if (down) (base - delta).coerceAtLeast(0L) else (base + delta).coerceAtLeast(0L)
         val total = ms / 1000L
         val mark = if (running) "" else " Ⅱ"
+        val textColor = multi.getInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
+        val fontSize = resolvedInt(id, "font_size", "global_font_size", 18)
+        val padH = resolvedInt(id, "pad_h", "global_pad_h", 10)
+        val padV = resolvedInt(id, "pad_v", "global_pad_v", 6)
+        val corner = resolvedInt(id, "corner_radius", "global_corner_radius", 10)
+        val weight = resolvedInt(id, "font_weight", "global_font_weight", 1)
+        val spacing = resolvedInt(id, "letter_spacing", "global_letter_spacing", 0)
         window.view.text = String.format(Locale.getDefault(), "%02d:%02d:%02d%s", total / 3600, (total % 3600) / 60, total % 60, mark)
-        window.view.setTextColor(multi.getInt(key(id, "text_color"), Color.WHITE))
+        window.view.textSize = fontSize.toFloat()
+        window.view.letterSpacing = spacing / 1000f
+        window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
+        window.view.setTextColor(textColor)
+        window.view.setPadding(0, 0, 0, 0)
+        window.label.setTextColor(textColor)
+        val labelEnabled = multi.getBoolean("global_label_enabled", true)
+        window.label.visibility = if (labelEnabled && (mode == "up" || mode == "down")) View.VISIBLE else View.GONE
+        window.label.text = (if (down) "倒" else "正") + "\\n" + group.toString()
+        window.label.textSize = (fontSize * multi.getInt("global_label_hanzi_scale", 55).coerceIn(40, 80) / 100f)
+        window.label.setLineSpacing(0f, 0.85f)
+        window.label.setPadding(0, 0, (multi.getInt("global_label_gap", 1) * resources.displayMetrics.density).toInt(), 0)
+        window.container.setPadding(
+            (padH * resources.displayMetrics.density).toInt(),
+            (padV * resources.displayMetrics.density).toInt(),
+            (padH * resources.displayMetrics.density).toInt(),
+            (padV * resources.displayMetrics.density).toInt()
+        )
+        window.label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+            fontSize * resources.displayMetrics.scaledDensity * multi.getInt("global_label_hanzi_scale", 55).coerceIn(40, 80) / 100f)
+        window.view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         applyBackground(id)
         if (down && running && ms == 0L) {
             big.edit().putBoolean("down_running_${group}", false).putLong("down_base_${group}", 0L).apply()
             BigClockWidgetProvider.updateAll(this)
         }
+    }
+
+    private fun resolvedInt(id: String, field: String, globalField: String, default: Int): Int {
+        return if (multi.getBoolean(key(id, "override_$field"), false)) {
+            multi.getInt(key(id, field), default)
+        } else multi.getInt(globalField, default)
+    }
+
+    private fun handleTouch(id: String, state: WindowState, event: MotionEvent): Boolean {
+        val p = state.params
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> {
+                touchStartX = event.rawX
+                touchStartY = event.rawY
+                touchWindowX = p.x
+                touchWindowY = p.y
+                touchMoved = false
+                handler.removeCallbacks(longPressActionForTouch)
+                if (multi.getBoolean("global_long_press_enabled", true)) {
+                    handler.postDelayed(longPressActionForTouch, multi.getInt("global_long_press_ms", 650).toLong().coerceIn(300L, 1200L))
+                }
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = (event.rawX - touchStartX).toInt()
+                val dy = (event.rawY - touchStartY).toInt()
+                val threshold = (multi.getInt("global_touch_area", 44) / 6).coerceAtLeast(4)
+                if (kotlin.math.abs(dx) > threshold || kotlin.math.abs(dy) > threshold) touchMoved = true
+                if (touchMoved && multi.getBoolean("global_drag_enabled", true)) {
+                    handler.removeCallbacks(longPressActionForTouch)
+                    p.x = touchWindowX + dx
+                    p.y = touchWindowY + dy
+                    if (multi.getBoolean("global_keep_inside_screen", true)) {
+                        val dm = resources.displayMetrics
+                        p.x = p.x.coerceIn(0, (dm.widthPixels - state.container.width).coerceAtLeast(0))
+                        p.y = p.y.coerceIn(0, (dm.heightPixels - state.container.height).coerceAtLeast(0))
+                    }
+                    try { windowManager.updateViewLayout(state.container, p) } catch (_: Exception) {}
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPressActionForTouch)
+                if (touchMoved) {
+                    if (multi.getBoolean("global_snap_enabled", false)) {
+                        val dm = resources.displayMetrics
+                        val margin = (multi.getInt("global_edge_margin", 8) * dm.density).toInt()
+                        p.x = if (p.x + state.container.width / 2 < dm.widthPixels / 2) margin else (dm.widthPixels - state.container.width - margin).coerceAtLeast(0)
+                        try { windowManager.updateViewLayout(state.container, p) } catch (_: Exception) {}
+                    }
+                    multi.edit().putInt(key(id, "x"), p.x).putInt(key(id, "y"), p.y).apply()
+                }
+                return true
+            }
+        }
+        return true
     }
 
     private fun showManagementFor(id: String) {
@@ -297,7 +356,7 @@ class FloatingTimerService : Service() {
     }
 
     private fun hideWindow(id: String) {
-        windows.remove(id)?.let { try { windowManager.removeView(it.view) } catch (_: Exception) {} }
+        windows.remove(id)?.let { try { windowManager.removeView(it.container) } catch (_: Exception) {} }
         multi.edit().putBoolean(key(id, "visible"), false).apply()
         if (windows.isEmpty()) stopSelf()
     }
@@ -328,7 +387,7 @@ class FloatingTimerService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        windows.values.toList().forEach { try { windowManager.removeView(it.view) } catch (_: Exception) {} }
+        windows.values.toList().forEach { try { windowManager.removeView(it.container) } catch (_: Exception) {} }
         windows.clear()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
