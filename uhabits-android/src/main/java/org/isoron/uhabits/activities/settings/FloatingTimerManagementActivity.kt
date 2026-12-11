@@ -205,6 +205,10 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         global.addView(label("颜色与边框"))
         addGlobalColor(global, "默认背景颜色", "global_background", defaultBackground)
         addGlobalColor(global, "默认字体颜色", "global_text_color", Color.WHITE)
+        global.addView(label("数字描边（所有悬浮时钟通用）"))
+        addSwitch(global, "启用数字描边", "global_text_stroke_enabled", false)
+        addGlobalColor(global, "数字描边颜色", "global_text_stroke_color", Color.BLACK)
+        addSeek(global, "数字描边宽度", "global_text_stroke_width", 0, 5, "dp", 1)
         addSeek(global, "默认背景透明度", "global_background_alpha", 0, 255, "", 220)
         addSwitch(global, "显示边框", "global_border_enabled", false)
         addGlobalColor(global, "边框颜色", "global_border_color", Color.WHITE)
@@ -238,9 +242,6 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         addSeek(global, "固定高度数值", "global_fixed_height", 24, 180, "dp", 48)
         addSeek(global, "文字水平对齐（0左/1中/2右）", "global_text_h_align", 0, 2, "", 1)
         addSeek(global, "文字垂直对齐（0上/1中/2下）", "global_text_v_align", 0, 2, "", 1)
-        addSwitch(global, "显示阴影", "global_shadow_enabled", false)
-        addSeek(global, "阴影范围", "global_shadow_radius", 0, 24, "dp", 8)
-        addSeek(global, "阴影透明度", "global_shadow_alpha", 0, 255, "", 90)
         addSeek(global, "吸附边缘（0自动/1左/2右）", "global_snap_edge", 0, 2, "", 0)
         global.addView(button("恢复全局默认值") {
             android.app.AlertDialog.Builder(this)
@@ -265,6 +266,15 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     renderPage()
                 }.show()
         })
+        // Keep global settings folded by default.
+        val globalHeader = global.getChildAt(0)
+        for (i in 1 until global.childCount) global.getChildAt(i).visibility = View.GONE
+        globalHeader.setOnClickListener {
+            val expand = global.getChildAt(1).visibility != View.VISIBLE
+            for (i in 1 until global.childCount) global.getChildAt(i).visibility = if (expand) View.VISIBLE else View.GONE
+            (globalHeader as? TextView)?.text = if (expand) "① 全局通用设置  ▴" else "① 全局通用设置  ▾"
+        }
+        (globalHeader as? TextView)?.text = "① 全局通用设置  ▾"
         root.addView(global, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         ids.forEachIndexed { index, id ->
@@ -323,6 +333,16 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     }.show()
             }, LinearLayout.LayoutParams(0, dp(38), 1f))
             item.addView(actions)
+            // Fold each clock card; an entry carrying EXTRA_ID opens its matching card.
+            val itemHeader = item.getChildAt(0)
+            val expandThisClock = intent.getStringExtra(FloatingTimerService.EXTRA_ID) == id
+            for (i in 1 until item.childCount) item.getChildAt(i).visibility = if (expandThisClock) View.VISIBLE else View.GONE
+            itemHeader.setOnClickListener {
+                val expand = item.getChildAt(1).visibility != View.VISIBLE
+                for (i in 1 until item.childCount) item.getChildAt(i).visibility = if (expand) View.VISIBLE else View.GONE
+                (itemHeader as? TextView)?.text = "悬浮时钟 " + (index + 1) + "   ·   " + (if (visible) "显示中" else "未显示") + "   " + (if (expand) "▴" else "▾")
+            }
+            (itemHeader as? TextView)?.text = "悬浮时钟 " + (index + 1) + "   ·   " + (if (visible) "显示中" else "未显示") + "   " + (if (expandThisClock) "▴" else "▾")
             root.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
 
@@ -346,8 +366,9 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             "global_edge_margin" to 8, "global_multi_gap" to 8, "global_auto_hide_seconds" to 30,
             "global_default_x" to 80, "global_default_y" to 240, "global_min_width" to 0,
             "global_min_height" to 0, "global_fixed_width" to 180, "global_fixed_height" to 48,
-            "global_text_h_align" to 1, "global_text_v_align" to 1, "global_shadow_radius" to 8,
-            "global_shadow_alpha" to 90, "global_snap_edge" to 0
+            "global_text_h_align" to 1, "global_text_v_align" to 1,
+            "global_text_stroke_color" to Color.BLACK, "global_text_stroke_width" to 1,
+            "global_snap_edge" to 0
         )
         val booleans = mapOf(
             "global_border_enabled" to false, "global_label_enabled" to true,
@@ -355,7 +376,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             "global_snap_enabled" to false, "global_allow_overlap" to true,
             "global_auto_hide_enabled" to false, "global_keep_inside_screen" to true,
             "global_rotation_adjust" to true, "global_fixed_width_enabled" to false,
-            "global_fixed_height_enabled" to false, "global_shadow_enabled" to false
+            "global_fixed_height_enabled" to false, "global_text_stroke_enabled" to false
         )
         val edit = multi.edit()
         defaults.forEach { (k, v) -> edit.putInt(k, v) }
