@@ -316,7 +316,7 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                             setPadding(0, dp(14), 0, dp(5))
                         })
                         val currentColor = widgetPreferences.getHistoryCardBackgroundColor(entry.id)
-                        val defaultColor = StyledResources(this).getColor(R.attr.cardBgColor)
+                        val defaultColor = StyledResources(ContextThemeWrapper(this, R.style.WidgetTheme)).getColor(R.attr.cardBgColor)
                         val colorButton = Button(this).apply {
                             text = "背景颜色：" + String.format("#%06X", 0xFFFFFF and (currentColor ?: defaultColor))
                             setOnClickListener {
@@ -430,6 +430,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                         .show()
                 }
             }, LinearLayout.LayoutParams(-1, dp(48)))
+            bulkResetCard.addView(Button(this).apply {
+                text = "全部修改背景颜色和透明度"
+                setOnClickListener {
+                    showBulkBackgroundEditor(checkmarkEntries, isHistory = false)
+                }
+            }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
             root.addView(bulkResetCard, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(4)
                 bottomMargin = dp(9)
@@ -480,6 +486,12 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
                         .show()
                 }
             }, LinearLayout.LayoutParams(-1, dp(48)))
+            historyBulkResetCard.addView(Button(this).apply {
+                text = "全部修改背景颜色和透明度"
+                setOnClickListener {
+                    showBulkBackgroundEditor(historyEntries, isHistory = true)
+                }
+            }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
             root.addView(historyBulkResetCard, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(4)
                 bottomMargin = dp(9)
@@ -493,6 +505,99 @@ class MultiHabitWidgetManagementActivity : AppCompatActivity() {
         }
         setContentView(scrollView)
         scrollView.post { scrollView.scrollTo(0, previousScrollY) }
+    }
+
+    /**
+     * Applies one chosen background color and alpha to every widget in the
+     * selected category. The settings are written only after both values are
+     * confirmed, and each widget refreshes through its collection-only path.
+     */
+    private fun showBulkBackgroundEditor(entries: List<WidgetEntry>, isHistory: Boolean) {
+        if (entries.isEmpty()) return
+        val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
+        val defaultColor = StyledResources(
+            ContextThemeWrapper(this, R.style.WidgetTheme)
+        ).getColor(R.attr.cardBgColor)
+        val firstId = entries.first().id
+        val initialColor = if (isHistory) {
+            widgetPreferences.getHistoryCardBackgroundColor(firstId) ?: defaultColor
+        } else {
+            widgetPreferences.getUnmarkedCardBackgroundColor(firstId) ?: defaultColor
+        }
+        val initialAlpha = if (isHistory) {
+            widgetPreferences.getHistoryCardBackgroundAlpha(firstId)
+        } else {
+            widgetPreferences.getUnmarkedCardBackgroundAlpha(firstId)
+        }
+        val category = if (isHistory) "历史记录" else "打卡未打卡"
+        ColorPickerDialog().apply {
+            setInitialColor(initialColor)
+            setDefaultColor(defaultColor)
+            setDialogTitle("批量设置${category}卡片背景颜色")
+            setListener { picked ->
+                val density = resources.displayMetrics.density
+                fun dp(value: Int) = (value * density + 0.5f).toInt()
+                val panel = LinearLayout(this@MultiHabitWidgetManagementActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(24), dp(12), dp(24), dp(4))
+                }
+                val alphaLabel = TextView(this@MultiHabitWidgetManagementActivity).apply {
+                    text = "背景透明度：${initialAlpha * 100 / 255}%"
+                    textSize = 14f
+                }
+                val alphaSeekBar = android.widget.SeekBar(this@MultiHabitWidgetManagementActivity).apply {
+                    max = 255
+                    progress = initialAlpha
+                    setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(
+                            seekBar: android.widget.SeekBar?,
+                            progress: Int,
+                            fromUser: Boolean
+                        ) {
+                            alphaLabel.text = "背景透明度：${progress * 100 / 255}%"
+                        }
+                        override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                        override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                    })
+                }
+                panel.addView(alphaLabel)
+                panel.addView(alphaSeekBar)
+                AlertDialog.Builder(this@MultiHabitWidgetManagementActivity)
+                    .setTitle("批量设置${category}卡片背景透明度")
+                    .setMessage("所选颜色和透明度将应用到全部 ${entries.size} 个${category}组合组件。")
+                    .setView(panel)
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("应用到全部") { _, _ ->
+                        val alpha = alphaSeekBar.progress
+                        entries.forEach { entry ->
+                            if (isHistory) {
+                                widgetPreferences.setHistoryCardBackgroundColor(entry.id, picked.argb)
+                                widgetPreferences.setHistoryCardBackgroundAlpha(entry.id, alpha)
+                                ComboWidgetTrace.log(
+                                    this@MultiHabitWidgetManagementActivity,
+                                    "HistoryStyle BULK_APPLY widgetId=${entry.id} color=${String.format("#%08X", picked.argb)} alpha=$alpha"
+                                )
+                                refreshHistoryCollection(entry.id)
+                            } else {
+                                widgetPreferences.setUnmarkedCardBackgroundColor(entry.id, picked.argb)
+                                widgetPreferences.setUnmarkedCardBackgroundAlpha(entry.id, alpha)
+                                ComboWidgetTrace.log(
+                                    this@MultiHabitWidgetManagementActivity,
+                                    "UnmarkedStyle BULK_APPLY widgetId=${entry.id} color=${String.format("#%08X", picked.argb)} alpha=$alpha"
+                                )
+                                refreshCheckmarkCollection(entry.id)
+                            }
+                        }
+                        Toast.makeText(
+                            this@MultiHabitWidgetManagementActivity,
+                            "已统一修改全部${category}组合组件的背景颜色和透明度",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        render()
+                    }
+                    .show()
+            }
+        }.show(supportFragmentManager, "bulk-bg-${if (isHistory) "history" else "checkmark"}")
     }
 
     /**
