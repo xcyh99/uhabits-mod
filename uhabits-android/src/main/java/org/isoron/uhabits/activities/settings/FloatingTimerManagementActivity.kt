@@ -247,7 +247,8 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         globalSection(2, "字体与文字", "字号、粗细、组别标识与对齐") { section ->
             addSeek(section, "字体字号", "global_font_size", 10, 40, "sp", 18)
             addSeek(section, "字体粗细", "global_font_weight", 0, 2, "", 1)
-            addSeek(section, "字符间距", "global_letter_spacing", -20, 20, "‰", 0)
+            addSeek(section, "字符间距", "global_letter_spacing", -100, 100, "%", 0)
+            addSeek(section, "冒号间距", "global_colon_spacing", -100, 100, "%", -35)
             addSwitch(section, "显示时钟/正/倒计时组别标识", "global_label_enabled", true)
             addSeek(section, "汉字字号比例（时/倒/正）", "global_label_hanzi_scale", 0, 100, "%", 55)
             addSeek(section, "组号字号比例（1/2/3）", "global_label_number_scale", 0, 100, "%", 72)
@@ -390,7 +391,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
 
     private fun resetGlobalDefaults() {
         val defaults = mapOf(
-            "global_font_size" to 18, "global_font_weight" to 1, "global_letter_spacing" to 0,
+            "global_font_size" to 18, "global_font_weight" to 1, "global_letter_spacing" to 0, "global_colon_spacing" to -35,
             "global_pad_h" to 10, "global_pad_v" to 6, "global_corner_radius" to 10,
             "global_background" to defaultBackground, "global_text_color" to Color.WHITE,
             "global_background_alpha" to 220, "global_border_color" to Color.WHITE,
