@@ -49,6 +49,44 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(16))
         })
         root.addView(TextView(this).apply {
+            text = "显示联动"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(4), 0, dp(4))
+        })
+        root.addView(TextView(this).apply {
+            text = "联动：所有大字钟同步显示同一模式和组别。不联动：每个大字钟分别记住自己的显示选择。切换模式不会清除各组件原有选择。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        val linkModeGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.HORIZONTAL
+        }
+        val linkedOption = android.widget.RadioButton(this).apply {
+            id = android.view.View.generateViewId()
+            text = "联动"
+            setTextColor(primary)
+        }
+        val independentOption = android.widget.RadioButton(this).apply {
+            id = android.view.View.generateViewId()
+            text = "不联动"
+            setTextColor(primary)
+        }
+        linkModeGroup.addView(linkedOption)
+        linkModeGroup.addView(independentOption)
+        linkedOption.isChecked = state.getBoolean("display_linked", true)
+        independentOption.isChecked = !linkedOption.isChecked
+        linkModeGroup.setOnCheckedChangeListener { _, checkedId ->
+            val linked = checkedId == linkedOption.id
+            state.edit().putBoolean("display_linked", linked).apply()
+            BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
+        }
+        root.addView(linkModeGroup, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+        root.addView(TextView(this).apply {
             text = "选中边框颜色"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
