@@ -33,6 +33,15 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             val selectedGroup = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
             createConfig(if (selectedMode == "down") "down" else "up", selectedGroup)
         }
+        val requestedMode = intent.getStringExtra(FloatingTimerService.EXTRA_MODE)
+        val requestedGroup = intent.getIntExtra(FloatingTimerService.EXTRA_GROUP, -1)
+        if ((requestedMode == "up" || requestedMode == "down") && requestedGroup in 0..2) {
+            val targetId = ids.firstOrNull {
+                multi.getString(key(it, "mode"), "down") == requestedMode &&
+                    multi.getInt(key(it, "group"), 0) == requestedGroup
+            } ?: createConfig(requestedMode, requestedGroup)
+            intent.putExtra(FloatingTimerService.EXTRA_ID, targetId)
+        }
         renderPage()
     }
 
