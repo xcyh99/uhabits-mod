@@ -221,8 +221,8 @@ object WeatherCityStore {
                         "https://photon.komoot.io/api/?q=$encoded&limit=20&lang=zh"
                     ).openConnection() as HttpURLConnection
                     try {
-                        connection.connectTimeout = 6000
-                        connection.readTimeout = 6000
+                        connection.connectTimeout = 2200
+                        connection.readTimeout = 2200
                         val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                         val features = json.optJSONArray("features") ?: JSONArray()
                         return (0 until features.length()).mapNotNull { index ->
