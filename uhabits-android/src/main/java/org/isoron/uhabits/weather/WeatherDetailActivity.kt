@@ -1253,13 +1253,13 @@ class WeatherDetailActivity : AppCompatActivity() {
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
+        val forecastDayLimit = PreferenceManager.getDefaultSharedPreferences(this)
+            .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7).let { if (it >= 16) 16 else 7 }
         val visibleDays = preservedForecastDates
             ?.mapNotNull { date -> data.days.firstOrNull { it.date == date } }
-            ?.take(16)
+            ?.take(forecastDayLimit)
             ?.takeIf { it.isNotEmpty() }
-            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays,
-                limit = PreferenceManager.getDefaultSharedPreferences(this)
-                    .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7))
+            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays, limit = forecastDayLimit)
         if (visibleDays.size >= 7) {
             val selected = visibleDays.firstOrNull { it.date == selectedDate }
                 ?: visibleDays.firstOrNull { it.date == WeatherRepository.todayDate() }
