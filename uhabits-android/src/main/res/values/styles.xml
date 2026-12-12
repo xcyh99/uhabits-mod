@@ -258,6 +258,14 @@
         <item name="android:layout">@layout/preference_category_custom</item>
     </style>
 
+    <style name="DarkWeatherDialogWithTitle" parent="@style/Theme.AppCompat.Dialog">
+        <item name="windowNoTitle">false</item>
+        <item name="android:windowBackground">#FF2D3037</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="android:textColorSecondary">#FFD1D5DC</item>
+        <item name="colorAccent">#FFFFA0A0</item>
+    </style>
+
     <style name="DialogWithTitle" parent="@style/Theme.AppCompat.Light.Dialog">
         <item name="windowNoTitle">false</item>
     </style>
