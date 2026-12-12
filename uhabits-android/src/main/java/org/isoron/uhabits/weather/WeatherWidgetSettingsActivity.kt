@@ -177,7 +177,7 @@ class WeatherWidgetSettingsActivity : AppCompatActivity() {
             adapter = ArrayAdapter(
                 this@WeatherWidgetSettingsActivity,
                 android.R.layout.simple_spinner_item,
-                savedCities.map { it.name }
+                savedCities.map { it.displayName }
             ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
             setSelection(savedCities.indexOfFirst { it.name == manualCity.name }.coerceAtLeast(0), false)
         }
