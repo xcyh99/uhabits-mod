@@ -576,12 +576,14 @@ object WeatherRepository {
     fun displayDays(
         snapshot: WeatherSnapshot,
         readHistory: Boolean,
-        startDaysAgo: Int
+        startDaysAgo: Int,
+        limit: Int = 7
     ): List<WeatherDay> {
+        val dayLimit = limit.coerceIn(1, 16)
         val todayIndex = snapshot.days.indexOfFirst { it.date == todayDate() }
-        if (todayIndex < 0) return snapshot.days.take(7)
+        if (todayIndex < 0) return snapshot.days.take(dayLimit)
         val offset = if (readHistory) startDaysAgo.coerceIn(1, 7) else 0
-        return snapshot.days.drop((todayIndex - offset).coerceAtLeast(0)).take(7)
+        return snapshot.days.drop((todayIndex - offset).coerceAtLeast(0)).take(dayLimit)
     }
 
     fun weatherText(code: Int): String = when (code) {
