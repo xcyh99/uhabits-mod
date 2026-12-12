@@ -28,6 +28,8 @@ import org.isoron.uhabits.core.ui.callbacks.OnColorPickedCallback
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
 import java.util.TimeZone
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** One desktop widget containing three modes, each with three independent groups. */
 class BigClockActivity : AppCompatActivity() {
@@ -248,11 +250,9 @@ class BigClockActivity : AppCompatActivity() {
         }
 
         if (mode == "clock") {
-            addCompactButtonRow(
+            addCompactButtonRowWithHistory(
                 "保存第${group + 1}组城市", { saveCity() },
-                "全屏", { openFullscreen() },
-                secondEmphasisColor = FULLSCREEN_BLUE,
-                rowHeightDp = 48
+                "全屏", { openFullscreen() }, { showCityHistory() }, 48
             )
         }
 
@@ -343,15 +343,18 @@ class BigClockActivity : AppCompatActivity() {
         }
         val displayName = option?.name ?: typedName
         state.edit().putString(key("city_name"), displayName).putString(key("city_zone"), zone).apply()
+        addCityHistory(displayName, zone)
         sync()
         Toast.makeText(this, "已保存：$displayName", Toast.LENGTH_SHORT).show()
     }
 
     private fun buildStopwatchEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组正计时", primary))
-        editor.addView(compactButton(timePointButtonText("start_at", "选择起始时间")) {
-            chooseDateTime("start_at", "正计时起始时间")
-        })
+        addTimePointButtonWithHistory(
+            timePointButtonText("start_at", "选择起始时间"),
+            { chooseDateTime("start_at", "正计时起始时间") },
+            { showTargetHistory() }
+        )
         editor.addView(label("从设定的时间点累计到现在", secondary))
         addCompactButtonRow(
             "全屏", { openFullscreen() },
@@ -369,9 +372,10 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun buildCountdownEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组倒计时", primary))
-        addCompactButtonRow(
+        addCompactButtonRowWithHistory(
             durationButtonText(), { chooseCountdownDuration() },
-            timePointButtonText("target_at", "设定时间"), { chooseDateTime("target_at", "倒计时目标时间") }
+            timePointButtonText("target_at", "设定时间"), { chooseDateTime("target_at", "倒计时目标时间") },
+            { showTargetHistory() }, 48
         )
         editor.addView(label("可直接设置持续时长，也可指定具体结束日期和时间", secondary))
         addCompactButtonRow(
@@ -606,6 +610,8 @@ class BigClockActivity : AppCompatActivity() {
             val timestamp = selected.timeInMillis
             val anchor = SystemClock.elapsedRealtime() +
                 if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
+            val previous = state.getLong(key(field), 0L)
+            if (previous > 0L && previous != timestamp) addTargetHistory(mode, group, previous)
             state.edit().putLong(key(field), timestamp).putBoolean(key("running"), false)
                 .putLong(key("base"), calculateFromTimePoint(field, timestamp))
                 .putLong(key("anchor"), anchor).apply()
@@ -816,6 +822,72 @@ class BigClockActivity : AppCompatActivity() {
             }
         }
         dialog.show()
+    }
+
+    private fun readHistory(name: String): JSONArray = try { JSONArray(state.getString(name, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+
+    private fun addCityHistory(name: String, zone: String) {
+        val old = readHistory("city_history"); val next = JSONArray().put(JSONObject().put("name", name).put("zone", zone))
+        for (i in 0 until old.length()) { val item = old.optJSONObject(i) ?: continue; if (item.optString("name") == name && item.optString("zone") == zone) continue; if (next.length() < 20) next.put(item) }
+        state.edit().putString("city_history", next.toString()).apply()
+    }
+
+    private fun showCityHistory() {
+        val history = readHistory("city_history")
+        if (history.length() == 0) { Toast.makeText(this, "还没有城市选择记录", Toast.LENGTH_SHORT).show(); return }
+        val labels = (0 until history.length()).map { i -> val item = history.getJSONObject(i); item.optString("name") + " · " + item.optString("zone") }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("城市历史（最近20个）").setItems(labels) { _, which ->
+            val item = history.optJSONObject(which) ?: return@setItems; val name = item.optString("name"); val zone = item.optString("zone")
+            state.edit().putString(key("city_name"), name).putString(key("city_zone"), zone).apply(); addCityHistory(name, zone); cityName?.setText(name); sync()
+            Toast.makeText(this, "已恢复：" + name, Toast.LENGTH_SHORT).show()
+        }.setNegativeButton("关闭", null).show()
+    }
+
+    private fun addTargetHistory(sourceMode: String, sourceGroup: Int, timestamp: Long) {
+        val old = readHistory("target_time_history"); val next = JSONArray().put(JSONObject().put("timestamp", timestamp).put("mode", sourceMode).put("group", sourceGroup))
+        for (i in 0 until old.length()) { val item = old.optJSONObject(i) ?: continue; if (item.optLong("timestamp") == timestamp) continue; if (next.length() < 100) next.put(item) }
+        state.edit().putString("target_time_history", next.toString()).apply()
+    }
+
+    private fun showTargetHistory() {
+        val history = readHistory("target_time_history")
+        if (history.length() == 0) { Toast.makeText(this, "还没有目标时间历史记录", Toast.LENGTH_SHORT).show(); return }
+        val formatter = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        val labels = (0 until history.length()).map { i -> val item = history.getJSONObject(i); val type = if (item.optString("mode") == "down") "倒计时" else "正计时"; formatter.format(java.util.Date(item.optLong("timestamp"))) + " · " + type + "第" + (item.optInt("group") + 1) + "组" }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("目标时间历史记录").setItems(labels) { _, which ->
+            val selected = history.optJSONObject(which) ?: return@setItems; val timestamp = selected.optLong("timestamp")
+            val choices = arrayOf("正计时第一组", "正计时第二组", "正计时第三组", "倒计时第一组", "倒计时第二组", "倒计时第三组")
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("恢复到哪一组？").setItems(choices) { _, index ->
+                val targetMode = if (index < 3) "up" else "down"; val targetGroup = index % 3; val field = if (targetMode == "up") "start_at" else "target_at"
+                val suffix = (targetGroup + 1).toString(); val previous = state.getLong(targetMode + "_" + field + "_" + suffix, 0L)
+                if (previous > 0L && previous != timestamp) addTargetHistory(targetMode, targetGroup, previous)
+                val base = calculateFromTimePoint(field, timestamp)
+                val edit = state.edit().putLong(targetMode + "_" + field + "_" + suffix, timestamp).putLong(targetMode + "_base_" + suffix, base)
+                    .putLong(targetMode + "_anchor_" + suffix, if (targetMode == "up") SystemClock.elapsedRealtime() + (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else SystemClock.elapsedRealtime())
+                    .putBoolean(targetMode + "_running_" + suffix, false)
+                if (targetMode == "down") edit.putLong(targetMode + "_duration_" + suffix, base)
+                edit.apply(); mode = targetMode; group = targetGroup
+                BigClockWidgetProvider.saveSelectedMode(this, selectionWidgetId(), mode); BigClockWidgetProvider.saveSelectedGroup(this, selectionWidgetId(), mode, group)
+                rebuildEditor(); sync()
+            }.setNegativeButton("取消", null).show()
+        }.setNegativeButton("关闭", null).show()
+    }
+
+    private fun addCompactButtonRowWithHistory(firstText: String, firstAction: () -> Unit, secondText: String, secondAction: () -> Unit, historyAction: () -> Unit, height: Int) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        row.addView(compactButton(firstText, action = firstAction), LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginEnd = dp(4) })
+        val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        right.addView(compactButton(secondText, action = secondAction), LinearLayout.LayoutParams(0, dp(height), 1f))
+        right.addView(compactButton("历史", action = historyAction), LinearLayout.LayoutParams(dp(48), dp(height)).apply { marginStart = dp(4) })
+        row.addView(right, LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginStart = dp(4) })
+        editor.addView(row, LinearLayout.LayoutParams(-1, dp(height)).apply { topMargin = dp(3); bottomMargin = dp(3) })
+    }
+
+    private fun addTimePointButtonWithHistory(text: String, action: () -> Unit, historyAction: () -> Unit) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        row.addView(compactButton(text, action = action), LinearLayout.LayoutParams(0, dp(48), 1f))
+        row.addView(compactButton("历史", action = historyAction), LinearLayout.LayoutParams(dp(58), dp(48)).apply { marginStart = dp(4) })
+        editor.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(3); bottomMargin = dp(3) })
     }
 
     private fun calculateFromTimePoint(field: String, timestamp: Long): Long {
