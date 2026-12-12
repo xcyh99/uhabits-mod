@@ -178,6 +178,97 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             bottomMargin = dp(10)
         })
 
+        val cityCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        cityCard.addView(TextView(this).apply {
+            text = "常用城市管理（预报天数 / 删除）"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        val cityDaysOptions = listOf("跟随全局") + (7..16).map { "未来${it}天" }
+        WeatherCityStore.cities(this).forEach { city ->
+            val cityRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            cityRow.addView(TextView(this).apply {
+                text = city.name
+                textSize = 13f
+                setTextColor(primary)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            val override = WeatherCityStore.forecastDaysOverride(this, city)
+            val cityDaysSpinner = Spinner(this).apply {
+                adapter = ArrayAdapter(
+                    this@WeatherPageSettingsActivity,
+                    android.R.layout.simple_spinner_item,
+                    cityDaysOptions
+                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                setSelection(if (override == null) 0 else override - 6, false)
+            }
+            var firstCityDaysSelection = true
+            cityDaysSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    if (firstCityDaysSelection) {
+                        firstCityDaysSelection = false
+                        return
+                    }
+                    WeatherCityStore.setForecastDaysOverride(
+                        this@WeatherPageSettingsActivity, city,
+                        if (position == 0) null else (position + 6).coerceIn(7, 16)
+                    )
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
+            cityRow.addView(cityDaysSpinner, LinearLayout.LayoutParams(dp(118), dp(44)))
+            cityRow.addView(TextView(this).apply {
+                text = "删除"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(if (dark) Color.rgb(255, 160, 160) else Color.rgb(180, 40, 40))
+                setPadding(dp(14), 0, dp(14), 0)
+                setOnClickListener {
+                    val dialog = android.app.AlertDialog.Builder(
+                        this@WeatherPageSettingsActivity,
+                        if (dark) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
+                    ).setTitle("删除常用城市")
+                        .setMessage("确定删除「${city.name}」吗？")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("删除") { _, _ ->
+                            WeatherCityStore.remove(this@WeatherPageSettingsActivity, city)
+                            recreate()
+                        }.create()
+                    dialog.setOnShowListener {
+                        dialog.window?.setBackgroundDrawable(
+                            android.graphics.drawable.ColorDrawable(if (dark) Color.rgb(45, 48, 55) else Color.WHITE)
+                        )
+                        dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(primary)
+                        dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.setTextColor(primary)
+                        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(primary)
+                        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(
+                            if (dark) Color.rgb(255, 160, 160) else Color.rgb(180, 40, 40)
+                        )
+                    }
+                    dialog.show()
+                }
+            }, LinearLayout.LayoutParams(-2, dp(42)))
+            cityCard.addView(cityRow)
+        }
+        root.addView(cityCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
+
         val currentTimeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(10))
@@ -687,93 +778,6 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             bottomMargin = dp(10)
         })
 
-        val cityCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply {
-                setColor(cardColor)
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
-            }
-        }
-        cityCard.addView(TextView(this).apply {
-            text = "常用城市管理（预报天数 / 删除）"
-            textSize = 15f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
-            setPadding(0, 0, 0, dp(6))
-        })
-        val cityDaysOptions = listOf("跟随全局") + (7..16).map { "未来${it}天" }
-        WeatherCityStore.cities(this).forEach { city ->
-            val cityRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            cityRow.addView(TextView(this).apply {
-                text = city.name
-                textSize = 13f
-                setTextColor(primary)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            val override = WeatherCityStore.forecastDaysOverride(this, city)
-            val cityDaysSpinner = Spinner(this).apply {
-                adapter = ArrayAdapter(
-                    this@WeatherPageSettingsActivity,
-                    android.R.layout.simple_spinner_item,
-                    cityDaysOptions
-                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-                setSelection(if (override == null) 0 else override - 6, false)
-            }
-            var firstCityDaysSelection = true
-            cityDaysSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    if (firstCityDaysSelection) {
-                        firstCityDaysSelection = false
-                        return
-                    }
-                    WeatherCityStore.setForecastDaysOverride(
-                        this@WeatherPageSettingsActivity, city,
-                        if (position == 0) null else (position + 6).coerceIn(7, 16)
-                    )
-                }
-                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-            }
-            cityRow.addView(cityDaysSpinner, LinearLayout.LayoutParams(dp(118), dp(44)))
-            cityRow.addView(TextView(this).apply {
-                text = "删除"
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTextColor(if (dark) Color.rgb(255, 160, 160) else Color.rgb(180, 40, 40))
-                setPadding(dp(14), 0, dp(14), 0)
-                setOnClickListener {
-                    val dialog = android.app.AlertDialog.Builder(
-                        this@WeatherPageSettingsActivity,
-                        if (dark) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
-                    ).setTitle("删除常用城市")
-                        .setMessage("确定删除「${city.name}」吗？")
-                        .setNegativeButton("取消", null)
-                        .setPositiveButton("删除") { _, _ ->
-                            WeatherCityStore.remove(this@WeatherPageSettingsActivity, city)
-                            recreate()
-                        }.create()
-                    dialog.setOnShowListener {
-                        dialog.window?.setBackgroundDrawable(
-                            android.graphics.drawable.ColorDrawable(if (dark) Color.rgb(45, 48, 55) else Color.WHITE)
-                        )
-                        dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(primary)
-                        dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.setTextColor(primary)
-                        dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(primary)
-                        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(
-                            if (dark) Color.rgb(255, 160, 160) else Color.rgb(180, 40, 40)
-                        )
-                    }
-                    dialog.show()
-                }
-            }, LinearLayout.LayoutParams(-2, dp(42)))
-            cityCard.addView(cityRow)
-        }
-        root.addView(cityCard, LinearLayout.LayoutParams(-1, -2))
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
