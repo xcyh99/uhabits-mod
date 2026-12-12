@@ -85,6 +85,7 @@ on:
       - 115.37-weather-city-layout-and-dialog
       - 115.38-weather-city-search-and-dialog
       - 115.39-weather-short-headings
+      - 115.40-weather-address-layout-and-search
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -314,6 +315,7 @@ jobs:
             115.37-weather-city-layout-and-dialog) OUTPUT_NAME="ShiziHabits-115.37.apk" ;;
             115.38-weather-city-search-and-dialog) OUTPUT_NAME="ShiziHabits-115.38.apk" ;;
             115.39-weather-short-headings) OUTPUT_NAME="ShiziHabits-115.39.apk" ;;
+            115.40-weather-address-layout-and-search) OUTPUT_NAME="ShiziHabits-115.40.apk" ;;
             115.32-weather-detail-alignment) OUTPUT_NAME="ShiziHabits-115.32.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
