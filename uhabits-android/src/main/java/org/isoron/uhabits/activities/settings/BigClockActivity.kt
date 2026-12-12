@@ -247,11 +247,9 @@ class BigClockActivity : AppCompatActivity() {
             else -> buildCountdownEditor(primary, secondary)
         }
 
-        editor.addView(button("全屏") {
-            startActivity(android.content.Intent(this, BigClockFullscreenActivity::class.java)
-                .putExtra(BigClockFullscreenActivity.EXTRA_MODE, mode)
-                .putExtra(BigClockFullscreenActivity.EXTRA_GROUP, group))
-        })
+        if (mode == "clock") {
+            editor.addView(compactButton("全屏显示", emphasized = true) { openFullscreen() })
+        }
 
         if (mode == "clock" || mode == "up" || mode == "down") {
             editor.addView(label("悬浮时钟", secondary))
@@ -343,21 +341,91 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun buildStopwatchEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组正计时", primary))
-        editor.addView(button(timePointButtonText("start_at", "选择起始时间")) { chooseDateTime("start_at", "正计时起始时间") })
+        editor.addView(compactButton(timePointButtonText("start_at", "选择起始时间")) {
+            chooseDateTime("start_at", "正计时起始时间")
+        })
         editor.addView(label("从设定的时间点累计到现在", secondary))
-        editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续") { toggleStopwatch() })
-        editor.addView(button("校准（按当前时间重新计算）") { calibrateTimePoint("start_at", false) })
-        editor.addView(button("重置") { resetStopwatch() })
+        addCompactButtonRow(
+            if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
+            { toggleStopwatch() },
+            "校准",
+            { calibrateTimePoint("start_at", false) },
+            firstEmphasized = true
+        )
+        addCompactButtonRow("重置", { resetStopwatch() }, "全屏", { openFullscreen() })
     }
 
     private fun buildCountdownEditor(primary: Int, secondary: Int) {
         editor.addView(label("第${group + 1}组倒计时", primary))
-        editor.addView(button(durationButtonText()) { chooseCountdownDuration() })
-        editor.addView(button(timePointButtonText("target_at", "选择目标时间")) { chooseDateTime("target_at", "倒计时目标时间") })
+        addCompactButtonRow(
+            durationButtonText(), { chooseCountdownDuration() },
+            timePointButtonText("target_at", "设定时间"), { chooseDateTime("target_at", "倒计时目标时间") }
+        )
         editor.addView(label("可直接设置持续时长，也可指定具体结束日期和时间", secondary))
-        editor.addView(button(if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续") { toggleCountdown() })
-        editor.addView(button("校准（按当前时间重新计算）") { calibrateTimePoint("target_at", true) })
-        editor.addView(button("重置") { resetCountdown() })
+        addCompactButtonRow(
+            if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
+            { toggleCountdown() },
+            "校准",
+            { calibrateTimePoint("target_at", true) },
+            firstEmphasized = true
+        )
+        addCompactButtonRow("重置", { resetCountdown() }, "全屏", { openFullscreen() })
+    }
+
+    private fun openFullscreen() {
+        startActivity(android.content.Intent(this, BigClockFullscreenActivity::class.java)
+            .putExtra(BigClockFullscreenActivity.EXTRA_MODE, mode)
+            .putExtra(BigClockFullscreenActivity.EXTRA_GROUP, group))
+    }
+
+    private fun addCompactButtonRow(
+        firstText: String,
+        firstAction: () -> Unit,
+        secondText: String,
+        secondAction: () -> Unit,
+        firstEmphasized: Boolean = false
+    ) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        row.addView(compactButton(firstText, firstEmphasized, firstAction),
+            LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
+        row.addView(compactButton(secondText, false, secondAction),
+            LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
+        editor.addView(row, LinearLayout.LayoutParams(-1, dp(40)).apply {
+            topMargin = dp(3)
+            bottomMargin = dp(3)
+        })
+    }
+
+    private fun compactButton(
+        text: String,
+        emphasized: Boolean = false,
+        action: () -> Unit
+    ) = Button(this).apply {
+        this.text = text
+        textSize = 13f
+        isAllCaps = false
+        gravity = Gravity.CENTER
+        setTextColor(if (emphasized) Color.WHITE else primaryColor())
+        setPadding(dp(8), dp(2), dp(8), dp(2))
+        minHeight = 0
+        minimumHeight = 0
+        minWidth = 0
+        minimumWidth = 0
+        stateListAnimator = null
+        background = GradientDrawable().apply {
+            cornerRadius = dp(8).toFloat()
+            if (emphasized) {
+                setColor(0xFF514078.toInt())
+                setStroke(dp(1), 0xFF514078.toInt())
+            } else {
+                setColor(if (isDarkTheme()) 0xFF29262F.toInt() else 0xFFF5F2F8.toInt())
+                setStroke(dp(1), if (isDarkTheme()) 0xFF514B5B.toInt() else 0xFFD9D1E2.toInt())
+            }
+        }
+        setOnClickListener { action() }
     }
 
     private fun durationButtonText(): String {
