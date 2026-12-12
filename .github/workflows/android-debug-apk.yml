@@ -327,6 +327,7 @@ jobs:
             115.43-big-clock-target-history-fix) OUTPUT_NAME="ShiziHabits-115.43.apk" ;;
             115.44-target-history-compact-ui) OUTPUT_NAME="ShiziHabits-115.44.apk" ;;
             115.46-weather-detail-temperature-compact) OUTPUT_NAME="ShiziHabits-115.46.apk" ;;
+            widget-day-count-11547-big-clock-fullscreen) OUTPUT_NAME="ShiziHabits-115.47.apk" ;;
             115.32-weather-detail-alignment) OUTPUT_NAME="ShiziHabits-115.32.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
