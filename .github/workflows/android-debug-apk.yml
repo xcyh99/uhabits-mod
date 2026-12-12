@@ -89,6 +89,7 @@ on:
       - 115.41-weather-city-labels-and-search-speed
       - 115.42-big-clock-history-and-floating-labels
       - 115.43-big-clock-target-history-fix
+      - 115.44-target-history-compact-ui
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -322,6 +323,7 @@ jobs:
             115.41-weather-city-labels-and-search-speed) OUTPUT_NAME="ShiziHabits-115.41.apk" ;;
             115.42-big-clock-history-and-floating-labels) OUTPUT_NAME="ShiziHabits-115.42.apk" ;;
             115.43-big-clock-target-history-fix) OUTPUT_NAME="ShiziHabits-115.43.apk" ;;
+            115.44-target-history-compact-ui) OUTPUT_NAME="ShiziHabits-115.44.apk" ;;
             115.32-weather-detail-alignment) OUTPUT_NAME="ShiziHabits-115.32.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
