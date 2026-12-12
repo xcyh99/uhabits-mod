@@ -782,7 +782,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
             cities.forEach { city ->
                 val item = TextView(this).apply {
-                    text = city.name
+                    text = city.displayName
                     textSize = 15f
                     setTextColor(primaryText)
                     gravity = Gravity.CENTER_VERTICAL
@@ -893,7 +893,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         trash.isClickable = false
 
         cities.forEach { city ->
-            val view = chip(city.name, !usingCurrentLocation && selectedCity == city) { chooseCity(city) }
+            val view = chip(city.displayName, !usingCurrentLocation && selectedCity == city) { chooseCity(city) }
             cityViews.add(city to view)
             var downRawX = 0f
             var downRawY = 0f
