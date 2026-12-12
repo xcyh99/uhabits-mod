@@ -347,7 +347,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         val historyStartDays = prefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val offset = if (readHistory) historyStartDays.coerceIn(1, 7) else 0
         val start = (anchorIndex - offset).coerceAtLeast(0)
-        preservedForecastDates = data.days.drop(start).take(7).map { it.date }
+        preservedForecastDates = data.days.drop(start).take(16).map { it.date }
     }
 
     private fun unregisterTimeTickReceiver() {
@@ -617,7 +617,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
         val autoUpdateOnOpen = PreferenceManager.getDefaultSharedPreferences(this)
             .getBoolean(WeatherPageSettingsActivity.PREF_AUTO_UPDATE_ON_OPEN, false)
-        if (autoUpdateOnOpen || snapshot == null) refreshCity(city)
+        if (autoUpdateOnOpen || snapshot == null || (snapshot?.days?.size ?: 0) < 16) refreshCity(city)
     }
 
     private fun beginRefresh(): Int {
@@ -1248,10 +1248,10 @@ class WeatherDetailActivity : AppCompatActivity() {
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val visibleDays = preservedForecastDates
             ?.mapNotNull { date -> data.days.firstOrNull { it.date == date } }
-            ?.take(7)
+            ?.take(16)
             ?.takeIf { it.isNotEmpty() }
-            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays).take(7)
-        if (visibleDays.size == 7) {
+            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays).take(16)
+        if (visibleDays.size >= 7) {
             val selected = visibleDays.firstOrNull { it.date == selectedDate }
                 ?: visibleDays.firstOrNull { it.date == WeatherRepository.todayDate() }
                 ?: visibleDays.first()
@@ -1302,7 +1302,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     ).get(java.util.Calendar.HOUR_OF_DAY).toString().padStart(2, '0')
                     mergedHours.firstOrNull { it.time == "${selected.date}T${nowHour}:00" }
                 } else null
-                val initialMergedHour = rememberedMergedHour ?: currentMergedHour ?: mergedHours.firstOrNull()
+                val initialMergedHour = currentMergedHour ?: rememberedMergedHour ?: mergedHours.firstOrNull()
                 val mergedSummary = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -1434,12 +1434,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                 background = weatherCardBackground()
                 elevation = dp(3).toFloat()
             }
-            // All forecast rows use one shared seven-column grid. The chart below
-            // has exactly the same inner width, so each curve node sits on its
-            // corresponding date/icon/high/low column center.
+            // Keep seven daily columns visible at once; the remaining forecast days
+            // continue horizontally in the same strip. The seven-day curve below
+            // remains unchanged and keeps its original seven-column geometry.
+            val dayColumnWidth = ((resources.displayMetrics.widthPixels - dp(32) - dp(28)) / 7)
+                .coerceAtLeast(dp(20))
             val dayStrip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                weightSum = 7f
             }
             val chinaTimeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
             val twoDaysAheadDate = java.text.SimpleDateFormat(
@@ -1492,15 +1493,28 @@ class WeatherDetailActivity : AppCompatActivity() {
                         render()
                     }
                 }
-                dayStrip.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+                dayStrip.addView(item, LinearLayout.LayoutParams(dayColumnWidth, -2))
             }
-            forecastCard.addView(dayStrip, LinearLayout.LayoutParams(-1, -2))
+                        val forecastDaysScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                clipToPadding = false
+                addView(dayStrip, LinearLayout.LayoutParams(-2, -2))
+            }
+            forecastCard.addView(forecastDaysScroll, LinearLayout.LayoutParams(-1, -2))
+            forecastDaysScroll.post {
+                val selectedPosition = visibleDays.indexOfFirst { it.date == selectedDate }
+                if (selectedPosition >= 7) {
+                    forecastDaysScroll.scrollTo((selectedPosition - 6) * dayColumnWidth, 0)
+                }
+            }
 
             val chart = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
                 contentDescription = "未来七天高温和低温趋势，点击节点可选择日期"
             }
-            val selectedIndex = visibleDays.indexOfFirst { it.date == selectedDate }.coerceIn(0, 6)
+            val chartDays = visibleDays.take(7)
+            val selectedIndex = chartDays.indexOfFirst { it.date == selectedDate }.takeIf { it >= 0 }
             val curveGain = weatherPrefs.getFloat(
                 WeatherWidgetSettingsActivity.PREF_CURVE_GAIN,
                 WeatherWidgetSettingsActivity.DEFAULT_CURVE_GAIN
@@ -1508,9 +1522,9 @@ class WeatherDetailActivity : AppCompatActivity() {
             val chartHeight = dp(142)
             chart.setOnTouchListener { _, event ->
                 if (event.action == MotionEvent.ACTION_UP) {
-                    val index = ((event.x / chart.width.coerceAtLeast(1)) * 7f)
-                        .toInt().coerceIn(0, 6)
-                    selectedDate = visibleDays[index].date
+                    val index = ((event.x / chart.width.coerceAtLeast(1)) * chartDays.size)
+                        .toInt().coerceIn(0, chartDays.lastIndex)
+                    selectedDate = chartDays[index].date
                     // Keep the hourly clock selection when the forecast date changes.
                     hourlyScrollView = null
                     render()
@@ -1531,8 +1545,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             chart.post {
                 if (chart.parent != null && chart.width > 0) {
                     val bitmap: Bitmap = WeatherLineBitmapRenderer.render(
-                        highs = visibleDays.map { it.high },
-                        lows = visibleDays.map { it.low },
+                        highs = chartDays.map { it.high },
+                        lows = chartDays.map { it.low },
                         widthPx = chart.width,
                         heightPx = chart.height.coerceAtLeast(1),
                         density = density,
