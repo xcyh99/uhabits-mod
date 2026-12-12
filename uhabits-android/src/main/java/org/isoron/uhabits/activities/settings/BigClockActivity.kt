@@ -537,18 +537,28 @@ class BigClockActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        listOf(5, 10, 20, 30, 60).forEach { minutes ->
+        listOf(1, 5, 10, 20, 30, 60).forEach { minutes ->
             presets.addView(Button(context).apply {
                 text = "${minutes}分"
                 textSize = 12f
                 setTextColor(white)
-                setPadding(dp(3), 0, dp(3), 0)
+                setPadding(dp(2), 0, dp(2), 0)
                 setOnClickListener {
-                    inputs[0].setText("0")
-                    inputs[1].setText(minutes.toString())
-                    inputs[2].setText("0")
+                    // First tap sets the quick duration; every later tap adds it.
+                    val hoursNow = inputs[0].text.toString().toLongOrNull() ?: 0L
+                    val minutesNow = inputs[1].text.toString().toLongOrNull() ?: 0L
+                    val secondsNow = inputs[2].text.toString().toLongOrNull() ?: 0L
+                    val totalSeconds = (hoursNow * 3600L + minutesNow * 60L + secondsNow) +
+                        minutes.toLong() * 60L
+                    if (totalSeconds > 999L * 3600L) {
+                        Toast.makeText(context, "倒计时时长不能超过999小时", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    inputs[0].setText((totalSeconds / 3600L).toString())
+                    inputs[1].setText(((totalSeconds % 3600L) / 60L).toString())
+                    inputs[2].setText((totalSeconds % 60L).toString())
                 }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(3) })
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(2) })
         }
         content.addView(presets)
         val dialog = android.app.AlertDialog.Builder(context)
