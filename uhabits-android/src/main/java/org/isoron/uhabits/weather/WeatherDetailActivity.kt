@@ -497,8 +497,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun addSectionDivider(): View {
-        val divider = View(this).apply {
-            setBackgroundColor(sectionDividerColor)
+        val divider = View(this).apply {            setBackgroundColor(sectionDividerColor)
         }
         content.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(8)
@@ -997,8 +996,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         text = "⟳"
         textSize = 25f
         gravity = Gravity.CENTER
-        setTextColor(if (isRefreshing) Color.rgb(35, 125, 72)
-            else if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128))
+        setTextColor(if (isRefreshing) Color.rgb(35, 125, 72)            else if (darkTheme) Color.rgb(226, 236, 247) else Color.rgb(48, 91, 128))
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(if (isRefreshing) Color.rgb(190, 238, 207)
@@ -1497,8 +1495,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER
                     setSingleLine(true)
                     val styledDate = android.text.SpannableString(text)
-                    styledDate.setSpan(
-                        android.text.style.RelativeSizeSpan(0.78f),
+                    styledDate.setSpan(                        android.text.style.RelativeSizeSpan(0.78f),
                         weekday.length,
                         styledDate.length,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -1513,28 +1510,43 @@ class WeatherDetailActivity : AppCompatActivity() {
                         gravity = Gravity.CENTER
                         setPadding(0, dp(3), 0, dp(3))
                     }, LinearLayout.LayoutParams(-1, dp(39)))
-                    val temperatureText = android.text.SpannableString(
-                        "${forecast.high}° / ${forecast.low}°"
-                    ).apply {
-                        val highEnd = forecast.high.toString().length
-                        val lowStart = indexOf(forecast.low.toString(), highEnd + 4)
-                            .takeIf { it >= 0 } ?: (highEnd + 4)
+                    // Match the desktop widget's degree-mark treatment:
+                    // compact slash spacing and a true superscript degree sign.
+                    val temperatureText = android.text.SpannableStringBuilder().apply {
+                        val highStart = length
+                        append(forecast.high.toString())
+                        val highEnd = length
                         setSpan(
                             android.text.style.ForegroundColorSpan(highTemperatureColor),
-                            0, highEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            highStart, highEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        val highDegreeStart = length
+                        append("°")
+                        setSpan(
+                            android.text.style.RelativeSizeSpan(0.62f),
+                            highDegreeStart, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
                         setSpan(
-                            android.text.style.RelativeSizeSpan(0.6f),
-                            highEnd, highEnd + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            android.text.style.SuperscriptSpan(),
+                            highDegreeStart, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
-                        val lowEnd = lowStart + forecast.low.toString().length
+                        append("/")
+                        val lowStart = length
+                        append(forecast.low.toString())
+                        val lowEnd = length
                         setSpan(
                             android.text.style.ForegroundColorSpan(lowTemperatureColor),
                             lowStart, lowEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
+                        val lowDegreeStart = length
+                        append("°")
                         setSpan(
-                            android.text.style.RelativeSizeSpan(0.6f),
-                            lowEnd, lowEnd + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            android.text.style.RelativeSizeSpan(0.62f),
+                            lowDegreeStart, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        setSpan(
+                            android.text.style.SuperscriptSpan(),
+                            lowDegreeStart, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
                     }
                     addView(label(temperatureText, 13f, false, cardPrimary).apply {
@@ -1997,8 +2009,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 cell.addView(headingRow)
                 val valueRow = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(22), dp(3), 0, 0)
+                    gravity = Gravity.CENTER_VERTICAL                    setPadding(dp(22), dp(3), 0, 0)
                 }
                 val valueText = value?.let {
                     String.format(java.util.Locale.CHINA, "%.1f", it)
@@ -2497,8 +2508,7 @@ private class SpiralWeatherClockView(
         color = Color.rgb(167, 139, 250)
         alpha = 42
     }
-    private val selectedRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
+    private val selectedRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {        style = Paint.Style.STROKE
         strokeWidth = dp(1.2f)
         color = Color.rgb(167, 139, 250)
         alpha = 170
