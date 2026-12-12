@@ -1250,7 +1250,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             ?.mapNotNull { date -> data.days.firstOrNull { it.date == date } }
             ?.take(16)
             ?.takeIf { it.isNotEmpty() }
-            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays).take(16)
+            ?: WeatherRepository.displayDays(data, readHistory, historyStartDays, limit = 16)
         if (visibleDays.size >= 7) {
             val selected = visibleDays.firstOrNull { it.date == selectedDate }
                 ?: visibleDays.firstOrNull { it.date == WeatherRepository.todayDate() }
