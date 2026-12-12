@@ -782,7 +782,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             }
             cities.forEach { city ->
                 val item = TextView(this).apply {
-                    text = city.displayName
+                    // Show the full location name while choosing, so same-name cities can be distinguished.
+                    text = city.name
                     textSize = 15f
                     setTextColor(primaryText)
                     gravity = Gravity.CENTER_VERTICAL
@@ -1042,7 +1043,8 @@ class WeatherDetailActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val cityName = data?.city ?: selectedCity?.name ?: "当前位置"
+        // Keep the complete geocoding name in the address/update area only.
+        val cityName = selectedCity?.name ?: data?.city ?: "当前位置"
         val cityInfo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val prefs = PreferenceManager.getDefaultSharedPreferences(this@WeatherDetailActivity)
@@ -1086,9 +1088,13 @@ class WeatherDetailActivity : AppCompatActivity() {
                 val nextMinute = (60000L - System.currentTimeMillis() % 60000L).coerceAtLeast(1L)
                 refreshHandler.postDelayed(staleRunnable!!, nextMinute)
             }
-            val cityNameLabel = label(cityName, 18f, true, infoColor)
+            val cityNameLabel = label(cityName, 18f, true, infoColor).apply {
+                setSingleLine(false)
+                maxLines = Int.MAX_VALUE
+                isHorizontallyScrolling = false
+            }
             staleStatusViews.add(cityNameLabel)
-            addView(cityNameLabel)
+            addView(cityNameLabel, LinearLayout.LayoutParams(-1, -2))
             if (data != null && data.fetchedAt > 0L) {
                 val exactTime = java.text.SimpleDateFormat(
                     "yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA
@@ -1122,13 +1128,22 @@ class WeatherDetailActivity : AppCompatActivity() {
                 addView(updateMetaRow)
             }
         }
-        top.addView(cityInfo, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(actionButton("组件设置") {
+        top.addView(cityInfo, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            marginEnd = dp(8)
+        })
+        // The address column may grow vertically for long names; the two action
+        // buttons remain a compact, fixed-height stack on the right.
+        val settingsColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        settingsColumn.addView(actionButton("组件设置") {
             startActivity(Intent(this@WeatherDetailActivity, WeatherWidgetSettingsActivity::class.java))
-        }, LinearLayout.LayoutParams(-2, dp(38)).apply { marginStart = dp(6) })
-        top.addView(actionButton("页面设置") {
+        }, LinearLayout.LayoutParams(dp(104), dp(36)))
+        settingsColumn.addView(actionButton("页面设置") {
             startActivity(Intent(this@WeatherDetailActivity, WeatherPageSettingsActivity::class.java))
-        }, LinearLayout.LayoutParams(-2, dp(38)).apply { marginStart = dp(6) })
+        }, LinearLayout.LayoutParams(dp(104), dp(36)).apply { topMargin = dp(6) })
+        top.addView(settingsColumn, LinearLayout.LayoutParams(dp(104), -2))
         content.addView(top)
         renderCityBar()
 
