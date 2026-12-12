@@ -783,7 +783,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             cities.forEach { city ->
                 val item = TextView(this).apply {
                     // Show the full location name while choosing, so same-name cities can be distinguished.
-                    text = city.name
+                    text = city.displayName
                     textSize = 15f
                     setTextColor(primaryText)
                     gravity = Gravity.CENTER_VERTICAL
@@ -821,7 +821,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }
                 }
                 pendingSearch = task
-                searchHandler.postDelayed(task, 320L)
+                searchHandler.postDelayed(task, 180L)
             }
             override fun afterTextChanged(s: android.text.Editable?) = Unit
         })
@@ -1045,6 +1045,8 @@ class WeatherDetailActivity : AppCompatActivity() {
         }
         // Keep the complete geocoding name in the address/update area only.
         val cityName = selectedCity?.name ?: data?.city ?: "当前位置"
+        val shortCityName = selectedCity?.displayName
+            ?: cityName.substringBefore(" · ").trim().ifBlank { cityName }
         val cityInfo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val prefs = PreferenceManager.getDefaultSharedPreferences(this@WeatherDetailActivity)
@@ -1235,7 +1237,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         currentWeatherRow.addView(liveWeatherLabel, FrameLayout.LayoutParams(
             -2, -2, Gravity.START or Gravity.CENTER_VERTICAL
         ))
-        currentWeatherRow.addView(label(cityName, 30f, true).apply {
+        currentWeatherRow.addView(label(shortCityName, 30f, true).apply {
             gravity = Gravity.END
             textAlignment = View.TEXT_ALIGNMENT_VIEW_END
             setSingleLine(true)
