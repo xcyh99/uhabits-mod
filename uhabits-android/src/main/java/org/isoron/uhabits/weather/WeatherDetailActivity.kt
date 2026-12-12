@@ -735,99 +735,121 @@ class WeatherDetailActivity : AppCompatActivity() {
     }
 
     private fun addCityDialog() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
         val inputBackground = GradientDrawable().apply {
             setColor(if (darkTheme) Color.rgb(48, 53, 63) else Color.rgb(248, 249, 251))
             cornerRadius = dp(8).toFloat()
             setStroke(dp(1), if (darkTheme) Color.rgb(91, 101, 118) else Color.rgb(210, 216, 224))
         }
         val input = EditText(this).apply {
-            hint = "输入城市名称，例如：南京"
+            hint = "输入地区名称，如：合"
             setSingleLine(true)
             setTextColor(primaryText)
             setHintTextColor(secondaryText)
             background = inputBackground
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            if (android.os.Build.VERSION.SDK_INT >= 21) {
-                backgroundTintList = android.content.res.ColorStateList.valueOf(
-                    if (darkTheme) Color.rgb(91, 101, 118) else Color.rgb(180, 188, 198)
-                )
-            }
         }
+        panel.addView(input, LinearLayout.LayoutParams(-1, dp(48)))
+        panel.addView(label("输入一个或多个汉字，下面会自动列出匹配地区", 12f, color = secondaryText).apply {
+            setPadding(0, dp(7), 0, dp(5))
+        })
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val resultScroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(results)
+        }
+        panel.addView(resultScroll, LinearLayout.LayoutParams(-1, dp(250)))
         val dialog = AlertDialog.Builder(
-            this,
-            if (darkTheme) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
-        )
-            .setTitle("添加常用城市")
-            .setMessage("输入城市名称，系统将自动查找对应位置")
-            .setView(input)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("搜索并添加") { _, _ ->
-                val query = input.text.toString().trim()
-                if (query.isBlank()) {
-                    Toast.makeText(this, "请输入城市名称", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "正在查找城市…", Toast.LENGTH_SHORT).show()
-                    WeatherCityStore.geocode(this, query) { city ->
-                        if (city == null) {
-                            Toast.makeText(this, "没有找到该城市，请换个名称试试", Toast.LENGTH_SHORT).show()
-                        } else {
-                            chooseCity(WeatherCityStore.add(this, city))
-                        }
+            this, if (darkTheme) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
+        ).setTitle("添加天气地区")
+            .setView(panel)
+            .setNegativeButton("关闭", null)
+            .create()
+
+        var requestGeneration = 0
+        var pendingSearch: Runnable? = null
+        val searchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        fun showResults(cities: List<WeatherCity>) {
+            results.removeAllViews()
+            if (cities.isEmpty()) {
+                results.addView(label("没有找到匹配地区", 13f, color = secondaryText).apply {
+                    setPadding(dp(4), dp(12), dp(4), dp(12))
+                })
+                return
+            }
+            cities.forEach { city ->
+                val item = TextView(this).apply {
+                    text = city.name
+                    textSize = 15f
+                    setTextColor(primaryText)
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    background = GradientDrawable().apply {
+                        setColor(if (darkTheme) Color.rgb(43, 49, 59) else Color.rgb(247, 249, 252))
+                        cornerRadius = dp(7).toFloat()
+                    }
+                    setOnClickListener {
+                        val saved = WeatherCityStore.add(this@WeatherDetailActivity, city)
+                        dialog.dismiss()
+                        chooseCity(saved)
                     }
                 }
+                results.addView(item, LinearLayout.LayoutParams(-1, dp(44)).apply {
+                    bottomMargin = dp(5)
+                })
             }
-            .create()
-        dialog.setOnShowListener {
-            if (darkTheme) {
-                dialog.window?.setBackgroundDrawable(
-                    GradientDrawable().apply {
-                        setColor(Color.rgb(34, 38, 46))
-                        cornerRadius = dp(12).toFloat()
-                        setStroke(dp(1), Color.rgb(75, 82, 95))
+        }
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                pendingSearch?.let(searchHandler::removeCallbacks)
+                val query = s?.toString()?.trim().orEmpty()
+                val generation = ++requestGeneration
+                results.removeAllViews()
+                if (query.isBlank()) return
+                results.addView(label("正在查找地区…", 13f, color = secondaryText).apply {
+                    setPadding(dp(4), dp(12), dp(4), dp(12))
+                })
+                val task = Runnable {
+                    WeatherCityStore.geocode(this@WeatherDetailActivity, query) { cities ->
+                        if (!dialog.isShowing || generation != requestGeneration) return@geocode
+                        showResults(cities)
                     }
-                )
+                }
+                pendingSearch = task
+                searchHandler.postDelayed(task, 320L)
             }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        dialog.setOnShowListener {
+            if (darkTheme) dialog.window?.setBackgroundDrawable(
+                GradientDrawable().apply {
+                    setColor(Color.rgb(34, 38, 46))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), Color.rgb(75, 82, 95))
+                }
+            )
             val titleId = resources.getIdentifier("alertTitle", "id", "android")
-            if (titleId != 0) {
-                dialog.findViewById<TextView>(titleId)?.setTextColor(primaryText)
-            }
-            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(secondaryText)
+            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(primaryText)
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(
                 if (darkTheme) Color.rgb(190, 198, 210) else Color.rgb(70, 91, 112)
             )
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(
-                if (darkTheme) Color.rgb(135, 198, 160) else Color.rgb(45, 120, 82)
-            )        }
+            input.requestFocus()
+        }
+        dialog.setOnDismissListener { pendingSearch?.let(searchHandler::removeCallbacks) }
         dialog.show()
     }
 
     private fun removeCityDialog(city: WeatherCity) {
-        val dialog = AlertDialog.Builder(
-            this, if (darkTheme) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
-        )
-            .setTitle("移除常用城市")
-            .setMessage("要从快捷城市栏移除「${city.name}」吗？")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("移除") { _, _ ->
-                WeatherCityStore.remove(this, city)
-                if (selectedCity == city) {
-                    WeatherCityStore.cities(this).firstOrNull()?.let { chooseCity(it) }
-                        ?: run { selectedCity = null; snapshot = null; render() }
-                } else render()
-            }
-            .create()
-        dialog.setOnShowListener {
-            val titleId = resources.getIdentifier("alertTitle", "id", "android")
-            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(primaryText)
-            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(secondaryText)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(
-                if (darkTheme) Color.rgb(190, 198, 210) else Color.rgb(70, 91, 112)
-            )
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(
-                if (darkTheme) Color.rgb(255, 145, 145) else Color.rgb(190, 45, 45)
-            )
-        }
-        dialog.show()
+        // Removing a saved city is deliberately a one-tap action; no confirmation dialog.
+        WeatherCityStore.remove(this, city)
+        if (selectedCity == city) {
+            WeatherCityStore.cities(this).firstOrNull()?.let { chooseCity(it) }
+                ?: run { selectedCity = null; snapshot = null; render() }
+        } else render()
     }
 
     private fun renderCityBar() {
@@ -1198,18 +1220,6 @@ class WeatherDetailActivity : AppCompatActivity() {
         currentWeatherRow.addView(liveWeatherLabel, FrameLayout.LayoutParams(
             -2, -2, Gravity.START or Gravity.CENTER_VERTICAL
         ))
-        val today = WeatherRepository.todayDate()
-        val todayMonthDay = today.substring(5, 7) + "/" + today.substring(8, 10)
-        val todayWeekday = java.util.Calendar.getInstance(
-            java.util.TimeZone.getTimeZone("Asia/Shanghai")
-        ).get(java.util.Calendar.DAY_OF_WEEK)
-        val weekdayCharacter = arrayOf("日", "一", "二", "三", "四", "五", "六")[todayWeekday - 1]
-        currentWeatherRow.addView(label(
-            "$todayMonthDay $weekdayCharacter", 14f, true, secondaryText
-        ).apply {
-            gravity = Gravity.CENTER
-            setSingleLine(true)
-        }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         currentWeatherRow.addView(label(cityName, 30f, true).apply {
             gravity = Gravity.END
             textAlignment = View.TEXT_ALIGNMENT_VIEW_END
