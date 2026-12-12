@@ -74,6 +74,7 @@ on:
       - 115.25-floating-settings-compact
       - 115.26-floating-width-widget-open
       - 115.27-bigclock-fullscreen-preview
+      - 115.29-bigclock-control-layout
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
