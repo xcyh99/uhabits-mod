@@ -418,7 +418,6 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 for (i in 1 until item.childCount) item.getChildAt(i).visibility = if (expand) View.VISIBLE else View.GONE
                 arrow.text = if (expand) "▴" else "▾"
             }
-            (itemHeader as? TextView)?.text = "悬浮时钟 " + (index + 1) + "   ·   " + (if (visible) "显示中" else "未显示") + "   " + (if (expandThisClock) "▴" else "▾")
             addManagementCard(item, 8)
         }
 
