@@ -208,15 +208,23 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 .putBoolean(key("reset_zero"), false)
                 .putBoolean(key("running"), true).apply()
         } else {
-            val targetAt = state.getLong(key("target_at"), 0L)
+            var targetAt = state.getLong(key("target_at"), 0L)
             if (targetAt <= 0L) {
-                Toast.makeText(this, "请先设置倒计时目标时间", Toast.LENGTH_SHORT).show()
-                return
+                // Match the detail page: a saved duration can recreate a target
+                // when the absolute target was cleared by legacy state or migration.
+                val savedDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
+                if (savedDuration > 0L) {
+                    targetAt = System.currentTimeMillis() + savedDuration
+                    state.edit().putLong(key("target_at"), targetAt).apply()
+                } else {
+                    Toast.makeText(this, "请先设置倒计时时长或目标时间", Toast.LENGTH_SHORT).show()
+                    return
+                }
             }
             val savedBase = state.getLong(key("base"), state.getLong(key("duration"), 0L))
             val base = if (savedBase > 0L) savedBase else calculateFromTimePoint("target_at")
             if (base <= 0L) {
-                Toast.makeText(this, "目标时间已到，请重新设置", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "目标时间已到，请重新设置或校准", Toast.LENGTH_SHORT).show()
                 return
             }
             state.edit().putLong(key("base"), base)
