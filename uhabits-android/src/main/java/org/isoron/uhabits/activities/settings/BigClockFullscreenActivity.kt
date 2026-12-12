@@ -200,9 +200,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 state.edit().putLong(key("start_at"), startAt).putLong(key("base"), 0L).apply()
             }
             val base = state.getLong(key("base"), 0L)
-            val resumedBase = if (base == 0L) calculateFromTimePoint("start_at") else base
+            val resetZero = state.getBoolean(key("reset_zero"), false)
+            val resumedBase = if (resetZero) 0L else if (base == 0L) calculateFromTimePoint("start_at") else base
             state.edit().putLong(key("base"), resumedBase)
-                .putLong(key("anchor"), startAnchorForTimePoint("start_at"))
+                .putLong(key("anchor"), if (resetZero) SystemClock.elapsedRealtime() else startAnchorForTimePoint("start_at"))
+                .putBoolean(key("reset_zero"), false)
                 .putBoolean(key("running"), true).apply()
         } else {
             val targetAt = state.getLong(key("target_at"), 0L)
@@ -228,6 +230,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             // Reset elapsed display to zero while preserving the original start_at.
             state.edit().putLong(key("base"), 0L)
                 .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putBoolean(key("reset_zero"), true)
                 .putBoolean(key("running"), false).apply()
         } else if (mode == "down") {
             // Restore the original configured duration; keep target_at for Calibrate.
