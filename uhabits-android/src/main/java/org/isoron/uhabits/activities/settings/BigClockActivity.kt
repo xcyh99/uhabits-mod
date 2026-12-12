@@ -353,14 +353,16 @@ class BigClockActivity : AppCompatActivity() {
         })
         editor.addView(label("从设定的时间点累计到现在", secondary))
         addCompactButtonRow(
+            "全屏", { openFullscreen() },
             if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
             { toggleStopwatch() },
-            "校准",
-            { calibrateTimePoint("start_at", false) },
-            firstEmphasized = true
+            firstEmphasisColor = FULLSCREEN_BLUE,
+            secondEmphasized = true
         )
-        addCompactButtonRow("重置", { resetStopwatch() }, "全屏", { openFullscreen() },
-            secondEmphasisColor = FULLSCREEN_BLUE)
+        addCompactButtonRow(
+            "校准", { calibrateTimePoint("start_at", false) },
+            "重置", { resetStopwatch() }
+        )
     }
 
     private fun buildCountdownEditor(primary: Int, secondary: Int) {
@@ -371,14 +373,16 @@ class BigClockActivity : AppCompatActivity() {
         )
         editor.addView(label("可直接设置持续时长，也可指定具体结束日期和时间", secondary))
         addCompactButtonRow(
+            "全屏", { openFullscreen() },
             if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
             { toggleCountdown() },
-            "校准",
-            { calibrateTimePoint("target_at", true) },
-            firstEmphasized = true
+            firstEmphasisColor = FULLSCREEN_BLUE,
+            secondEmphasized = true
         )
-        addCompactButtonRow("重置", { resetCountdown() }, "全屏", { openFullscreen() },
-            secondEmphasisColor = FULLSCREEN_BLUE)
+        addCompactButtonRow(
+            "校准", { calibrateTimePoint("target_at", true) },
+            "重置", { resetCountdown() }
+        )
     }
 
     private fun openFullscreen() {
@@ -393,16 +397,18 @@ class BigClockActivity : AppCompatActivity() {
         secondText: String,
         secondAction: () -> Unit,
         firstEmphasized: Boolean = false,
-        secondEmphasisColor: Int? = null
+        secondEmphasisColor: Int? = null,
+        firstEmphasisColor: Int? = null,
+        secondEmphasized: Boolean = false
     ): Button {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val firstButton = compactButton(firstText, emphasized = firstEmphasized, action = firstAction)
+        val firstButton = compactButton(firstText, emphasized = firstEmphasized, emphasisColor = firstEmphasisColor, action = firstAction)
         row.addView(firstButton,
             LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
-        row.addView(compactButton(secondText, emphasisColor = secondEmphasisColor, action = secondAction),
+        row.addView(compactButton(secondText, emphasized = secondEmphasized, emphasisColor = secondEmphasisColor, action = secondAction),
             LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
         editor.addView(row, LinearLayout.LayoutParams(-1, dp(40)).apply {
             topMargin = dp(3)
