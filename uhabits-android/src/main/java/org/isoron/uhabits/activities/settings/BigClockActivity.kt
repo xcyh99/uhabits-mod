@@ -1123,6 +1123,7 @@ class BigClockActivity : AppCompatActivity() {
         val base = calculateFromTimePoint(field, timestamp)
         state.edit().putLong(key("base"), base).putLong(key("anchor"), if (down) SystemClock.elapsedRealtime() else startAnchorForTimePoint(field))
             .putBoolean(key("running"), running && (!down || base > 0L))
+            .putBoolean(key("reset_zero"), false)
             .apply()
         // Calibration changes the live remaining/elapsed base, but must not
         // overwrite the original countdown duration used by Reset.
@@ -1167,12 +1168,15 @@ class BigClockActivity : AppCompatActivity() {
         } else {
             if (state.getLong(key("start_at"), 0L) <= 0L) {
                 val now = System.currentTimeMillis()
-                state.edit().putLong(key("start_at"), now).putLong(key("base"), 0L).apply()
+                state.edit().putLong(key("start_at"), now).putLong(key("base"), 0L).putBoolean(key("reset_zero"), false).apply()
             }
             val startAt = state.getLong(key("start_at"), 0L)
             val base = state.getLong(key("base"), 0L)
-            val resumedBase = if (base == 0L && startAt > 0L) calculateFromTimePoint("start_at", startAt) else base
-            state.edit().putLong(key("base"), resumedBase).putLong(key("anchor"), startAnchorForTimePoint("start_at"))
+            val resetZero = state.getBoolean(key("reset_zero"), false)
+            val resumedBase = if (resetZero) 0L else if (base == 0L && startAt > 0L) calculateFromTimePoint("start_at", startAt) else base
+            state.edit().putLong(key("base"), resumedBase)
+                .putLong(key("anchor"), if (resetZero) SystemClock.elapsedRealtime() else startAnchorForTimePoint("start_at"))
+                .putBoolean(key("reset_zero"), false)
                 .putBoolean(key("running"), true).apply()
         }
         sync()
@@ -1183,6 +1187,7 @@ class BigClockActivity : AppCompatActivity() {
         // Reset means clear the elapsed display, not recalibrate from start_at.
         // Keep start_at intact so the user can still use Calibrate later.
         state.edit().putLong(key("base"), 0L).putLong(key("anchor"), SystemClock.elapsedRealtime())
+            .putBoolean(key("reset_zero"), true)
             .putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
