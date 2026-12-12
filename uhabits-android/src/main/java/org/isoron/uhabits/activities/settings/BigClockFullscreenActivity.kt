@@ -28,7 +28,7 @@ import java.util.TimeZone
  */
 class BigClockFullscreenActivity : AppCompatActivity() {
 
-    private val state by lazy { getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE) }
+    private val state by lazy { getSharedPreferences("big_clock_state", MODE_PRIVATE) }
     private val handler = Handler(Looper.getMainLooper())
 
     private var mode = "clock"
@@ -134,7 +134,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val availableHeight = (view.height - dp(2)).coerceAtLeast(1).toFloat()
         val paint = Paint(view.paint)
         paint.textSize = 1f
-        val widthAtOneSp = paint.measureText("88").coerceAtLeast(1f)
+        val sample = view.text?.toString()?.ifBlank { "88" } ?: "88"
+        val widthAtOneSp = paint.measureText(sample).coerceAtLeast(1f)
         val heightAtOneSp = (paint.fontMetrics.descent - paint.fontMetrics.ascent).coerceAtLeast(1f)
         val sizePx = minOf(availableWidth * 0.985f / widthAtOneSp, availableHeight * 0.97f / heightAtOneSp)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
@@ -182,6 +183,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun calculateFromTimePoint(field: String): Long {
         val timestamp = state.getLong(key(field), 0L)
+        if (timestamp <= 0L) return 0L
         val difference = if (field == "start_at") System.currentTimeMillis() - timestamp
             else timestamp - System.currentTimeMillis()
         return difference.coerceIn(0L, 999L * 60L * 60L * 1000L)
@@ -209,7 +211,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 Toast.makeText(this, "请先设置倒计时目标时间", Toast.LENGTH_SHORT).show()
                 return
             }
-            val base = calculateFromTimePoint("target_at")
+            val savedBase = state.getLong(key("base"), state.getLong(key("duration"), 0L))
+            val base = if (savedBase > 0L) savedBase else calculateFromTimePoint("target_at")
             if (base <= 0L) {
                 Toast.makeText(this, "目标时间已到，请重新设置", Toast.LENGTH_SHORT).show()
                 return
@@ -289,6 +292,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstDigits.text = first
         secondDigits.text = second
         seconds.text = third
+        fitDigit(firstDigits)
+        fitDigit(secondDigits)
     }
 
     override fun onResume() {
