@@ -79,6 +79,7 @@ on:
       - 115.31-weather-detail-open-fix
       - 115.32-weather-detail-alignment
       - 115.33-weather-forecast-range-setting
+      - 115.34-weather-city-overrides-and-picker
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -302,6 +303,7 @@ jobs:
             115.30-combined-weather-bigclock) OUTPUT_NAME="ShiziHabits-115.30.apk" ;;
             115.31-weather-detail-open-fix) OUTPUT_NAME="ShiziHabits-115.31.apk" ;;
             115.33-weather-forecast-range-setting) OUTPUT_NAME="ShiziHabits-115.33.apk" ;;
+            115.34-weather-city-overrides-and-picker) OUTPUT_NAME="ShiziHabits-115.34.apk" ;;
             115.32-weather-detail-alignment) OUTPUT_NAME="ShiziHabits-115.32.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
