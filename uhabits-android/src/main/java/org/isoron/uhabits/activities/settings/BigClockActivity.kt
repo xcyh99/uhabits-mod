@@ -256,14 +256,14 @@ class BigClockActivity : AppCompatActivity() {
         }
 
         if (mode == "clock" || mode == "up" || mode == "down") {
-            editor.addView(label("悬浮时钟", secondary))
             val floatingPrefs = getSharedPreferences("floating_timer_multi", MODE_PRIVATE)
             val matchingId = floatingPrefs.getStringSet("ids", emptySet())?.firstOrNull {
                 floatingPrefs.getString("clock_" + it + "_mode", "down") == mode &&
                     floatingPrefs.getInt("clock_" + it + "_group", 0) == group
             }
             var visible = matchingId?.let { floatingPrefs.getBoolean("clock_" + it + "_visible", false) } ?: false
-            addCompactButtonRow(
+            lateinit var visibilityButton: Button
+            visibilityButton = addCompactButtonRow(
                 if (visible) "隐藏本组全部时钟" else "显示本组全部时钟",
                 {
                     val intent = android.content.Intent(this, FloatingTimerService::class.java)
@@ -272,7 +272,7 @@ class BigClockActivity : AppCompatActivity() {
                         .putExtra(FloatingTimerService.EXTRA_GROUP, group)
                     if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                     visible = !visible
-                    rebuildEditor()
+                    visibilityButton.text = if (visible) "隐藏本组全部时钟" else "显示本组全部时钟"
                 },
                 "设置本组悬浮时钟",
                 {
@@ -394,26 +394,28 @@ class BigClockActivity : AppCompatActivity() {
         secondAction: () -> Unit,
         firstEmphasized: Boolean = false,
         secondEmphasisColor: Int? = null
-    ) {
+    ): Button {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        row.addView(compactButton(firstText, firstEmphasized, firstAction),
+        val firstButton = compactButton(firstText, emphasized = firstEmphasized, action = firstAction)
+        row.addView(firstButton,
             LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
-        row.addView(compactButton(secondText, false, secondAction, secondEmphasisColor),
+        row.addView(compactButton(secondText, emphasisColor = secondEmphasisColor, action = secondAction),
             LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
         editor.addView(row, LinearLayout.LayoutParams(-1, dp(40)).apply {
             topMargin = dp(3)
             bottomMargin = dp(3)
         })
+        return firstButton
     }
 
     private fun compactButton(
         text: String,
         emphasized: Boolean = false,
-        action: () -> Unit,
-        emphasisColor: Int? = null
+        emphasisColor: Int? = null,
+        action: () -> Unit
     ) = Button(this).apply {
         val highlighted = emphasized || emphasisColor != null
         val highlightColor = emphasisColor ?: 0xFF514078.toInt()
