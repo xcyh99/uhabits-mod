@@ -248,7 +248,11 @@ class BigClockActivity : AppCompatActivity() {
         }
 
         if (mode == "clock") {
-            editor.addView(compactButton("全屏显示", emphasized = true) { openFullscreen() })
+            addCompactButtonRow(
+                "保存第${group + 1}组城市", { saveCity() },
+                "全屏", { openFullscreen() },
+                secondEmphasisColor = FULLSCREEN_BLUE
+            )
         }
 
         if (mode == "clock" || mode == "up" || mode == "down") {
@@ -259,22 +263,24 @@ class BigClockActivity : AppCompatActivity() {
                     floatingPrefs.getInt("clock_" + it + "_group", 0) == group
             }
             var visible = matchingId?.let { floatingPrefs.getBoolean("clock_" + it + "_visible", false) } ?: false
-            lateinit var visibilityButton: Button
-            visibilityButton = button(if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟") {
-                val intent = android.content.Intent(this, FloatingTimerService::class.java)
-                    .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
-                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                    .putExtra(FloatingTimerService.EXTRA_GROUP, group)
-                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-                visible = !visible
-                visibilityButton.text = if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟"
-            }
-            editor.addView(visibilityButton)
-            editor.addView(button("设置本组悬浮时钟") {
-                startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
-                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                    .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-            })
+            addCompactButtonRow(
+                if (visible) "隐藏本组全部时钟" else "显示本组全部时钟",
+                {
+                    val intent = android.content.Intent(this, FloatingTimerService::class.java)
+                        .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
+                        .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                        .putExtra(FloatingTimerService.EXTRA_GROUP, group)
+                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                    visible = !visible
+                    rebuildEditor()
+                },
+                "设置本组悬浮时钟",
+                {
+                    startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
+                        .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                        .putExtra(FloatingTimerService.EXTRA_GROUP, group))
+                }
+            )
         }
     }
 
@@ -311,32 +317,33 @@ class BigClockActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(dp(4), dp(3), dp(4), dp(6))
         })
-        editor.addView(button("保存第${group + 1}组城市") {
-            val typedName = cityName?.text?.toString()?.trim().orEmpty()
-            if (typedName.isBlank()) {
-                Toast.makeText(this, "请输入城市名称", Toast.LENGTH_SHORT).show()
-                return@button
-            }
-            val option = CITY_OPTIONS.firstOrNull { it.name.equals(typedName, true) }
-                ?: CITY_OPTIONS.firstOrNull { it.name.startsWith(typedName, true) }
-            val oldName = state.getString(key("city_name"), "") ?: ""
-            val oldZone = state.getString(key("city_zone"), "") ?: ""
-            val zone = when {
-                typedName == "本地时间" -> TimeZone.getDefault().id
-                option != null -> option.zone
-                typedName == oldName && oldZone.isNotBlank() -> oldZone
-                else -> null
-            }
-            if (zone == null) {
-                cityName?.showDropDown()
-                Toast.makeText(this, "请从自动补全列表中选择一个城市", Toast.LENGTH_LONG).show()
-                return@button
-            }
-            val displayName = option?.name ?: typedName
-            state.edit().putString(key("city_name"), displayName).putString(key("city_zone"), zone).apply()
-            sync()
-            Toast.makeText(this, "已保存：$displayName", Toast.LENGTH_SHORT).show()
-        })
+    }
+
+    private fun saveCity() {
+        val typedName = cityName?.text?.toString()?.trim().orEmpty()
+        if (typedName.isBlank()) {
+            Toast.makeText(this, "请输入城市名称", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val option = CITY_OPTIONS.firstOrNull { it.name.equals(typedName, true) }
+            ?: CITY_OPTIONS.firstOrNull { it.name.startsWith(typedName, true) }
+        val oldName = state.getString(key("city_name"), "") ?: ""
+        val oldZone = state.getString(key("city_zone"), "") ?: ""
+        val zone = when {
+            typedName == "本地时间" -> TimeZone.getDefault().id
+            option != null -> option.zone
+            typedName == oldName && oldZone.isNotBlank() -> oldZone
+            else -> null
+        }
+        if (zone == null) {
+            cityName?.showDropDown()
+            Toast.makeText(this, "请从自动补全列表中选择一个城市", Toast.LENGTH_LONG).show()
+            return
+        }
+        val displayName = option?.name ?: typedName
+        state.edit().putString(key("city_name"), displayName).putString(key("city_zone"), zone).apply()
+        sync()
+        Toast.makeText(this, "已保存：$displayName", Toast.LENGTH_SHORT).show()
     }
 
     private fun buildStopwatchEditor(primary: Int, secondary: Int) {
@@ -352,7 +359,8 @@ class BigClockActivity : AppCompatActivity() {
             { calibrateTimePoint("start_at", false) },
             firstEmphasized = true
         )
-        addCompactButtonRow("重置", { resetStopwatch() }, "全屏", { openFullscreen() })
+        addCompactButtonRow("重置", { resetStopwatch() }, "全屏", { openFullscreen() },
+            secondEmphasisColor = FULLSCREEN_BLUE)
     }
 
     private fun buildCountdownEditor(primary: Int, secondary: Int) {
@@ -369,7 +377,8 @@ class BigClockActivity : AppCompatActivity() {
             { calibrateTimePoint("target_at", true) },
             firstEmphasized = true
         )
-        addCompactButtonRow("重置", { resetCountdown() }, "全屏", { openFullscreen() })
+        addCompactButtonRow("重置", { resetCountdown() }, "全屏", { openFullscreen() },
+            secondEmphasisColor = FULLSCREEN_BLUE)
     }
 
     private fun openFullscreen() {
@@ -383,7 +392,8 @@ class BigClockActivity : AppCompatActivity() {
         firstAction: () -> Unit,
         secondText: String,
         secondAction: () -> Unit,
-        firstEmphasized: Boolean = false
+        firstEmphasized: Boolean = false,
+        secondEmphasisColor: Int? = null
     ) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -391,7 +401,7 @@ class BigClockActivity : AppCompatActivity() {
         }
         row.addView(compactButton(firstText, firstEmphasized, firstAction),
             LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
-        row.addView(compactButton(secondText, false, secondAction),
+        row.addView(compactButton(secondText, false, secondAction, secondEmphasisColor),
             LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
         editor.addView(row, LinearLayout.LayoutParams(-1, dp(40)).apply {
             topMargin = dp(3)
@@ -402,13 +412,16 @@ class BigClockActivity : AppCompatActivity() {
     private fun compactButton(
         text: String,
         emphasized: Boolean = false,
-        action: () -> Unit
+        action: () -> Unit,
+        emphasisColor: Int? = null
     ) = Button(this).apply {
+        val highlighted = emphasized || emphasisColor != null
+        val highlightColor = emphasisColor ?: 0xFF514078.toInt()
         this.text = text
         textSize = 13f
         isAllCaps = false
         gravity = Gravity.CENTER
-        setTextColor(if (emphasized) Color.WHITE else primaryColor())
+        setTextColor(if (highlighted) Color.WHITE else primaryColor())
         setPadding(dp(8), dp(2), dp(8), dp(2))
         minHeight = 0
         minimumHeight = 0
@@ -417,9 +430,9 @@ class BigClockActivity : AppCompatActivity() {
         stateListAnimator = null
         background = GradientDrawable().apply {
             cornerRadius = dp(8).toFloat()
-            if (emphasized) {
-                setColor(0xFF514078.toInt())
-                setStroke(dp(1), 0xFF514078.toInt())
+            if (highlighted) {
+                setColor(highlightColor)
+                setStroke(dp(1), highlightColor)
             } else {
                 setColor(if (isDarkTheme()) 0xFF29262F.toInt() else 0xFFF5F2F8.toInt())
                 setStroke(dp(1), if (isDarkTheme()) 0xFF514B5B.toInt() else 0xFFD9D1E2.toInt())
@@ -1003,5 +1016,6 @@ class BigClockActivity : AppCompatActivity() {
         const val EXTRA_OPEN_MODE = "big_clock_open_mode"
         const val EXTRA_OPEN_GROUP = "big_clock_open_group"
         const val PREFS = "big_clock_state"
+        private const val FULLSCREEN_BLUE = 0xFF2878D0.toInt()
     }
 }
