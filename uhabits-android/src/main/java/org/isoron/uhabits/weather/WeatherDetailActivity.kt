@@ -476,7 +476,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         }.time)
     }.getOrNull()
 
-    private fun label(text: String, size: Float = 14f, bold: Boolean = false, color: Int = primaryText): TextView =
+    private fun label(text: CharSequence, size: Float = 14f, bold: Boolean = false, color: Int = primaryText): TextView =
         TextView(this).apply {
             this.text = text
             textSize = size
