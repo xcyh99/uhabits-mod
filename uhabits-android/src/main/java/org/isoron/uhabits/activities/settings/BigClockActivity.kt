@@ -913,19 +913,24 @@ class BigClockActivity : AppCompatActivity() {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, dp(4), 0, dp(4))
+                    setPadding(0, dp(1), 0, dp(1))
                 }
                 val moment = TextView(this).apply {
                     text = formatter.format(java.util.Date(timestamp)) +
-                        "\\n原始组别：" + groupName(originalMode, originalGroup)
-                    textSize = 14f
+                        "\n原始组别：" + groupName(originalMode, originalGroup)
+                    textSize = 13f
                     setTextColor(primaryColor())
-                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    includeFontPadding = false
                     setOnClickListener { showTargetHistoryGroupChoice(timestamp, originalMode, originalGroup) }
                 }
-                row.addView(moment, LinearLayout.LayoutParams(0, dp(58), 1f))
+                row.addView(moment, LinearLayout.LayoutParams(0, dp(46), 1f))
                 val delete = Button(this).apply {
                     text = "删除"
+                    textSize = 12f
+                    minHeight = dp(32)
+                    minWidth = dp(48)
+                    setPadding(dp(5), 0, dp(5), 0)
                     setTextColor(0xFFE05252.toInt())
                     setOnClickListener {
                         history.remove(i)
@@ -936,7 +941,7 @@ class BigClockActivity : AppCompatActivity() {
                         }
                     }
                 }
-                row.addView(delete, LinearLayout.LayoutParams(dp(64), dp(44)))
+                row.addView(delete, LinearLayout.LayoutParams(dp(54), dp(36)))
                 list.addView(row, LinearLayout.LayoutParams(-1, -2))
                 if (i < history.length() - 1) {
                     list.addView(View(this).apply {
@@ -969,13 +974,39 @@ class BigClockActivity : AppCompatActivity() {
             }
         }.toTypedArray()
 
+        val choiceAdapter = object : ArrayAdapter<String>(
+            this, android.R.layout.simple_list_item_1, choices
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val row = (convertView as? TextView) ?: TextView(this@BigClockActivity)
+                row.text = getItem(position)
+                row.textSize = 15f
+                row.setTextColor(primaryColor())
+                row.setPadding(dp(18), dp(11), dp(18), dp(11))
+                if (position == 0) {
+                    val label = "★ 放回原组"
+                    val full = row.text.toString()
+                    val start = full.indexOf(label)
+                    if (start >= 0) {
+                        val styled = android.text.SpannableString(full)
+                        styled.setSpan(
+                            android.text.style.ForegroundColorSpan(0xFF2E9D65.toInt()),
+                            start, start + label.length,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        row.text = styled
+                    }
+                }
+                return row
+            }
+        }
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(
-                formatterForTarget(timestamp) + "\\n" +
+                formatterForTarget(timestamp) + "\n" +
                     (if (targetMode == "down") "未来时刻 · 只匹配倒计时" else "已到/过去时刻 · 只匹配正计时")
             )
-            .setItems(choices) { _, index ->
-                val chosenGroup = if (index == 0) targetGroup else index
+            .setAdapter(choiceAdapter) { _, index ->
+                val chosenGroup = if (index == 0) targetGroup else availableGroups[index]
                 applyHistoricalTarget(timestamp, targetMode, chosenGroup, originalMode, originalGroup)
             }
             .setNegativeButton("取消", null)
