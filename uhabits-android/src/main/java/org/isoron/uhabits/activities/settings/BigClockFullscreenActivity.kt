@@ -86,7 +86,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         seconds = TextView(this).apply {
             text = "00"
-            textSize = 21f
+            textSize = 17f
             gravity = Gravity.CENTER
             includeFontPadding = false
             setTextColor(0xFFE0E0E0.toInt())
