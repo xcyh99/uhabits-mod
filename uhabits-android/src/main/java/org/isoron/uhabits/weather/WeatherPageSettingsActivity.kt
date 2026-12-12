@@ -237,7 +237,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                 }
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
-            cityRow.addView(cityDaysSpinner, LinearLayout.LayoutParams(dp(118), dp(44)))
+            cityRow.addView(cityDaysSpinner, LinearLayout.LayoutParams(dp(140), dp(44)))
             cityRow.addView(TextView(this).apply {
                 text = "删除"
                 textSize = 13f
@@ -268,7 +268,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                     }
                     dialog.show()
                 }
-            }, LinearLayout.LayoutParams(-2, dp(42)))
+            }, LinearLayout.LayoutParams(dp(56), dp(42)))
             cityList.addView(cityRow)
         }
         cityCard.addView(cityList)
@@ -277,7 +277,9 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             cityList.visibility = if (expanded) View.VISIBLE else View.GONE
             cityHeader.text = if (expanded) "常用城市管理  ▴" else "常用城市管理  ▾"
         }
-        root.addView(cityCard, LinearLayout.LayoutParams(-1, -2))
+        root.addView(cityCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
 
         val currentTimeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
