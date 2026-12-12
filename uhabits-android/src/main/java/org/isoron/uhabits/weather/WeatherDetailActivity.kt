@@ -783,7 +783,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             cities.forEach { city ->
                 val item = TextView(this).apply {
                     // Show the full location name while choosing, so same-name cities can be distinguished.
-                    text = city.displayName
+                    text = city.name
                     textSize = 15f
                     setTextColor(primaryText)
                     gravity = Gravity.CENTER_VERTICAL
