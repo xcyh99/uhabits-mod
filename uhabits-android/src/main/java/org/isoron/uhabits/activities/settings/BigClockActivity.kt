@@ -1124,7 +1124,8 @@ class BigClockActivity : AppCompatActivity() {
         state.edit().putLong(key("base"), base).putLong(key("anchor"), if (down) SystemClock.elapsedRealtime() else startAnchorForTimePoint(field))
             .putBoolean(key("running"), running && (!down || base > 0L))
             .apply()
-        if (down) state.edit().putLong(key("duration"), base).apply()
+        // Calibration changes the live remaining/elapsed base, but must not
+        // overwrite the original countdown duration used by Reset.
         sync()
         rebuildEditor()
         Toast.makeText(this, "已按当前时间校准", Toast.LENGTH_SHORT).show()
@@ -1179,9 +1180,9 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun resetStopwatch() {
-        val startAt = state.getLong(key("start_at"), 0L)
-        val base = if (startAt > 0L) calculateFromTimePoint("start_at", startAt) else 0L
-        state.edit().putLong(key("base"), base).putLong(key("anchor"), SystemClock.elapsedRealtime())
+        // Reset means clear the elapsed display, not recalibrate from start_at.
+        // Keep start_at intact so the user can still use Calibrate later.
+        state.edit().putLong(key("base"), 0L).putLong(key("anchor"), SystemClock.elapsedRealtime())
             .putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
@@ -1213,10 +1214,11 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun resetCountdown() {
-        val targetAt = state.getLong(key("target_at"), 0L)
-        val base = if (targetAt > 0L) calculateFromTimePoint("target_at", targetAt) else 0L
-        state.edit().putLong(key("duration"), base).putLong(key("base"), base)
-            .putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), false).apply()
+        // Restore the originally configured duration. Calibration must not replace it.
+        val originalDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
+        state.edit().putLong(key("base"), originalDuration)
+            .putLong(key("anchor"), SystemClock.elapsedRealtime())
+            .putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
     }
