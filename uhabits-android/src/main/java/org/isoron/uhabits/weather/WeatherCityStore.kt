@@ -190,8 +190,8 @@ object WeatherCityStore {
                         "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=20&language=$language&format=json"
                     ).openConnection() as HttpURLConnection
                     try {
-                        connection.connectTimeout = 6000
-                        connection.readTimeout = 6000
+                        connection.connectTimeout = 2200
+                        connection.readTimeout = 2200
                         val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                         val results = json.optJSONArray("results") ?: JSONArray()
                         return (0 until results.length()).mapNotNull { index ->
@@ -251,10 +251,14 @@ object WeatherCityStore {
 
                 val executor = java.util.concurrent.Executors.newFixedThreadPool(6)
                 try {
+                    val containsCjk = cleanQuery.any { Character.UnicodeScript.of(it.code) in setOf(
+                        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
+                        Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL
+                    ) }
+                    val language = if (containsCjk) "zh" else "en"
                     val tasks = searchTerms.flatMap { term ->
                         listOf(
-                            executor.submit<List<WeatherCity>> { openMeteoSearch(term, "zh") },
-                            executor.submit<List<WeatherCity>> { openMeteoSearch(term, "en") },
+                            executor.submit<List<WeatherCity>> { openMeteoSearch(term, language) },
                             executor.submit<List<WeatherCity>> { photonSearch(term) }
                         )
                     }
