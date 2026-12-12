@@ -750,7 +750,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         val updated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(snapshot.fetchedAt))
         val elapsedHours = ((now - snapshot.fetchedAt).coerceAtLeast(0L) / (60L * 60L * 1000L)).toInt()
         val elapsedLabel = if (elapsedHours < 1) "刚刚" else "${elapsedHours.coerceAtMost(999)}H"
-        applyLeftHeaderPriority(snapshot.city, updated, elapsedLabel)
+        applyLeftHeaderPriority(snapshot.city.substringBefore(" · ").trim().ifBlank { snapshot.city }, updated, elapsedLabel)
         views.setTextColor(R.id.weather_city, statusColor)
         views.setTextColor(R.id.weather_updated, statusColor)
         views.setTextColor(R.id.weather_elapsed, statusColor)
@@ -801,7 +801,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
         applyHeaderPriorityLayout(
             context, views, widgetWidthDp, headerHeightDp,
-            snapshot.city.take(3), updated, selectedWeatherText, highText, lowText,
+            snapshot.city.substringBefore(" · ").trim().ifBlank { snapshot.city }.take(3), updated, selectedWeatherText, highText, lowText,
             selectedHumidity?.toString() ?: "--", selectedRainProbability?.toString() ?: "--",
             noonWind?.toString() ?: "--"
         )
