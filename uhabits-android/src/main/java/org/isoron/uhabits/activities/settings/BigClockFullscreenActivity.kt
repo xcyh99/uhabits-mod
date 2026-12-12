@@ -217,7 +217,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 return
             }
             state.edit().putLong(key("base"), base)
-                .putLong(key("duration"), base)
                 .putLong(key("anchor"), SystemClock.elapsedRealtime())
                 .putBoolean(key("running"), true).apply()
         }
@@ -226,13 +225,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun resetTimer() {
         if (mode == "up") {
-            val base = calculateFromTimePoint("start_at")
-            state.edit().putLong(key("base"), base)
+            // Reset elapsed display to zero while preserving the original start_at.
+            state.edit().putLong(key("base"), 0L)
                 .putLong(key("anchor"), SystemClock.elapsedRealtime())
                 .putBoolean(key("running"), false).apply()
         } else if (mode == "down") {
-            val base = calculateFromTimePoint("target_at")
-            state.edit().putLong(key("duration"), base).putLong(key("base"), base)
+            // Restore the original configured duration; keep target_at for Calibrate.
+            val originalDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
+            state.edit().putLong(key("base"), originalDuration)
                 .putLong(key("anchor"), SystemClock.elapsedRealtime())
                 .putBoolean(key("running"), false).apply()
         }
