@@ -1,89 +1,306 @@
 package org.isoron.uhabits.activities.settings
 
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import org.isoron.uhabits.widgets.BigClockWidgetProvider
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
- * First visual prototype of the Giant Stopwatch-inspired full-screen display.
- * The two 88 rows are deliberate sizing samples for user review.
+ * Live, Giant Stopwatch-inspired full-screen presentation.
+ * The selected mode/group is read from the same preferences as BigClockActivity.
  */
 class BigClockFullscreenActivity : AppCompatActivity() {
 
+    private val state by lazy { getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE) }
+    private val handler = Handler(Looper.getMainLooper())
+
+    private var mode = "clock"
+    private var group = 0
+    private lateinit var firstDigits: TextView
+    private lateinit var secondDigits: TextView
+    private lateinit var seconds: TextView
+    private lateinit var pauseButton: TextView
+    private lateinit var resetButton: TextView
+    private lateinit var root: LinearLayout
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            render()
+            handler.postDelayed(this, 200L)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         window.setFlags(
-            WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            WindowManager.LayoutParams.FLAG_FULLSCREEN
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         )
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
         window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            )
+        )
 
-        val widthDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
-        val digitSize = (widthDp * 0.70f).coerceIn(110f, 250f)
+        mode = intent.getStringExtra(EXTRA_MODE)?.takeIf { it in setOf("clock", "up", "down") } ?: "clock"
+        group = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 2)
+        buildLayout()
+        render()
+    }
 
-        val root = LinearLayout(this).apply {
+    private fun buildLayout() {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(Color.BLACK)
             setPadding(0, 0, 0, 0)
         }
 
-        fun digitRow(): TextView = TextView(this).apply {
-            text = "88"
-            textSize = digitSize
+        firstDigits = digitRow()
+        secondDigits = digitRow()
+        root.addView(firstDigits, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(secondDigits, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.BLACK)
+            setPadding(dp(2), 0, dp(2), 0)
+        }
+        seconds = TextView(this).apply {
+            text = "00"
+            textSize = 21f
             gravity = Gravity.CENTER
             includeFontPadding = false
+            setTextColor(0xFFE0E0E0.toInt())
+            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
             maxLines = 1
-            setTextColor(Color.WHITE)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-            )
         }
+        bottom.addView(seconds, LinearLayout.LayoutParams(0, dp(52), 1f))
 
-        root.addView(digitRow())
-        root.addView(digitRow())
-
-        val controlBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.BLACK)
-        }
-        controlBar.addView(Button(this).apply {
-            text = "退出"
-            textSize = 12f
-            isAllCaps = false
-            setTextColor(0xFFAAAAAA.toInt())
-            setBackgroundColor(Color.TRANSPARENT)
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            dp(42)
-        ))
-        root.addView(controlBar, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
-        ))
-
+        pauseButton = bottomButton("暂停") { toggleRunning() }
+        resetButton = bottomButton("重置") { resetTimer() }
+        bottom.addView(pauseButton, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
+            marginStart = dp(2); marginEnd = dp(2)
+        })
+        bottom.addView(resetButton, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
+            marginStart = dp(2); marginEnd = dp(2)
+        })
+        bottom.addView(bottomButton("退出") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
+            marginStart = dp(2); marginEnd = dp(2)
+        })
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(56)))
         setContentView(root)
+
+        // Fit each two-digit line to almost the full available width and its row height.
+        val fitListener = ViewTreeObserver.OnGlobalLayoutListener {
+            fitDigit(firstDigits)
+            fitDigit(secondDigits)
+        }
+        root.viewTreeObserver.addOnGlobalLayoutListener(fitListener)
+    }
+
+    private fun digitRow() = TextView(this).apply {
+        text = "00"
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        setSingleLine(true)
+        setTextColor(0xFFBDBDBD.toInt())
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        setPadding(0, 0, 0, 0)
+    }
+
+    private fun fitDigit(view: TextView) {
+        val availableWidth = (view.width - dp(4)).coerceAtLeast(1).toFloat()
+        val availableHeight = (view.height - dp(2)).coerceAtLeast(1).toFloat()
+        val paint = Paint(view.paint)
+        paint.textSize = 1f
+        val widthAtOneSp = paint.measureText("88").coerceAtLeast(1f)
+        val heightAtOneSp = (paint.fontMetrics.descent - paint.fontMetrics.ascent).coerceAtLeast(1f)
+        val sizePx = minOf(availableWidth * 0.985f / widthAtOneSp, availableHeight * 0.97f / heightAtOneSp)
+        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
+    }
+
+    private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 17f
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        setTextColor(Color.WHITE)
+        background = GradientDrawable().apply {
+            setColor(Color.BLACK)
+            setStroke(dp(1), Color.WHITE)
+            cornerRadius = dp(24).toFloat()
+        }
+        setOnClickListener { action() }
     }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun key(field: String) = "${mode}_${field}_${group + 1}"
+
+    private fun elapsed(): Long {
+        val base = state.getLong(key("base"), 0L)
+        val extra = if (state.getBoolean(key("running"), false))
+            (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
+        return (base + extra).coerceAtLeast(0L)
+    }
+
+    private fun remaining(): Long {
+        val base = state.getLong(key("base"), state.getLong(key("duration"), 0L))
+        val extra = if (state.getBoolean(key("running"), false))
+            (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
+        return (base - extra).coerceAtLeast(0L)
+    }
+
+    private fun startAnchorForTimePoint(field: String): Long {
+        val timestamp = state.getLong(key(field), 0L)
+        val delay = if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
+        return SystemClock.elapsedRealtime() + delay
+    }
+
+    private fun calculateFromTimePoint(field: String): Long {
+        val timestamp = state.getLong(key(field), 0L)
+        val difference = if (field == "start_at") System.currentTimeMillis() - timestamp
+            else timestamp - System.currentTimeMillis()
+        return difference.coerceIn(0L, 999L * 60L * 60L * 1000L)
+    }
+
+    private fun toggleRunning() {
+        val running = state.getBoolean(key("running"), false)
+        if (running) {
+            val current = if (mode == "up") elapsed() else remaining()
+            state.edit().putLong(key("base"), current).putBoolean(key("running"), false).apply()
+        } else if (mode == "up") {
+            var startAt = state.getLong(key("start_at"), 0L)
+            if (startAt <= 0L) {
+                startAt = System.currentTimeMillis()
+                state.edit().putLong(key("start_at"), startAt).putLong(key("base"), 0L).apply()
+            }
+            val base = state.getLong(key("base"), 0L)
+            val resumedBase = if (base == 0L) calculateFromTimePoint("start_at") else base
+            state.edit().putLong(key("base"), resumedBase)
+                .putLong(key("anchor"), startAnchorForTimePoint("start_at"))
+                .putBoolean(key("running"), true).apply()
+        } else {
+            val targetAt = state.getLong(key("target_at"), 0L)
+            if (targetAt <= 0L) {
+                Toast.makeText(this, "请先设置倒计时目标时间", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val base = calculateFromTimePoint("target_at")
+            if (base <= 0L) {
+                Toast.makeText(this, "目标时间已到，请重新设置", Toast.LENGTH_SHORT).show()
+                return
+            }
+            state.edit().putLong(key("base"), base)
+                .putLong(key("duration"), base)
+                .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putBoolean(key("running"), true).apply()
+        }
+        syncTimer()
+    }
+
+    private fun resetTimer() {
+        if (mode == "up") {
+            val base = calculateFromTimePoint("start_at")
+            state.edit().putLong(key("base"), base)
+                .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putBoolean(key("running"), false).apply()
+        } else if (mode == "down") {
+            val base = calculateFromTimePoint("target_at")
+            state.edit().putLong(key("duration"), base).putLong(key("base"), base)
+                .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putBoolean(key("running"), false).apply()
+        }
+        syncTimer()
+    }
+
+    private fun syncTimer() {
+        BigClockWidgetProvider.updateAll(this)
+        render()
+    }
+
+    private fun render() {
+        val first: String
+        val second: String
+        val third: String
+        when (mode) {
+            "clock" -> {
+                val zone = state.getString("clock_city_zone_${group + 1}", TimeZone.getDefault().id)
+                    ?: TimeZone.getDefault().id
+                val formatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).apply {
+                    timeZone = TimeZone.getTimeZone(zone)
+                }
+                val parts = formatter.format(Date()).split(":")
+                first = parts.getOrElse(0) { "00" }
+                second = parts.getOrElse(1) { "00" }
+                third = parts.getOrElse(2) { "00" }
+                pauseButton.visibility = View.GONE
+                resetButton.visibility = View.GONE
+            }
+            "up" -> {
+                val totalSeconds = elapsed() / 1000L
+                first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
+                second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
+                third = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
+                pauseButton.visibility = View.VISIBLE
+                resetButton.visibility = View.VISIBLE
+                pauseButton.text = if (state.getBoolean(key("running"), false)) "暂停" else "继续"
+            }
+            else -> {
+                val ms = remaining()
+                val totalSeconds = ms / 1000L
+                first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
+                second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
+                third = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
+                pauseButton.visibility = View.VISIBLE
+                resetButton.visibility = View.VISIBLE
+                pauseButton.text = if (state.getBoolean(key("running"), false)) "暂停" else "继续"
+                if (state.getBoolean(key("running"), false) && ms <= 0L) {
+                    state.edit().putBoolean(key("running"), false).putLong(key("base"), 0L).apply()
+                    pauseButton.text = "继续"
+                    Toast.makeText(this, "倒计时结束", Toast.LENGTH_SHORT).show()
+                    BigClockWidgetProvider.updateAll(this)
+                }
+            }
+        }
+        firstDigits.text = first
+        secondDigits.text = second
+        seconds.text = third
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handler.removeCallbacks(ticker)
+        handler.post(ticker)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(ticker)
+        super.onPause()
+    }
 
     companion object {
         const val EXTRA_MODE = "fullscreen_mode"
