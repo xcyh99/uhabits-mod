@@ -149,9 +149,9 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             adapter = ArrayAdapter(
                 this@WeatherPageSettingsActivity,
                 android.R.layout.simple_spinner_item,
-                listOf("未来7天（数据量较少，刷新更轻）", "未来16天（查看更远日期）")
+                (7..16).map { "未来${it}天" }
             ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-            setSelection(if (forecastRangePrefs.getInt(PREF_FORECAST_DAYS, 7) >= 16) 1 else 0, false)
+            setSelection((forecastRangePrefs.getInt(PREF_FORECAST_DAYS, 7).coerceIn(7, 16) - 7), false)
         }
         var firstForecastRangeSelection = true
         forecastRangeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -160,7 +160,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                     firstForecastRangeSelection = false
                     return
                 }
-                val days = if (position == 1) 16 else 7
+                val days = (position + 7).coerceIn(7, 16)
                 if (forecastRangePrefs.getInt(PREF_FORECAST_DAYS, 7) != days) {
                     forecastRangePrefs.edit().putInt(PREF_FORECAST_DAYS, days).apply()
                 }
@@ -169,7 +169,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
         }
         forecastRangeCard.addView(forecastRangeSpinner)
         forecastRangeCard.addView(TextView(this).apply {
-            text = "7天模式减少每日及逐小时预报数据；16天模式保留远期预报。切换后在天气页面刷新即可按新范围重新获取数据。"
+            text = "可按需要选择未来7～16天。天数越多，逐日及逐小时预报数据越多；切换后在天气页面刷新即可按新范围重新获取数据。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(5), 0, 0)
