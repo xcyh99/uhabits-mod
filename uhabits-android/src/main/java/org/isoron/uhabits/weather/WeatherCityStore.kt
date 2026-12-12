@@ -184,14 +184,14 @@ object WeatherCityStore {
 
         Thread {
             val result = runCatching {
-                fun search(term: String): List<WeatherCity> {
+                fun openMeteoSearch(term: String, language: String): List<WeatherCity> {
                     val encoded = URLEncoder.encode(term, "UTF-8")
                     val connection = URL(
-                        "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=20&language=zh&format=json"
+                        "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=20&language=$language&format=json"
                     ).openConnection() as HttpURLConnection
                     try {
-                        connection.connectTimeout = 10000
-                        connection.readTimeout = 10000
+                        connection.connectTimeout = 6000
+                        connection.readTimeout = 6000
                         val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                         val results = json.optJSONArray("results") ?: JSONArray()
                         return (0 until results.length()).mapNotNull { index ->
@@ -212,11 +212,56 @@ object WeatherCityStore {
                         connection.disconnect()
                     }
                 }
-                val executor = java.util.concurrent.Executors.newFixedThreadPool(searchTerms.size.coerceAtMost(4))
+
+                // Photon is a multilingual geocoder; use it alongside Open-Meteo
+                // so Chinese aliases such as “纽约” can find places indexed as “New York”.
+                fun photonSearch(term: String): List<WeatherCity> {
+                    val encoded = URLEncoder.encode(term, "UTF-8")
+                    val connection = URL(
+                        "https://photon.komoot.io/api/?q=$encoded&limit=20&lang=zh"
+                    ).openConnection() as HttpURLConnection
+                    try {
+                        connection.connectTimeout = 6000
+                        connection.readTimeout = 6000
+                        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        val features = json.optJSONArray("features") ?: JSONArray()
+                        return (0 until features.length()).mapNotNull { index ->
+                            val feature = features.optJSONObject(index) ?: return@mapNotNull null
+                            val properties = feature.optJSONObject("properties") ?: return@mapNotNull null
+                            val geometry = feature.optJSONObject("geometry") ?: return@mapNotNull null
+                            val coordinates = geometry.optJSONArray("coordinates") ?: return@mapNotNull null
+                            if (coordinates.length() < 2) return@mapNotNull null
+                            val lon = coordinates.optDouble(0, Double.NaN)
+                            val lat = coordinates.optDouble(1, Double.NaN)
+                            val name = properties.optString("name").trim()
+                                .ifBlank { properties.optString("city").trim() }
+                            val admin1 = properties.optString("state").trim()
+                            val country = properties.optString("country").trim()
+                            if (!lat.isFinite() || !lon.isFinite() || name.isBlank()) null
+                            else {
+                                val fullName = listOf(name, admin1, country)
+                                    .filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                                WeatherCity(fullName, lat, lon)
+                            }
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+
+                val executor = java.util.concurrent.Executors.newFixedThreadPool(6)
                 try {
-                    searchTerms.map { term -> executor.submit<List<WeatherCity>> { search(term) } }
-                        .flatMap { it.get() }
-                        .distinctBy { cityKey(it) }
+                    val tasks = searchTerms.flatMap { term ->
+                        listOf(
+                            executor.submit<List<WeatherCity>> { openMeteoSearch(term, "zh") },
+                            executor.submit<List<WeatherCity>> { openMeteoSearch(term, "en") },
+                            executor.submit<List<WeatherCity>> { photonSearch(term) }
+                        )
+                    }
+                    tasks.flatMap { future ->
+                        // One provider failing must not discard results from the others.
+                        runCatching { future.get() }.getOrDefault(emptyList())
+                    }.distinctBy { cityKey(it) }
                 } finally {
                     executor.shutdownNow()
                 }
