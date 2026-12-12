@@ -1434,22 +1434,19 @@ class WeatherDetailActivity : AppCompatActivity() {
                 background = weatherCardBackground()
                 elevation = dp(3).toFloat()
             }
-            // Keep seven daily columns visible at once; the remaining forecast days
-            // continue horizontally in the same strip. The seven-day curve below
-            // remains unchanged and keeps its original seven-column geometry.
+            // The daily forecast row and temperature curve share ONE horizontal
+            // viewport and one 16-day content width. Initially seven days are visible;
+            // swiping either row moves the other in lockstep.
             val dayColumnWidth = ((resources.displayMetrics.widthPixels - dp(32) - dp(28)) / 7)
                 .coerceAtLeast(dp(20))
+            val chartContentWidth = dayColumnWidth * visibleDays.size
+            val forecastContent = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(chartContentWidth, -2)
+            }
             val dayStrip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
             }
-            val chinaTimeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
-            val twoDaysAheadDate = java.text.SimpleDateFormat(
-                "yyyy-MM-dd", java.util.Locale.US
-            ).apply { timeZone = chinaTimeZone }.format(
-                java.util.Calendar.getInstance(chinaTimeZone).apply {
-                    add(java.util.Calendar.DAY_OF_YEAR, 2)
-                }.time
-            )
             visibleDays.forEachIndexed { index, forecast ->
                 val isSelected = forecast.date == selectedDate
                 val weekday = WeatherRepository.dayLabel(
@@ -1487,33 +1484,20 @@ class WeatherDetailActivity : AppCompatActivity() {
                     }, LinearLayout.LayoutParams(-1, dp(18)))
                     setOnClickListener {
                         selectedDate = forecast.date
-                        // The hourly selection is independent of the forecast-day selection.
-                        // Keep its clock slot; the new day's matching record is resolved below.
+                        // Re-render both synchronized rows around the selected day.
                         hourlyScrollView = null
                         render()
                     }
                 }
                 dayStrip.addView(item, LinearLayout.LayoutParams(dayColumnWidth, -2))
             }
-                        val forecastDaysScroll = HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                clipToPadding = false
-                addView(dayStrip, LinearLayout.LayoutParams(-2, -2))
-            }
-            forecastCard.addView(forecastDaysScroll, LinearLayout.LayoutParams(-1, -2))
-            forecastDaysScroll.post {
-                val selectedPosition = visibleDays.indexOfFirst { it.date == selectedDate }
-                if (selectedPosition >= 7) {
-                    forecastDaysScroll.scrollTo((selectedPosition - 6) * dayColumnWidth, 0)
-                }
-            }
+            forecastContent.addView(dayStrip, LinearLayout.LayoutParams(chartContentWidth, -2))
 
             val chart = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
-                contentDescription = "未来七天高温和低温趋势，点击节点可选择日期"
+                contentDescription = "未来16天高温和低温趋势，与上方天气日期同步滑动；点击节点可选择日期"
             }
-            val chartDays = visibleDays.take(7)
+            val chartDays = visibleDays
             val selectedIndex = chartDays.indexOfFirst { it.date == selectedDate }.takeIf { it >= 0 }
             val curveGain = weatherPrefs.getFloat(
                 WeatherWidgetSettingsActivity.PREF_CURVE_GAIN,
@@ -1525,15 +1509,48 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val index = ((event.x / chart.width.coerceAtLeast(1)) * chartDays.size)
                         .toInt().coerceIn(0, chartDays.lastIndex)
                     selectedDate = chartDays[index].date
-                    // Keep the hourly clock selection when the forecast date changes.
                     hourlyScrollView = null
                     render()
                     true
                 } else true
             }
-            forecastCard.addView(chart, LinearLayout.LayoutParams(-1, chartHeight).apply {
+            forecastContent.addView(chart, LinearLayout.LayoutParams(chartContentWidth, chartHeight).apply {
                 topMargin = dp(3)
             })
+            val forecastDaysScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                clipToPadding = false
+                isFillViewport = false
+                addView(forecastContent, LinearLayout.LayoutParams(chartContentWidth, -2))
+            }
+            forecastCard.addView(forecastDaysScroll, LinearLayout.LayoutParams(-1, -2))
+            val selectedPosition = visibleDays.indexOfFirst { it.date == selectedDate }
+            forecastDaysScroll.post {
+                if (selectedPosition >= 7) {
+                    forecastDaysScroll.scrollTo((selectedPosition - 6) * dayColumnWidth, 0)
+                } else {
+                    forecastDaysScroll.scrollTo(0, 0)
+                }
+            }
+
+            // Render all available days (up to 16) using the same column pitch as
+            // the date/icon strip above, so every curve node stays under its day.
+            chart.post {
+                if (chart.parent != null && chart.width > 0) {
+                    val bitmap: Bitmap = WeatherLineBitmapRenderer.render(
+                        highs = chartDays.map { it.high },
+                        lows = chartDays.map { it.low },
+                        widthPx = chart.width,
+                        heightPx = chart.height.coerceAtLeast(1),
+                        density = density,
+                        curveGain = curveGain,
+                        selectedIndex = selectedIndex
+                    )
+                    chart.setImageBitmap(bitmap)
+                }
+            }
+
             content.addView(forecastCard, LinearLayout.LayoutParams(-1, -2).apply {
                 val mergedCardVisible = combinedLayout && showMergedInfoCard
                 topMargin = if (mergedCardVisible) 0 else dp(14)
