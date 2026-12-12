@@ -208,7 +208,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             cityRow.addView(TextView(this).apply {
-                text = city.name
+                text = city.displayName
                 textSize = 13f
                 setTextColor(primary)
                 maxLines = 1
@@ -240,16 +240,17 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             cityRow.addView(cityDaysSpinner, LinearLayout.LayoutParams(dp(144), dp(44)))
             cityRow.addView(TextView(this).apply {
                 text = "删除"
-                textSize = 13f
+                textSize = 12f
+                includeFontPadding = false
                 gravity = Gravity.CENTER
                 setTextColor(if (dark) Color.rgb(255, 160, 160) else Color.rgb(180, 40, 40))
-                setPadding(dp(14), 0, dp(14), 0)
+                setPadding(0, 0, 0, 0)
                 setOnClickListener {
                     val dialog = android.app.AlertDialog.Builder(
                         this@WeatherPageSettingsActivity,
-                        if (dark) R.style.DarkDialogWithTitle else R.style.DialogWithTitle
+                        if (dark) R.style.DarkWeatherDialogWithTitle else R.style.DialogWithTitle
                     ).setTitle("删除常用城市")
-                        .setMessage("确定删除「${city.name}」吗？")
+                        .setMessage("确定删除「${city.displayName}」吗？")
                         .setNegativeButton("取消", null)
                         .setPositiveButton("删除") { _, _ ->
                             WeatherCityStore.remove(this@WeatherPageSettingsActivity, city)
@@ -265,7 +266,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                     }
                     dialog.show()
                 }
-            }, LinearLayout.LayoutParams(dp(48), dp(42)).apply {
+            }, LinearLayout.LayoutParams(dp(56), dp(42)).apply {
                 gravity = Gravity.END
             })
             cityList.addView(cityRow, LinearLayout.LayoutParams(-1, -2).apply {
