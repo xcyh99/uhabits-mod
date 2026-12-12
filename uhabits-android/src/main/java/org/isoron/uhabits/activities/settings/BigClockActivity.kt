@@ -928,16 +928,10 @@ class BigClockActivity : AppCompatActivity() {
                     text = "删除"
                     setTextColor(0xFFE05252.toInt())
                     setOnClickListener {
-                        val updated = JSONArray()
-                        for (index in 0 until history.length()) {
-                            if (index == i) continue
-                            history.optJSONObject(index)?.let { updated.put(it) }
-                        }
-                        state.edit().putString("target_time_history", updated.toString()).apply()
-                        history.put(JSONObject()) // keep the captured array index space stable for this refresh
                         history.remove(i)
+                        state.edit().putString("target_time_history", history.toString()).apply()
                         refreshRows()
-                        if (updated.length() == 0) {
+                        if (history.length() == 0) {
                             Toast.makeText(this@BigClockActivity, "历史记录已清空", Toast.LENGTH_SHORT).show()
                         }
                     }
@@ -965,12 +959,13 @@ class BigClockActivity : AppCompatActivity() {
         val targetField = if (targetMode == "up") "start_at" else "target_at"
         val originalLabel = groupName(originalMode, originalGroup)
         val defaultLabel = groupName(targetMode, targetGroup)
-        val choices = (0..2).map { index ->
-            if (index == targetGroup) {
+        val availableGroups = listOf(targetGroup) + (0..2).filter { it != targetGroup }
+        val choices = availableGroups.mapIndexed { index, groupIndex ->
+            if (index == 0) {
                 if (targetMode == originalMode) "★ 放回原组：$defaultLabel（原始组别）"
                 else "★ 默认组：$defaultLabel（原始组别 $originalLabel）"
             } else {
-                groupName(targetMode, index) + "（选择此组）"
+                groupName(targetMode, groupIndex) + "（选择此组）"
             }
         }.toTypedArray()
 
@@ -981,7 +976,7 @@ class BigClockActivity : AppCompatActivity() {
             )
             .setItems(choices) { _, index ->
                 val chosenGroup = if (index == 0) targetGroup else index
-                applyHistoricalTarget(timestamp, targetMode, chosenGroup)
+                applyHistoricalTarget(timestamp, targetMode, chosenGroup, originalMode, originalGroup)
             }
             .setNegativeButton("取消", null)
             .show()
@@ -991,12 +986,18 @@ class BigClockActivity : AppCompatActivity() {
         java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
             .format(java.util.Date(timestamp))
 
-    private fun applyHistoricalTarget(timestamp: Long, targetMode: String, targetGroup: Int) {
+    private fun applyHistoricalTarget(
+        timestamp: Long,
+        targetMode: String,
+        targetGroup: Int,
+        originalMode: String,
+        originalGroup: Int
+    ) {
         // Re-evaluate at the moment of application in case the target crossed "now"
         // while the chooser was open.
         val resolvedMode = targetModeFor(timestamp)
         if (resolvedMode != targetMode) {
-            showTargetHistoryGroupChoice(timestamp, targetModeFor(timestamp), targetGroup)
+            showTargetHistoryGroupChoice(timestamp, originalMode, originalGroup)
             return
         }
         val field = if (resolvedMode == "up") "start_at" else "target_at"
