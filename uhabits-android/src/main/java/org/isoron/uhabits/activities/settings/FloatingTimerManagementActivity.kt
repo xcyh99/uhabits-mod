@@ -328,13 +328,43 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             val group = multi.getInt(key(id, "group"), 0).coerceIn(0, 2)
             val visible = multi.getBoolean(key(id, "visible"), false)
             val item = card()
-            item.addView(TextView(this).apply {
+            val groupTag = when (mode) {
+                "clock" -> "时" + listOf("一", "二", "三")[group]
+                "up" -> "正" + listOf("一", "二", "三")[group]
+                else -> "倒" + listOf("一", "二", "三")[group]
+            }
+            val itemHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            itemHeader.addView(TextView(this).apply {
                 text = "悬浮时钟 ${index + 1}   ·   ${if (visible) "显示中" else "未显示"}"
                 textSize = 15f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary())
+            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            itemHeader.addView(TextView(this).apply {
+                text = groupTag
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary())
+                gravity = Gravity.CENTER
+                setPadding(dp(9), dp(5), dp(9), dp(5))
+                background = GradientDrawable().apply {
+                    setColor(if (isDark()) 0xFF393440.toInt() else 0xFFF0ECF5.toInt())
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(dp(1), if (isDark()) 0xFF655B70.toInt() else 0xFFD8D0E2.toInt())
+                }
             })
-            item.addView(label("${when (mode) { "clock" -> "时钟"; "down" -> "倒计时"; else -> "正计时" }} · 第${group + 1}组"))
+            val arrow = TextView(this).apply {
+                text = "▾"
+                textSize = 18f
+                setTextColor(secondary())
+                gravity = Gravity.CENTER
+                setPadding(dp(10), 0, dp(2), 0)
+            }
+            itemHeader.addView(arrow)
+            item.addView(itemHeader)
             item.addView(button("绑定数据组") { chooseBinding(id) })
             addSwitch(item, "背景颜色跟随全局默认", key(id, "follow_global_background"), false)
             addSwitch(item, "字体颜色跟随全局默认", key(id, "follow_global_text_color"), false)
@@ -379,14 +409,14 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     }.show()
             }, LinearLayout.LayoutParams(0, dp(38), 1f))
             item.addView(actions)
-            // Fold each clock card; an entry carrying EXTRA_ID opens its matching card.
-            val itemHeader = item.getChildAt(0)
+            // The group tag stays visible in both folded and expanded states.
             val expandThisClock = intent.getStringExtra(FloatingTimerService.EXTRA_ID) == id
             for (i in 1 until item.childCount) item.getChildAt(i).visibility = if (expandThisClock) View.VISIBLE else View.GONE
+            arrow.text = if (expandThisClock) "▴" else "▾"
             itemHeader.setOnClickListener {
                 val expand = item.getChildAt(1).visibility != View.VISIBLE
                 for (i in 1 until item.childCount) item.getChildAt(i).visibility = if (expand) View.VISIBLE else View.GONE
-                (itemHeader as? TextView)?.text = "悬浮时钟 " + (index + 1) + "   ·   " + (if (visible) "显示中" else "未显示") + "   " + (if (expand) "▴" else "▾")
+                arrow.text = if (expand) "▴" else "▾"
             }
             (itemHeader as? TextView)?.text = "悬浮时钟 " + (index + 1) + "   ·   " + (if (visible) "显示中" else "未显示") + "   " + (if (expandThisClock) "▴" else "▾")
             addManagementCard(item, 8)
