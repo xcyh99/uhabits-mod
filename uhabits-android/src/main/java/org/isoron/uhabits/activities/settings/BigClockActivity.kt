@@ -251,7 +251,8 @@ class BigClockActivity : AppCompatActivity() {
             addCompactButtonRow(
                 "保存第${group + 1}组城市", { saveCity() },
                 "全屏", { openFullscreen() },
-                secondEmphasisColor = FULLSCREEN_BLUE
+                secondEmphasisColor = FULLSCREEN_BLUE,
+                rowHeightDp = 48
             )
         }
 
@@ -357,7 +358,8 @@ class BigClockActivity : AppCompatActivity() {
             if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
             { toggleStopwatch() },
             firstEmphasisColor = FULLSCREEN_BLUE,
-            secondEmphasized = true
+            secondEmphasized = true,
+            rowHeightDp = 48
         )
         addCompactButtonRow(
             "校准", { calibrateTimePoint("start_at", false) },
@@ -377,7 +379,8 @@ class BigClockActivity : AppCompatActivity() {
             if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
             { toggleCountdown() },
             firstEmphasisColor = FULLSCREEN_BLUE,
-            secondEmphasized = true
+            secondEmphasized = true,
+            rowHeightDp = 48
         )
         addCompactButtonRow(
             "校准", { calibrateTimePoint("target_at", true) },
@@ -399,7 +402,8 @@ class BigClockActivity : AppCompatActivity() {
         firstEmphasized: Boolean = false,
         secondEmphasisColor: Int? = null,
         firstEmphasisColor: Int? = null,
-        secondEmphasized: Boolean = false
+        secondEmphasized: Boolean = false,
+        rowHeightDp: Int = 40
     ): Button {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -407,10 +411,10 @@ class BigClockActivity : AppCompatActivity() {
         }
         val firstButton = compactButton(firstText, emphasized = firstEmphasized, emphasisColor = firstEmphasisColor, action = firstAction)
         row.addView(firstButton,
-            LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
+            LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply { marginEnd = dp(4) })
         row.addView(compactButton(secondText, emphasized = secondEmphasized, emphasisColor = secondEmphasisColor, action = secondAction),
-            LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
-        editor.addView(row, LinearLayout.LayoutParams(-1, dp(40)).apply {
+            LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply { marginStart = dp(4) })
+        editor.addView(row, LinearLayout.LayoutParams(-1, dp(rowHeightDp)).apply {
             topMargin = dp(3)
             bottomMargin = dp(3)
         })
