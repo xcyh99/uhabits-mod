@@ -1091,7 +1091,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             val cityNameLabel = label(cityName, 18f, true, infoColor).apply {
                 setSingleLine(false)
                 maxLines = Int.MAX_VALUE
-                isHorizontallyScrolling = false
+                setHorizontallyScrolling(false)
             }
             staleStatusViews.add(cityNameLabel)
             addView(cityNameLabel, LinearLayout.LayoutParams(-1, -2))
