@@ -260,6 +260,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         val groupColorResetters = mutableListOf<() -> Unit>()
         fun colorCode(color: Int) = String.format("#%06X", 0xFFFFFF and color)
         groupTextColors.forEach { (name, key, defaultColor) ->
+            val selectedColor = state.getInt(key, defaultColor)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -277,14 +278,14 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                 setTextColor(primary)
             }
             val codeView = TextView(this).apply {
-                text = colorCode(state.getInt(key, defaultColor))
+                text = colorCode(selectedColor)
                 textSize = 12f
                 setTextColor(secondary)
                 gravity = Gravity.CENTER_VERTICAL
             }
             val swatch = View(this).apply {
                 background = GradientDrawable().apply {
-                    setColor(state.getInt(key, defaultColor))
+                    setColor(selectedColor)
                     cornerRadius = dp(4).toFloat()
                     setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
                 }
