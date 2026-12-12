@@ -237,7 +237,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                 }
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
-            cityRow.addView(cityDaysSpinner, LinearLayout.LayoutParams(dp(118), dp(44)))
+            cityRow.addView(cityDaysSpinner, LinearLayout.LayoutParams(dp(144), dp(44)))
             cityRow.addView(TextView(this).apply {
                 text = "删除"
                 textSize = 13f
@@ -256,9 +256,6 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                             recreate()
                         }.create()
                     dialog.setOnShowListener {
-                        dialog.window?.setBackgroundDrawable(
-                            android.graphics.drawable.ColorDrawable(if (dark) Color.rgb(45, 48, 55) else Color.WHITE)
-                        )
                         dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(primary)
                         dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.setTextColor(primary)
                         dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(primary)
@@ -268,8 +265,12 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                     }
                     dialog.show()
                 }
-            }, LinearLayout.LayoutParams(-2, dp(42)))
-            cityList.addView(cityRow)
+            }, LinearLayout.LayoutParams(dp(48), dp(42)).apply {
+                gravity = Gravity.END
+            })
+            cityList.addView(cityRow, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(2)
+            })
         }
         cityCard.addView(cityList)
         cityHeader.setOnClickListener {
@@ -277,7 +278,9 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             cityList.visibility = if (expanded) View.VISIBLE else View.GONE
             cityHeader.text = if (expanded) "常用城市管理  ▴" else "常用城市管理  ▾"
         }
-        root.addView(cityCard, LinearLayout.LayoutParams(-1, -2))
+        root.addView(cityCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
 
         val currentTimeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
