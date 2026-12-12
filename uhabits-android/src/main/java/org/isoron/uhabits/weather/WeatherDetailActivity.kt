@@ -1513,12 +1513,41 @@ class WeatherDetailActivity : AppCompatActivity() {
                         gravity = Gravity.CENTER
                         setPadding(0, dp(3), 0, dp(3))
                     }, LinearLayout.LayoutParams(-1, dp(39)))
-                    addView(label("${forecast.high}°", 13f, false, highTemperatureColor).apply {
+                    val temperatureText = android.text.SpannableString(
+                        "${forecast.high}° / ${forecast.low}°"
+                    ).apply {
+                        val highEnd = forecast.high.toString().length
+                        val lowStart = indexOf(forecast.low.toString(), highEnd + 4)
+                            .takeIf { it >= 0 } ?: (highEnd + 4)
+                        setSpan(
+                            android.text.style.ForegroundColorSpan(highTemperatureColor),
+                            0, highEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        setSpan(
+                            android.text.style.RelativeSizeSpan(0.6f),
+                            highEnd, highEnd + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        val lowEnd = lowStart + forecast.low.toString().length
+                        setSpan(
+                            android.text.style.ForegroundColorSpan(lowTemperatureColor),
+                            lowStart, lowEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        setSpan(
+                            android.text.style.RelativeSizeSpan(0.6f),
+                            lowEnd, lowEnd + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                    }
+                    addView(label(temperatureText, 13f, false, cardPrimary).apply {
                         gravity = Gravity.CENTER
+                        setSingleLine(true)
+                        includeFontPadding = false
                     }, LinearLayout.LayoutParams(-1, dp(18)))
-                    addView(label("${forecast.low}°", 13f, false, lowTemperatureColor).apply {
+                    addView(label(WeatherRepository.weatherText(forecast.code), 10f, false, cardSecondary).apply {
                         gravity = Gravity.CENTER
-                    }, LinearLayout.LayoutParams(-1, dp(18)))
+                        setSingleLine(true)
+                        includeFontPadding = false
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, LinearLayout.LayoutParams(-1, dp(16)))
                     setOnClickListener {
                         selectedDate = forecast.date
                         // Re-render both synchronized rows around the selected day.
