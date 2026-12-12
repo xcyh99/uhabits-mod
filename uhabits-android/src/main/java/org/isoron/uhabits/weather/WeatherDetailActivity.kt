@@ -1254,7 +1254,7 @@ class WeatherDetailActivity : AppCompatActivity() {
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
         val forecastDayLimit = PreferenceManager.getDefaultSharedPreferences(this)
-            .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7).let { if (it >= 16) 16 else 7 }
+            .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7).coerceIn(7, 16)
         val visibleDays = preservedForecastDates
             ?.mapNotNull { date -> data.days.firstOrNull { it.date == date } }
             ?.take(forecastDayLimit)
