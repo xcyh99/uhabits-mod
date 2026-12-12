@@ -579,6 +579,7 @@ class BigClockActivity : AppCompatActivity() {
                             .putLong(key("base"), duration)
                             .putLong(key("anchor"), SystemClock.elapsedRealtime())
                             .putBoolean(key("running"), false).apply()
+                        addTargetHistory("down", group, target)
                         sync()
                         rebuildEditor()
                         dialog.dismiss()
@@ -625,6 +626,7 @@ class BigClockActivity : AppCompatActivity() {
                 .putLong(key("anchor"), anchor).apply()
             if (mode == "down") state.edit()
                 .putLong(key("duration"), calculateFromTimePoint(field, timestamp)).apply()
+            addTargetHistory(mode, group, timestamp)
             sync()
             rebuildEditor()
         }
@@ -851,34 +853,177 @@ class BigClockActivity : AppCompatActivity() {
         }.setNegativeButton("关闭", null).show()
     }
 
+    /**
+     * One shared history of absolute target moments. The stored mode/group are the
+     * original source; the usable mode is recalculated from the moment's relation
+     * to the current wall clock whenever the history is opened.
+     */
     private fun addTargetHistory(sourceMode: String, sourceGroup: Int, timestamp: Long) {
-        val old = readHistory("target_time_history"); val next = JSONArray().put(JSONObject().put("timestamp", timestamp).put("mode", sourceMode).put("group", sourceGroup))
-        for (i in 0 until old.length()) { val item = old.optJSONObject(i) ?: continue; if (item.optLong("timestamp") == timestamp) continue; if (next.length() < 100) next.put(item) }
+        if (timestamp <= 0L) return
+        val old = readHistory("target_time_history")
+        val existing = (0 until old.length()).mapNotNull { old.optJSONObject(it) }
+            .firstOrNull { it.optLong("timestamp") == timestamp }
+        val originalMode = existing?.optString("mode")?.takeIf { it == "up" || it == "down" } ?: sourceMode
+        val originalGroup = existing?.optInt("group", sourceGroup) ?: sourceGroup
+        val next = JSONArray().put(
+            JSONObject().put("timestamp", timestamp)
+                .put("mode", originalMode)
+                .put("group", originalGroup.coerceIn(0, 2))
+        )
+        for (i in 0 until old.length()) {
+            val item = old.optJSONObject(i) ?: continue
+            if (item.optLong("timestamp") == timestamp) continue
+            if (next.length() >= 100) break
+            next.put(item)
+        }
         state.edit().putString("target_time_history", next.toString()).apply()
     }
 
+    private fun targetModeFor(timestamp: Long): String =
+        if (timestamp > System.currentTimeMillis()) "down" else "up"
+
+    private fun groupName(mode: String, group: Int): String =
+        (if (mode == "down") "倒" else "正") + listOf("一", "二", "三")[group.coerceIn(0, 2)]
+
     private fun showTargetHistory() {
         val history = readHistory("target_time_history")
-        if (history.length() == 0) { Toast.makeText(this, "还没有目标时间历史记录", Toast.LENGTH_SHORT).show(); return }
+        if (history.length() == 0) {
+            Toast.makeText(this, "还没有目标时刻历史记录", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val formatter = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        val labels = (0 until history.length()).map { i -> val item = history.getJSONObject(i); val type = if (item.optString("mode") == "down") "倒计时" else "正计时"; formatter.format(java.util.Date(item.optLong("timestamp"))) + " · " + type + "第" + (item.optInt("group") + 1) + "组" }.toTypedArray()
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("目标时间历史记录").setItems(labels) { _, which ->
-            val selected = history.optJSONObject(which) ?: return@setItems; val timestamp = selected.optLong("timestamp")
-            val choices = arrayOf("正计时第一组", "正计时第二组", "正计时第三组", "倒计时第一组", "倒计时第二组", "倒计时第三组")
-            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("恢复到哪一组？").setItems(choices) { _, index ->
-                val targetMode = if (index < 3) "up" else "down"; val targetGroup = index % 3; val field = if (targetMode == "up") "start_at" else "target_at"
-                val suffix = (targetGroup + 1).toString(); val previous = state.getLong(targetMode + "_" + field + "_" + suffix, 0L)
-                if (previous > 0L && previous != timestamp) addTargetHistory(targetMode, targetGroup, previous)
-                val base = calculateFromTimePoint(field, timestamp)
-                val edit = state.edit().putLong(targetMode + "_" + field + "_" + suffix, timestamp).putLong(targetMode + "_base_" + suffix, base)
-                    .putLong(targetMode + "_anchor_" + suffix, if (targetMode == "up") SystemClock.elapsedRealtime() + (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else SystemClock.elapsedRealtime())
-                    .putBoolean(targetMode + "_running_" + suffix, false)
-                if (targetMode == "down") edit.putLong(targetMode + "_duration_" + suffix, base)
-                edit.apply(); mode = targetMode; group = targetGroup
-                BigClockWidgetProvider.saveSelectedMode(this, selectionWidgetId(), mode); BigClockWidgetProvider.saveSelectedGroup(this, selectionWidgetId(), mode, group)
-                rebuildEditor(); sync()
-            }.setNegativeButton("取消", null).show()
-        }.setNegativeButton("关闭", null).show()
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+        }
+        val scroll = ScrollView(this).apply {
+            addView(list)
+            isFillViewport = false
+        }
+
+        fun refreshRows() {
+            list.removeAllViews()
+            for (i in 0 until history.length()) {
+                val item = history.optJSONObject(i) ?: continue
+                val timestamp = item.optLong("timestamp")
+                if (timestamp <= 0L) continue
+                val originalMode = item.optString("mode", "down").let { if (it == "up") "up" else "down" }
+                val originalGroup = item.optInt("group", 0).coerceIn(0, 2)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(4), 0, dp(4))
+                }
+                val moment = TextView(this).apply {
+                    text = formatter.format(java.util.Date(timestamp)) +
+                        "\\n原始组别：" + groupName(originalMode, originalGroup)
+                    textSize = 14f
+                    setTextColor(primaryColor())
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    setOnClickListener { showTargetHistoryGroupChoice(timestamp, originalMode, originalGroup) }
+                }
+                row.addView(moment, LinearLayout.LayoutParams(0, dp(58), 1f))
+                val delete = Button(this).apply {
+                    text = "删除"
+                    setTextColor(0xFFE05252.toInt())
+                    setOnClickListener {
+                        val updated = JSONArray()
+                        for (index in 0 until history.length()) {
+                            if (index == i) continue
+                            history.optJSONObject(index)?.let { updated.put(it) }
+                        }
+                        state.edit().putString("target_time_history", updated.toString()).apply()
+                        history.put(JSONObject()) // keep the captured array index space stable for this refresh
+                        history.remove(i)
+                        refreshRows()
+                        if (updated.length() == 0) {
+                            Toast.makeText(this@BigClockActivity, "历史记录已清空", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                row.addView(delete, LinearLayout.LayoutParams(dp(64), dp(44)))
+                list.addView(row, LinearLayout.LayoutParams(-1, -2))
+                if (i < history.length() - 1) {
+                    list.addView(View(this).apply {
+                        setBackgroundColor(if (isDarkTheme()) 0xFF454545.toInt() else 0xFFE0E0E0.toInt())
+                    }, LinearLayout.LayoutParams(-1, dp(1)))
+                }
+            }
+        }
+        refreshRows()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("目标时刻历史")
+            .setView(scroll)
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    private fun showTargetHistoryGroupChoice(timestamp: Long, originalMode: String, originalGroup: Int) {
+        val targetMode = targetModeFor(timestamp)
+        val targetGroup = originalGroup.coerceIn(0, 2)
+        val targetField = if (targetMode == "up") "start_at" else "target_at"
+        val originalLabel = groupName(originalMode, originalGroup)
+        val defaultLabel = groupName(targetMode, targetGroup)
+        val choices = (0..2).map { index ->
+            if (index == targetGroup) {
+                if (targetMode == originalMode) "★ 放回原组：$defaultLabel（原始组别）"
+                else "★ 默认组：$defaultLabel（原始组别 $originalLabel）"
+            } else {
+                groupName(targetMode, index) + "（选择此组）"
+            }
+        }.toTypedArray()
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(
+                formatterForTarget(timestamp) + "\\n" +
+                    (if (targetMode == "down") "未来时刻 · 只匹配倒计时" else "已到/过去时刻 · 只匹配正计时")
+            )
+            .setItems(choices) { _, index ->
+                val chosenGroup = if (index == 0) targetGroup else index
+                applyHistoricalTarget(timestamp, targetMode, chosenGroup)
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun formatterForTarget(timestamp: Long): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+            .format(java.util.Date(timestamp))
+
+    private fun applyHistoricalTarget(timestamp: Long, targetMode: String, targetGroup: Int) {
+        // Re-evaluate at the moment of application in case the target crossed "now"
+        // while the chooser was open.
+        val resolvedMode = targetModeFor(timestamp)
+        if (resolvedMode != targetMode) {
+            showTargetHistoryGroupChoice(timestamp, targetModeFor(timestamp), targetGroup)
+            return
+        }
+        val field = if (resolvedMode == "up") "start_at" else "target_at"
+        val suffix = (targetGroup + 1).toString()
+        val previous = state.getLong("${resolvedMode}_${field}_${suffix}", 0L)
+        if (previous > 0L && previous != timestamp) addTargetHistory(resolvedMode, targetGroup, previous)
+
+        val base = calculateFromTimePoint(field, timestamp)
+        val edit = state.edit()
+            .putLong("${resolvedMode}_${field}_${suffix}", timestamp)
+            .putLong("${resolvedMode}_base_${suffix}", base)
+            .putLong(
+                "${resolvedMode}_anchor_${suffix}",
+                if (resolvedMode == "up") SystemClock.elapsedRealtime() +
+                    (timestamp - System.currentTimeMillis()).coerceAtLeast(0L)
+                else SystemClock.elapsedRealtime()
+            )
+            .putBoolean("${resolvedMode}_running_${suffix}", false)
+        if (resolvedMode == "down") edit.putLong("${resolvedMode}_duration_${suffix}", base)
+        edit.apply()
+
+        mode = resolvedMode
+        group = targetGroup
+        BigClockWidgetProvider.saveSelectedMode(this, selectionWidgetId(), mode)
+        BigClockWidgetProvider.saveSelectedGroup(this, selectionWidgetId(), mode, group)
+        rebuildEditor()
+        sync()
     }
 
     private fun addCompactButtonRowWithHistory(firstText: String, firstAction: () -> Unit, secondText: String, secondAction: () -> Unit, historyAction: () -> Unit, height: Int) {
