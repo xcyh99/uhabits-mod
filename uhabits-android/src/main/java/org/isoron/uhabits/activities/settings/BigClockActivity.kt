@@ -145,6 +145,13 @@ class BigClockActivity : AppCompatActivity() {
             setOnClickListener { startActivity(android.content.Intent(this@BigClockActivity, BigClockPageSettingsActivity::class.java)) }
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(5) })
         root.addView(settingsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        root.addView(Button(this).apply {
+            text = "全屏设置"
+            isAllCaps = false
+            setOnClickListener {
+                startActivity(android.content.Intent(this@BigClockActivity, BigClockFullscreenSettingsActivity::class.java))
+            }
+        }, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(6) })
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         modeButtons = listOf("时" to "clock", "正" to "up", "倒" to "down").map { (label, key) ->
@@ -562,8 +569,7 @@ class BigClockActivity : AppCompatActivity() {
         }
         content.addView(presets)
 
-        lateinit var dialog: android.app.AlertDialog
-        // Keep the original duration editor intact; Clear is an additional row.
+        // Clear only the three editable fields. Do not touch the saved timer or close this dialog.
         val clearRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -574,20 +580,13 @@ class BigClockActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(white)
             setOnClickListener {
-                state.edit()
-                    .putLong(key("duration"), 0L)
-                    .putLong(key("base"), 0L)
-                    .putLong(key("target_at"), 0L)
-                    .putLong(key("anchor"), SystemClock.elapsedRealtime())
-                    .putBoolean(key("running"), false)
-                    .apply()
-                sync()
-                rebuildEditor()
-                dialog.dismiss()
+                inputs.forEach { it.setText("0") }
+                inputs[0].requestFocus()
+                inputs[0].setSelection(inputs[0].text.length)
             }
         }, LinearLayout.LayoutParams(dp(112), dp(40)))
         content.addView(clearRow)
-        dialog = android.app.AlertDialog.Builder(context)
+        val dialog = android.app.AlertDialog.Builder(context)
             .setTitle("设置倒计时时长")
             .setView(content)
             .setPositiveButton("确定", null)
