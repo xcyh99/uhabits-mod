@@ -1513,28 +1513,45 @@ class WeatherDetailActivity : AppCompatActivity() {
                         gravity = Gravity.CENTER
                         setPadding(0, dp(3), 0, dp(3))
                     }, LinearLayout.LayoutParams(-1, dp(39)))
-                    val temperatureText = android.text.SpannableString(
-                        "${forecast.high}° / ${forecast.low}°"
-                    ).apply {
-                        val highEnd = forecast.high.toString().length
-                        val lowStart = indexOf(forecast.low.toString(), highEnd + 4)
-                            .takeIf { it >= 0 } ?: (highEnd + 4)
+                    // Compact detail-page temperature row: smaller digits and slash,
+                    // with degree marks raised as superscript like the widget's visual style.
+                    val highText = forecast.high.toString()
+                    val lowText = forecast.low.toString()
+                    val temperatureText = android.text.SpannableStringBuilder().apply {
+                        append(highText)
+                        val highDegreeStart = length
+                        append("°")
+                        val slashStart = length
+                        append("/")
+                        val lowStart = length
+                        append(lowText)
+                        val lowDegreeStart = length
+                        append("°")
                         setSpan(
                             android.text.style.ForegroundColorSpan(highTemperatureColor),
-                            0, highEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            0, highText.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
-                        setSpan(
-                            android.text.style.RelativeSizeSpan(0.6f),
-                            highEnd, highEnd + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                        )
-                        val lowEnd = lowStart + forecast.low.toString().length
                         setSpan(
                             android.text.style.ForegroundColorSpan(lowTemperatureColor),
-                            lowStart, lowEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            lowStart, lowStart + lowText.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        listOf(highDegreeStart, lowDegreeStart).forEach { degreeStart ->
+                            setSpan(
+                                android.text.style.RelativeSizeSpan(0.62f),
+                                degreeStart, degreeStart + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                            setSpan(
+                                android.text.style.SuperscriptSpan(),
+                                degreeStart, degreeStart + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                        }
+                        setSpan(
+                            android.text.style.RelativeSizeSpan(0.82f),
+                            0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
                         setSpan(
-                            android.text.style.RelativeSizeSpan(0.6f),
-                            lowEnd, lowEnd + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            android.text.style.RelativeSizeSpan(0.88f),
+                            slashStart, slashStart + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
                     }
                     addView(label(temperatureText, 13f, false, cardPrimary).apply {
