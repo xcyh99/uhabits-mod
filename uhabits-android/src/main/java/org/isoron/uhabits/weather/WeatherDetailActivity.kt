@@ -58,6 +58,8 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var weatherScrollView: ScrollView? = null
     private var hourlyScrollView: HorizontalScrollView? = null
     private var pendingHourlyScrollX: Int? = null
+    private var forecastDaysScrollView: HorizontalScrollView? = null
+    private var pendingForecastScrollX: Int? = null
     private val staleStatusViews = mutableListOf<TextView>()
     private var activeSpiralClock: SpiralWeatherClockView? = null
     private var addressSectionAnchor: View? = null
@@ -603,8 +605,11 @@ class WeatherDetailActivity : AppCompatActivity() {
         selectedHourlyTime = null
         hourlyScrollView = null
         pendingHourlyScrollX = null
+        forecastDaysScrollView = null
+        pendingForecastScrollX = null
         preservedForecastDates = null
-        restoreRememberedHourlyTime()
+        // A newly opened city starts at the live hour; remembered manual hours
+        // remain active only while the current page session is being navigated.
         // Show this city's saved forecast immediately. Opening the page does not
         // automatically request the network unless the page option is enabled.
         snapshot = WeatherRepository.loadForCity(this, city)
@@ -999,6 +1004,8 @@ class WeatherDetailActivity : AppCompatActivity() {
         val previousScrollY = weatherScrollView?.scrollY ?: 0
         pendingHourlyScrollX = hourlyScrollView?.scrollX
         hourlyScrollView = null
+        pendingForecastScrollX = forecastDaysScrollView?.scrollX
+        forecastDaysScrollView = null
         staleStatusViews.clear()
         activeSpiralClock = null
         addressSectionAnchor = null
@@ -1525,9 +1532,16 @@ class WeatherDetailActivity : AppCompatActivity() {
                 addView(forecastContent, LinearLayout.LayoutParams(chartContentWidth, -2))
             }
             forecastCard.addView(forecastDaysScroll, LinearLayout.LayoutParams(-1, -2))
+            forecastDaysScrollView = forecastDaysScroll
             val selectedPosition = visibleDays.indexOfFirst { it.date == selectedDate }
             forecastDaysScroll.post {
-                if (selectedPosition >= 7) {
+                val savedX = pendingForecastScrollX
+                pendingForecastScrollX = null
+                if (savedX != null) {
+                    // Selection updates the chart without moving the user's forecast window.
+                    forecastDaysScroll.scrollTo(savedX.coerceIn(0,
+                        (forecastContent.width - forecastDaysScroll.width).coerceAtLeast(0)), 0)
+                } else if (selectedPosition >= 7) {
                     forecastDaysScroll.scrollTo((selectedPosition - 6) * dayColumnWidth, 0)
                 } else {
                     forecastDaysScroll.scrollTo(0, 0)
@@ -1615,19 +1629,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 return styled
             }
 
-            val month = day.date.substring(5, 7).toIntOrNull() ?: 0
-            val dateNumber = day.date.substring(8, 10).toIntOrNull() ?: 0
-            val dateText = "${month}月${dateNumber}日"
-            val weekdayText = WeatherRepository.dayLabel(day.date, useWeekdayLabels = true)
             val cityTitle = selectedCity?.name?.takeIf { it.isNotBlank() } ?: data.city
             val heading = android.widget.FrameLayout(this).apply {
-                val dateLabel = cardLabel("${dateText}  ${weekdayText}", 21f, true).apply {
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                }
-                addView(dateLabel, android.widget.FrameLayout.LayoutParams(
-                    dp(178), -2, Gravity.START or Gravity.CENTER_VERTICAL
-                ))
                 // B29: right-align the city name against the card's right edge.
                 // Keep the full name visible without ellipsizing.
                 val cityLabel = label(cityTitle, 21f, true, cardSecondary).apply {
@@ -2325,6 +2328,10 @@ class WeatherDetailActivity : AppCompatActivity() {
                     val leftSpace = ((scroll.width - firstWidth) / 2).coerceAtLeast(0)
                     val rightSpace = ((scroll.width - lastWidth) / 2).coerceAtLeast(0)
                     strip.setPadding(leftSpace, 0, rightSpace, 0)
+                    strip.requestLayout()
+                    // Wait for padding-induced child re-layout before calculating the
+                    // center offset; otherwise the leading spacer shifts the target card.
+                    strip.post {
                     val savedScrollX = pendingHourlyScrollX
                     pendingHourlyScrollX = null
                     if (savedScrollX != null) {
@@ -2343,6 +2350,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         select(selectedIndex, false, remember = false)
                         center(selectedIndex, smooth = false)
                         scroll.post { restoringHourlyScroll = false }
+                    }
                     }
                 }
             }
