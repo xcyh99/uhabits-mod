@@ -59,7 +59,7 @@ data class WeatherSnapshot(
 object WeatherRepository {
     private fun forecastDays(context: Context): Int =
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-            .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7).let { if (it >= 16) 16 else 7 }
+            .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7).coerceIn(7, 16)
 
     private const val PREFS = "weather_data_v1"
     private const val CACHE_KEY = "forecast_json"
