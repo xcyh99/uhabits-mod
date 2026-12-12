@@ -1,0 +1,156 @@
+package org.isoron.uhabits.activities.settings
+
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
+
+/** Independent appearance controls for the two main rows in fullscreen mode. */
+class BigClockFullscreenSettingsActivity : AppCompatActivity() {
+    private val state by lazy { getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val preferences = (application as HabitsApplication).component.preferences
+        AndroidThemeSwitcher(this, preferences).apply()
+        super.onCreate(savedInstanceState)
+        title = "全屏设置"
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density + .5f).toInt()
+        val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val primary = if (dark) Color.WHITE else Color.BLACK
+        val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
+        val surface = if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(24))
+            setBackgroundColor(surface)
+        }
+        root.addView(TextView(this).apply {
+            text = "全屏数字显示"
+            textSize = 20f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(6), 0, dp(6))
+        })
+        root.addView(TextView(this).apply {
+            text = "分别调整上面第一行、第二行的字号和颜色。字号是最大目标值，屏幕空间不足时会自动缩小，避免数字被裁切。"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(14))
+        })
+
+        fun addFontControl(title: String, sizeKey: String) {
+            root.addView(TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+                setPadding(0, dp(10), 0, dp(4))
+            })
+            val sizeLabel = TextView(this).apply {
+                textSize = 14f
+                setTextColor(secondary)
+            }
+            val seek = SeekBar(this).apply {
+                max = 280
+                progress = (state.getInt(sizeKey, 220).coerceIn(40, 320) - 40)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        val sp = progress + 40
+                        sizeLabel.text = "字体大小：${sp} sp"
+                        state.edit().putInt(sizeKey, sp).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            sizeLabel.text = "字体大小：${seek.progress + 40} sp"
+            root.addView(sizeLabel)
+            root.addView(seek, LinearLayout.LayoutParams(-1, dp(44)))
+        }
+
+        fun addColorControl(title: String, colorKey: String) {
+            val defaultColor = 0xFFBDBDBD.toInt()
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(if (dark) 0xFF303238.toInt() else Color.WHITE)
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), if (dark) 0xFF50545C.toInt() else 0xFFD8DADF.toInt())
+                }
+            }
+            val name = TextView(this).apply {
+                text = title
+                textSize = 14f
+                setTextColor(primary)
+            }
+            val code = TextView(this).apply {
+                textSize = 12f
+                setTextColor(secondary)
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val swatch = android.view.View(this)
+            fun update(color: Int) {
+                code.text = String.format("#%06X", 0xFFFFFF and color)
+                swatch.background = GradientDrawable().apply {
+                    setColor(color)
+                    cornerRadius = dp(5).toFloat()
+                    setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                }
+            }
+            update(state.getInt(colorKey, defaultColor))
+            row.addView(name, LinearLayout.LayoutParams(0, dp(40), 1f))
+            row.addView(code, LinearLayout.LayoutParams(-2, dp(40)).apply { marginEnd = dp(10) })
+            row.addView(swatch, LinearLayout.LayoutParams(dp(28), dp(28)))
+            row.setOnClickListener {
+                val tag = "fullscreen_color_$colorKey"
+                if (supportFragmentManager.isStateSaved) return@setOnClickListener
+                if (supportFragmentManager.fragments.any { it is ColorPickerDialog && it.dialog?.isShowing == true }) return@setOnClickListener
+                if (supportFragmentManager.findFragmentByTag(tag) != null) return@setOnClickListener
+                ColorPickerDialog().apply {
+                    setInitialColor(state.getInt(colorKey, defaultColor))
+                    setDialogTitle("$title 颜色")
+                    setListener { picked ->
+                        state.edit().putInt(colorKey, picked.argb).apply()
+                        update(picked.argb)
+                    }
+                }.showNow(supportFragmentManager, tag)
+            }
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        }
+
+        addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_SIZE)
+        addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
+        addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_SIZE)
+        addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
+
+        root.addView(Button(this).apply {
+            text = "恢复默认字号和颜色"
+            isAllCaps = false
+            setOnClickListener {
+                state.edit()
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_SIZE)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_SIZE)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_COLOR)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_COLOR)
+                    .apply()
+                recreate()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(18) })
+        setContentView(android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            addView(root)
+        })
+    }
+}
