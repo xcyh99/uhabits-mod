@@ -212,7 +212,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             if (targetAt <= 0L) {
                 // Match the detail page: a saved duration can recreate a target
                 // when the absolute target was cleared by legacy state or migration.
-                val savedDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
+                val savedDuration = state.getLong(key("base"), state.getLong(key("duration"), 0L))
                 if (savedDuration > 0L) {
                     targetAt = System.currentTimeMillis() + savedDuration
                     state.edit().putLong(key("target_at"), targetAt).apply()
