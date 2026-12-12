@@ -1642,7 +1642,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                 return styled
             }
 
-            val cityTitle = selectedCity?.name?.takeIf { it.isNotBlank() } ?: data.city
+            // Forecast cards use the short city label; the address/update section above retains the full geocoding name.
+            val cityTitle = selectedCity?.displayName?.takeIf { it.isNotBlank() }
+                ?: data.city.substringBefore(" · ").trim().ifBlank { data.city }
             val heading = android.widget.FrameLayout(this).apply {
                 // B29: right-align the city name against the card's right edge.
                 // Keep the full name visible without ellipsizing.
