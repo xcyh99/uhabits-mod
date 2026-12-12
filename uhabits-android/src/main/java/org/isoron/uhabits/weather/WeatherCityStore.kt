@@ -118,6 +118,14 @@ object WeatherCityStore {
             android.os.Handler(android.os.Looper.getMainLooper()).post { callback(emptyList()) }
             return
         }
+        // Show already-saved matches immediately while remote geocoders continue searching.
+        val localMatches = cities(context).filter { city ->
+            city.name.contains(cleanQuery, ignoreCase = true) ||
+                city.displayName.contains(cleanQuery, ignoreCase = true)
+        }
+        if (localMatches.isNotEmpty()) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post { callback(localMatches) }
+        }
         val singleCharacterQueries = mapOf(
             "合" to listOf("合肥"),
             "北" to listOf("北京", "北海"),
@@ -270,7 +278,8 @@ object WeatherCityStore {
                     executor.shutdownNow()
                 }
             }.getOrDefault(emptyList())
-            android.os.Handler(android.os.Looper.getMainLooper()).post { callback(result) }
+            val combined = (localMatches + result).distinctBy { cityKey(it) }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { callback(combined) }
         }.start()
     }
 
