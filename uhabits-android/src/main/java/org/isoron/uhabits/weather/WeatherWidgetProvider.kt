@@ -401,7 +401,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         val cityRequiredWidth = maxOf(
-            measure(city.take(3), 10f, bold = true),
+            measure(city, 10f, bold = true),
             measure(updated, 8f),
             measure("999H", 8f)
         ) + 2f
@@ -587,7 +587,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.weather_city, View.VISIBLE)
             views.setViewVisibility(R.id.weather_updated, View.VISIBLE)
             views.setViewVisibility(R.id.weather_elapsed, View.VISIBLE)
-            views.setTextViewText(R.id.weather_city, cityText.take(3))
+            views.setTextViewText(R.id.weather_city, cityText)
             views.setTextViewText(R.id.weather_updated, updatedText)
             views.setTextViewText(R.id.weather_elapsed, elapsedText)
         }
@@ -801,7 +801,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         )
         applyHeaderPriorityLayout(
             context, views, widgetWidthDp, headerHeightDp,
-            snapshot.city.substringBefore(" · ").trim().ifBlank { snapshot.city }.take(3), updated, selectedWeatherText, highText, lowText,
+            snapshot.city.substringBefore(" · ").trim().ifBlank { snapshot.city }, updated, selectedWeatherText, highText, lowText,
             selectedHumidity?.toString() ?: "--", selectedRainProbability?.toString() ?: "--",
             noonWind?.toString() ?: "--"
         )
