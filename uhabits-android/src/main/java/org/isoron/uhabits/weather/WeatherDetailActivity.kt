@@ -1263,8 +1263,9 @@ class WeatherDetailActivity : AppCompatActivity() {
         val weatherPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val readHistory = weatherPrefs.getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val historyStartDays = weatherPrefs.getInt(WeatherWidgetSettingsActivity.PREF_HISTORY_START_DAYS, 1)
-        val forecastDayLimit = PreferenceManager.getDefaultSharedPreferences(this)
+        val globalForecastDays = PreferenceManager.getDefaultSharedPreferences(this)
             .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7).coerceIn(7, 16)
+        val forecastDayLimit = WeatherCityStore.effectiveForecastDays(this, selectedCity, globalForecastDays)
         val visibleDays = preservedForecastDates
             ?.mapNotNull { date -> data.days.firstOrNull { it.date == date } }
             ?.take(forecastDayLimit)
