@@ -61,6 +61,9 @@ object WeatherRepository {
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
             .getInt(WeatherPageSettingsActivity.PREF_FORECAST_DAYS, 7).coerceIn(7, 16)
 
+    private fun forecastDays(context: Context, city: WeatherCity): Int =
+        WeatherCityStore.effectiveForecastDays(context, city, forecastDays(context))
+
     private const val PREFS = "weather_data_v1"
     private const val CACHE_KEY = "forecast_json"
     private const val FETCHED_KEY = "fetched_at"
@@ -89,13 +92,15 @@ object WeatherRepository {
         city: WeatherCity,
         json: JSONObject,
         fetchedAt: Long,
-        includeHistory: Boolean
+        includeHistory: Boolean,
+        forecastDays: Int
     ) {
         val key = cityCacheKey(city)
         context.getSharedPreferences(CITY_CACHE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(key, json.toString())
             .putLong(key + "_time", fetchedAt)
             .putBoolean(key + "_history", includeHistory)
+            .putInt(key + "_forecast_days", forecastDays.coerceIn(7, 16))
             .apply()
     }
 
@@ -266,12 +271,16 @@ object WeatherRepository {
             val cacheMatchesLocation =
                 kotlin.math.abs((prefs.getString("request_latitude", null)?.toDoubleOrNull() ?: DEFAULT_LAT) - lat) < 0.01 &&
                 kotlin.math.abs((prefs.getString("request_longitude", null)?.toDoubleOrNull() ?: DEFAULT_LON) - lon) < 0.01
-            if (!force && cached != null && cacheMatchesMode && cacheMatchesLocation &&
+            val requestCity = WeatherCity(city, lat, lon)
+            val requestedDays = forecastDays(appContext, requestCity)
+            val cityCachePrefs = appContext.getSharedPreferences(CITY_CACHE_PREFS, Context.MODE_PRIVATE)
+            val cachedDays = cityCachePrefs.getInt(cityCacheKey(requestCity) + "_forecast_days", cached?.days?.size ?: 0)
+            if (!force && cached != null && cacheMatchesMode && cacheMatchesLocation && cachedDays >= requestedDays &&
                 System.currentTimeMillis() - cached.fetchedAt < CACHE_TTL
             ) {
                 prefs.getString(CACHE_KEY, null)?.let { raw ->
                     runCatching {
-                        saveCityCache(appContext, WeatherCity(city, lat, lon), JSONObject(raw), cached.fetchedAt, includeHistory)
+                        saveCityCache(appContext, requestCity, JSONObject(raw), cached.fetchedAt, includeHistory, cachedDays.coerceIn(7, 16))
                     }
                 }
                 callback(cached)
@@ -281,7 +290,7 @@ object WeatherRepository {
                 "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                 "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
-                "&forecast_days=${forecastDays(appContext)}" + (if (includeHistory) "&past_days=7" else "") +
+                "&forecast_days=${requestedDays}" + (if (includeHistory) "&past_days=7" else "") +
                 "&timezone=Asia%2FShanghai"
             val connection = (URL("https://api.open-meteo.com/v1/forecast?$query").openConnection() as HttpURLConnection)
             try {
@@ -298,7 +307,7 @@ object WeatherRepository {
                     .putString("request_longitude", lon.toString())
                     .putBoolean(HISTORY_CACHE_KEY, includeHistory)
                     .apply()
-                saveCityCache(appContext, WeatherCity(city, lat, lon), json, now, includeHistory)
+                saveCityCache(appContext, requestCity, json, now, includeHistory, requestedDays)
                 callback(parse(json, city, now))
             } catch (_: Exception) {
                 callback(if (cacheMatchesMode && cacheMatchesLocation) cached else null)
@@ -322,11 +331,12 @@ object WeatherRepository {
             try {
                 val includeHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
                     .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+                val requestedDays = forecastDays(appContext, city)
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                     "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
-                    "&forecast_days=${forecastDays(appContext)}" + (if (includeHistory) "&past_days=7" else "") +
+                    "&forecast_days=${requestedDays}" + (if (includeHistory) "&past_days=7" else "") +
                     "&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
                     .openConnection() as HttpURLConnection
@@ -336,7 +346,7 @@ object WeatherRepository {
                     connection.requestMethod = "GET"
                     val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                     val now = System.currentTimeMillis()
-                    saveCityCache(appContext, city, json, now, includeHistory)
+                    saveCityCache(appContext, city, json, now, includeHistory, requestedDays)
                     syncWidgetCacheIfActive(appContext, city, json, now, includeHistory)
                     callback(parse(json, city.name, now))
                 } finally {
@@ -355,11 +365,12 @@ object WeatherRepository {
             try {
                 val includeHistory = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
                     .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
+                val requestedDays = forecastDays(appContext, city)
                 val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
                     "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,cloud_cover,visibility,dew_point_2m,surface_pressure" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset" +
-                    "&forecast_days=${forecastDays(appContext)}" + (if (includeHistory) "&past_days=7" else "") +
+                    "&forecast_days=${requestedDays}" + (if (includeHistory) "&past_days=7" else "") +
                     "&timezone=Asia%2FShanghai"
                 val connection = URL("https://api.open-meteo.com/v1/forecast?$query")
                     .openConnection() as HttpURLConnection
@@ -369,7 +380,7 @@ object WeatherRepository {
                     connection.requestMethod = "GET"
                     val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                     val now = System.currentTimeMillis()
-                    saveCityCache(appContext, city, json, now, includeHistory)
+                    saveCityCache(appContext, city, json, now, includeHistory, requestedDays)
                     syncWidgetCacheIfActive(appContext, city, json, now, includeHistory)
                     callback(parse(json, city.name, now))
                 } finally {
