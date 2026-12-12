@@ -232,6 +232,111 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(10) })
 
+        // Nine independent text-color templates for the desktop widget only.
+        root.addView(TextView(this).apply {
+            text = "九组时间文字颜色"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(14), 0, dp(4))
+        })
+        root.addView(TextView(this).apply {
+            text = "分别设置时钟、正计时、倒计时的三组数字颜色。每组在所有桌面大字钟组件中统一生效；默认均为白色，不影响大字钟详情页。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        val groupTextColors = listOf(
+            Triple("时钟 · 第1组", "widget_text_color_clock_1", Color.WHITE),
+            Triple("时钟 · 第2组", "widget_text_color_clock_2", Color.WHITE),
+            Triple("时钟 · 第3组", "widget_text_color_clock_3", Color.WHITE),
+            Triple("正计时 · 第1组", "widget_text_color_up_1", Color.WHITE),
+            Triple("正计时 · 第2组", "widget_text_color_up_2", Color.WHITE),
+            Triple("正计时 · 第3组", "widget_text_color_up_3", Color.WHITE),
+            Triple("倒计时 · 第1组", "widget_text_color_down_1", Color.WHITE),
+            Triple("倒计时 · 第2组", "widget_text_color_down_2", Color.WHITE),
+            Triple("倒计时 · 第3组", "widget_text_color_down_3", Color.WHITE)
+        )
+        val groupColorResetters = mutableListOf<() -> Unit>()
+        fun colorCode(color: Int) = String.format("#%06X", 0xFFFFFF and color)
+        groupTextColors.forEach { (name, key, defaultColor) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(12), dp(5), dp(12), dp(5))
+                background = android.util.TypedValue().let {
+                    theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
+                    getDrawable(it.resourceId)
+                }
+            }
+            val nameView = TextView(this).apply {
+                text = name
+                textSize = 14f
+                setTextColor(primary)
+            }
+            val codeView = TextView(this).apply {
+                text = colorCode(state.getInt(key, defaultColor))
+                textSize = 12f
+                setTextColor(secondary)
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val swatch = View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(state.getInt(key, defaultColor))
+                    cornerRadius = dp(4).toFloat()
+                    setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                }
+            }
+            row.addView(nameView, LinearLayout.LayoutParams(0, dp(38), 1f))
+            row.addView(codeView, LinearLayout.LayoutParams(-2, dp(38)).apply {
+                marginEnd = dp(10)
+            })
+            row.addView(swatch, LinearLayout.LayoutParams(dp(26), dp(26)))
+            groupColorResetters.add {
+                codeView.text = colorCode(defaultColor)
+                swatch.background = GradientDrawable().apply {
+                    setColor(defaultColor)
+                    cornerRadius = dp(4).toFloat()
+                    setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                }
+            }
+            row.setOnClickListener {
+                val dialogTag = "big_clock_widget_text_$key"
+                if (supportFragmentManager.isStateSaved) return@setOnClickListener
+                if (supportFragmentManager.fragments.any {
+                    it is ColorPickerDialog && it.dialog?.isShowing == true
+                }) return@setOnClickListener
+                if (supportFragmentManager.findFragmentByTag(dialogTag) != null) return@setOnClickListener
+                ColorPickerDialog().apply {
+                    setInitialColor(state.getInt(key, defaultColor))
+                    setDialogTitle("$name 文字颜色")
+                    setListener { picked ->
+                        state.edit().putInt(key, picked.argb).apply()
+                        codeView.text = colorCode(picked.argb)
+                        swatch.background = GradientDrawable().apply {
+                            setColor(picked.argb)
+                            cornerRadius = dp(4).toFloat()
+                            setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                        }
+                        BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
+                    }
+                }.showNow(supportFragmentManager, dialogTag)
+            }
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(1) })
+        }
+        root.addView(Button(this).apply {
+            text = "九组文字颜色全部恢复白色"
+            setOnClickListener {
+                val edit = state.edit()
+                groupTextColors.forEach { (_, key, _) -> edit.remove(key) }
+                edit.apply()
+                groupColorResetters.forEach { it() }
+                BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5); bottomMargin = dp(8) })
+
         root.addView(TextView(this).apply {
             text = "背景颜色"
             textSize = 16f
