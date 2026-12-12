@@ -603,6 +603,10 @@ class BigClockActivity : AppCompatActivity() {
         val selected = java.util.Calendar.getInstance().apply {
             val saved = state.getLong(key(field), 0L)
             timeInMillis = if (saved > 0L) saved else System.currentTimeMillis()
+            if (saved <= 0L) {
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
         }
         val white = Color.WHITE
         val muted = 0xFFBDBDBD.toInt()
@@ -700,7 +704,29 @@ class BigClockActivity : AppCompatActivity() {
             android.app.TimePickerDialog(dialogContext, { _, hour, minute ->
                 selected.set(java.util.Calendar.HOUR_OF_DAY, hour)
                 selected.set(java.util.Calendar.MINUTE, minute)
-                timeButton.text = timeText()
+                // Calendar time selection includes seconds; start at 00 by default.
+                val secondsPicker = android.widget.NumberPicker(dialogContext).apply {
+                    minValue = 0
+                    maxValue = 59
+                    value = 0
+                    setFormatter { value -> value.toString().padStart(2, '0') }
+                    wrapSelectorWheel = true
+                }
+                val secondsDialog = android.app.AlertDialog.Builder(dialogContext)
+                    .setTitle("选择秒（默认00）")
+                    .setView(secondsPicker)
+                    .setPositiveButton("确定") { _, _ ->
+                        selected.set(java.util.Calendar.SECOND, secondsPicker.value)
+                        selected.set(java.util.Calendar.MILLISECOND, 0)
+                        timeButton.text = timeText()
+                    }
+                    .setNegativeButton("取消", null)
+                    .create()
+                secondsDialog.setOnShowListener {
+                    secondsDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(white)
+                    secondsDialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(white)
+                }
+                secondsDialog.show()
             }, selected.get(java.util.Calendar.HOUR_OF_DAY), selected.get(java.util.Calendar.MINUTE), true).apply {
                 setTitle("选择目标时间")
                 setOnShowListener {
