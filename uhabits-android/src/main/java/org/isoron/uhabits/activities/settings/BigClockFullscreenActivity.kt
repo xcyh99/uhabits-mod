@@ -14,6 +14,7 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.util.TypedValue
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
@@ -112,8 +113,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
         // Fit each two-digit line to almost the full available width and its row height.
         val fitListener = ViewTreeObserver.OnGlobalLayoutListener {
-            fitDigit(firstDigits)
-            fitDigit(secondDigits)
+            fitDigit(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+            fitDigit(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
         }
         root.viewTreeObserver.addOnGlobalLayoutListener(fitListener)
     }
@@ -129,16 +130,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         setPadding(0, 0, 0, 0)
     }
 
-    private fun fitDigit(view: TextView) {
+    private fun fitDigit(view: TextView, sizeKey: String, colorKey: String) {
+        val configuredSp = state.getInt(sizeKey, 220).coerceIn(40, 320)
         val availableWidth = (view.width - dp(4)).coerceAtLeast(1).toFloat()
         val availableHeight = (view.height - dp(2)).coerceAtLeast(1).toFloat()
         val paint = Paint(view.paint)
         paint.textSize = 1f
         val sample = view.text?.toString()?.ifBlank { "88" } ?: "88"
-        val widthAtOneSp = paint.measureText(sample).coerceAtLeast(1f)
-        val heightAtOneSp = (paint.fontMetrics.descent - paint.fontMetrics.ascent).coerceAtLeast(1f)
-        val sizePx = minOf(availableWidth * 0.985f / widthAtOneSp, availableHeight * 0.97f / heightAtOneSp)
-        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
+        val widthAtOnePx = paint.measureText(sample).coerceAtLeast(1f)
+        val heightAtOnePx = (paint.fontMetrics.descent - paint.fontMetrics.ascent).coerceAtLeast(1f)
+        val maxFitPx = minOf(availableWidth * 0.985f / widthAtOnePx, availableHeight * 0.97f / heightAtOnePx)
+        val requestedPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat(), resources.displayMetrics)
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, minOf(requestedPx, maxFitPx))
+        view.setTextColor(state.getInt(colorKey, 0xFFBDBDBD.toInt()))
     }
 
     private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
@@ -259,7 +263,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun render() {
         val first: String
         val second: String
-        val third: String
+        val third: String?
         when (mode) {
             "clock" -> {
                 val zone = state.getString("clock_city_zone_${group + 1}", TimeZone.getDefault().id)
@@ -270,15 +274,21 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 val parts = formatter.format(Date()).split(":")
                 first = parts.getOrElse(0) { "00" }
                 second = parts.getOrElse(1) { "00" }
-                third = parts.getOrElse(2) { "00" }
+                third = parts.getOrNull(2)
                 pauseButton.visibility = View.GONE
                 resetButton.visibility = View.GONE
             }
             "up" -> {
                 val totalSeconds = elapsed() / 1000L
-                first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
-                second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
-                third = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
+                if (totalSeconds >= 3600L) {
+                    first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
+                    second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
+                    third = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
+                } else {
+                    first = String.format(Locale.getDefault(), "%02d", totalSeconds / 60L)
+                    second = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
+                    third = null
+                }
                 pauseButton.visibility = View.VISIBLE
                 resetButton.visibility = View.VISIBLE
                 pauseButton.text = if (state.getBoolean(key("running"), false)) "暂停" else "继续"
@@ -302,9 +312,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         firstDigits.text = first
         secondDigits.text = second
-        seconds.text = third
-        fitDigit(firstDigits)
-        fitDigit(secondDigits)
+        seconds.text = third.orEmpty()
+        seconds.visibility = if (third == null) View.GONE else View.VISIBLE
+        fitDigit(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+        fitDigit(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
     }
 
     override fun onResume() {
@@ -321,5 +332,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_MODE = "fullscreen_mode"
         const val EXTRA_GROUP = "fullscreen_group"
+        const val KEY_FIRST_SIZE = "fullscreen_first_font_sp"
+        const val KEY_SECOND_SIZE = "fullscreen_second_font_sp"
+        const val KEY_FIRST_COLOR = "fullscreen_first_font_color"
+        const val KEY_SECOND_COLOR = "fullscreen_second_font_color"
     }
 }
