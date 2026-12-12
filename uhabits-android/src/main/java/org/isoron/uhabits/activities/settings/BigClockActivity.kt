@@ -250,9 +250,11 @@ class BigClockActivity : AppCompatActivity() {
         }
 
         if (mode == "clock") {
-            addCompactButtonRowWithHistory(
+            addCompactButtonRow(
                 "保存第${group + 1}组城市", { saveCity() },
-                "全屏", { openFullscreen() }, { showCityHistory() }, 48
+                "全屏", { openFullscreen() },
+                secondEmphasisColor = FULLSCREEN_BLUE,
+                rowHeightDp = 48
             )
         }
 
@@ -311,7 +313,11 @@ class BigClockActivity : AppCompatActivity() {
                     row(position)
             })
         }
-        editor.addView(cityName)
+        val cityInputRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        cityInputRow.addView(cityName, LinearLayout.LayoutParams(0, dp(48), 1f))
+        cityInputRow.addView(compactButton("历史", action = { showCityHistory() }),
+            LinearLayout.LayoutParams(dp(58), dp(48)).apply { marginStart = dp(4) })
+        editor.addView(cityInputRow, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(3); bottomMargin = dp(3) })
         editor.addView(TextView(this).apply {
             text = "选择城市后自动匹配当地时区，无需填写时区。"
             textSize = 12f
@@ -566,6 +572,8 @@ class BigClockActivity : AppCompatActivity() {
                         }
                         val duration = totalSeconds * 1000L
                         val target = System.currentTimeMillis() + duration
+                        val previousTarget = state.getLong(key("target_at"), 0L)
+                        if (previousTarget > 0L && previousTarget != target) addTargetHistory("down", group, previousTarget)
                         state.edit().putLong(key("target_at"), target)
                             .putLong(key("duration"), duration)
                             .putLong(key("base"), duration)
@@ -878,7 +886,7 @@ class BigClockActivity : AppCompatActivity() {
         row.addView(compactButton(firstText, action = firstAction), LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginEnd = dp(4) })
         val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         right.addView(compactButton(secondText, action = secondAction), LinearLayout.LayoutParams(0, dp(height), 1f))
-        right.addView(compactButton("历史", action = historyAction), LinearLayout.LayoutParams(dp(48), dp(height)).apply { marginStart = dp(4) })
+        right.addView(compactButton("历史", action = historyAction), LinearLayout.LayoutParams(dp(58), dp(height)).apply { marginStart = dp(4) })
         row.addView(right, LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginStart = dp(4) })
         editor.addView(row, LinearLayout.LayoutParams(-1, dp(height)).apply { topMargin = dp(3); bottomMargin = dp(3) })
     }
