@@ -702,8 +702,6 @@ class BigClockActivity : AppCompatActivity() {
         lateinit var timeButton: Button
         timeButton = makeValueButton(timeText()) {
             android.app.TimePickerDialog(dialogContext, { _, hour, minute ->
-                selected.set(java.util.Calendar.HOUR_OF_DAY, hour)
-                selected.set(java.util.Calendar.MINUTE, minute)
                 // Calendar time selection includes seconds; start at 00 by default.
                 val secondsPicker = android.widget.NumberPicker(dialogContext).apply {
                     minValue = 0
@@ -716,6 +714,8 @@ class BigClockActivity : AppCompatActivity() {
                     .setTitle("选择秒（默认00）")
                     .setView(secondsPicker)
                     .setPositiveButton("确定") { _, _ ->
+                        selected.set(java.util.Calendar.HOUR_OF_DAY, hour)
+                        selected.set(java.util.Calendar.MINUTE, minute)
                         selected.set(java.util.Calendar.SECOND, secondsPicker.value)
                         selected.set(java.util.Calendar.MILLISECOND, 0)
                         timeButton.text = timeText()
