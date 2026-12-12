@@ -26,6 +26,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 class WeatherPageSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_AUTO_UPDATE_ON_OPEN = "weather_detail_auto_update_on_open"
+        const val PREF_FORECAST_DAYS = "weather_detail_forecast_days"
         const val PREF_CITY_AUTO_PACK = "weather_detail_city_auto_pack"
         const val PREF_SUBCARD_COLOR = "weather_detail_subcard_color"
         const val PREF_SUBCARD_ALPHA = "weather_detail_subcard_alpha"
@@ -124,6 +125,56 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(5), 0, 0)
         })
         root.addView(defaultSectionCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
+        val forecastRangeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        forecastRangeCard.addView(TextView(this).apply {
+            text = "天气预报天数"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(5))
+        })
+        val forecastRangePrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val forecastRangeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherPageSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                listOf("未来7天（数据量较少，刷新更轻）", "未来16天（查看更远日期）")
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(if (forecastRangePrefs.getInt(PREF_FORECAST_DAYS, 7) >= 16) 1 else 0, false)
+        }
+        var firstForecastRangeSelection = true
+        forecastRangeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (firstForecastRangeSelection) {
+                    firstForecastRangeSelection = false
+                    return
+                }
+                val days = if (position == 1) 16 else 7
+                if (forecastRangePrefs.getInt(PREF_FORECAST_DAYS, 7) != days) {
+                    forecastRangePrefs.edit().putInt(PREF_FORECAST_DAYS, days).apply()
+                }
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        forecastRangeCard.addView(forecastRangeSpinner)
+        forecastRangeCard.addView(TextView(this).apply {
+            text = "7天模式减少每日及逐小时预报数据；16天模式保留远期预报。切换后在天气页面刷新即可按新范围重新获取数据。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(5), 0, 0)
+        })
+        root.addView(forecastRangeCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
 
