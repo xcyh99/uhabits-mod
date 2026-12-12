@@ -225,6 +225,12 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            // The nine text colors belong to the desktop widget only.
+            // The detail/full-screen activities keep their existing independent styling.
+            val widgetTextColor = prefs.getInt("widget_text_color_${mode}_${group + 1}", Color.WHITE)
+            views.setTextColor(R.id.big_clock_wall_time, widgetTextColor)
+            views.setTextColor(R.id.big_clock_chronometer, widgetTextColor)
+
             val bg = prefs.getInt("background_color", 0xFF33343A.toInt())
             val alpha = prefs.getInt("background_alpha", 190).coerceIn(0, 255)
             val color = Color.argb(alpha, Color.red(bg), Color.green(bg), Color.blue(bg))
