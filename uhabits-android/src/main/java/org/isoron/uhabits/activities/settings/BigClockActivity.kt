@@ -581,7 +581,6 @@ class BigClockActivity : AppCompatActivity() {
                     .putLong(key("anchor"), SystemClock.elapsedRealtime())
                     .putBoolean(key("running"), false)
                     .apply()
-                addTargetHistory("down", group, state.getLong(key("target_at"), 0L))
                 sync()
                 rebuildEditor()
                 dialog.dismiss()
