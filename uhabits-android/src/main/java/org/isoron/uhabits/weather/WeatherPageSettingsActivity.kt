@@ -178,6 +178,71 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             bottomMargin = dp(10)
         })
 
+        val cityForecastCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        cityForecastCard.addView(TextView(this).apply {
+            text = "城市单独预报天数"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(5))
+        })
+        cityForecastCard.addView(TextView(this).apply {
+            text = "每个城市可单独设置7～16天；选择“跟随全局”则使用上面的默认天数。修改全局默认值不会覆盖城市单独设置。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(8))
+        })
+        val cityDaysOptions = listOf("跟随全局") + (7..16).map { "未来${it}天" }
+        WeatherCityStore.cities(this).forEach { city ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(TextView(this).apply {
+                text = city.name
+                textSize = 13f
+                setTextColor(primary)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            val override = WeatherCityStore.forecastDaysOverride(this, city)
+            val spinner = Spinner(this).apply {
+                adapter = ArrayAdapter(
+                    this@WeatherPageSettingsActivity,
+                    android.R.layout.simple_spinner_item,
+                    cityDaysOptions
+                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                setSelection(if (override == null) 0 else override - 6, false)
+            }
+            var firstCityDaysSelection = true
+            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                    if (firstCityDaysSelection) {
+                        firstCityDaysSelection = false
+                        return
+                    }
+                    WeatherCityStore.setForecastDaysOverride(
+                        this@WeatherPageSettingsActivity, city,
+                        if (position == 0) null else (position + 6).coerceIn(7, 16)
+                    )
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
+            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(44)))
+            cityForecastCard.addView(row)
+        }
+        root.addView(cityForecastCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
         val currentTimeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(10))
