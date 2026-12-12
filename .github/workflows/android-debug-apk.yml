@@ -97,6 +97,7 @@ on:
       - 112b2-webdav-performance
       - 112b3-weather-default-section-position
       - 'widget-day-count-*'
+      - big-clock-fullscreen-custom-settings-11548
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
