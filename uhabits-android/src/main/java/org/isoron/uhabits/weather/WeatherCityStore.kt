@@ -13,6 +13,10 @@ data class WeatherCity(
     val longitude: Double
 )
 
+/** Short label for UI; the full geocoding name remains stored for identity and lookup. */
+val WeatherCity.displayName: String
+    get() = name.substringBefore(" · ").trim().ifBlank { name }
+
 /** Stores saved weather cities and per-city forecast preferences. */
 object WeatherCityStore {
     private const val PREFS = "weather_homepage_cities_v1"
@@ -106,40 +110,115 @@ object WeatherCityStore {
         editor.apply()
     }
 
-    /** Returns multiple matching locations so the user can choose the exact district/city. */
+    /** Returns matching locations. Single-Hanzi input expands to common city-name prefixes,
+     * because the remote geocoder may require at least two characters for Chinese queries. */
     fun geocode(context: Context, query: String, callback: (List<WeatherCity>) -> Unit) {
         val cleanQuery = query.trim()
         if (cleanQuery.isBlank()) {
             android.os.Handler(android.os.Looper.getMainLooper()).post { callback(emptyList()) }
             return
         }
+        val singleCharacterQueries = mapOf(
+            "合" to listOf("合肥"),
+            "北" to listOf("北京", "北海"),
+            "上" to listOf("上海"),
+            "广" to listOf("广州", "广元"),
+            "杭" to listOf("杭州"),
+            "成" to listOf("成都"),
+            "重" to listOf("重庆"),
+            "武" to listOf("武汉"),
+            "西" to listOf("西安", "西宁"),
+            "南" to listOf("南京", "南昌", "南宁"),
+            "长" to listOf("长沙", "长春"),
+            "哈" to listOf("哈尔滨"),
+            "苏" to listOf("苏州"),
+            "天" to listOf("天津"),
+            "郑" to listOf("郑州"),
+            "济" to listOf("济南"),
+            "青" to listOf("青岛"),
+            "厦" to listOf("厦门"),
+            "福" to listOf("福州"),
+            "昆" to listOf("昆明"),
+            "贵" to listOf("贵阳"),
+            "兰" to listOf("兰州"),
+            "银" to listOf("银川"),
+            "乌" to listOf("乌鲁木齐"),
+            "拉" to listOf("拉萨"),
+            "海" to listOf("海口"),
+            "三" to listOf("三亚"),
+            "石" to listOf("石家庄"),
+            "唐" to listOf("唐山"),
+            "无" to listOf("无锡"),
+            "常" to listOf("常州"),
+            "东" to listOf("东莞"),
+            "佛" to listOf("佛山"),
+            "珠" to listOf("珠海"),
+            "中" to listOf("中山"),
+            "惠" to listOf("惠州"),
+            "烟" to listOf("烟台"),
+            "潍" to listOf("潍坊"),
+            "临" to listOf("临沂"),
+            "徐" to listOf("徐州"),
+            "扬" to listOf("扬州"),
+            "镇" to listOf("镇江"),
+            "嘉" to listOf("嘉兴"),
+            "绍" to listOf("绍兴"),
+            "温" to listOf("温州"),
+            "金" to listOf("金华"),
+            "台" to listOf("台州"),
+            "芜" to listOf("芜湖"),
+            "蚌" to listOf("蚌埠"),
+            "淮" to listOf("淮南", "淮北"),
+            "安" to listOf("安庆"),
+            "阜" to listOf("阜阳"),
+            "马" to listOf("马鞍山"),
+            "滁" to listOf("滁州"),
+            "宿" to listOf("宿州"),
+            "六" to listOf("六安"),
+            "宣" to listOf("宣城"),
+            "池" to listOf("池州")
+        )
+        val searchTerms = if (cleanQuery.codePointCount(0, cleanQuery.length) == 1) {
+            singleCharacterQueries[cleanQuery] ?: listOf(cleanQuery)
+        } else listOf(cleanQuery)
+
         Thread {
             val result = runCatching {
-                val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
-                val connection = URL(
-                    "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=20&language=zh&format=json"
-                ).openConnection() as HttpURLConnection
-                try {
-                    connection.connectTimeout = 10000
-                    connection.readTimeout = 10000
-                    val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                    val results = json.optJSONArray("results") ?: JSONArray()
-                    (0 until results.length()).mapNotNull { index ->
-                        val item = results.optJSONObject(index) ?: return@mapNotNull null
-                        val name = item.optString("name").trim()
-                        val admin1 = item.optString("admin1").trim()
-                        val country = item.optString("country").trim()
-                        val lat = item.optDouble("latitude", Double.NaN)
-                        val lon = item.optDouble("longitude", Double.NaN)
-                        if (!lat.isFinite() || !lon.isFinite() || name.isBlank()) null
-                        else {
-                            val displayName = listOf(name, admin1, country)
-                                .filter { it.isNotBlank() }.distinct().joinToString(" · ")
-                            WeatherCity(displayName, lat, lon)
+                fun search(term: String): List<WeatherCity> {
+                    val encoded = URLEncoder.encode(term, "UTF-8")
+                    val connection = URL(
+                        "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=20&language=zh&format=json"
+                    ).openConnection() as HttpURLConnection
+                    try {
+                        connection.connectTimeout = 10000
+                        connection.readTimeout = 10000
+                        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        val results = json.optJSONArray("results") ?: JSONArray()
+                        return (0 until results.length()).mapNotNull { index ->
+                            val item = results.optJSONObject(index) ?: return@mapNotNull null
+                            val name = item.optString("name").trim()
+                            val admin1 = item.optString("admin1").trim()
+                            val country = item.optString("country").trim()
+                            val lat = item.optDouble("latitude", Double.NaN)
+                            val lon = item.optDouble("longitude", Double.NaN)
+                            if (!lat.isFinite() || !lon.isFinite() || name.isBlank()) null
+                            else {
+                                val fullName = listOf(name, admin1, country)
+                                    .filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                                WeatherCity(fullName, lat, lon)
+                            }
                         }
-                    }.distinctBy { cityKey(it) }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+                val executor = java.util.concurrent.Executors.newFixedThreadPool(searchTerms.size.coerceAtMost(4))
+                try {
+                    searchTerms.map { term -> executor.submit<List<WeatherCity>> { search(term) } }
+                        .flatMap { it.get() }
+                        .distinctBy { cityKey(it) }
                 } finally {
-                    connection.disconnect()
+                    executor.shutdownNow()
                 }
             }.getOrDefault(emptyList())
             android.os.Handler(android.os.Looper.getMainLooper()).post { callback(result) }
