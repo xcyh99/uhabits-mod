@@ -76,6 +76,7 @@ on:
       - 115.27-bigclock-fullscreen-preview
       - 115.28-weather-16day-hourly-fix
       - 115.30-combined-weather-bigclock
+      - 115.31-weather-detail-open-fix
       - 113.22-combo-trace-menu-contrast
       - 112b1-webdav-backup-shortcut
       - 112b2-webdav-performance
@@ -297,6 +298,7 @@ jobs:
             115.25-floating-settings-compact) OUTPUT_NAME="ShiziHabits-115.25.apk" ;;
             115.26-floating-width-widget-open) OUTPUT_NAME="ShiziHabits-115.26.apk" ;;
             115.30-combined-weather-bigclock) OUTPUT_NAME="ShiziHabits-115.30.apk" ;;
+            115.31-weather-detail-open-fix) OUTPUT_NAME="ShiziHabits-115.31.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
