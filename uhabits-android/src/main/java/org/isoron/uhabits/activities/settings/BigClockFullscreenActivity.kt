@@ -179,7 +179,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun applyDigitStyle(view: DigitTextView, sizeKey: String, colorKey: String) {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
-        view.setTextColor(state.getInt(colorKey, 0xFFBDBDBD.toInt()))
+        val baseColor = state.getInt(colorKey, 0xFFBDBDBD.toInt())
+        val opacityKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_OPACITY else KEY_SECOND_OPACITY
+        val alpha = state.getInt(opacityKey, 100).coerceIn(0, 100) * 255 / 100
+        view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
+        val familyKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_FONT_FAMILY else KEY_SECOND_FONT_FAMILY
+        val weightKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_FONT_WEIGHT else KEY_SECOND_FONT_WEIGHT
+        applyTypeface(view, familyKey, weightKey, 700)
         view.displayMode = state.getInt(
             if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_DISPLAY_MODE else KEY_SECOND_DISPLAY_MODE, 0
         ).coerceIn(0, 3)
@@ -194,11 +200,23 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             android.util.TypedValue.COMPLEX_UNIT_SP,
             state.getInt(KEY_THIRD_SIZE, 17).coerceIn(10, 100).toFloat()
         )
-        seconds.setTextColor(state.getInt(KEY_THIRD_COLOR, 0xFFE0E0E0.toInt()))
+        val baseColor = state.getInt(KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
+        val alpha = state.getInt(KEY_THIRD_OPACITY, 100).coerceIn(0, 100) * 255 / 100
+        seconds.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
+        applyTypeface(seconds, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, 400)
         seconds.displayMode = state.getInt(KEY_THIRD_DISPLAY_MODE, 0).coerceIn(0, 3)
         seconds.invalidate()
     }
 
+    private fun applyTypeface(view: TextView, familyKey: String, weightKey: String, defaultWeight: Int) {
+        val family = state.getString(familyKey, "sans-serif-condensed") ?: "sans-serif-condensed"
+        val weight = state.getInt(weightKey, defaultWeight).coerceIn(100, 900)
+        view.typeface = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            Typeface.create(family, weight, false)
+        } else {
+            Typeface.create(family, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
+        }
+    }
     private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
         text = label
         textSize = 17f
@@ -398,12 +416,21 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_SIZE = "fullscreen_first_font_sp"
         const val KEY_SECOND_SIZE = "fullscreen_second_font_sp"
         const val KEY_FIRST_COLOR = "fullscreen_first_font_color"
+        const val KEY_FIRST_OPACITY = "fullscreen_first_font_opacity"
+        const val KEY_FIRST_FONT_FAMILY = "fullscreen_first_font_family"
+        const val KEY_FIRST_FONT_WEIGHT = "fullscreen_first_font_weight"
         const val KEY_SECOND_COLOR = "fullscreen_second_font_color"
+        const val KEY_SECOND_OPACITY = "fullscreen_second_font_opacity"
+        const val KEY_SECOND_FONT_FAMILY = "fullscreen_second_font_family"
+        const val KEY_SECOND_FONT_WEIGHT = "fullscreen_second_font_weight"
         const val KEY_SYNC_SIZE = "fullscreen_sync_font_size"
         const val KEY_FIRST_OFFSET = "fullscreen_first_vertical_offset_dp"
         const val KEY_SECOND_OFFSET = "fullscreen_second_vertical_offset_dp"
         const val KEY_THIRD_SIZE = "fullscreen_third_font_sp"
         const val KEY_THIRD_COLOR = "fullscreen_third_font_color"
+        const val KEY_THIRD_OPACITY = "fullscreen_third_font_opacity"
+        const val KEY_THIRD_FONT_FAMILY = "fullscreen_third_font_family"
+        const val KEY_THIRD_FONT_WEIGHT = "fullscreen_third_font_weight"
         const val KEY_FIRST_SEGMENT = "fullscreen_first_segment"
         const val KEY_SECOND_SEGMENT = "fullscreen_second_segment"
         const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
