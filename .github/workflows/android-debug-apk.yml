@@ -120,6 +120,7 @@ on:
       - big-clock-watermark-linked-size-11570
       - weather-widget-remoteviews-fix-11573
       - weather-icons-three-libraries-11574
+      - weather-icons-original-openmeteo-material-11575
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
