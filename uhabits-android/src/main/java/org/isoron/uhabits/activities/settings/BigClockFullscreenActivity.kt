@@ -371,19 +371,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondRowContainer.background = border(state.getBoolean(KEY_SECOND_BOUNDS_DEBUG, false))
         seconds.background = border(state.getBoolean(KEY_THIRD_BOUNDS_DEBUG, false))
 
-        fun applyMargins(view: View, leftKey: String, topKey: String, rightKey: String, bottomKey: String) {
-            val params = view.layoutParams as? LinearLayout.LayoutParams ?: return
-            params.setMargins(
-                dp(state.getInt(leftKey, 0).coerceIn(0, 200)),
-                dp(state.getInt(topKey, 0).coerceIn(0, 200)),
-                dp(state.getInt(rightKey, 0).coerceIn(0, 200)),
-                dp(state.getInt(bottomKey, 0).coerceIn(0, 200))
-            )
-            view.layoutParams = params
-        }
-        applyMargins(firstRowContainer, KEY_FIRST_MARGIN_LEFT, KEY_FIRST_MARGIN_TOP, KEY_FIRST_MARGIN_RIGHT, KEY_FIRST_MARGIN_BOTTOM)
-        applyMargins(secondRowContainer, KEY_SECOND_MARGIN_LEFT, KEY_SECOND_MARGIN_TOP, KEY_SECOND_MARGIN_RIGHT, KEY_SECOND_MARGIN_BOTTOM)
-        applyMargins(seconds, KEY_THIRD_MARGIN_LEFT, KEY_THIRD_MARGIN_TOP, KEY_THIRD_MARGIN_RIGHT, KEY_THIRD_MARGIN_BOTTOM)
         firstRowContainer.requestLayout()
         secondRowContainer.requestLayout()
         seconds.requestLayout()
@@ -646,17 +633,5 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_BOUNDS_DEBUG = "fullscreen_first_bounds_debug"
         const val KEY_SECOND_BOUNDS_DEBUG = "fullscreen_second_bounds_debug"
         const val KEY_THIRD_BOUNDS_DEBUG = "fullscreen_third_bounds_debug"
-        const val KEY_FIRST_MARGIN_LEFT = "fullscreen_first_margin_left"
-        const val KEY_FIRST_MARGIN_TOP = "fullscreen_first_margin_top"
-        const val KEY_FIRST_MARGIN_RIGHT = "fullscreen_first_margin_right"
-        const val KEY_FIRST_MARGIN_BOTTOM = "fullscreen_first_margin_bottom"
-        const val KEY_SECOND_MARGIN_LEFT = "fullscreen_second_margin_left"
-        const val KEY_SECOND_MARGIN_TOP = "fullscreen_second_margin_top"
-        const val KEY_SECOND_MARGIN_RIGHT = "fullscreen_second_margin_right"
-        const val KEY_SECOND_MARGIN_BOTTOM = "fullscreen_second_margin_bottom"
-        const val KEY_THIRD_MARGIN_LEFT = "fullscreen_third_margin_left"
-        const val KEY_THIRD_MARGIN_TOP = "fullscreen_third_margin_top"
-        const val KEY_THIRD_MARGIN_RIGHT = "fullscreen_third_margin_right"
-        const val KEY_THIRD_MARGIN_BOTTOM = "fullscreen_third_margin_bottom"
     }
 }
