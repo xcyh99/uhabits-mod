@@ -29,6 +29,37 @@ tasks.compileLint {
     dependsOn("updateTranslators")
 }
 
+val weatherIconPngOutput = layout.buildDirectory.dir("generated/weather-icon-assets")
+val generateWeatherIconPngs = tasks.register("generateWeatherIconPngs") {
+    val sourceRoot = file("src/main/assets/weather_icons")
+    inputs.dir(sourceRoot)
+    outputs.dir(weatherIconPngOutput)
+    doLast {
+        val outputRoot = weatherIconPngOutput.get().asFile
+        listOf("qweather", "meteocons").forEach { library ->
+            val inputDirectory = sourceRoot.resolve(library)
+            val outputDirectory = outputRoot.resolve("weather_icons/$library")
+            outputDirectory.mkdirs()
+            val svgFiles = inputDirectory.listFiles()
+                ?.filter { it.isFile && it.extension.equals("svg", ignoreCase = true) }
+                ?.sortedBy { it.name }
+                .orEmpty()
+            check(svgFiles.isNotEmpty()) { "No $library weather SVG source assets found" }
+            svgFiles.forEach { svg ->
+                val png = outputDirectory.resolve("${svg.nameWithoutExtension}.png")
+                val process = ProcessBuilder(
+                    "rsvg-convert", "-w", "128", "-h", "128",
+                    "-o", png.absolutePath, svg.absolutePath
+                ).redirectErrorStream(true).start()
+                val output = process.inputStream.bufferedReader().use { it.readText() }
+                check(process.waitFor() == 0 && png.isFile && png.length() > 0L) {
+                    "Failed to rasterize ${svg.name}: $output"
+                }
+            }
+        }
+    }
+}
+
 /*
 Added on top of kotlinOptions to work around this issue:
 https://youtrack.jetbrains.com/issue/KTIJ-24311/task-current-target-is-17-and-kaptGenerateStubsProductionDebugKotlin-task-current-target-is-1.8-jvm-target-compatibility-should#focus=Comments-27-6798448.0-0
@@ -46,7 +77,8 @@ android {
 
     sourceSets {
         getByName("main") {
-            assets.srcDirs("src/main/assets", "../uhabits-core/assets/main")
+            assets.srcDirs("src/main/assets", "../uhabits-core/assets/main", weatherIconPngOutput.get().asFile)
+            assets.exclude("weather_icons/**/*.svg")
         }
     }
 
@@ -97,6 +129,10 @@ android {
     }
     buildFeatures.viewBinding = true
     lint.abortOnError = false
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(generateWeatherIconPngs)
 }
 
 mokkery {
