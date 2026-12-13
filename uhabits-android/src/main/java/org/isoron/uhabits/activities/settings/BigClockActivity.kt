@@ -143,15 +143,15 @@ class BigClockActivity : AppCompatActivity() {
         settingsRow.addView(Button(this).apply {
             text = "页面设置"
             setOnClickListener { startActivity(android.content.Intent(this@BigClockActivity, BigClockPageSettingsActivity::class.java)) }
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(5) })
-        root.addView(settingsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-        root.addView(Button(this).apply {
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        settingsRow.addView(Button(this).apply {
             text = "全屏设置"
             isAllCaps = false
             setOnClickListener {
                 startActivity(android.content.Intent(this@BigClockActivity, BigClockFullscreenSettingsActivity::class.java))
             }
-        }, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(6) })
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(3) })
+        root.addView(settingsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         modeButtons = listOf("时" to "clock", "正" to "up", "倒" to "down").map { (label, key) ->
