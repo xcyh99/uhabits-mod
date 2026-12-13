@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -74,10 +75,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             setPadding(0, 0, 0, 0)
         }
 
-        firstDigits = digitRow()
-        secondDigits = digitRow()
-        root.addView(firstDigits, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(secondDigits, LinearLayout.LayoutParams(-1, 0, 1f))
+        firstDigits = digitRow().apply { rowCenterOffsetFraction = -0.25f }
+        secondDigits = digitRow().apply { rowCenterOffsetFraction = 0.25f }
+        val digitArea = FrameLayout(this).apply {
+            clipChildren = true
+            clipToPadding = true
+            addView(firstDigits, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+            addView(secondDigits, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        }
+        root.addView(digitArea, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -123,14 +129,23 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private inner class DigitTextView : TextView(this@BigClockFullscreenActivity) {
         var displayMode: Int = 0
+        // Both rows use the full digit-area viewport. Their visual centers stay in
+        // the original upper/lower halves; clipping happens only at the shared area edge.
+        var rowCenterOffsetFraction: Float = 0f
+        var verticalOffsetPx: Float = 0f
+
         override fun onDraw(canvas: android.graphics.Canvas) {
             val value = text?.toString().orEmpty()
+            val save = canvas.save()
+            canvas.translate(0f, height * rowCenterOffsetFraction + verticalOffsetPx)
             if (displayMode == 0 || value.isEmpty()) {
                 super.onDraw(canvas)
+                canvas.restoreToCount(save)
                 return
             }
             val availableWidth = (width - paddingLeft - paddingRight).toFloat().coerceAtLeast(1f)
-            val availableHeight = (height - paddingTop - paddingBottom).toFloat().coerceAtLeast(1f)
+            // Preserve the original half-row sizing for fit/stretch/crop modes.
+            val availableHeight = (height / 2f - paddingTop - paddingBottom).coerceAtLeast(1f)
             val textWidth = paint.measureText(value).coerceAtLeast(1f)
             val metrics = paint.fontMetrics
             val textHeight = (metrics.descent - metrics.ascent).coerceAtLeast(1f)
@@ -144,7 +159,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 3 -> { val scale = maxOf(sx, sy); scaleX = scale; scaleY = scale }
                 else -> { scaleX = 1f; scaleY = 1f }
             }
-            val save = canvas.save()
             canvas.scale(scaleX, scaleY, width / 2f, height / 2f)
             super.onDraw(canvas)
             canvas.restoreToCount(save)
@@ -171,7 +185,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         ).coerceIn(0, 3)
         view.invalidate()
         val offsetKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET
-        view.translationY = state.getInt(offsetKey, 0).toFloat() * resources.displayMetrics.density
+        view.verticalOffsetPx = state.getInt(offsetKey, 0).toFloat() * resources.displayMetrics.density
+        view.invalidate()
     }
 
     private fun applyThirdStyle() {
