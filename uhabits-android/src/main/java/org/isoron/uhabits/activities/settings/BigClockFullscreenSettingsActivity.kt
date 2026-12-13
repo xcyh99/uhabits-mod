@@ -143,7 +143,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
-                setPadding(0, dp(10), 0, dp(4))
+                setPadding(0, dp(4), 0, dp(1))
             })
             val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
             val seek = SeekBar(this).apply {
@@ -165,7 +165,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         fun addSegmentControl(title: String, segmentKey: String, defaultSegment: Int) {
-            root.addView(TextView(this).apply {
+            sectionContainer.addView(TextView(this).apply {
                 text = title
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -195,7 +195,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
-                setPadding(0, dp(12), 0, dp(4))
+                setPadding(0, dp(4), 0, dp(1))
             })
             val choices = listOf("原始尺寸", "拉伸铺满", "完全适应", "居中剪裁")
             val spinner = Spinner(this).apply {
@@ -211,7 +211,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 }
             }
-            sectionContainer.addView(spinner, LinearLayout.LayoutParams(-1, dp(48)))
+            sectionContainer.addView(spinner, LinearLayout.LayoutParams(-1, dp(38)))
         }
 
         fun addColorControl(title: String, colorKey: String) {
@@ -286,7 +286,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(12), 0, dp(4))
+            setPadding(0, dp(4), 0, dp(1))
         })
         val thirdSizeLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
         val thirdSizeSeek = SeekBar(this).apply {
