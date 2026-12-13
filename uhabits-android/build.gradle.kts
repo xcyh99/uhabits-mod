@@ -36,7 +36,7 @@ val generateWeatherIconPngs = tasks.register("generateWeatherIconPngs") {
     outputs.dir(weatherIconPngOutput)
     doLast {
         val outputRoot = weatherIconPngOutput.get().asFile
-        listOf("qweather", "meteocons").forEach { library ->
+        listOf("meteocons", "meteocons_flat", "weather_iconic").forEach { library ->
             val inputDirectory = sourceRoot.resolve(library)
             val outputDirectory = outputRoot.resolve("weather_icons/$library")
             outputDirectory.mkdirs()

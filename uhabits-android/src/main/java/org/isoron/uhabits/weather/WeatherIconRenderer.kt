@@ -10,21 +10,28 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import androidx.preference.PreferenceManager
 
-/**
- * Offline weather icon renderer shared by the detail page and RemoteViews widgets.
- * SVG source assets are rasterized to PNG during the build; the app uses Android's
- * built-in Bitmap APIs only and carries no additional runtime graphics dependency.
- */
+/** Offline weather icon renderer shared by the detail page and RemoteViews widgets. */
 object WeatherIconRenderer {
     const val PREF_LIBRARY = "weather_icon_library"
-    const val LIB_QWEATHER = "qweather"
-    const val LIB_METEOCONS = "meteocons"
+    const val LIB_QWEATHER = "qweather" // Legacy preference value; migrated to Meteocons Fill.
+    const val LIB_METEOCONS = "meteocons_fill"
+    const val LIB_METEOCONS_FILL = LIB_METEOCONS
+    const val LIB_METEOCONS_FLAT = "meteocons_flat"
+    const val LIB_WEATHER_ICONIC = "weather_iconic"
 
     private val cache = linkedMapOf<String, Bitmap>()
 
-    fun selectedLibrary(context: Context): String =
-        PreferenceManager.getDefaultSharedPreferences(context)
-            .getString(PREF_LIBRARY, LIB_QWEATHER) ?: LIB_QWEATHER
+    fun selectedLibrary(context: Context): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val saved = prefs.getString(PREF_LIBRARY, LIB_METEOCONS_FILL)
+        val normalized = when (saved) {
+            LIB_METEOCONS_FLAT -> LIB_METEOCONS_FLAT
+            LIB_WEATHER_ICONIC -> LIB_WEATHER_ICONIC
+            else -> LIB_METEOCONS_FILL
+        }
+        if (saved != normalized) prefs.edit().putString(PREF_LIBRARY, normalized).apply()
+        return normalized
+    }
 
     fun bitmap(
         context: Context,
@@ -34,27 +41,22 @@ object WeatherIconRenderer {
         libraryOverride: String? = null
     ): Bitmap {
         val size = sizePx.coerceAtLeast(1)
-        val library = libraryOverride ?: selectedLibrary(context)
+        val library = libraryOverride?.let {
+            if (it == LIB_METEOCONS_FLAT || it == LIB_WEATHER_ICONIC) it else LIB_METEOCONS_FILL
+        } ?: selectedLibrary(context)
         val cacheKey = "$library:$code:$size:$darkTheme"
         synchronized(cache) { cache[cacheKey]?.let { return it } }
 
-        val fileName = if (library == LIB_METEOCONS) meteoconsFile(code) else qweatherFile(code)
+        val fileName = when (library) {
+            LIB_METEOCONS_FLAT -> meteoconsFlatFile(code)
+            LIB_WEATHER_ICONIC -> weatherIconicFile(code)
+            else -> meteoconsFile(code)
+        }
         val relativePath = "weather_icons/$library/$fileName.png"
         val rendered = try {
             val decoded = context.assets.open(relativePath).use { BitmapFactory.decodeStream(it) }
                 ?: throw IllegalStateException("Unable to decode $relativePath")
-            val styled = if (library == LIB_QWEATHER) {
-                val tinted = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
-                val tintColor = if (darkTheme) Color.WHITE else Color.rgb(38, 52, 66)
-                Canvas(tinted).drawBitmap(
-                    decoded, 0f, 0f,
-                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        colorFilter = PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
-                    }
-                )
-                tinted
-            } else decoded
-            Bitmap.createScaledBitmap(styled, size, size, true)
+            Bitmap.createScaledBitmap(decoded, size, size, true)
         } catch (_: Exception) {
             val fallback = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(fallback)
@@ -64,11 +66,8 @@ object WeatherIconRenderer {
             }
             val emoji = WeatherRepository.weatherIcon(code)
             val metrics = paint.fontMetrics
-            canvas.drawText(
-                emoji, size / 2f,
-                size / 2f - (metrics.ascent + metrics.descent) / 2f,
-                paint
-            )
+            canvas.drawText(emoji, size / 2f,
+                size / 2f - (metrics.ascent + metrics.descent) / 2f, paint)
             fallback
         }
 
@@ -114,5 +113,27 @@ object WeatherIconRenderer {
         86 -> "overcast-snow"
         95, 96, 99 -> "thunderstorms-day"
         else -> "overcast"
+    }
+
+    fun meteoconsFlatFile(code: Int): String = when (code) {
+        0 -> "clear-day"
+        1, 2 -> "partly-cloudy-day"
+        3 -> "overcast"
+        45, 48 -> "fog"
+        in 51..67, 80..82 -> "rain"
+        in 71..77, 85, 86 -> "snow"
+        95, 96, 99 -> "thunderstorms-day"
+        else -> "overcast"
+    }
+
+    fun weatherIconicFile(code: Int): String = when (code) {
+        0 -> "sun"
+        1, 2 -> "sun-cloud"
+        3 -> "clouds"
+        45, 48 -> "fog"
+        in 51..67, 80..82 -> "cloud-rain"
+        in 71..77, 85, 86 -> "cloud-snow"
+        95, 96, 99 -> "sun-cloud-lightning"
+        else -> "clouds"
     }
 }

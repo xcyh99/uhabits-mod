@@ -796,8 +796,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
 
 
 
-        // Independent offline icon-library selector. Preview rows always show
-        // their own library, while the saved choice is shared by widgets and details.
+        // Three offline, colorful weather icon libraries shared by details and widgets.
         val weatherIconLibraryCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -814,7 +813,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         weatherIconLibraryCard.addView(TextView(this).apply {
-            text = "只改变图标外观，不改变天气数据和天气文字。桌面组件、天气详情、七天与24小时预报共用同一选择。"
+            text = "三款彩色图标任选其一。桌面组件、天气详情、七天与24小时预报共用同一选择。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(4), 0, dp(8))
@@ -832,7 +831,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                 text = displayName
                 textSize = 14f
                 setTextColor(primary)
-                isChecked = iconPrefs.getString(WeatherIconRenderer.PREF_LIBRARY, WeatherIconRenderer.LIB_QWEATHER) == library
+                isChecked = WeatherIconRenderer.selectedLibrary(this@WeatherPageSettingsActivity) == library
             }
             iconLibraryRadios[library] = radio
             option.addView(radio)
@@ -845,9 +844,9 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                 }
-                val image = android.widget.ImageView(this).apply {
+                val image = ImageView(this).apply {
                     setImageBitmap(WeatherIconRenderer.bitmap(this@WeatherPageSettingsActivity, code, dp(25), dark, library))
-                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = previewNames[index]
                 }
                 cell.addView(image, LinearLayout.LayoutParams(dp(27), dp(27)))
@@ -870,24 +869,26 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             radio.setOnClickListener {
                 iconPrefs.edit().putString(WeatherIconRenderer.PREF_LIBRARY, library).apply()
                 iconLibraryRadios.forEach { (key, button) -> button.isChecked = key == library }
-                // Re-render widgets from their cached forecast without starting a network refresh.
-                sendBroadcast(
-                    Intent(this, WeatherWidgetProvider::class.java)
-                        .setAction(WeatherWidgetProvider.ACTION_SHARED_CACHE_UPDATED)
-                )
+                sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
+                    .setAction(WeatherWidgetProvider.ACTION_SHARED_CACHE_UPDATED))
             }
             option.setOnClickListener { radio.performClick() }
             weatherIconLibraryCard.addView(option)
         }
         addIconLibraryOption(
-            WeatherIconRenderer.LIB_QWEATHER,
-            "QWeather Icons（和风天气）",
-            "来源：QWeather Icons，图标采用 CC BY 4.0 许可。"
+            WeatherIconRenderer.LIB_METEOCONS_FILL,
+            "Meteocons Fill · 彩色填充",
+            "作者：Bas Milius；Meteocons 静态图标，MIT 许可。"
         )
         addIconLibraryOption(
-            WeatherIconRenderer.LIB_METEOCONS,
-            "Meteocons（静态彩色版）",
-            "来源：Meteocons，静态 SVG 图标采用 MIT 许可。"
+            WeatherIconRenderer.LIB_METEOCONS_FLAT,
+            "Meteocons Flat · 扁平插画",
+            "作者：Bas Milius；Meteocons 静态图标，MIT 许可。"
+        )
+        addIconLibraryOption(
+            WeatherIconRenderer.LIB_WEATHER_ICONIC,
+            "Weather Iconic · 多彩插画",
+            "来源：Weather Iconic；CC BY-SA 3.0，应用内保留来源与许可说明。"
         )
         root.addView(weatherIconLibraryCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)

@@ -17,6 +17,8 @@ class WeatherIconRendererTest {
     @Test
     fun meteoconsKeepsSnowSeverityAndBlizzardDistinct() {
         assertEquals("partly-cloudy-day-snow", WeatherIconRenderer.meteoconsFile(71))
+        assertEquals("snow", WeatherIconRenderer.meteoconsFlatFile(73))
+        assertEquals("sun-cloud-lightning", WeatherIconRenderer.weatherIconicFile(95))
         assertEquals("snow", WeatherIconRenderer.meteoconsFile(73))
         assertEquals("extreme-snow", WeatherIconRenderer.meteoconsFile(75))
         assertEquals("overcast-snow", WeatherIconRenderer.meteoconsFile(86))
