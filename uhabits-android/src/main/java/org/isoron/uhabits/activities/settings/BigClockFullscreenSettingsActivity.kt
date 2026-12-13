@@ -42,7 +42,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(6), 0, dp(6))
         })
         root.addView(TextView(this).apply {
-            text = "分别调整上面第一行、第二行的字号和颜色。字号是最大目标值，屏幕空间不足时会自动缩小，避免数字被裁切。"
+            text = "分别调整上面第一行、第二行的字号和颜色。字号按你设置的数值显示，不再自动缩小；过大时可能超出屏幕。"
             textSize = 13f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(14))
