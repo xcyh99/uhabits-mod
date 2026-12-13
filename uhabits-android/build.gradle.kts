@@ -32,7 +32,9 @@ tasks.compileLint {
 val weatherIconPngOutput = layout.buildDirectory.dir("generated/weather-icon-assets")
 val generateWeatherIconPngs = tasks.register("generateWeatherIconPngs") {
     val sourceRoot = file("src/main/assets/weather_icons")
+    val hillArchiveSource = file("weather-icon-sources/hillandglen-v4-svg.tar.xz.b64")
     inputs.dir(sourceRoot)
+    inputs.file(hillArchiveSource)
     outputs.dir(weatherIconPngOutput)
     doLast {
         val outputRoot = weatherIconPngOutput.get().asFile
@@ -47,41 +49,51 @@ val generateWeatherIconPngs = tasks.register("generateWeatherIconPngs") {
             check(process.waitFor() == 0) { "Command failed: " + command.joinToString(" ") + "\n" + output }
         }
 
-        val materialSha = "63bd00f3d5a61aec6c278ad14f522b3c44a6858c"
-        val openMeteoSha = "0e795d5e6f0919dd4b73347e782c07ecfbc81906"
-        val materialZip = downloadRoot.resolve("material-weather-icons.zip")
-        val openMeteoZip = downloadRoot.resolve("open-meteo-icons.zip")
-        runCommand("curl", "-fL", "https://github.com/M00NJ/material-weather-icons/archive/" + materialSha + ".zip", "-o", materialZip.absolutePath)
-        runCommand("curl", "-fL", "https://github.com/engperini/open-meteo-icons/archive/" + openMeteoSha + ".zip", "-o", openMeteoZip.absolutePath)
-        runCommand("unzip", "-q", materialZip.absolutePath, "-d", downloadRoot.absolutePath)
-        runCommand("unzip", "-q", openMeteoZip.absolutePath, "-d", downloadRoot.absolutePath)
-
-        val materialSource = downloadRoot.resolve("material-weather-icons-" + materialSha + "/Icons")
-        val openMeteoSource = downloadRoot.resolve("open-meteo-icons-" + openMeteoSha + "/icons")
-        val openMeteoOutput = outputRoot.resolve("weather_icons/open_meteo").apply { mkdirs() }
-        val openMeteoCodes = listOf(0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99)
-        openMeteoCodes.forEach { code ->
-            listOf("d", "n").forEach { period ->
-                val source = openMeteoSource.resolve(code.toString() + period + ".png")
-                check(source.isFile) { "Missing Open-Meteo icon: " + source.absolutePath }
-                source.copyTo(openMeteoOutput.resolve(source.name), overwrite = true)
-            }
+        // Hill and Glen v4 artwork is included as a compact, source-controlled SVG archive.
+        val hillArchive = downloadRoot.resolve("hillandglen-v4-svg.tar.xz")
+        runCommand("base64", "--decode", hillArchiveSource.absolutePath, "-o", hillArchive.absolutePath)
+        runCommand("tar", "-xJf", hillArchive.absolutePath, "-C", downloadRoot.absolutePath)
+        val hillSvgSource = downloadRoot.walkTopDown()
+            .firstOrNull { it.isFile && it.name == "day_clear.svg" }?.parentFile
+            ?: error("Hill and Glen SVG source archive is incomplete")
+        val hillOutput = outputRoot.resolve("weather_icons/hill_and_glen").apply { mkdirs() }
+        val hillSvgFiles = hillSvgSource.listFiles()
+            ?.filter { it.isFile && it.extension.equals("svg", ignoreCase = true) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+        check(hillSvgFiles.size == 48) { "Expected 48 Hill and Glen SVGs, found " + hillSvgFiles.size }
+        hillSvgFiles.forEach { svg ->
+            val png = hillOutput.resolve(svg.nameWithoutExtension + ".png")
+            runCommand("rsvg-convert", "-w", "128", "-h", "128", "-o", png.absolutePath, svg.absolutePath)
+            check(png.isFile && png.length() > 0L) { "Failed to rasterize Hill and Glen icon " + svg.name }
         }
 
-        listOf("qweather", "material_weather").forEach { library ->
-            val inputDirectory = if (library == "qweather") sourceRoot.resolve(library) else materialSource
-            val outputDirectory = outputRoot.resolve("weather_icons/" + library)
-            outputDirectory.mkdirs()
-            val svgFiles = inputDirectory.listFiles()
-                ?.filter { it.isFile && it.extension.equals("svg", ignoreCase = true) }
-                ?.sortedBy { it.name }
-                .orEmpty()
-            check(svgFiles.isNotEmpty()) { "No " + library + " weather SVG source assets found" }
-            svgFiles.forEach { svg ->
-                val png = outputDirectory.resolve(svg.nameWithoutExtension + ".png")
-                runCommand("rsvg-convert", "-w", "128", "-h", "128", "-o", png.absolutePath, svg.absolutePath)
-                check(png.isFile && png.length() > 0L) { "Failed to rasterize " + svg.name }
-            }
+        // China weather-code artwork is pinned to a fixed upstream commit for reproducible builds.
+        val chinaSha = "94ba7ba099ae84126c89c68c0c655db135a8c68d"
+        val chinaZip = downloadRoot.resolve("china-weather-icons.zip")
+        runCommand("curl", "-fL", "https://github.com/breakstring/WeatherIcons/archive/" + chinaSha + ".zip", "-o", chinaZip.absolutePath)
+        runCommand("unzip", "-q", chinaZip.absolutePath, "-d", downloadRoot.absolutePath)
+        val chinaSvgSource = downloadRoot.walkTopDown()
+            .firstOrNull { it.isFile && it.name == "07.svg" }?.parentFile
+            ?: error("China weather-code SVG source archive is incomplete")
+        val chinaOutput = outputRoot.resolve("weather_icons/china_codes").apply { mkdirs() }
+        val chinaDarkSource = downloadRoot.resolve("china-weather-icons-dark-svg").apply { mkdirs() }
+        val chinaSvgFiles = chinaSvgSource.listFiles()
+            ?.filter { it.isFile && it.extension.equals("svg", ignoreCase = true) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+        check(chinaSvgFiles.isNotEmpty()) { "No China weather-code SVG source assets found" }
+        chinaSvgFiles.forEach { svg ->
+            val lightPng = chinaOutput.resolve(svg.nameWithoutExtension + ".png")
+            runCommand("rsvg-convert", "-w", "128", "-h", "128", "-o", lightPng.absolutePath, svg.absolutePath)
+            check(lightPng.isFile && lightPng.length() > 0L) { "Failed to rasterize China icon " + svg.name }
+
+            // The source artwork uses black strokes; provide a pale-stroke variant for dark UI.
+            val darkSvg = chinaDarkSource.resolve(svg.name)
+            darkSvg.writeText(svg.readText().replace("#000000", "#EAF1F8").replace("#000", "#EAF1F8"))
+            val darkPng = chinaOutput.resolve(svg.nameWithoutExtension + "_dark.png")
+            runCommand("rsvg-convert", "-w", "128", "-h", "128", "-o", darkPng.absolutePath, darkSvg.absolutePath)
+            check(darkPng.isFile && darkPng.length() > 0L) { "Failed to rasterize dark China icon " + svg.name }
         }
     }
 }
