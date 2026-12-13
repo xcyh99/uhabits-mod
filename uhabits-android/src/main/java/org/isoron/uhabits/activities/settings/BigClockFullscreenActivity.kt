@@ -445,9 +445,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val size = state.getInt(KEY_UNIT_WATERMARK_SIZE, 24).coerceIn(10, 100).toFloat()
         val labels = listOf(firstUnitLabel, secondUnitLabel, thirdUnitLabel)
         val segmentKeys = listOf(KEY_FIRST_SEGMENT, KEY_SECOND_SEGMENT, KEY_THIRD_SEGMENT)
+        val language = state.getString(KEY_UNIT_WATERMARK_LANGUAGE, "en") ?: "en"
+        val displayUnits = if (language == "zh") listOf("时", "分", "秒") else units
         labels.forEachIndexed { index, label ->
             val selected = state.getInt(segmentKeys[index], index).coerceIn(0, 2)
-            val unit = units.getOrNull(selected).orEmpty()
+            val unit = displayUnits.getOrNull(selected).orEmpty()
             label.text = unit
             label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, size)
             label.setTextColor(color)
@@ -725,5 +727,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_UNIT_WATERMARK_OPACITY = "fullscreen_unit_watermark_opacity"
         const val KEY_UNIT_WATERMARK_SIZE = "fullscreen_unit_watermark_size"
         const val KEY_UNIT_WATERMARK_COLOR = "fullscreen_unit_watermark_color"
+        const val KEY_UNIT_WATERMARK_LANGUAGE = "fullscreen_unit_watermark_language"
     }
 }
