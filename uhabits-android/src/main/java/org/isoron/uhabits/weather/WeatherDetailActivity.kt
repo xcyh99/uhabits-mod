@@ -76,6 +76,7 @@ class WeatherDetailActivity : AppCompatActivity() {
     private var mergeEntrySection: String? = null
     private var renderedCrossDayMidnight: Boolean? = null
     private var renderedMergedInfoCard: Boolean? = null
+    private var renderedWeatherIconLibrary: String? = null
     private var mergedHourTimeView: TextView? = null
     private var mergedHourWeatherView: TextView? = null
     private var mergedHourTemperatureView: TextView? = null
@@ -108,6 +109,7 @@ class WeatherDetailActivity : AppCompatActivity() {
             else intent.getStringExtra(EXTRA_DATE)
         shortcutLaunchSuppressAutoLocate = intent.getBooleanExtra(EXTRA_FROM_DESKTOP_SHORTCUT, false)
         val pagePrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        renderedWeatherIconLibrary = WeatherIconRenderer.selectedLibrary(this)
         combinedLayout = pagePrefs.getString(
             WeatherPageSettingsActivity.PREF_DEFAULT_OPEN_SECTION,
             WeatherPageSettingsActivity.SECTION_ADDRESS
@@ -161,6 +163,8 @@ class WeatherDetailActivity : AppCompatActivity() {
                 WeatherPageSettingsActivity.PREF_SHOW_MERGED_INFO_CARD, true
             )
             val mergedInfoCardSettingChanged = renderedMergedInfoCard != mergedInfoCardEnabled
+            val iconLibrary = WeatherIconRenderer.selectedLibrary(this)
+            val iconLibraryChanged = renderedWeatherIconLibrary?.let { it != iconLibrary } ?: false
             val latest = selectedCity?.let { city -> WeatherRepository.loadForCity(this, city) }
             val newerWeatherData = latest != null &&
                 (snapshot == null || latest.fetchedAt > snapshot!!.fetchedAt)
@@ -183,11 +187,12 @@ class WeatherDetailActivity : AppCompatActivity() {
                 hourlyScrollView = null
                 restoreRememberedHourlyTime()
                 render()
-            } else if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData) {
+            } else if (crossDaySettingChanged || mergedInfoCardSettingChanged || newerWeatherData || iconLibraryChanged) {
                 // A display preference change rebuilds from the already-loaded snapshot;
                 // it must never require a network refresh to take effect.
                 render()
             }
+            renderedWeatherIconLibrary = iconLibrary
             lastCurrentTimeLocateMode = locateMode
             shortcutLaunchSuppressAutoLocate = false
             hasResumedOnce = true
@@ -483,6 +488,13 @@ class WeatherDetailActivity : AppCompatActivity() {
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
             includeFontPadding = false
+        }
+
+    private fun weatherIconView(code: Int, sizeDp: Int): ImageView =
+        ImageView(this).apply {
+            setImageBitmap(WeatherIconRenderer.bitmap(this@WeatherDetailActivity, code, dp(sizeDp), darkTheme))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = WeatherRepository.weatherText(code)
         }
 
     private val sectionTitleColor: Int
@@ -1509,8 +1521,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     addView(dateLabel, LinearLayout.LayoutParams(-1, dp(20)))
-                    addView(label(WeatherRepository.weatherIcon(forecast.code), 23f).apply {
-                        gravity = Gravity.CENTER
+                    addView(weatherIconView(forecast.code, 27).apply {
                         setPadding(0, dp(3), 0, dp(3))
                     }, LinearLayout.LayoutParams(-1, dp(39)))
                     // Compact detail-page temperature row: smaller digits and slash,
@@ -1760,7 +1771,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(8), 0, dp(9))
             }
-            hero.addView(cardLabel(WeatherRepository.weatherIcon(day.code), 49f),
+            hero.addView(weatherIconView(day.code, 58),
                 LinearLayout.LayoutParams(dp(66), dp(78)).apply { gravity = Gravity.CENTER_VERTICAL })
             val mainWeather = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -2194,16 +2205,22 @@ class WeatherDetailActivity : AppCompatActivity() {
                 fun renderDetail(hour: WeatherHour) {
                     detail.removeAllViews()
                     val time = hour.time.substringAfter('T').take(5)
-                    detail.addView(label(
-                        WeatherRepository.weatherIcon(hour.code) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
+                    val weatherHeader = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    weatherHeader.addView(weatherIconView(hour.code, 27),
+                        LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(7) })
+                    weatherHeader.addView(label(
+                        "$time  " + WeatherRepository.weatherText(hour.code),
                         17f, true, cardPrimary
                     ).apply {
-                        layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        // Preserve the original font size; wrap when needed instead of overflowing.
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                         maxLines = 2
                         setSingleLine(false)
                         includeFontPadding = false
                     })
+                    detail.addView(weatherHeader)
                     detail.addView(View(this).apply {
                         setBackgroundColor(Color.argb(90, Color.red(cardPrimary), Color.green(cardPrimary), Color.blue(cardPrimary)))
                     }, LinearLayout.LayoutParams(-1, dp(1)).apply {
@@ -2304,9 +2321,9 @@ class WeatherDetailActivity : AppCompatActivity() {
                             setStroke(dp(1), if (index == selectedIndex) Color.rgb(74, 145, 190) else cardStroke)
                         }
                         addView(label(hour.time.substringAfter('T').take(5), 10f))
-                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
+                        addView(weatherIconView(hour.code, 25).apply {
                             setPadding(0, dp(4), 0, dp(4))
-                        })
+                        }, LinearLayout.LayoutParams(dp(32), dp(32)))
                         addView(label(hour.temperature.toString() + "°", 14f, true))
                         addView(label("雨" + hour.rain + "%", 9f, color = secondaryText))
                         addView(label("风" + hour.wind, 9f, color = secondaryText))
@@ -2661,13 +2678,15 @@ private class SpiralWeatherClockView(
                 canvas.drawCircle(point.x, point.y, dp(19f), selectedPaint)
                 canvas.drawCircle(point.x, point.y, dp(20f), selectedRingPaint)
             }
-            iconPaint.textSize = dp(if (selected) 26f else 22f)
-            canvas.drawText(
-                WeatherRepository.weatherIcon(hour.code),
-                point.x,
-                point.y + baselineOffset,
-                iconPaint
+            val iconSize = dp(if (selected) 28f else 23f)
+            val iconBitmap = WeatherIconRenderer.bitmap(context, hour.code, iconSize, darkTheme)
+            val iconRect = RectF(
+                point.x - iconSize / 2f,
+                point.y - iconSize / 2f,
+                point.x + iconSize / 2f,
+                point.y + iconSize / 2f
             )
+            canvas.drawBitmap(iconBitmap, null, iconRect, null)
         }
     }
 
