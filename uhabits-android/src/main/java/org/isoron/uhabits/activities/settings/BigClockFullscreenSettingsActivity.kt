@@ -73,7 +73,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             val borderDrawable = GradientDrawable().apply {
                 setColor(if (dark) 0xFF23262C.toInt() else Color.WHITE)
                 cornerRadius = dp(9).toFloat()
-                setStroke(dp(2), state.getInt(colorKey, defaultColor))
+                setStroke(dp(2), this@BigClockFullscreenSettingsActivity.state.getInt(colorKey, defaultColor))
             }
             sectionBorders[colorKey] = borderDrawable
             val card = LinearLayout(this).apply {
