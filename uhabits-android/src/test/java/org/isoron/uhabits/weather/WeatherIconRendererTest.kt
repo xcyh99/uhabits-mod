@@ -4,26 +4,32 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WeatherIconRendererTest {
-    @Test fun originalIconsKeepSnowSeverityMapping() {
-        assertEquals("400", WeatherIconRenderer.qweatherFile(71))
-        assertEquals("401", WeatherIconRenderer.qweatherFile(73))
-        assertEquals("402", WeatherIconRenderer.qweatherFile(75))
-        assertEquals("403", WeatherIconRenderer.qweatherFile(86))
+    @Test fun originalEmojiIsTheDefaultLibrary() {
+        assertEquals("emoji", WeatherIconRenderer.LIB_EMOJI)
     }
 
-    @Test fun openMeteoIconsMapEachWmoCodeAndDayNight() {
-        assertEquals("61d.png", WeatherIconRenderer.openMeteoFile(61, false))
-        assertEquals("61n.png", WeatherIconRenderer.openMeteoFile(61, true))
-        assertEquals("75d.png", WeatherIconRenderer.openMeteoFile(75, false))
-        assertEquals("99n.png", WeatherIconRenderer.openMeteoFile(99, true))
-        assertEquals("3d.png", WeatherIconRenderer.openMeteoFile(999, false))
+    @Test fun hillAndGlenMapsWmoCodesToDayAndNightArtwork() {
+        assertEquals("day_clear", WeatherIconRenderer.hillAndGlenFile(0, false))
+        assertEquals("night_half_moon_clear", WeatherIconRenderer.hillAndGlenFile(0, true))
+        assertEquals("rain_light", WeatherIconRenderer.hillAndGlenFile(61, false))
+        assertEquals("rain", WeatherIconRenderer.hillAndGlenFile(63, false))
+        assertEquals("rain_heavy", WeatherIconRenderer.hillAndGlenFile(65, false))
+        assertEquals("snow_light", WeatherIconRenderer.hillAndGlenFile(71, false))
+        assertEquals("snow", WeatherIconRenderer.hillAndGlenFile(73, false))
+        assertEquals("snow_heavy", WeatherIconRenderer.hillAndGlenFile(75, false))
+        assertEquals("night_half_moon_snow", WeatherIconRenderer.hillAndGlenFile(75, true))
     }
 
-    @Test fun materialIconsGroupWmoCodesAsDefinedByThePack() {
-        assertEquals("clear_day", WeatherIconRenderer.materialWeatherFile(0, false))
-        assertEquals("partly_cloudy_night", WeatherIconRenderer.materialWeatherFile(2, true))
-        assertEquals("drizzle_day_night", WeatherIconRenderer.materialWeatherFile(53, false))
-        assertEquals("snow_day_night", WeatherIconRenderer.materialWeatherFile(75, true))
-        assertEquals("hail_day_night", WeatherIconRenderer.materialWeatherFile(99, false))
+    @Test fun chinaIconsMapWmoCodesToChinaWeatherCategories() {
+        assertEquals("00", WeatherIconRenderer.chinaWeatherFile(0))
+        assertEquals("01", WeatherIconRenderer.chinaWeatherFile(2))
+        assertEquals("02", WeatherIconRenderer.chinaWeatherFile(3))
+        assertEquals("07", WeatherIconRenderer.chinaWeatherFile(61))
+        assertEquals("08", WeatherIconRenderer.chinaWeatherFile(63))
+        assertEquals("09", WeatherIconRenderer.chinaWeatherFile(65))
+        assertEquals("14", WeatherIconRenderer.chinaWeatherFile(71))
+        assertEquals("15", WeatherIconRenderer.chinaWeatherFile(73))
+        assertEquals("16", WeatherIconRenderer.chinaWeatherFile(75))
+        assertEquals("17", WeatherIconRenderer.chinaWeatherFile(86))
     }
 }
