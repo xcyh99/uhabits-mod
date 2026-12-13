@@ -1509,7 +1509,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     addView(dateLabel, LinearLayout.LayoutParams(-1, dp(20)))
-                    addView(label(WeatherRepository.weatherIcon(forecast.code), 23f).apply {
+                    addView(label(WeatherRepository.weatherIcon(forecast.code, this@WeatherDetailActivity), 23f).apply {
                         gravity = Gravity.CENTER
                         setPadding(0, dp(3), 0, dp(3))
                     }, LinearLayout.LayoutParams(-1, dp(39)))
@@ -1760,7 +1760,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(8), 0, dp(9))
             }
-            hero.addView(cardLabel(WeatherRepository.weatherIcon(day.code), 49f),
+            hero.addView(cardLabel(WeatherRepository.weatherIcon(day.code, this@WeatherDetailActivity), 49f),
                 LinearLayout.LayoutParams(dp(66), dp(78)).apply { gravity = Gravity.CENTER_VERTICAL })
             val mainWeather = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -2195,7 +2195,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     detail.removeAllViews()
                     val time = hour.time.substringAfter('T').take(5)
                     detail.addView(label(
-                        WeatherRepository.weatherIcon(hour.code) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
+                        WeatherRepository.weatherIcon(hour.code, this@WeatherDetailActivity) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
                         17f, true, cardPrimary
                     ).apply {
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -2304,7 +2304,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                             setStroke(dp(1), if (index == selectedIndex) Color.rgb(74, 145, 190) else cardStroke)
                         }
                         addView(label(hour.time.substringAfter('T').take(5), 10f))
-                        addView(label(WeatherRepository.weatherIcon(hour.code), 20f).apply {
+                        addView(label(WeatherRepository.weatherIcon(hour.code, this@WeatherDetailActivity), 20f).apply {
                             setPadding(0, dp(4), 0, dp(4))
                         })
                         addView(label(hour.temperature.toString() + "°", 14f, true))
@@ -2663,7 +2663,7 @@ private class SpiralWeatherClockView(
             }
             iconPaint.textSize = dp(if (selected) 26f else 22f)
             canvas.drawText(
-                WeatherRepository.weatherIcon(hour.code),
+                WeatherRepository.weatherIcon(hour.code, this@WeatherDetailActivity),
                 point.x,
                 point.y + baselineOffset,
                 iconPaint
