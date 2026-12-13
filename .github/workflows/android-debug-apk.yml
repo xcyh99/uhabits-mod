@@ -7,6 +7,7 @@
 name: Android APK (stable signing)
 # B53 final current-hour selection fallback validation
 # B53 active streak visibility and current-hour location fix
+# 115.53 consolidated fullscreen digit display modes build
 # B52 branch build trigger
 # 990B2 validation rerun after Kotlin widget signature fix
 # 111B26 validation includes fixed widget row height and shared weather detail cards
