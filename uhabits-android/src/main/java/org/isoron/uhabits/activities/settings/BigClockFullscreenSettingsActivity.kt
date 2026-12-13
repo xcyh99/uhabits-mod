@@ -256,41 +256,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             })
         }
 
-        fun addMarginControls(rowTitle: String, leftKey: String, topKey: String, rightKey: String, bottomKey: String) {
-            fun addOne(label: String, key: String): LinearLayout {
-                val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                val value = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
-                val seek = SeekBar(this).apply {
-                    max = 200
-                    progress = state.getInt(key, 0).coerceIn(0, 200)
-                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                            value.text = "$label：${progress} dp"
-                            state.edit().putInt(key, progress).apply()
-                        }
-                        override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                        override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-                    })
-                }
-                value.text = "$label：${seek.progress} dp"
-                column.addView(value)
-                column.addView(seek, LinearLayout.LayoutParams(-1, dp(26)))
-                return column
-            }
-            addInlineHeading("${rowTitle}边距")
-            fun pair(first: LinearLayout, second: LinearLayout) {
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                row.addView(first, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
-                row.addView(second, LinearLayout.LayoutParams(0, -2, 1f))
-                sectionContainer.addView(row)
-            }
-            pair(addOne("左", leftKey), addOne("右", rightKey))
-            pair(addOne("上", topKey), addOne("下", bottomKey))
-        }
-
         fun addDisplayModeControl(title: String, modeKey: String) {
             val choices = listOf("原始尺寸", "拉伸铺满", "完全适应", "居中剪裁")
             val spinner = Spinner(this).apply {
@@ -420,7 +385,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
         addDisplayModeControl("第一行显示方式", BigClockFullscreenActivity.KEY_FIRST_DISPLAY_MODE)
         addBoundsDebugControl("显示第一行空间边框（白色）", BigClockFullscreenActivity.KEY_FIRST_BOUNDS_DEBUG)
-        addMarginControls("第一行", BigClockFullscreenActivity.KEY_FIRST_MARGIN_LEFT, BigClockFullscreenActivity.KEY_FIRST_MARGIN_TOP, BigClockFullscreenActivity.KEY_FIRST_MARGIN_RIGHT, BigClockFullscreenActivity.KEY_FIRST_MARGIN_BOTTOM)
         addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_SIZE, BigClockFullscreenActivity.KEY_SECOND_SIZE)
         addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
@@ -430,7 +394,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
         addDisplayModeControl("第二行显示方式", BigClockFullscreenActivity.KEY_SECOND_DISPLAY_MODE)
         addBoundsDebugControl("显示第二行空间边框（白色）", BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
-        addMarginControls("第二行", BigClockFullscreenActivity.KEY_SECOND_MARGIN_LEFT, BigClockFullscreenActivity.KEY_SECOND_MARGIN_TOP, BigClockFullscreenActivity.KEY_SECOND_MARGIN_RIGHT, BigClockFullscreenActivity.KEY_SECOND_MARGIN_BOTTOM)
         addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_SIZE, BigClockFullscreenActivity.KEY_FIRST_SIZE)
         addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
@@ -440,7 +403,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
         addDisplayModeControl("底部第三行显示方式", BigClockFullscreenActivity.KEY_THIRD_DISPLAY_MODE)
         addBoundsDebugControl("显示第三行空间边框（白色）", BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
-        addMarginControls("第三行", BigClockFullscreenActivity.KEY_THIRD_MARGIN_LEFT, BigClockFullscreenActivity.KEY_THIRD_MARGIN_TOP, BigClockFullscreenActivity.KEY_THIRD_MARGIN_RIGHT, BigClockFullscreenActivity.KEY_THIRD_MARGIN_BOTTOM)
         sectionContainer.addView(TextView(this).apply {
             text = "字体大小（10–100 sp）"
             textSize = 13f
@@ -516,18 +478,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_FIRST_BOUNDS_DEBUG)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
-                    .remove(BigClockFullscreenActivity.KEY_FIRST_MARGIN_LEFT)
-                    .remove(BigClockFullscreenActivity.KEY_FIRST_MARGIN_TOP)
-                    .remove(BigClockFullscreenActivity.KEY_FIRST_MARGIN_RIGHT)
-                    .remove(BigClockFullscreenActivity.KEY_FIRST_MARGIN_BOTTOM)
-                    .remove(BigClockFullscreenActivity.KEY_SECOND_MARGIN_LEFT)
-                    .remove(BigClockFullscreenActivity.KEY_SECOND_MARGIN_TOP)
-                    .remove(BigClockFullscreenActivity.KEY_SECOND_MARGIN_RIGHT)
-                    .remove(BigClockFullscreenActivity.KEY_SECOND_MARGIN_BOTTOM)
-                    .remove(BigClockFullscreenActivity.KEY_THIRD_MARGIN_LEFT)
-                    .remove(BigClockFullscreenActivity.KEY_THIRD_MARGIN_TOP)
-                    .remove(BigClockFullscreenActivity.KEY_THIRD_MARGIN_RIGHT)
-                    .remove(BigClockFullscreenActivity.KEY_THIRD_MARGIN_BOTTOM)
                     .apply()
                 recreate()
             }
