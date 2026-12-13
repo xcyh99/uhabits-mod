@@ -61,7 +61,7 @@ object WeatherIconRenderer {
                 }
                 else -> {
                     assetLibrary = "china_codes"
-                    fileName = chinaWeatherFile(code) + ".png"
+                    fileName = chinaWeatherFile(code) + if (darkTheme) "_dark.png" else ".png"
                 }
             }
             val relativePath = "weather_icons/$assetLibrary/$fileName"
