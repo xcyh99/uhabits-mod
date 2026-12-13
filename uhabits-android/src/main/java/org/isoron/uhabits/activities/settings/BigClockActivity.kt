@@ -956,7 +956,7 @@ class BigClockActivity : AppCompatActivity() {
         val formatter = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setPadding(0, 0, 0, 0)
         }
         val scroll = ScrollView(this).apply {
             addView(list)
@@ -974,7 +974,7 @@ class BigClockActivity : AppCompatActivity() {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, dp(1), 0, dp(1))
+                    setPadding(0, 0, 0, 0)
                 }
                 val moment = TextView(this).apply {
                     text = formatter.format(java.util.Date(timestamp)) + "  " +
@@ -989,7 +989,7 @@ class BigClockActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER_VERTICAL
                     setOnClickListener { showTargetHistoryGroupChoice(timestamp, originalMode, originalGroup) }
                 }
-                row.addView(moment, LinearLayout.LayoutParams(0, dp(30), 1f))
+                row.addView(moment, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 val delete = Button(this).apply {
                     text = "删除"
                     textSize = 11f
@@ -997,7 +997,9 @@ class BigClockActivity : AppCompatActivity() {
                     minimumHeight = 0
                     minWidth = 0
                     minimumWidth = 0
-                    setPadding(dp(2), 0, dp(2), 0)
+                    setPadding(0, 0, 0, 0)
+                    includeFontPadding = false
+                    background = null
                     setTextColor(0xFFE05252.toInt())
                     setOnClickListener {
                         history.remove(i)
@@ -1008,8 +1010,8 @@ class BigClockActivity : AppCompatActivity() {
                         }
                     }
                 }
-                row.addView(delete, LinearLayout.LayoutParams(dp(42), dp(28)))
-                list.addView(row, LinearLayout.LayoutParams(-1, dp(30)))
+                row.addView(delete, LinearLayout.LayoutParams(dp(42), LinearLayout.LayoutParams.WRAP_CONTENT))
+                list.addView(row, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
                 if (i < history.length() - 1) {
                     list.addView(View(this).apply {
                         setBackgroundColor(if (isDarkTheme()) 0xFF454545.toInt() else 0xFFE0E0E0.toInt())
