@@ -98,6 +98,7 @@ on:
       - 112b3-weather-default-section-position
       - 'widget-day-count-*'
       - big-clock-fullscreen-custom-settings-11548
+      - big-clock-layout-font-11549
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
