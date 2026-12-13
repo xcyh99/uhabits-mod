@@ -875,12 +875,12 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             option.setOnClickListener { radio.performClick() }
             weatherIconLibraryCard.addView(option)
         }
-        addIconLibraryOption(WeatherIconRenderer.LIB_ORIGINAL, "原始图标",
-            "保留最初的 QWeather 图标，分类相对简洁。")
-        addIconLibraryOption(WeatherIconRenderer.LIB_OPEN_METEO, "Open-Meteo Icons",
-            "按 Open-Meteo WMO 天气代码逐项对应，区分白天与夜间。")
-        addIconLibraryOption(WeatherIconRenderer.LIB_MATERIAL, "Material Weather Icons",
-            "Material Design 风格图标；原作者许可为 CC BY-SA 4.0。")
+        addIconLibraryOption(WeatherIconRenderer.LIB_EMOJI, "原始 Emoji 表情图标（默认）",
+            "保持增加新图标库之前的原始表情符号显示，可随时切回。")
+        addIconLibraryOption(WeatherIconRenderer.LIB_HILL_AND_GLEN, "Hill and Glen",
+            "48 个统一风格图标，含昼夜、轻中强雨雪；透明背景，CC BY 4.0。")
+        addIconLibraryOption(WeatherIconRenderer.LIB_CHINA_CODES, "中国天气代码图标",
+            "对应中国天气分类，含雨雪强度等级；深色主题自动使用浅色线条，MIT。")
         root.addView(weatherIconLibraryCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
