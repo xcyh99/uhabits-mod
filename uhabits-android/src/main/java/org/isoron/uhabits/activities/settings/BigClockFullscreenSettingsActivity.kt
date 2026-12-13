@@ -1,6 +1,7 @@
 package org.isoron.uhabits.activities.settings
 
 import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -35,6 +36,19 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         val primary = if (dark) Color.WHITE else Color.BLACK
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
         val surface = if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
+        val controlSurface = if (dark) Color.rgb(48, 52, 60) else Color.rgb(235, 238, 242)
+        val controlStroke = if (dark) Color.rgb(91, 98, 110) else Color.rgb(190, 197, 205)
+        fun styleProfileButton(button: Button) {
+            button.setTextColor(primary)
+            button.backgroundTintList = null
+            button.background = GradientDrawable().apply {
+                setColor(controlSurface)
+                cornerRadius = dp(7).toFloat()
+                setStroke(dp(1), controlStroke)
+            }
+            button.minHeight = dp(42)
+            button.setPadding(dp(8), 0, dp(8), 0)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(6), dp(12), dp(12))
@@ -103,9 +117,12 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 setSingleLine(true)
                 setText(initial)
                 hint = "输入方案名称"
+                setTextColor(primary)
+                setHintTextColor(secondary)
+                backgroundTintList = ColorStateList.valueOf(if (dark) Color.LTGRAY else Color.DKGRAY)
                 setPadding(dp(18), dp(10), dp(18), dp(10))
             }
-            android.app.AlertDialog.Builder(this)
+            androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(input)
                 .setNegativeButton("取消", null)
@@ -117,7 +134,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
         fun openProfileActions(name: String) {
             val actions = arrayOf("应用此方案", "覆盖保存当前设置", "重命名", "删除方案")
-            android.app.AlertDialog.Builder(this).setTitle(name).setItems(actions) { _, which ->
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(name).setItems(actions) { _, which ->
                 when (which) {
                     0 -> applyProfile(name)
                     1 -> {
@@ -137,7 +154,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                             edit.apply()
                         }
                     }
-                    3 -> android.app.AlertDialog.Builder(this)
+                    3 -> androidx.appcompat.app.AlertDialog.Builder(this)
                         .setMessage("确定删除方案“$name”吗？删除后无法恢复。")
                         .setNegativeButton("取消", null)
                         .setPositiveButton("删除") { _, _ ->
@@ -153,17 +170,18 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         profileBar.addView(Button(this).apply {
+            styleProfileButton(this)
             text = "设置方案管理"
             textSize = 13f
             isAllCaps = false
             setOnClickListener {
                 val names = profileNames().sorted()
                 if (names.isEmpty()) {
-                    android.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
+                    androidx.appcompat.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
                         .setMessage("还没有保存的方案。可以点击“另存为新方案”保存当前设置。")
                         .setPositiveButton("知道了", null).show()
                 } else {
-                    android.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
+                    androidx.appcompat.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
                         .setTitle("选择一个方案进行管理")
                         .setItems(names.toTypedArray()) { _, which -> openProfileActions(names[which]) }
                         .setNegativeButton("取消", null).show()
@@ -171,6 +189,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(0, dp(42), 1f))
         profileBar.addView(Button(this).apply {
+            styleProfileButton(this)
             text = "另存为新方案"
             textSize = 13f
             isAllCaps = false
