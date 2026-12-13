@@ -5,6 +5,7 @@
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
+# 115.71 fullscreen watermark language selector and reset compatibility
 # Trigger 115.69 validation after default-branch filter update
 # Re-push validation commit to start the signed APK workflow
 # 115.69 fullscreen profile dark-theme compatibility
@@ -362,7 +363,7 @@ jobs:
             big-clock-font-spacing-zero-11567) OUTPUT_NAME="ShiziHabits-115.67.apk" ;;
             big-clock-fullscreen-profiles-11568) OUTPUT_NAME="ShiziHabits-115.68.apk" ;;
             big-clock-profile-dark-theme-11569) OUTPUT_NAME="ShiziHabits-115.69.apk" ;;
-            big-clock-watermark-linked-size-11570) OUTPUT_NAME="ShiziHabits-115.70.apk" ;;
+            big-clock-watermark-linked-size-11570) OUTPUT_NAME="ShiziHabits-115.71.apk" ;;
             big-clock-simplify-remove-six-11565) OUTPUT_NAME="ShiziHabits-115.65.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
