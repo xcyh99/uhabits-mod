@@ -980,7 +980,7 @@ class BigClockActivity : AppCompatActivity() {
                 val moment = TextView(this).apply {
                     text = formatter.format(java.util.Date(timestamp)) + "  " +
                         groupName(originalMode, originalGroup)
-                    textSize = 12f
+                    textSize = 14f
                     // Past target times are green; future target times are red.
                     setTextColor(if (timestamp < System.currentTimeMillis()) 0xFF2EAD68.toInt() else 0xFFE05252.toInt())
                     setPadding(dp(5), 0, dp(3), 0)
@@ -1015,8 +1015,8 @@ class BigClockActivity : AppCompatActivity() {
                 list.addView(row, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
                 if (i < history.length() - 1) {
                     list.addView(View(this).apply {
-                        setBackgroundColor(if (isDarkTheme()) 0xFF454545.toInt() else 0xFFE0E0E0.toInt())
-                    }, LinearLayout.LayoutParams(-1, dp(1)))
+                        setBackgroundColor(if (isDarkTheme()) 0xFF777F8A.toInt() else 0xFFADB5C0.toInt())
+                    }, LinearLayout.LayoutParams(-1, dp(2)))
                 }
             }
         }
