@@ -75,7 +75,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 background = GradientDrawable().apply {
                     setColor(if (dark) 0xFF23262C.toInt() else Color.WHITE)
                     cornerRadius = dp(9).toFloat()
-                    setStroke(dp(1), if (dark) 0xFF555B65.toInt() else 0xFFCDD2D9.toInt())
+                    setStroke(dp(1), primary)
                 }
             }
             card.addView(TextView(this).apply {
@@ -266,18 +266,46 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         }
 
+        fun addOpacityControl(title: String, opacityKey: String) {
+            sectionContainer.addView(TextView(this).apply {
+                text = title
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+                setPadding(0, dp(4), 0, dp(1))
+            })
+            val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val seek = SeekBar(this).apply {
+                max = 100
+                progress = state.getInt(opacityKey, 100).coerceIn(0, 100)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        valueLabel.text = "文字透明度：${progress}%"
+                        state.edit().putInt(opacityKey, progress).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            valueLabel.text = "文字透明度：${seek.progress}%"
+            sectionContainer.addView(valueLabel)
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
+        }
+
         beginSection("第一行设置", "独立控制第一行的显示内容、字号、颜色、缩放和上下位置")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
         addDisplayModeControl("第一行显示方式", BigClockFullscreenActivity.KEY_FIRST_DISPLAY_MODE)
         addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_SIZE, BigClockFullscreenActivity.KEY_SECOND_SIZE)
         addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
+        addOpacityControl("第一行文字透明度", BigClockFullscreenActivity.KEY_FIRST_OPACITY)
         beginSection("第二行设置", "独立控制第二行；字号可与第一行同步")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
         addDisplayModeControl("第二行显示方式", BigClockFullscreenActivity.KEY_SECOND_DISPLAY_MODE)
         addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_SIZE, BigClockFullscreenActivity.KEY_FIRST_SIZE)
         addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
+        addOpacityControl("第二行文字透明度", BigClockFullscreenActivity.KEY_SECOND_OPACITY)
         beginSection("第三行设置", "独立控制底部第三行的显示内容、字号、颜色和缩放")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
         addDisplayModeControl("底部第三行显示方式", BigClockFullscreenActivity.KEY_THIRD_DISPLAY_MODE)
@@ -306,6 +334,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         sectionContainer.addView(thirdSizeLabel)
         sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(32)))
         addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
+        addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
 
         root.addView(Button(this).apply {
             text = "恢复默认设置"
@@ -316,6 +345,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_SECOND_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_COLOR)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_COLOR)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_OPACITY)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_OPACITY)
+                    .remove(BigClockFullscreenActivity.KEY_THIRD_OPACITY)
                     .remove(BigClockFullscreenActivity.KEY_SYNC_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_OFFSET)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_OFFSET)
