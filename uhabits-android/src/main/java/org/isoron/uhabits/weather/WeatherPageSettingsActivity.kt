@@ -26,6 +26,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 class WeatherPageSettingsActivity : AppCompatActivity() {
     companion object {
         const val PREF_AUTO_UPDATE_ON_OPEN = "weather_detail_auto_update_on_open"
+        const val PREF_ICON_LIBRARY = "weather_icon_library"
         const val PREF_FORECAST_DAYS = "weather_detail_forecast_days"
         const val PREF_CITY_AUTO_PACK = "weather_detail_city_auto_pack"
         const val PREF_SUBCARD_COLOR = "weather_detail_subcard_color"
@@ -63,6 +64,90 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(24))
             setBackgroundColor(page)
         }
+        val iconPrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val iconLibraryCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(10))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        iconLibraryCard.addView(TextView(this).apply {
+            text = "天气图标库"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(5))
+        })
+        val iconLibraryValues = listOf("qweather", "meteocons")
+        val iconLibrarySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@WeatherPageSettingsActivity,
+                android.R.layout.simple_spinner_item,
+                listOf("和风天气风格（彩色）", "Meteocons 风格（简约符号）")
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setSelection(iconLibraryValues.indexOf(
+                iconPrefs.getString(PREF_ICON_LIBRARY, "qweather")
+            ).coerceAtLeast(0), false)
+        }
+        val iconPreview = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(7), 0, dp(3))
+        }
+        fun previewIcons() {
+            iconPreview.removeAllViews()
+            val samples = listOf(0, 2, 3, 61, 71, 73, 75, 95)
+            val labels = listOf("晴", "多云", "阴", "雨", "小雪", "中雪", "大雪", "雷")
+            samples.forEachIndexed { index, code ->
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                }
+                cell.addView(TextView(this).apply {
+                    text = WeatherRepository.weatherIcon(code, this@WeatherPageSettingsActivity)
+                    textSize = 20f
+                    gravity = Gravity.CENTER
+                    setTextColor(primary)
+                    includeFontPadding = false
+                }, LinearLayout.LayoutParams(-1, dp(30)))
+                cell.addView(TextView(this).apply {
+                    text = labels[index]
+                    textSize = 10f
+                    gravity = Gravity.CENTER
+                    setTextColor(secondary)
+                })
+                iconPreview.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+        }
+        var firstIconLibrarySelection = true
+        iconLibrarySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (firstIconLibrarySelection) {
+                    firstIconLibrarySelection = false
+                    return
+                }
+                iconPrefs.edit().putString(
+                    PREF_ICON_LIBRARY, iconLibraryValues[position.coerceIn(iconLibraryValues.indices)]
+                ).apply()
+                previewIcons()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        iconLibraryCard.addView(iconLibrarySpinner)
+        iconLibraryCard.addView(iconPreview)
+        iconLibraryCard.addView(TextView(this).apply {
+            text = "切换后统一应用于桌面天气组件、七天预报和24小时预报；天气数据本身不变。小雪、中雪、大雪和阵雪使用不同图形。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(4), 0, 0)
+        })
+        previewIcons()
+        root.addView(iconLibraryCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
         root.addView(TextView(this).apply {
             text = "页面数据更新"
             textSize = 20f
