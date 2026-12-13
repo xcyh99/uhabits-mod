@@ -161,6 +161,31 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             root.addView(spinner, LinearLayout.LayoutParams(-1, dp(48)))
         }
 
+        fun addDisplayModeControl(title: String, modeKey: String) {
+            root.addView(TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+                setPadding(0, dp(12), 0, dp(4))
+            })
+            val choices = listOf("原始尺寸", "拉伸铺满", "完全适应", "居中剪裁")
+            val spinner = Spinner(this).apply {
+                adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity,
+                    android.R.layout.simple_spinner_item, choices).also {
+                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                }
+                setSelection(state.getInt(modeKey, 0).coerceIn(0, 3))
+                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                        state.edit().putInt(modeKey, position).apply()
+                    }
+                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                }
+            }
+            root.addView(spinner, LinearLayout.LayoutParams(-1, dp(48)))
+        }
+
         fun addColorControl(title: String, colorKey: String) {
             val defaultColor = 0xFFBDBDBD.toInt()
             val row = LinearLayout(this).apply {
@@ -214,14 +239,17 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         addSegmentControl("第一行显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
+        addDisplayModeControl("第一行显示方式", BigClockFullscreenActivity.KEY_FIRST_DISPLAY_MODE)
         addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_SIZE, BigClockFullscreenActivity.KEY_SECOND_SIZE)
         addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addSegmentControl("第二行显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
+        addDisplayModeControl("第二行显示方式", BigClockFullscreenActivity.KEY_SECOND_DISPLAY_MODE)
         addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_SIZE, BigClockFullscreenActivity.KEY_FIRST_SIZE)
         addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addSegmentControl("底部第三行显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
+        addDisplayModeControl("底部第三行显示方式", BigClockFullscreenActivity.KEY_THIRD_DISPLAY_MODE)
         root.addView(TextView(this).apply {
             text = "第三行字体大小（10–100 sp）"
             textSize = 16f
@@ -265,6 +293,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_FIRST_SEGMENT)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_SEGMENT)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_SEGMENT)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_DISPLAY_MODE)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_DISPLAY_MODE)
+                    .remove(BigClockFullscreenActivity.KEY_THIRD_DISPLAY_MODE)
                     .apply()
                 recreate()
             }
