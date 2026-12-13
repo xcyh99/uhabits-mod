@@ -147,24 +147,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val availableWidth = (width - paddingLeft - paddingRight).toFloat().coerceAtLeast(1f)
             val availableHeight = (rowHeight - paddingTop - paddingBottom).coerceAtLeast(1f)
 
-            // Do not rely on TextView.onDraw() to prepare its internal Paint.
-            // This view draws the glyphs itself, so explicitly copy the visible text
-            // properties; otherwise some Android builds can leave the custom canvas
-            // paint with an unset/stale color or size and render every digit invisible.
-            val fillPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = this@DigitTextView.textSize
-                typeface = this@DigitTextView.typeface
-                color = this@DigitTextView.currentTextColor
-                textScaleX = this@DigitTextView.textScaleX
-                textAlign = android.graphics.Paint.Align.CENTER
-                style = android.graphics.Paint.Style.FILL
-                isAntiAlias = true
-            }
-            val bounds = android.graphics.Rect()
-            fillPaint.getTextBounds(value, 0, value.length, bounds)
-            val textWidth = fillPaint.measureText(value).coerceAtLeast(1f)
-            val textHeight = bounds.height().toFloat().coerceAtLeast(1f)
-
+            // Measure with the same TextPaint that TextView uses to lay out and draw text.
+            val textPaint = paint
+            val textWidth = textPaint.measureText(value).coerceAtLeast(1f)
+            val metrics = textPaint.fontMetrics
+            val textHeight = (metrics.descent - metrics.ascent).coerceAtLeast(1f)
             val sx = availableWidth / textWidth
             val sy = availableHeight / textHeight
             val scaleX: Float
@@ -191,33 +178,45 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
 
             val save = canvas.save()
+            // Keep clipping in screen coordinates, then move the native TextView line
+            // into its own half of the display area.
             canvas.clipRect(
                 paddingLeft.toFloat(),
                 (clipCenterY - rowHeight / 2f).coerceAtLeast(0f),
                 (width - paddingRight).toFloat(),
                 (clipCenterY + rowHeight / 2f).coerceAtMost(height.toFloat())
             )
-            canvas.scale(scaleX, scaleY, centerX, centerY)
-            val baseline = centerY - (bounds.top + bounds.bottom) / 2f
+            canvas.translate(0f, centerY - height / 2f)
+            canvas.scale(scaleX, scaleY, centerX, height / 2f)
 
             if (outlineEnabled && outlineWidthPx > 0f) {
-                val alpha = Color.alpha(outlineColor) * Color.alpha(fillPaint.color) / 255
-                val effectiveOutlineColor = Color.argb(
+                val originalColor = textPaint.color
+                val originalStyle = textPaint.style
+                val originalStrokeWidth = textPaint.strokeWidth
+                val originalStrokeJoin = textPaint.strokeJoin
+                val alpha = Color.alpha(outlineColor) * Color.alpha(originalColor) / 255
+                textPaint.color = Color.argb(
                     alpha,
                     Color.red(outlineColor),
                     Color.green(outlineColor),
                     Color.blue(outlineColor)
                 )
-                val strokePaint = android.graphics.Paint(fillPaint).apply {
-                    style = android.graphics.Paint.Style.STROKE
-                    strokeJoin = android.graphics.Paint.Join.ROUND
-                    strokeCap = android.graphics.Paint.Cap.ROUND
-                    strokeWidth = outlineWidthPx
-                    color = effectiveOutlineColor
-                }
-                canvas.drawText(value, centerX, baseline, strokePaint)
+                textPaint.style = android.graphics.Paint.Style.STROKE
+                textPaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                textPaint.strokeWidth = outlineWidthPx
+                super.onDraw(canvas)
+
+                textPaint.color = originalColor
+                textPaint.style = android.graphics.Paint.Style.FILL
+                super.onDraw(canvas)
+
+                textPaint.style = originalStyle
+                textPaint.strokeWidth = originalStrokeWidth
+                textPaint.strokeJoin = originalStrokeJoin
+                textPaint.color = originalColor
+            } else {
+                super.onDraw(canvas)
             }
-            canvas.drawText(value, centerX, baseline, fillPaint)
             canvas.restoreToCount(save)
         }
     }
