@@ -153,6 +153,41 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    /**
+     * Never leave the launcher on the provider's initial "loading" layout when
+     * rendering fails. Build the full RemoteViews off-host, then submit it; if
+     * either rendering or the Binder update fails, submit a tiny safe fallback.
+     */
+    private fun updateWeatherWidgetSafely(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        options: Bundle,
+        snapshot: WeatherSnapshot?,
+        isRefreshing: Boolean = false
+    ) {
+        try {
+            val rendered = createWeatherViews(context, options, snapshot, isRefreshing)
+            manager.updateAppWidget(appWidgetId, rendered)
+        } catch (error: Throwable) {
+            Log.e("WeatherWidgetProvider", "Weather widget render failed for id=$appWidgetId", error)
+            try {
+                val fallback = RemoteViews(context.packageName, R.layout.widget_weather_loading)
+                fallback.setTextViewText(R.id.weather_loading_text, "天气组件暂不可用，点击打开天气")
+                val openWeather = PendingIntent.getActivity(
+                    context,
+                    7300 + appWidgetId,
+                    Intent(context, WeatherDetailActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                fallback.setOnClickPendingIntent(R.id.weather_loading_text, openWeather)
+                manager.updateAppWidget(appWidgetId, fallback)
+            } catch (fallbackError: Throwable) {
+                Log.e("WeatherWidgetProvider", "Weather widget fallback update failed for id=$appWidgetId", fallbackError)
+            }
+        }
+    }
+
     private fun updateWeatherWidgets(
         context: Context,
         supplied: WeatherSnapshot? = null,
@@ -164,9 +199,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val snapshot = supplied ?: WeatherRepository.load(context, readHistory)
         ids.forEach { id ->
-            manager.updateAppWidget(
-                id,
-                createWeatherViews(context, manager.getAppWidgetOptions(id), snapshot, isRefreshing)
+            updateWeatherWidgetSafely(
+                context, manager, id, manager.getAppWidgetOptions(id), snapshot, isRefreshing
             )
         }
     }
@@ -278,14 +312,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
         val cached = WeatherRepository.load(context, readHistory)
         ids.forEach { id ->
-            manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), cached))
+            updateWeatherWidgetSafely(context, manager, id, manager.getAppWidgetOptions(id), cached)
         }
 
         // Refresh once for this update batch. The repository returns cached data on network failure.
         WeatherRepository.fetch(context) { fresh ->
             if (fresh != null) {
                 ids.forEach { id ->
-                    manager.updateAppWidget(id, createWeatherViews(context, manager.getAppWidgetOptions(id), fresh))
+                    updateWeatherWidgetSafely(context, manager, id, manager.getAppWidgetOptions(id), fresh)
                 }
             }
         }
@@ -297,16 +331,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle
     ) {
-        manager.updateAppWidget(
+        updateWeatherWidgetSafely(
+            context,
+            manager,
             appWidgetId,
-            createWeatherViews(
+            newOptions,
+            WeatherRepository.load(
                 context,
-                newOptions,
-                WeatherRepository.load(
-                    context,
-                    androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                        .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
-                )
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(WeatherWidgetSettingsActivity.PREF_READ_HISTORY, false)
             )
         )
     }
