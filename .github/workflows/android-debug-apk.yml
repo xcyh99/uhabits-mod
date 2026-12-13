@@ -106,6 +106,7 @@ on:
       - big-clock-fullscreen-viewport-clip-fix-11555
       - big-clock-fullscreen-settings-frame-opacity-11556
       - big-clock-fullscreen-native-viewport-11562
+      - big-clock-fullscreen-rows-11563
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -345,6 +346,7 @@ jobs:
             big-clock-fullscreen-viewport-clip-fix-11555) OUTPUT_NAME="ShiziHabits-115.55.apk" ;;
             big-clock-fullscreen-settings-frame-opacity-11556) OUTPUT_NAME="ShiziHabits-115.58.apk" ;;
             big-clock-fullscreen-native-viewport-11562) OUTPUT_NAME="ShiziHabits-115.62.apk" ;;
+            big-clock-fullscreen-rows-11563) OUTPUT_NAME="ShiziHabits-115.63.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
