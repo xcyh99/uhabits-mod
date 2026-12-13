@@ -2195,7 +2195,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     detail.removeAllViews()
                     val time = hour.time.substringAfter('T').take(5)
                     detail.addView(label(
-                        WeatherRepository.weatherIcon(hour.code, context) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
+                        WeatherRepository.weatherIcon(hour.code, this@WeatherDetailActivity) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
                         17f, true, cardPrimary
                     ).apply {
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -2663,7 +2663,7 @@ private class SpiralWeatherClockView(
             }
             iconPaint.textSize = dp(if (selected) 26f else 22f)
             canvas.drawText(
-                WeatherRepository.weatherIcon(hour.code, this@WeatherDetailActivity),
+                WeatherRepository.weatherIcon(hour.code, context),
                 point.x,
                 point.y + baselineOffset,
                 iconPaint
