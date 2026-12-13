@@ -78,24 +78,55 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionBorders[colorKey] = borderDrawable
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), dp(7), dp(10), dp(8))
+                setPadding(dp(9), dp(5), dp(9), dp(5))
                 background = borderDrawable
             }
-            card.addView(TextView(this).apply {
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isClickable = true
+                isFocusable = true
+            }
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
+            heading.addView(TextView(this).apply {
                 text = title
-                textSize = 15f
+                textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
-                setPadding(0, 0, 0, dp(1))
+                setPadding(0, 0, 0, 0)
             })
-            card.addView(TextView(this).apply {
+            heading.addView(TextView(this).apply {
                 text = description
-                textSize = 11f
+                textSize = 10f
                 setTextColor(secondary)
-                setPadding(0, 0, 0, dp(3))
+                setPadding(0, 0, 0, 0)
             })
-            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-            sectionContainer = card
+            val indicator = TextView(this).apply {
+                text = "＋"
+                textSize = 18f
+                setTextColor(primary)
+                gravity = Gravity.CENTER
+                setPadding(dp(8), 0, dp(2), 0)
+            }
+            header.addView(heading)
+            header.addView(indicator, LinearLayout.LayoutParams(-2, dp(36)))
+            val content = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = android.view.View.GONE
+                setPadding(0, dp(4), 0, dp(1))
+            }
+            header.setOnClickListener {
+                val expanded = content.visibility != android.view.View.VISIBLE
+                content.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                indicator.text = if (expanded) "－" else "＋"
+            }
+            card.addView(header)
+            card.addView(content)
+            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            sectionContainer = content
         }
 
         val fontSeekBars = mutableMapOf<String, SeekBar>()
