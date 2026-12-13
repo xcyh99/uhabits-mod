@@ -33,9 +33,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private var mode = "clock"
     private var group = 0
-    private lateinit var firstDigits: TextView
-    private lateinit var secondDigits: TextView
-    private lateinit var seconds: TextView
+    private lateinit var firstDigits: DigitTextView
+    private lateinit var secondDigits: DigitTextView
+    private lateinit var seconds: DigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
     private lateinit var root: LinearLayout
@@ -121,7 +121,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         applyThirdStyle()
     }
 
-    private inner class DigitTextView : TextView(this) {
+    private inner class DigitTextView : TextView(this@BigClockFullscreenActivity) {
         var displayMode: Int = 0
         override fun onDraw(canvas: android.graphics.Canvas) {
             val value = text?.toString().orEmpty()
