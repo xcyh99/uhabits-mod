@@ -10,6 +10,7 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
+import android.widget.HorizontalScrollView
 import android.widget.SeekBar
 import android.widget.ScrollView
 import android.view.ViewGroup
@@ -109,7 +110,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                     .coerceAtLeast(0), false
             )
         }
-        val iconPreviewScroll = ScrollView(this).apply {
+        val iconPreviewScroll = HorizontalScrollView(this).apply {
             isFillViewport = false
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -118,7 +119,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        iconPreviewScroll.addView(iconPreviewRow, ScrollView.LayoutParams(-2, -2))
+        iconPreviewScroll.addView(iconPreviewRow, HorizontalScrollView.LayoutParams(-2, -2))
         val previewCodes = listOf(
             0 to "晴", 2 to "多云", 3 to "阴", 61 to "小雨",
             71 to "小雪", 73 to "中雪", 75 to "大雪", 95 to "雷暴", 45 to "雾"
