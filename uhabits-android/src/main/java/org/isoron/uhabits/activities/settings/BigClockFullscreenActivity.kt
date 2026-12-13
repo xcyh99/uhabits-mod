@@ -38,6 +38,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var secondDigits: FullscreenDigitTextView
     private lateinit var firstRowContainer: FrameLayout
     private lateinit var secondRowContainer: FrameLayout
+    private lateinit var thirdRowContainer: FrameLayout
+    private lateinit var firstUnitLabel: TextView
+    private lateinit var secondUnitLabel: TextView
+    private lateinit var thirdUnitLabel: TextView
     private lateinit var seconds: DigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
@@ -86,8 +90,17 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         firstRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
         secondRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
+        thirdRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
+        firstUnitLabel = unitWatermarkLabel()
+        secondUnitLabel = unitWatermarkLabel()
+        thirdUnitLabel = unitWatermarkLabel()
         firstDigits = digitRow()
         secondDigits = digitRow()
+        // Add watermark labels first so digits are drawn above them. They are
+        // independent overlay children and never participate in digit measurement.
+        firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
+        secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
+        thirdRowContainer.addView(thirdUnitLabel, watermarkLayoutParams())
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         firstDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -115,7 +128,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
             maxLines = 1
         }
-        bottom.addView(seconds, LinearLayout.LayoutParams(0, dp(52), 1f))
+        thirdRowContainer.addView(seconds, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        bottom.addView(thirdRowContainer, LinearLayout.LayoutParams(0, dp(52), 1f))
 
         pauseButton = bottomButton("暂停") { toggleRunning() }
         resetButton = bottomButton("重置") { resetTimer() }
@@ -297,6 +311,21 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
+    private fun watermarkLayoutParams() = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+        marginEnd = dp(6)
+        bottomMargin = dp(3)
+    }
+
+    private fun unitWatermarkLabel() = TextView(this).apply {
+        textSize = 24f
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        isClickable = false
+        isFocusable = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
     private fun digitRow() = FullscreenDigitTextView().apply {
         text = "00"
         gravity = Gravity.CENTER
@@ -396,13 +425,34 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         } else null
         firstRowContainer.background = border(state.getBoolean(KEY_FIRST_BOUNDS_DEBUG, false))
         secondRowContainer.background = border(state.getBoolean(KEY_SECOND_BOUNDS_DEBUG, false))
-        seconds.background = border(state.getBoolean(KEY_THIRD_BOUNDS_DEBUG, false))
+        thirdRowContainer.background = border(state.getBoolean(KEY_THIRD_BOUNDS_DEBUG, false))
 
         firstRowContainer.requestLayout()
         secondRowContainer.requestLayout()
         seconds.requestLayout()
         firstDigits.post { updateNativeDigitTransform(firstDigits, true) }
         secondDigits.post { updateNativeDigitTransform(secondDigits, false) }
+    }
+
+    private fun applyUnitWatermarkStyle(units: List<String>) {
+        val enabled = state.getBoolean(KEY_UNIT_WATERMARK_ENABLED, true)
+        val baseColor = state.getInt(KEY_UNIT_WATERMARK_COLOR, 0xFFBDBDBD.toInt())
+        val opacity = state.getInt(KEY_UNIT_WATERMARK_OPACITY, 28).coerceIn(0, 100)
+        val color = Color.argb(
+            opacity * 255 / 100,
+            Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)
+        )
+        val size = state.getInt(KEY_UNIT_WATERMARK_SIZE, 24).coerceIn(10, 100).toFloat()
+        val labels = listOf(firstUnitLabel, secondUnitLabel, thirdUnitLabel)
+        val segmentKeys = listOf(KEY_FIRST_SEGMENT, KEY_SECOND_SEGMENT, KEY_THIRD_SEGMENT)
+        labels.forEachIndexed { index, label ->
+            val selected = state.getInt(segmentKeys[index], index).coerceIn(0, 2)
+            val unit = units.getOrNull(selected).orEmpty()
+            label.text = unit
+            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, size)
+            label.setTextColor(color)
+            label.visibility = if (enabled && unit.isNotEmpty()) View.VISIBLE else View.GONE
+        }
     }
 
     private fun applyThirdStyle() {
@@ -591,11 +641,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         }
         val parts = listOf(first, second, third)
+        val units = when (mode) {
+            "clock", "down" -> listOf("H", "M", "S")
+            else -> if (elapsed() / 1000L >= 3600L) listOf("H", "M", "S") else listOf("M", "S", "")
+        }
         fun selectedPart(segmentKey: String, defaultIndex: Int): String =
             parts.getOrNull(state.getInt(segmentKey, defaultIndex).coerceIn(0, 2)).orEmpty()
         firstDigits.text = selectedPart(KEY_FIRST_SEGMENT, 0)
         secondDigits.text = selectedPart(KEY_SECOND_SEGMENT, 1)
         seconds.text = selectedPart(KEY_THIRD_SEGMENT, 2)
+        applyUnitWatermarkStyle(units)
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         seconds.visibility = if (seconds.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
@@ -666,5 +721,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_BOUNDS_DEBUG = "fullscreen_first_bounds_debug"
         const val KEY_SECOND_BOUNDS_DEBUG = "fullscreen_second_bounds_debug"
         const val KEY_THIRD_BOUNDS_DEBUG = "fullscreen_third_bounds_debug"
+        const val KEY_UNIT_WATERMARK_ENABLED = "fullscreen_unit_watermark_enabled"
+        const val KEY_UNIT_WATERMARK_OPACITY = "fullscreen_unit_watermark_opacity"
+        const val KEY_UNIT_WATERMARK_SIZE = "fullscreen_unit_watermark_size"
+        const val KEY_UNIT_WATERMARK_COLOR = "fullscreen_unit_watermark_color"
     }
 }
