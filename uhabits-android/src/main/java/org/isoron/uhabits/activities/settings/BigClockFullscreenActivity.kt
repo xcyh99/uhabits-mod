@@ -162,7 +162,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         setPadding(0, 0, 0, 0)
     }
 
-    private fun applyDigitStyle(view: TextView, sizeKey: String, colorKey: String) {
+    private fun applyDigitStyle(view: DigitTextView, sizeKey: String, colorKey: String) {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
         view.setTextColor(state.getInt(colorKey, 0xFFBDBDBD.toInt()))
