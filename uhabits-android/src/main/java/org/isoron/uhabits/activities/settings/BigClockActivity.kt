@@ -378,8 +378,8 @@ class BigClockActivity : AppCompatActivity() {
             rowHeightDp = 48
         )
         addCompactButtonRow(
-            "校准", { calibrateTimePoint("start_at", false) },
-            "重置", { resetStopwatch() }
+            "重置", { resetStopwatch() },
+            "校准", { calibrateTimePoint("start_at", false) }
         )
     }
 
@@ -400,8 +400,8 @@ class BigClockActivity : AppCompatActivity() {
             rowHeightDp = 48
         )
         addCompactButtonRow(
-            "校准", { calibrateTimePoint("target_at", true) },
-            "重置", { resetCountdown() }
+            "重置", { resetCountdown() },
+            "校准", { calibrateTimePoint("target_at", true) }
         )
     }
 
