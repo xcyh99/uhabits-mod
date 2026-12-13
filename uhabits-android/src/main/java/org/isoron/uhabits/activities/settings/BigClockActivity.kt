@@ -977,21 +977,27 @@ class BigClockActivity : AppCompatActivity() {
                     setPadding(0, dp(1), 0, dp(1))
                 }
                 val moment = TextView(this).apply {
-                    text = formatter.format(java.util.Date(timestamp)) +
-                        "\n原始组别：" + groupName(originalMode, originalGroup)
-                    textSize = 13f
-                    setTextColor(primaryColor())
-                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    text = formatter.format(java.util.Date(timestamp)) + "  " +
+                        groupName(originalMode, originalGroup)
+                    textSize = 12f
+                    // Past target times are green; future target times are red.
+                    setTextColor(if (timestamp < System.currentTimeMillis()) 0xFF2EAD68.toInt() else 0xFFE05252.toInt())
+                    setPadding(dp(5), 0, dp(3), 0)
                     includeFontPadding = false
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER_VERTICAL
                     setOnClickListener { showTargetHistoryGroupChoice(timestamp, originalMode, originalGroup) }
                 }
-                row.addView(moment, LinearLayout.LayoutParams(0, dp(46), 1f))
+                row.addView(moment, LinearLayout.LayoutParams(0, dp(30), 1f))
                 val delete = Button(this).apply {
                     text = "删除"
-                    textSize = 12f
-                    minHeight = dp(32)
-                    minWidth = dp(48)
-                    setPadding(dp(5), 0, dp(5), 0)
+                    textSize = 11f
+                    minHeight = 0
+                    minimumHeight = 0
+                    minWidth = 0
+                    minimumWidth = 0
+                    setPadding(dp(2), 0, dp(2), 0)
                     setTextColor(0xFFE05252.toInt())
                     setOnClickListener {
                         history.remove(i)
@@ -1002,8 +1008,8 @@ class BigClockActivity : AppCompatActivity() {
                         }
                     }
                 }
-                row.addView(delete, LinearLayout.LayoutParams(dp(54), dp(36)))
-                list.addView(row, LinearLayout.LayoutParams(-1, -2))
+                row.addView(delete, LinearLayout.LayoutParams(dp(42), dp(28)))
+                list.addView(row, LinearLayout.LayoutParams(-1, dp(30)))
                 if (i < history.length() - 1) {
                     list.addView(View(this).apply {
                         setBackgroundColor(if (isDarkTheme()) 0xFF454545.toInt() else 0xFFE0E0E0.toInt())
