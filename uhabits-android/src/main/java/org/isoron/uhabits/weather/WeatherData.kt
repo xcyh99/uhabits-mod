@@ -633,16 +633,61 @@ object WeatherRepository {
         else -> "天气"
     }
 
-    fun weatherIcon(code: Int): String = when (code) {
-        0 -> "☀️"
-        1, 2 -> "🌤"
-        3 -> "☁️"
-        45, 48 -> "🌫"
-        in 51..67 -> "🌦"
-        in 71..77, 85, 86 -> "❄️"
-        in 80..82 -> "🌧"
-        in 95..99 -> "⛈"
-        else -> "🌡"
+    /**
+     * Icon family is a display preference only; forecast codes and descriptions stay unchanged.
+     * Snow levels use distinct glyphs rather than collapsing into one snow symbol.
+     */
+    fun weatherIcon(code: Int, context: Context? = null): String {
+        val family = context?.let {
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(it)
+                .getString(WeatherPageSettingsActivity.PREF_ICON_LIBRARY, "qweather")
+        } ?: "qweather"
+        return if (family == "meteocons") {
+            when (code) {
+                0 -> "☼"
+                1 -> "◉"
+                2 -> "☼☁"
+                3 -> "☁"
+                45, 48 -> "≋"
+                51, 53, 55, 56, 57 -> "☂"
+                61, 66 -> "☔"
+                63 -> "☔☔"
+                65, 67 -> "☔☔☔"
+                71, 77 -> "✳"
+                73 -> "✳✳"
+                75 -> "✳✳✳"
+                85 -> "✳☁"
+                86 -> "✳✳☁"
+                80 -> "☂"
+                81 -> "☂☂"
+                82 -> "☂☂☂"
+                in 95..99 -> "ϟ☁"
+                else -> "◇"
+            }
+        } else {
+            when (code) {
+                0 -> "☀️"
+                1 -> "🌤"
+                2 -> "⛅"
+                3 -> "☁️"
+                45, 48 -> "🌫"
+                51, 53 -> "🌦"
+                55, 56, 57 -> "🌧"
+                61, 66 -> "🌦"
+                63 -> "🌧"
+                65, 67 -> "🌧🌧"
+                71, 77 -> "❄️"
+                73 -> "🌨"
+                75 -> "❄️❄️"
+                85 -> "🌨☁️"
+                86 -> "🌨🌨"
+                80 -> "🌦"
+                81 -> "🌧"
+                82 -> "🌧🌧"
+                in 95..99 -> "⛈"
+                else -> "🌡"
+            }
+        }
     }
 
     fun dayLabel(
