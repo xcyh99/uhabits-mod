@@ -1,5 +1,6 @@
 package org.isoron.uhabits.activities.settings
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -103,6 +104,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         bottom.addView(resetButton, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
             marginStart = dp(2); marginEnd = dp(2)
         })
+        bottom.addView(bottomButton("设置") {
+            startActivity(Intent(this, BigClockFullscreenSettingsActivity::class.java))
+        }, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
+            marginStart = dp(2); marginEnd = dp(2)
+        })
         bottom.addView(bottomButton("退出") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
             marginStart = dp(2); marginEnd = dp(2)
         })
@@ -129,6 +135,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
         view.setTextColor(state.getInt(colorKey, 0xFFBDBDBD.toInt()))
+        val offsetKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET
+        view.translationY = state.getInt(offsetKey, 0).toFloat() * resources.displayMetrics.density
     }
 
     private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
@@ -326,5 +334,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SECOND_SIZE = "fullscreen_second_font_sp"
         const val KEY_FIRST_COLOR = "fullscreen_first_font_color"
         const val KEY_SECOND_COLOR = "fullscreen_second_font_color"
+        const val KEY_SYNC_SIZE = "fullscreen_sync_font_size"
+        const val KEY_FIRST_OFFSET = "fullscreen_first_vertical_offset_dp"
+        const val KEY_SECOND_OFFSET = "fullscreen_second_vertical_offset_dp"
     }
 }
