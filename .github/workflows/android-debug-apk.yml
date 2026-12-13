@@ -110,6 +110,7 @@ on:
       - big-clock-third-row-vertical-offset-11564
       - big-clock-simplify-remove-six-11565
       - big-clock-textview-measure-fix-11566
+      - big-clock-font-spacing-zero-11567
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -352,6 +353,7 @@ jobs:
             big-clock-fullscreen-rows-11563) OUTPUT_NAME="ShiziHabits-115.63.apk" ;;
             big-clock-third-row-vertical-offset-11564) OUTPUT_NAME="ShiziHabits-115.64.apk" ;;
             big-clock-textview-measure-fix-11566) OUTPUT_NAME="ShiziHabits-115.66.apk" ;;
+            big-clock-font-spacing-zero-11567) OUTPUT_NAME="ShiziHabits-115.67.apk" ;;
             big-clock-simplify-remove-six-11565) OUTPUT_NAME="ShiziHabits-115.65.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
