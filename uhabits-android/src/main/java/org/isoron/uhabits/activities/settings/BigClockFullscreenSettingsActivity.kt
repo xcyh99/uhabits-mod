@@ -849,6 +849,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_ENABLED)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_LANGUAGE)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_OPACITY)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND)
