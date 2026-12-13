@@ -844,6 +844,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_OPACITY)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_LANGUAGE)
                     .apply()
                 recreate()
             }
