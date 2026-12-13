@@ -129,20 +129,30 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer = content
         }
 
+        fun addInlineHeading(title: String, value: TextView? = null) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(2), 0, 0)
+            }
+            row.addView(TextView(this).apply {
+                text = title
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, dp(28), 1f))
+            if (value != null) row.addView(value)
+            sectionContainer.addView(row)
+        }
+
         val fontSeekBars = mutableMapOf<String, SeekBar>()
         val fontLabels = mutableMapOf<String, TextView>()
         fun addFontControl(title: String, sizeKey: String, otherSizeKey: String) {
-            sectionContainer.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(primary)
-                setPadding(0, dp(4), 0, dp(1))
-            })
             val sizeLabel = TextView(this).apply {
                 textSize = 12f
                 setTextColor(secondary)
             }
+            addInlineHeading(title, sizeLabel)
             val seek = SeekBar(this).apply {
                 max = 760
                 progress = (state.getInt(sizeKey, 220).coerceIn(40, 800) - 40)
@@ -166,20 +176,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             fontSeekBars[sizeKey] = seek
             fontLabels[sizeKey] = sizeLabel
-            sizeLabel.text = "字体大小：${seek.progress + 40} sp"
-            sectionContainer.addView(sizeLabel)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
+            sizeLabel.text = "${seek.progress + 40} sp"
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
         }
 
         fun addVerticalControl(title: String, offsetKey: String) {
-            sectionContainer.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(primary)
-                setPadding(0, dp(4), 0, dp(1))
-            })
             val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            addInlineHeading(title, valueLabel)
             val seek = SeekBar(this).apply {
                 max = 400
                 progress = state.getInt(offsetKey, 0).coerceIn(-200, 200) + 200
@@ -193,19 +196,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
                 })
             }
-            valueLabel.text = "垂直位置：${seek.progress - 200} dp（负数上移，正数下移）"
-            sectionContainer.addView(valueLabel)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
+            valueLabel.text = "${seek.progress - 200} dp"
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
         }
 
         fun addSegmentControl(title: String, segmentKey: String, defaultSegment: Int) {
-            sectionContainer.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(primary)
-                setPadding(0, dp(4), 0, dp(1))
-            })
             val choices = listOf("第一段", "第二段", "第三段")
             val spinner = Spinner(this).apply {
                 adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity,
@@ -220,7 +215,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 }
             }
-            sectionContainer.addView(spinner, LinearLayout.LayoutParams(-1, dp(38)))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
+                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            sectionContainer.addView(row)
         }
 
         fun addBoundsDebugControl(title: String, boundsKey: String) {
@@ -234,8 +233,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         fun addMarginControls(rowTitle: String, leftKey: String, topKey: String, rightKey: String, bottomKey: String) {
-            fun addOne(label: String, key: String) {
-                val value = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            fun addOne(label: String, key: String): LinearLayout {
+                val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                val value = TextView(this).apply { textSize = 11f; setTextColor(secondary) }
                 val seek = SeekBar(this).apply {
                     max = 200
                     progress = state.getInt(key, 0).coerceIn(0, 200)
@@ -249,30 +249,25 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     })
                 }
                 value.text = "$label：${seek.progress} dp"
-                sectionContainer.addView(value)
-                sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(30)))
+                column.addView(value)
+                column.addView(seek, LinearLayout.LayoutParams(-1, dp(26)))
+                return column
             }
-            sectionContainer.addView(TextView(this).apply {
-                text = "${rowTitle}边距（0–200 dp）"
-                textSize = 13f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(primary)
-                setPadding(0, dp(4), 0, 0)
-            })
-            addOne("左边距", leftKey)
-            addOne("右边距", rightKey)
-            addOne("上边距", topKey)
-            addOne("下边距", bottomKey)
+            addInlineHeading("${rowTitle}边距")
+            fun pair(first: LinearLayout, second: LinearLayout) {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(first, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+                row.addView(second, LinearLayout.LayoutParams(0, -2, 1f))
+                sectionContainer.addView(row)
+            }
+            pair(addOne("左", leftKey), addOne("右", rightKey))
+            pair(addOne("上", topKey), addOne("下", bottomKey))
         }
 
         fun addDisplayModeControl(title: String, modeKey: String) {
-            sectionContainer.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(primary)
-                setPadding(0, dp(4), 0, dp(1))
-            })
             val choices = listOf("原始尺寸", "拉伸铺满", "完全适应", "居中剪裁")
             val spinner = Spinner(this).apply {
                 adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity,
@@ -287,7 +282,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 }
             }
-            sectionContainer.addView(spinner, LinearLayout.LayoutParams(-1, dp(38)))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
+                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            sectionContainer.addView(row)
         }
 
         fun addColorControl(title: String, colorKey: String, defaultColor: Int = 0xFFBDBDBD.toInt()) {
@@ -346,7 +345,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         val fontFamilies = listOf("系统默认", "无衬线", "无衬线紧凑", "无衬线细体", "无衬线中等", "无衬线粗黑", "衬线", "等宽")
         val fontFamilyValues = listOf("sans-serif", "sans-serif", "sans-serif-condensed", "sans-serif-light", "sans-serif-medium", "sans-serif-black", "serif", "monospace")
         fun addFontFamilyControl(title: String, familyKey: String) {
-            sectionContainer.addView(TextView(this).apply { text = title; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); setPadding(0, dp(4), 0, dp(1)) })
             val spinner = Spinner(this).apply {
                 adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity, android.R.layout.simple_spinner_item, fontFamilies).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
                 val saved = state.getString(familyKey, "sans-serif") ?: "sans-serif"
@@ -356,16 +354,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 }
             }
-            sectionContainer.addView(spinner, LinearLayout.LayoutParams(-1, dp(38)))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
+                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            sectionContainer.addView(row)
         }
         fun addFontWeightModeControl(title: String, modeKey: String, weightKey: String) {
-            sectionContainer.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(primary)
-                setPadding(0, dp(4), 0, dp(1))
-            })
             val choices = listOf("原生字重", "统一字重")
             val label = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
             val seek = SeekBar(this).apply {
@@ -401,9 +396,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 }
             }
-            sectionContainer.addView(spinner, LinearLayout.LayoutParams(-1, dp(38)))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
+                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            sectionContainer.addView(row)
             sectionContainer.addView(label)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
             updateWeightUi(state.getInt(modeKey, 1).coerceIn(0, 1))
         }
 
@@ -437,13 +436,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         fun addOpacityControl(title: String, opacityKey: String) {
-            sectionContainer.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(primary)
-                setPadding(0, dp(4), 0, dp(1))
-            })
             val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
             val seek = SeekBar(this).apply {
                 max = 100
@@ -457,9 +449,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
                 })
             }
-            valueLabel.text = "文字透明度：${seek.progress}%"
-            sectionContainer.addView(valueLabel)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
+            valueLabel.text = "${seek.progress}%"
+            addInlineHeading(title, valueLabel)
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
         }
 
         beginSection("第一行设置", "独立控制第一行的显示内容、字号、颜色、缩放和上下位置", BigClockFullscreenActivity.KEY_FIRST_COLOR)
@@ -512,9 +504,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 override fun onStopTrackingTouch(bar: SeekBar?) = Unit
             })
         }
-        thirdSizeLabel.text = "字体大小：${thirdSizeSeek.progress + 10} sp"
-        sectionContainer.addView(thirdSizeLabel)
-        sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(32)))
+        thirdSizeLabel.text = "${thirdSizeSeek.progress + 10} sp"
+        addInlineHeading("字体大小", thirdSizeLabel)
+        sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(28)))
         addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
         addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
         addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY)
