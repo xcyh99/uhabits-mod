@@ -65,6 +65,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
         })
 
+        val fontSeekBars = mutableMapOf<String, SeekBar>()
+        val fontLabels = mutableMapOf<String, TextView>()
         fun addFontControl(title: String, sizeKey: String, otherSizeKey: String) {
             root.addView(TextView(this).apply {
                 text = title
@@ -84,7 +86,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val sp = progress + 40
                         val edit = state.edit().putInt(sizeKey, sp)
-                        if (state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)) edit.putInt(otherSizeKey, sp)
+                        if (state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)) {
+                            edit.putInt(otherSizeKey, sp)
+                            fontLabels[otherSizeKey]?.text = "字体大小：${sp} sp"
+                            fontSeekBars[otherSizeKey]?.let { otherSeek ->
+                                if (otherSeek.progress != progress) otherSeek.progress = progress
+                            }
+                        }
                         edit.apply()
                         sizeLabel.text = "字体大小：${sp} sp"
                     }
@@ -92,6 +100,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
                 })
             }
+            fontSeekBars[sizeKey] = seek
+            fontLabels[sizeKey] = sizeLabel
             sizeLabel.text = "字体大小：${seek.progress + 40} sp"
             root.addView(sizeLabel)
             root.addView(seek, LinearLayout.LayoutParams(-1, dp(44)))
