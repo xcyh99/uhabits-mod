@@ -2302,7 +2302,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     if (recenter) center(index)
                 }
                 spiralClock = SpiralWeatherClockView(
-                    this, hours, selectedIndex, day.date, nextMidnightHour
+                    this, hours, selectedIndex, day.date, nextMidnightHour, darkTheme
                 ) { index ->
                     select(index, true)
                 }.also {
@@ -2485,6 +2485,7 @@ private class SpiralWeatherClockView(
     selected: Int,
     private val baseDate: String,
     private val nextDayMidnight: WeatherHour?,
+    private val darkTheme: Boolean,
     private val onHourSelected: (Int) -> Unit
 ) : View(context) {
     private val entries = hours.mapIndexedNotNull { index, hour ->
@@ -2679,7 +2680,7 @@ private class SpiralWeatherClockView(
                 canvas.drawCircle(point.x, point.y, dp(20f), selectedRingPaint)
             }
             val iconSize = dp(if (selected) 28f else 23f)
-            val iconBitmap = WeatherIconRenderer.bitmap(context, hour.code, iconSize, darkTheme)
+            val iconBitmap = WeatherIconRenderer.bitmap(context, hour.code, iconSize.toInt(), darkTheme)
             val iconRect = RectF(
                 point.x - iconSize / 2f,
                 point.y - iconSize / 2f,
