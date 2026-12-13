@@ -100,6 +100,7 @@ on:
       - big-clock-fullscreen-custom-settings-11548
       - big-clock-layout-font-11549
       - big-clock-font-unclamped-11550
+      - big-clock-target-history-tight-11551
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -334,6 +335,7 @@ jobs:
             115.32-weather-detail-alignment) OUTPUT_NAME="ShiziHabits-115.32.apk" ;;
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             big-clock-font-unclamped-11550) OUTPUT_NAME="ShiziHabits-115.51.apk" ;;
+            big-clock-target-history-tight-11551) OUTPUT_NAME="ShiziHabits-115.52.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
