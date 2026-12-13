@@ -132,6 +132,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
                 iconPrefs.edit().putString(
                     PREF_ICON_LIBRARY, iconLibraryValues[position.coerceIn(iconLibraryValues.indices)]
                 ).apply()
+                sendBroadcast(Intent(this@WeatherPageSettingsActivity, WeatherWidgetProvider::class.java).setAction(WeatherWidgetProvider.ACTION_SHARED_CACHE_UPDATED))
                 previewIcons()
             }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
