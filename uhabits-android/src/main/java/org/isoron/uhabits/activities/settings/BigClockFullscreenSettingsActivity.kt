@@ -266,6 +266,38 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         }
 
+        val fontFamilies = listOf("系统默认", "无衬线", "无衬线紧凑", "无衬线细体", "无衬线中等", "无衬线粗黑", "衬线", "等宽")
+        val fontFamilyValues = listOf("sans-serif", "sans-serif", "sans-serif-condensed", "sans-serif-light", "sans-serif-medium", "sans-serif-black", "serif", "monospace")
+        fun addFontFamilyControl(title: String, familyKey: String) {
+            sectionContainer.addView(TextView(this).apply { text = title; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); setPadding(0, dp(4), 0, dp(1)) })
+            val spinner = Spinner(this).apply {
+                adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity, android.R.layout.simple_spinner_item, fontFamilies).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                val saved = state.getString(familyKey, "sans-serif") ?: "sans-serif"
+                setSelection(fontFamilyValues.indexOf(saved).coerceAtLeast(0))
+                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) { state.edit().putString(familyKey, fontFamilyValues[position]).apply() }
+                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                }
+            }
+            sectionContainer.addView(spinner, LinearLayout.LayoutParams(-1, dp(38)))
+        }
+        fun addFontWeightControl(title: String, weightKey: String) {
+            sectionContainer.addView(TextView(this).apply { text = title; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(primary); setPadding(0, dp(4), 0, dp(1)) })
+            val label = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val seek = SeekBar(this).apply {
+                max = 8
+                progress = ((state.getInt(weightKey, 700).coerceIn(100, 900) / 100) - 1)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) { val weight = (progress + 1) * 100; label.text = "字体粗细：${weight}"; state.edit().putInt(weightKey, weight).apply() }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            label.text = "字体粗细：${(seek.progress + 1) * 100}"
+            sectionContainer.addView(label)
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
+        }
+
         fun addOpacityControl(title: String, opacityKey: String) {
             sectionContainer.addView(TextView(this).apply {
                 text = title
@@ -299,6 +331,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addOpacityControl("第一行文字透明度", BigClockFullscreenActivity.KEY_FIRST_OPACITY)
+        addFontFamilyControl("第一行字体", BigClockFullscreenActivity.KEY_FIRST_FONT_FAMILY)
+        addFontWeightControl("第一行字体粗细", BigClockFullscreenActivity.KEY_FIRST_FONT_WEIGHT)
         beginSection("第二行设置", "独立控制第二行；字号可与第一行同步")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
         addDisplayModeControl("第二行显示方式", BigClockFullscreenActivity.KEY_SECOND_DISPLAY_MODE)
@@ -306,6 +340,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addOpacityControl("第二行文字透明度", BigClockFullscreenActivity.KEY_SECOND_OPACITY)
+        addFontFamilyControl("第二行字体", BigClockFullscreenActivity.KEY_SECOND_FONT_FAMILY)
+        addFontWeightControl("第二行字体粗细", BigClockFullscreenActivity.KEY_SECOND_FONT_WEIGHT)
         beginSection("第三行设置", "独立控制底部第三行的显示内容、字号、颜色和缩放")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
         addDisplayModeControl("底部第三行显示方式", BigClockFullscreenActivity.KEY_THIRD_DISPLAY_MODE)
@@ -335,6 +371,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(32)))
         addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
         addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
+        addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY)
+        addFontWeightControl("第三行字体粗细", BigClockFullscreenActivity.KEY_THIRD_FONT_WEIGHT)
 
         root.addView(Button(this).apply {
             text = "恢复默认设置"
@@ -348,6 +386,12 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_FIRST_OPACITY)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_OPACITY)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_OPACITY)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_FONT_FAMILY)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_FONT_FAMILY)
+                    .remove(BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_FONT_WEIGHT)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_FONT_WEIGHT)
+                    .remove(BigClockFullscreenActivity.KEY_THIRD_FONT_WEIGHT)
                     .remove(BigClockFullscreenActivity.KEY_SYNC_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_OFFSET)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_OFFSET)
