@@ -296,7 +296,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             // 统一字重：请求同一数值；系统按字体实际提供的字重选择最接近的原生字形。
             val weight = state.getInt(weightKey, defaultWeight).coerceIn(100, 900)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                Typeface.create(family, weight, false)
+                Typeface.create(Typeface.create(family, Typeface.NORMAL), weight, false)
             } else {
                 Typeface.create(family, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
             }
