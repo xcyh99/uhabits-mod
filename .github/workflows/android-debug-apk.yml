@@ -118,6 +118,7 @@ on:
       - big-clock-fullscreen-profiles-11568
       - big-clock-profile-dark-theme-11569
       - big-clock-watermark-linked-size-11570
+      - weather-widget-remoteviews-fix-11573
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -366,6 +367,7 @@ jobs:
             big-clock-fullscreen-profiles-11568) OUTPUT_NAME="ShiziHabits-115.68.apk" ;;
             big-clock-profile-dark-theme-11569) OUTPUT_NAME="ShiziHabits-115.69.apk" ;;
             big-clock-watermark-linked-size-11570) OUTPUT_NAME="ShiziHabits-115.72.apk" ;;
+            weather-widget-remoteviews-fix-11573) OUTPUT_NAME="ShiziHabits-115.73.apk" ;;
             big-clock-simplify-remove-six-11565) OUTPUT_NAME="ShiziHabits-115.65.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
