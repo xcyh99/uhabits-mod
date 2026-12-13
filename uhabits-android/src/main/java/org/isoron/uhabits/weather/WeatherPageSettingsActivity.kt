@@ -868,9 +868,11 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             radio.setOnClickListener {
                 iconPrefs.edit().putString(WeatherIconRenderer.PREF_LIBRARY, library).apply()
                 iconLibraryRadios.forEach { (key, button) -> button.isChecked = key == library }
-                val manager = android.appwidget.AppWidgetManager.getInstance(this)
-                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, WeatherWidgetProvider::class.java))
-                if (ids.isNotEmpty()) WeatherWidgetProvider().onUpdate(this, manager, ids)
+                // Re-render widgets from their cached forecast without starting a network refresh.
+                sendBroadcast(
+                    Intent(this, WeatherWidgetProvider::class.java)
+                        .setAction(WeatherWidgetProvider.ACTION_SHARED_CACHE_UPDATED)
+                )
             }
             option.setOnClickListener { radio.performClick() }
             weatherIconLibraryCard.addView(option)
