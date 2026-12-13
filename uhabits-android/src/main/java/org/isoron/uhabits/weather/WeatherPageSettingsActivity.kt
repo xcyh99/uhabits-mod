@@ -794,6 +794,101 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
 
 
 
+        // Independent offline icon-library selector. Preview rows always show
+        // their own library, while the saved choice is shared by widgets and details.
+        val weatherIconLibraryCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        weatherIconLibraryCard.addView(TextView(this).apply {
+            text = "天气图标库"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        weatherIconLibraryCard.addView(TextView(this).apply {
+            text = "只改变图标外观，不改变天气数据和天气文字。桌面组件、天气详情、七天与24小时预报共用同一选择。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        val iconPrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val previewCodes = listOf(0, 3, 61, 71, 73, 75, 86, 95, 45)
+        val previewNames = listOf("晴", "阴", "雨", "小雪", "中雪", "大雪", "暴雪", "雷暴", "雾")
+        val iconLibraryRadios = mutableMapOf<String, android.widget.RadioButton>()
+        fun addIconLibraryOption(library: String, displayName: String, attribution: String) {
+            val option = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(5), 0, dp(5))
+            }
+            val radio = android.widget.RadioButton(this).apply {
+                text = displayName
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = iconPrefs.getString(WeatherIconRenderer.PREF_LIBRARY, WeatherIconRenderer.LIB_QWEATHER) == library
+            }
+            iconLibraryRadios[library] = radio
+            option.addView(radio)
+            val preview = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            previewCodes.forEachIndexed { index, code ->
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                }
+                val image = android.widget.ImageView(this).apply {
+                    setImageBitmap(WeatherIconRenderer.bitmap(this@WeatherPageSettingsActivity, code, dp(25), dark, library))
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    contentDescription = previewNames[index]
+                }
+                cell.addView(image, LinearLayout.LayoutParams(dp(27), dp(27)))
+                cell.addView(TextView(this).apply {
+                    text = previewNames[index]
+                    textSize = 8f
+                    gravity = Gravity.CENTER
+                    setTextColor(secondary)
+                    includeFontPadding = false
+                })
+                preview.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            option.addView(preview)
+            option.addView(TextView(this).apply {
+                text = attribution
+                textSize = 10f
+                setTextColor(secondary)
+                setPadding(dp(2), dp(3), 0, 0)
+            })
+            radio.setOnClickListener {
+                iconPrefs.edit().putString(WeatherIconRenderer.PREF_LIBRARY, library).apply()
+                iconLibraryRadios.forEach { (key, button) -> button.isChecked = key == library }
+                val manager = android.appwidget.AppWidgetManager.getInstance(this)
+                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, WeatherWidgetProvider::class.java))
+                if (ids.isNotEmpty()) WeatherWidgetProvider().onUpdate(this, manager, ids)
+            }
+            option.setOnClickListener { radio.performClick() }
+            weatherIconLibraryCard.addView(option)
+        }
+        addIconLibraryOption(
+            WeatherIconRenderer.LIB_QWEATHER,
+            "QWeather Icons（和风天气）",
+            "来源：QWeather Icons，图标采用 CC BY 4.0 许可。"
+        )
+        addIconLibraryOption(
+            WeatherIconRenderer.LIB_METEOCONS,
+            "Meteocons（静态彩色版）",
+            "来源：Meteocons，静态 SVG 图标采用 MIT 许可。"
+        )
+        root.addView(weatherIconLibraryCard, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
