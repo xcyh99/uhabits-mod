@@ -24,9 +24,9 @@ object WeatherIconRenderer {
         PreferenceManager.getDefaultSharedPreferences(context)
             .getString(PREF_LIBRARY, LIB_QWEATHER) ?: LIB_QWEATHER
 
-    fun bitmap(context: Context, code: Int, sizePx: Int, darkTheme: Boolean = false): Bitmap {
+    fun bitmap(context: Context, code: Int, sizePx: Int, darkTheme: Boolean = false, libraryOverride: String? = null): Bitmap {
         val size = sizePx.coerceAtLeast(1)
-        val library = selectedLibrary(context)
+        val library = libraryOverride ?: selectedLibrary(context)
         val cacheKey = "$library:$code:$size:$darkTheme"
         cache.get(cacheKey)?.let { return it }
 
