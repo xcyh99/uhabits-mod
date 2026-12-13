@@ -34,8 +34,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private var mode = "clock"
     private var group = 0
-    private lateinit var firstDigits: DigitTextView
-    private lateinit var secondDigits: DigitTextView
+    private lateinit var firstDigits: FullscreenDigitTextView
+    private lateinit var secondDigits: FullscreenDigitTextView
     private lateinit var firstRowContainer: FrameLayout
     private lateinit var secondRowContainer: FrameLayout
     private lateinit var seconds: DigitTextView
@@ -88,11 +88,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
         firstDigits = digitRow()
         secondDigits = digitRow()
-        // Draw the first two rows directly inside their clipped row containers.
-        // This avoids scaling a wrap-content TextView at the View level, which
-        // could leave the glyph outside its measured drawing surface on some devices.
-        firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-1, -1))
-        secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-1, -1))
+        firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        firstDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateNativeDigitTransform(firstDigits, true)
+        }
+        secondDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateNativeDigitTransform(secondDigits, false)
+        }
         digitArea.addView(firstRowContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         digitArea.addView(secondRowContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(digitArea, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -234,14 +237,76 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Main digits use TextView's native text layout and glyph renderer.
+     * Outline is a second native TextView draw pass using the same TextPaint.
+     */
+    private inner class FullscreenDigitTextView : TextView(this@BigClockFullscreenActivity) {
+        var outlineEnabled = false
+        var outlineColor: Int = Color.WHITE
+        var outlineWidthPx: Float = 0f
 
-    private fun digitRow() = DigitTextView().apply {
+        // Keep the TextView's own drawing area at the glyph's natural size.
+        // FrameLayout remains responsible for clipping to the visible row bounds.
+        // If AT_MOST were honored here, TextView would clip the glyph internally;
+        // translating the view could never reveal the already-clipped portion.
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val value = text?.toString().orEmpty()
+            val metrics = paint.fontMetrics
+            val desiredWidth = kotlin.math.ceil(paint.measureText(value).toDouble()).toInt()
+                .plus(paddingLeft + paddingRight)
+                .coerceAtLeast(suggestedMinimumWidth)
+            val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
+                .plus(paddingTop + paddingBottom)
+                .coerceAtLeast(suggestedMinimumHeight)
+
+            val widthMode = MeasureSpec.getMode(widthMeasureSpec)
+            val heightMode = MeasureSpec.getMode(heightMeasureSpec)
+            val measuredWidth = if (widthMode == MeasureSpec.EXACTLY) {
+                MeasureSpec.getSize(widthMeasureSpec)
+            } else {
+                desiredWidth
+            }
+            val measuredHeight = if (heightMode == MeasureSpec.EXACTLY) {
+                MeasureSpec.getSize(heightMeasureSpec)
+            } else {
+                desiredHeight
+            }
+            setMeasuredDimension(measuredWidth, measuredHeight)
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            if (outlineEnabled && outlineWidthPx > 0f && !text.isNullOrEmpty()) {
+                val p = paint
+                val oldColor = p.color
+                val oldStyle = p.style
+                val oldWidth = p.strokeWidth
+                val oldJoin = p.strokeJoin
+                val alpha = Color.alpha(outlineColor) * Color.alpha(oldColor) / 255
+                p.color = Color.argb(alpha, Color.red(outlineColor), Color.green(outlineColor), Color.blue(outlineColor))
+                p.style = android.graphics.Paint.Style.STROKE
+                p.strokeJoin = android.graphics.Paint.Join.ROUND
+                p.strokeWidth = outlineWidthPx
+                super.onDraw(canvas)
+                p.color = oldColor
+                p.style = android.graphics.Paint.Style.FILL
+                super.onDraw(canvas)
+                p.style = oldStyle
+                p.strokeWidth = oldWidth
+                p.strokeJoin = oldJoin
+                p.color = oldColor
+            } else {
+                super.onDraw(canvas)
+            }
+        }
+    }
+
+    private fun digitRow() = FullscreenDigitTextView().apply {
         text = "00"
         gravity = Gravity.CENTER
         includeFontPadding = false
         maxLines = 1
         setSingleLine(true)
-        rowHeightFraction = 1f
         setTextColor(0xFFBDBDBD.toInt())
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
         setPadding(0, 0, 0, 0)
@@ -262,14 +327,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val weightModeKey = if (firstRow) KEY_FIRST_WEIGHT_MODE else KEY_SECOND_WEIGHT_MODE
         applyTypeface(view, familyKey, weightKey, weightModeKey, 700)
 
-        if (view is DigitTextView && sizeKey != KEY_THIRD_SIZE) {
-            view.displayMode = state.getInt(
-                if (firstRow) KEY_FIRST_DISPLAY_MODE else KEY_SECOND_DISPLAY_MODE, 0
-            ).coerceIn(0, 3)
-            view.rowHeightFraction = 1f
-            view.verticalOffsetPx = state.getInt(
-                if (firstRow) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET, 0
-            ) * resources.displayMetrics.density
+        if (view is FullscreenDigitTextView) {
             view.outlineEnabled = state.getBoolean(
                 if (firstRow) KEY_FIRST_OUTLINE_ENABLED else KEY_SECOND_OUTLINE_ENABLED, false
             )
@@ -280,9 +338,34 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 if (firstRow) KEY_FIRST_OUTLINE_WIDTH else KEY_SECOND_OUTLINE_WIDTH, 2
             ).coerceIn(0, 20) * resources.displayMetrics.density
             view.invalidate()
+            view.post { updateNativeDigitTransform(view, firstRow) }
         }
     }
 
+    private fun updateNativeDigitTransform(view: FullscreenDigitTextView, firstRow: Boolean) {
+        if (!view.isLaidOut || view.width <= 0 || view.height <= 0) return
+        val container = if (firstRow) firstRowContainer else secondRowContainer
+        if (container.width <= 0 || container.height <= 0) return
+        val availableWidth = (container.width - container.paddingLeft - container.paddingRight).toFloat().coerceAtLeast(1f)
+        val availableHeight = (container.height - container.paddingTop - container.paddingBottom).toFloat().coerceAtLeast(1f)
+        val sx = availableWidth / view.width.toFloat()
+        val sy = availableHeight / view.height.toFloat()
+        val displayMode = state.getInt(
+            if (firstRow) KEY_FIRST_DISPLAY_MODE else KEY_SECOND_DISPLAY_MODE, 0
+        ).coerceIn(0, 3)
+        val scaleX: Float
+        val scaleY: Float
+        when (displayMode) {
+            1 -> { scaleX = sx; scaleY = sy } // 拉伸铺满
+            2 -> { val s = minOf(sx, sy); scaleX = s; scaleY = s } // 完全适应
+            3 -> { val s = maxOf(sx, sy); scaleX = s; scaleY = s } // 居中剪裁
+            else -> { scaleX = 1f; scaleY = 1f } // 原始尺寸
+        }
+        view.scaleX = scaleX.coerceAtLeast(0.01f)
+        view.scaleY = scaleY.coerceAtLeast(0.01f)
+        val offsetKey = if (firstRow) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET
+        view.translationY = state.getInt(offsetKey, 0) * resources.displayMetrics.density
+    }
 
     private fun applyRowBoundsAndMargins() {
         fun border(enabled: Boolean) = if (enabled) GradientDrawable().apply {
@@ -309,6 +392,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstRowContainer.requestLayout()
         secondRowContainer.requestLayout()
         seconds.requestLayout()
+        firstDigits.post { updateNativeDigitTransform(firstDigits, true) }
+        secondDigits.post { updateNativeDigitTransform(secondDigits, false) }
     }
 
     private fun applyThirdStyle() {
