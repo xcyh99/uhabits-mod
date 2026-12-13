@@ -115,6 +115,7 @@ on:
       - big-clock-textview-measure-fix-11566
       - big-clock-font-spacing-zero-11567
       - big-clock-fullscreen-profiles-11568
+      - big-clock-profile-dark-theme-11569
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
