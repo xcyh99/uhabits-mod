@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.util.LruCache
 import androidx.preference.PreferenceManager
 import com.caverock.androidsvg.SVG
 
@@ -18,7 +17,7 @@ object WeatherIconRenderer {
     const val LIB_QWEATHER = "qweather"
     const val LIB_METEOCONS = "meteocons"
 
-    private val cache = LruCache<String, Bitmap>(96)
+    private val cache = linkedMapOf<String, Bitmap>()
 
     fun selectedLibrary(context: Context): String =
         PreferenceManager.getDefaultSharedPreferences(context)
@@ -28,7 +27,7 @@ object WeatherIconRenderer {
         val size = sizePx.coerceAtLeast(1)
         val library = libraryOverride ?: selectedLibrary(context)
         val cacheKey = "$library:$code:$size:$darkTheme"
-        cache.get(cacheKey)?.let { return it }
+        synchronized(cache) { cache[cacheKey]?.let { return it } }
 
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -55,7 +54,10 @@ object WeatherIconRenderer {
             val metrics = fallback.fontMetrics
             canvas.drawText(emoji, size / 2f, size / 2f - (metrics.ascent + metrics.descent) / 2f, fallback)
         }
-        cache.put(cacheKey, bitmap)
+        synchronized(cache) {
+            if (cache.size >= 96) cache.clear()
+            cache[cacheKey] = bitmap
+        }
         return bitmap
     }
 
