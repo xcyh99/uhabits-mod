@@ -119,6 +119,7 @@ on:
       - big-clock-profile-dark-theme-11569
       - big-clock-watermark-linked-size-11570
       - weather-widget-remoteviews-fix-11573
+      - weather-icons-three-libraries-11574
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
