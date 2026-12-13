@@ -222,7 +222,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(30)))
             }
             sectionContainer.addView(TextView(this).apply {
-                text = "$rowTitle边距（0–200 dp）"
+                text = "${rowTitle}边距（0–200 dp）"
                 textSize = 13f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
