@@ -679,22 +679,37 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
         watermarkOpacityLabel.text = "透明度：${watermarkOpacitySeek.progress}%"
         root.addView(watermarkOpacitySeek, LinearLayout.LayoutParams(-1, dp(28)))
-        val watermarkSizeLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
-        addInlineHeading("水印大小", watermarkSizeLabel)
-        val watermarkSizeSeek = SeekBar(this).apply {
-            max = 90
-            progress = state.getInt(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE, 24).coerceIn(10, 100) - 10
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    watermarkSizeLabel.text = "大小：${progress + 10} sp"
-                    state.edit().putInt(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE, progress + 10).apply()
-                }
-                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-            })
+        // Rows one and two share one watermark size because their frames are equal.
+        // Row three has its own size because its frame is smaller.
+        fun addWatermarkSizeControl(title: String, key: String) {
+            val label = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
+            addInlineHeading(title, label)
+            val seek = SeekBar(this).apply {
+                max = 90
+                progress = state.getInt(
+                    key,
+                    state.getInt(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE, 24)
+                ).coerceIn(10, 100) - 10
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        label.text = "大小：${progress + 10} sp"
+                        state.edit().putInt(key, progress + 10).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            label.text = "大小：${seek.progress + 10} sp"
+            root.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
         }
-        watermarkSizeLabel.text = "大小：${watermarkSizeSeek.progress + 10} sp"
-        root.addView(watermarkSizeSeek, LinearLayout.LayoutParams(-1, dp(28)))
+        addWatermarkSizeControl(
+            "第一、二行水印大小（联动）",
+            BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND
+        )
+        addWatermarkSizeControl(
+            "第三行水印大小（独立）",
+            BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE_THIRD
+        )
         addColorControl("水印颜色", BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR, 0xFFBDBDBD.toInt())
 
         beginSection("第一行设置", "独立控制第一行的显示内容、字号、颜色、缩放和上下位置", BigClockFullscreenActivity.KEY_FIRST_COLOR)
@@ -809,6 +824,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_ENABLED)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_OPACITY)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE_THIRD)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR)
                     .apply()
                 recreate()
