@@ -643,7 +643,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val parts = listOf(first, second, third)
         val units = when (mode) {
             "clock", "down" -> listOf("H", "M", "S")
-            else -> if (elapsed() / 1000L >= 3600L) listOf("H", "M", "S") else listOf("M", "S", "")
+            else -> if (third == null) listOf("M", "S", "") else listOf("H", "M", "S")
         }
         fun selectedPart(segmentKey: String, defaultIndex: Int): String =
             parts.getOrNull(state.getInt(segmentKey, defaultIndex).coerceIn(0, 2)).orEmpty()
