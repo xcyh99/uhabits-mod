@@ -368,77 +368,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         }
 
-        val fontFamilies = listOf("系统默认", "无衬线", "无衬线紧凑", "无衬线细体", "无衬线中等", "无衬线粗黑", "衬线", "等宽")
-        val fontFamilyValues = listOf("sans-serif", "sans-serif", "sans-serif-condensed", "sans-serif-light", "sans-serif-medium", "sans-serif-black", "serif", "monospace")
-        fun addFontFamilyControl(title: String, familyKey: String) {
-            val spinner = Spinner(this).apply {
-                adapter = uniformSpinnerAdapter(fontFamilies)
-                val saved = state.getString(familyKey, "sans-serif") ?: "sans-serif"
-                setSelection(fontFamilyValues.indexOf(saved).coerceAtLeast(0))
-                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) { state.edit().putString(familyKey, fontFamilyValues[position]).apply() }
-                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-                }
-            }
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply {
-                text = title
-                textSize = 13f
-                includeFontPadding = false
-                gravity = Gravity.CENTER_VERTICAL
-                setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(36), 1f))
-            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
-            sectionContainer.addView(row)
-        }
-        fun addFontWeightModeControl(title: String, modeKey: String, weightKey: String) {
-            val choices = listOf("原生字重", "统一字重")
-            val label = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
-            val seek = SeekBar(this).apply {
-                max = 8
-                progress = ((state.getInt(weightKey, 700).coerceIn(100, 900) / 100) - 1)
-            }
-            fun updateWeightUi(mode: Int) {
-                val unified = mode == 1
-                label.visibility = if (unified) android.view.View.VISIBLE else android.view.View.GONE
-                seek.visibility = if (unified) android.view.View.VISIBLE else android.view.View.GONE
-                label.text = "统一字重：${(seek.progress + 1) * 100}"
-            }
-            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val weight = (progress + 1) * 100
-                    label.text = "统一字重：${weight}"
-                    state.edit().putInt(weightKey, weight).apply()
-                }
-                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-            })
-            val spinner = Spinner(this).apply {
-                adapter = uniformSpinnerAdapter(choices)
-                setSelection(state.getInt(modeKey, 1).coerceIn(0, 1))
-                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                        state.edit().putInt(modeKey, position).apply()
-                        updateWeightUi(position)
-                    }
-                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-                }
-            }
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply {
-                text = title
-                textSize = 13f
-                includeFontPadding = false
-                gravity = Gravity.CENTER_VERTICAL
-                setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(36), 1f))
-            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
-            sectionContainer.addView(row)
-            sectionContainer.addView(label)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
-            updateWeightUi(state.getInt(modeKey, 1).coerceIn(0, 1))
-        }
-
         fun addOutlineControls(title: String, enabledKey: String, colorKey: String, widthKey: String) {
             sectionContainer.addView(CheckBox(this).apply {
                 text = title
@@ -496,8 +425,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addOpacityControl("第一行文字透明度", BigClockFullscreenActivity.KEY_FIRST_OPACITY)
-        addFontFamilyControl("第一行字体", BigClockFullscreenActivity.KEY_FIRST_FONT_FAMILY)
-        addFontWeightModeControl("第一行字重模式", BigClockFullscreenActivity.KEY_FIRST_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_FONT_WEIGHT)
         addOutlineControls("启用第一行字体描边", BigClockFullscreenActivity.KEY_FIRST_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_WIDTH)
         beginSection("第二行设置", "独立控制第二行；字号可与第一行同步", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
@@ -508,8 +435,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addOpacityControl("第二行文字透明度", BigClockFullscreenActivity.KEY_SECOND_OPACITY)
-        addFontFamilyControl("第二行字体", BigClockFullscreenActivity.KEY_SECOND_FONT_FAMILY)
-        addFontWeightModeControl("第二行字重模式", BigClockFullscreenActivity.KEY_SECOND_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_FONT_WEIGHT)
         addOutlineControls("启用第二行字体描边", BigClockFullscreenActivity.KEY_SECOND_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_WIDTH)
         beginSection("第三行设置", "独立控制底部第三行的显示内容、字号、颜色和缩放", BigClockFullscreenActivity.KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
@@ -543,8 +468,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addVerticalControl("第三行垂直位置", BigClockFullscreenActivity.KEY_THIRD_OFFSET)
         addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
         addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
-        addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY)
-        addFontWeightModeControl("第三行字重模式", BigClockFullscreenActivity.KEY_THIRD_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_FONT_WEIGHT)
         addOutlineControls("启用第三行字体描边", BigClockFullscreenActivity.KEY_THIRD_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_WIDTH)
 
         root.addView(Button(this).apply {
