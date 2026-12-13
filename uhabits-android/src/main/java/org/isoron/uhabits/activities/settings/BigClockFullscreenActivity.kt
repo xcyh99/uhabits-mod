@@ -260,19 +260,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 .plus(paddingTop + paddingBottom)
                 .coerceAtLeast(suggestedMinimumHeight)
 
-            val widthMode = MeasureSpec.getMode(widthMeasureSpec)
-            val heightMode = MeasureSpec.getMode(heightMeasureSpec)
-            val measuredWidth = if (widthMode == MeasureSpec.EXACTLY) {
-                MeasureSpec.getSize(widthMeasureSpec)
-            } else {
-                desiredWidth
-            }
-            val measuredHeight = if (heightMode == MeasureSpec.EXACTLY) {
-                MeasureSpec.getSize(heightMeasureSpec)
-            } else {
-                desiredHeight
-            }
-            setMeasuredDimension(measuredWidth, measuredHeight)
+            // Preserve the natural glyph bounds, but let TextView perform its
+            // normal measurement so its internal text Layout is initialized.
+            // Calling setMeasuredDimension() directly skips that initialization;
+            // super.onDraw() can then have no text layout to render.
+            val exactWidth = MeasureSpec.makeMeasureSpec(desiredWidth, MeasureSpec.EXACTLY)
+            val exactHeight = MeasureSpec.makeMeasureSpec(desiredHeight, MeasureSpec.EXACTLY)
+            super.onMeasure(exactWidth, exactHeight)
         }
 
         override fun onDraw(canvas: android.graphics.Canvas) {
