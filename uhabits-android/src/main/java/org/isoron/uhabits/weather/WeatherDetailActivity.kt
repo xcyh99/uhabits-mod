@@ -2220,7 +2220,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                         setSingleLine(false)
                         includeFontPadding = false
                     })
-                    detail.addView(weatherHeader)
+                    detail.addView(weatherHeader, LinearLayout.LayoutParams(-1, -2))
                     detail.addView(View(this).apply {
                         setBackgroundColor(Color.argb(90, Color.red(cardPrimary), Color.green(cardPrimary), Color.blue(cardPrimary)))
                     }, LinearLayout.LayoutParams(-1, dp(1)).apply {
