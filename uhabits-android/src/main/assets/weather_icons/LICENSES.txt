@@ -1,0 +1,14 @@
+Weather icon asset attributions
+
+1) QWeather Icons
+Copyright (c) 2021 QWeather 和风天气
+Source: https://github.com/qwd/Icons
+The QWeather icon artwork is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+The icon assets are included and adapted for offline Android rendering. Attribution: QWeather Icons by QWeather.
+
+2) Meteocons
+Copyright (c) Bas Milius
+Source: https://github.com/basmilius/meteocons
+The static SVG icons are distributed under the MIT License.
+The selected static icon files were sourced from the Meteocons static SVG collection.
