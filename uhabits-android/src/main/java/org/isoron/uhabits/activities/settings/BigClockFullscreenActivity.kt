@@ -165,7 +165,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
             // Measure with the same TextPaint that TextView uses to lay out and draw text.
             val textPaint = paint
-            val textWidth = textPaint.measureText(value).coerceAtLeast(1f)
+            val spacingExtra = (value.length - 1).coerceAtLeast(0) * textPaint.textSize * letterSpacing
+            val textWidth = (textPaint.measureText(value) + spacingExtra).coerceAtLeast(1f)
             val metrics = textPaint.fontMetrics
             val textHeight = (metrics.descent - metrics.ascent).coerceAtLeast(1f)
             val sx = availableWidth / textWidth
@@ -253,7 +254,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val value = text?.toString().orEmpty()
             val metrics = paint.fontMetrics
-            val desiredWidth = kotlin.math.ceil(paint.measureText(value).toDouble()).toInt()
+            val spacingExtra = (value.length - 1).coerceAtLeast(0) * paint.textSize * letterSpacing
+            val desiredWidth = kotlin.math.ceil((paint.measureText(value) + spacingExtra).toDouble()).toInt()
                 .plus(paddingLeft + paddingRight)
                 .coerceAtLeast(suggestedMinimumWidth)
             val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
@@ -316,6 +318,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
 
         val firstRow = sizeKey == KEY_FIRST_SIZE
+        val familyKey = if (firstRow) KEY_FIRST_FONT_FAMILY else KEY_SECOND_FONT_FAMILY
+        val weightKey = if (firstRow) KEY_FIRST_FONT_WEIGHT else KEY_SECOND_FONT_WEIGHT
+        val modeKey = if (firstRow) KEY_FIRST_WEIGHT_MODE else KEY_SECOND_WEIGHT_MODE
+        val spacingKey = if (firstRow) KEY_FIRST_LETTER_SPACING else KEY_SECOND_LETTER_SPACING
+        applyTypeface(view, familyKey, weightKey, modeKey, 700)
+        view.letterSpacing = state.getFloat(spacingKey, 0f).coerceIn(-0.5f, 0.5f)
         if (view is FullscreenDigitTextView) {
             view.outlineEnabled = state.getBoolean(
                 if (firstRow) KEY_FIRST_OUTLINE_ENABLED else KEY_SECOND_OUTLINE_ENABLED, false
@@ -328,6 +336,31 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             ).coerceIn(0, 20) * resources.displayMetrics.density
             view.invalidate()
             view.post { updateNativeDigitTransform(view, firstRow) }
+        }
+    }
+
+    private fun applyTypeface(
+        view: TextView,
+        familyKey: String,
+        weightKey: String,
+        modeKey: String,
+        defaultWeight: Int
+    ) {
+        val family = state.getString(familyKey, "sans-serif-condensed") ?: "sans-serif-condensed"
+        val mode = state.getInt(modeKey, 1).coerceIn(0, 1)
+        view.typeface = if (mode == 0) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                Typeface.create(Typeface.create(family, Typeface.NORMAL), 400, false)
+            } else {
+                Typeface.create(family, Typeface.NORMAL)
+            }
+        } else {
+            val weight = state.getInt(weightKey, defaultWeight).coerceIn(100, 900)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                Typeface.create(Typeface.create(family, Typeface.NORMAL), weight, false)
+            } else {
+                Typeface.create(family, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
+            }
         }
     }
 
@@ -381,6 +414,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val opacity = state.getInt(KEY_THIRD_OPACITY, 100).coerceIn(0, 100)
         val alpha = opacity * 255 / 100
         seconds.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
+        applyTypeface(seconds, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
+        seconds.letterSpacing = state.getFloat(KEY_THIRD_LETTER_SPACING, 0f).coerceIn(-0.5f, 0.5f)
         seconds.displayMode = state.getInt(KEY_THIRD_DISPLAY_MODE, 0).coerceIn(0, 3)
         seconds.rowHeightFraction = 1f
         seconds.verticalOffsetPx = state.getInt(KEY_THIRD_OFFSET, 0) * resources.displayMetrics.density
@@ -561,6 +596,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstDigits.text = selectedPart(KEY_FIRST_SEGMENT, 0)
         secondDigits.text = selectedPart(KEY_SECOND_SEGMENT, 1)
         seconds.text = selectedPart(KEY_THIRD_SEGMENT, 2)
+        // "00" is a valid displayed value; hide only a genuinely absent segment.
         seconds.visibility = if (seconds.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
         applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
@@ -594,6 +630,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_FONT_FAMILY = "fullscreen_first_font_family"
         const val KEY_FIRST_FONT_WEIGHT = "fullscreen_first_font_weight"
         const val KEY_FIRST_WEIGHT_MODE = "fullscreen_first_weight_mode"
+        const val KEY_FIRST_LETTER_SPACING = "fullscreen_first_letter_spacing"
         const val KEY_FIRST_OUTLINE_ENABLED = "fullscreen_first_outline_enabled"
         const val KEY_FIRST_OUTLINE_COLOR = "fullscreen_first_outline_color"
         const val KEY_FIRST_OUTLINE_WIDTH = "fullscreen_first_outline_width"
@@ -602,6 +639,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SECOND_FONT_FAMILY = "fullscreen_second_font_family"
         const val KEY_SECOND_FONT_WEIGHT = "fullscreen_second_font_weight"
         const val KEY_SECOND_WEIGHT_MODE = "fullscreen_second_weight_mode"
+        const val KEY_SECOND_LETTER_SPACING = "fullscreen_second_letter_spacing"
         const val KEY_SECOND_OUTLINE_ENABLED = "fullscreen_second_outline_enabled"
         const val KEY_SECOND_OUTLINE_COLOR = "fullscreen_second_outline_color"
         const val KEY_SECOND_OUTLINE_WIDTH = "fullscreen_second_outline_width"
@@ -615,6 +653,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_THIRD_FONT_FAMILY = "fullscreen_third_font_family"
         const val KEY_THIRD_FONT_WEIGHT = "fullscreen_third_font_weight"
         const val KEY_THIRD_WEIGHT_MODE = "fullscreen_third_weight_mode"
+        const val KEY_THIRD_LETTER_SPACING = "fullscreen_third_letter_spacing"
         const val KEY_THIRD_OUTLINE_ENABLED = "fullscreen_third_outline_enabled"
         const val KEY_THIRD_OUTLINE_COLOR = "fullscreen_third_outline_color"
         const val KEY_THIRD_OUTLINE_WIDTH = "fullscreen_third_outline_width"
