@@ -974,6 +974,7 @@ class BigClockActivity : AppCompatActivity() {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(28)
                     setPadding(0, 0, 0, 0)
                 }
                 val moment = TextView(this).apply {
@@ -989,7 +990,7 @@ class BigClockActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER_VERTICAL
                     setOnClickListener { showTargetHistoryGroupChoice(timestamp, originalMode, originalGroup) }
                 }
-                row.addView(moment, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(moment, LinearLayout.LayoutParams(0, dp(28), 1f))
                 val delete = Button(this).apply {
                     text = "删除"
                     textSize = 11f
@@ -1010,7 +1011,7 @@ class BigClockActivity : AppCompatActivity() {
                         }
                     }
                 }
-                row.addView(delete, LinearLayout.LayoutParams(dp(42), LinearLayout.LayoutParams.WRAP_CONTENT))
+                row.addView(delete, LinearLayout.LayoutParams(dp(52), dp(28)))
                 list.addView(row, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
                 if (i < history.length() - 1) {
                     list.addView(View(this).apply {
