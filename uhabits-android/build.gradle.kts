@@ -51,7 +51,7 @@ val generateWeatherIconPngs = tasks.register("generateWeatherIconPngs") {
 
         // Hill and Glen v4 artwork is included as a compact, source-controlled SVG archive.
         val hillArchive = downloadRoot.resolve("hillandglen-v4-svg.tar.xz")
-        hillArchive.writeBytes(java.util.Base64.getMimeDecoder().decode(hillArchiveSource.readBytes()))
+        runCommand("bash", "-c", "base64 --decode \"" + hillArchiveSource.absolutePath + "\" > \"" + hillArchive.absolutePath + "\"")
         runCommand("tar", "-xJf", hillArchive.absolutePath, "-C", downloadRoot.absolutePath)
         val hillSvgSource = downloadRoot.walkTopDown()
             .firstOrNull { it.isFile && it.name == "day_clear.svg" }?.parentFile
