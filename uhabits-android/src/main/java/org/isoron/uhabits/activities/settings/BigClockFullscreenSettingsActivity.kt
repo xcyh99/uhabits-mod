@@ -5,6 +5,9 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
+import org.json.JSONArray
+import org.json.JSONObject
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -37,6 +40,154 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setPadding(dp(12), dp(6), dp(12), dp(12))
             setBackgroundColor(surface)
         }
+        // Fullscreen appearance profiles are stored separately from live settings.
+        // Restoring defaults only clears live fullscreen keys; saved profiles remain untouched.
+        val profileStore = getSharedPreferences("big_clock_fullscreen_profiles", MODE_PRIVATE)
+        fun profileNames(): MutableSet<String> =
+            profileStore.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
+        fun captureProfile(): String {
+            val snapshot = JSONObject()
+            state.all.filterKeys { it.startsWith("fullscreen_") }.forEach { (key, value) ->
+                val entry = JSONObject()
+                when (value) {
+                    is Boolean -> { entry.put("type", "b"); entry.put("value", value) }
+                    is Int -> { entry.put("type", "i"); entry.put("value", value) }
+                    is Long -> { entry.put("type", "l"); entry.put("value", value) }
+                    is Float -> { entry.put("type", "f"); entry.put("value", value.toDouble()) }
+                    is String -> { entry.put("type", "s"); entry.put("value", value) }
+                    is Set<*> -> {
+                        entry.put("type", "ss")
+                        val array = JSONArray()
+                        value.filterIsInstance<String>().forEach { array.put(it) }
+                        entry.put("value", array)
+                    }
+                }
+                if (entry.has("type")) snapshot.put(key, entry)
+            }
+            return snapshot.toString()
+        }
+        fun saveProfile(name: String) {
+            val names = profileNames()
+            names.add(name)
+            profileStore.edit().putStringSet("names", names)
+                .putString("profile:$name", captureProfile()).apply()
+        }
+        fun applyProfile(name: String) {
+            val raw = profileStore.getString("profile:$name", null) ?: return
+            val snapshot = JSONObject(raw)
+            val edit = state.edit()
+            state.all.keys.filter { it.startsWith("fullscreen_") }.forEach { edit.remove(it) }
+            val keys = snapshot.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val entry = snapshot.getJSONObject(key)
+                when (entry.getString("type")) {
+                    "b" -> edit.putBoolean(key, entry.getBoolean("value"))
+                    "i" -> edit.putInt(key, entry.getInt("value"))
+                    "l" -> edit.putLong(key, entry.getLong("value"))
+                    "f" -> edit.putFloat(key, entry.getDouble("value").toFloat())
+                    "s" -> edit.putString(key, entry.getString("value"))
+                    "ss" -> {
+                        val array = entry.getJSONArray("value")
+                        val values = mutableSetOf<String>()
+                        for (i in 0 until array.length()) values.add(array.getString(i))
+                        edit.putStringSet(key, values)
+                    }
+                }
+            }
+            edit.apply()
+            recreate()
+        }
+        fun askProfileName(title: String, initial: String = "", onDone: (String) -> Unit) {
+            val input = EditText(this).apply {
+                setSingleLine(true)
+                setText(initial)
+                hint = "输入方案名称"
+                setPadding(dp(18), dp(10), dp(18), dp(10))
+            }
+            android.app.AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(input)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存") { _, _ ->
+                    val name = input.text.toString().trim()
+                    if (name.isNotEmpty()) onDone(name)
+                    else android.widget.Toast.makeText(this, "方案名称不能为空", android.widget.Toast.LENGTH_SHORT).show()
+                }.show()
+        }
+        fun openProfileActions(name: String) {
+            val actions = arrayOf("应用此方案", "覆盖保存当前设置", "重命名", "删除方案")
+            android.app.AlertDialog.Builder(this).setTitle(name).setItems(actions) { _, which ->
+                when (which) {
+                    0 -> applyProfile(name)
+                    1 -> {
+                        saveProfile(name)
+                        android.widget.Toast.makeText(this, "已保存：$name", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    2 -> askProfileName("重命名方案", name) { newName ->
+                        val names = profileNames()
+                        if (newName != name && names.contains(newName)) {
+                            android.widget.Toast.makeText(this, "该名称已存在", android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            val raw = profileStore.getString("profile:$name", null)
+                            names.remove(name); names.add(newName)
+                            val edit = profileStore.edit().putStringSet("names", names)
+                                .remove("profile:$name")
+                            if (raw != null) edit.putString("profile:$newName", raw)
+                            edit.apply()
+                        }
+                    }
+                    3 -> android.app.AlertDialog.Builder(this)
+                        .setMessage("确定删除方案“$name”吗？删除后无法恢复。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("删除") { _, _ ->
+                            val names = profileNames()
+                            names.remove(name)
+                            profileStore.edit().putStringSet("names", names).remove("profile:$name").apply()
+                        }.show()
+                }
+            }.show()
+        }
+        val profileBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        profileBar.addView(Button(this).apply {
+            text = "设置方案管理"
+            textSize = 13f
+            isAllCaps = false
+            setOnClickListener {
+                val names = profileNames().sorted()
+                if (names.isEmpty()) {
+                    android.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
+                        .setMessage("还没有保存的方案。可以点击“另存为新方案”保存当前设置。")
+                        .setPositiveButton("知道了", null).show()
+                } else {
+                    android.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
+                        .setTitle("选择一个方案进行管理")
+                        .setItems(names.toTypedArray()) { _, which -> openProfileActions(names[which]) }
+                        .setNegativeButton("取消", null).show()
+                }
+            }
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        profileBar.addView(Button(this).apply {
+            text = "另存为新方案"
+            textSize = 13f
+            isAllCaps = false
+            setOnClickListener {
+                askProfileName("保存当前设置为新方案") { name ->
+                    val names = profileNames()
+                    if (names.contains(name)) {
+                        android.widget.Toast.makeText(this@BigClockFullscreenSettingsActivity, "该名称已存在，请换一个名称", android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        saveProfile(name)
+                        android.widget.Toast.makeText(this@BigClockFullscreenSettingsActivity, "已保存方案：$name", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        root.addView(profileBar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
+
         root.addView(TextView(this).apply {
             text = "全屏数字显示"
             textSize = 13f
