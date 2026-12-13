@@ -147,7 +147,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val availableWidth = (width - paddingLeft - paddingRight).toFloat().coerceAtLeast(1f)
             val availableHeight = (rowHeight - paddingTop - paddingBottom).coerceAtLeast(1f)
 
-            val fillPaint = android.graphics.Paint(paint).apply {
+            // Do not rely on TextView.onDraw() to prepare its internal Paint.
+            // This view draws the glyphs itself, so explicitly copy the visible text
+            // properties; otherwise some Android builds can leave the custom canvas
+            // paint with an unset/stale color or size and render every digit invisible.
+            val fillPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = this@DigitTextView.textSize
+                typeface = this@DigitTextView.typeface
+                color = this@DigitTextView.currentTextColor
+                textScaleX = this@DigitTextView.textScaleX
                 textAlign = android.graphics.Paint.Align.CENTER
                 style = android.graphics.Paint.Style.FILL
                 isAntiAlias = true
