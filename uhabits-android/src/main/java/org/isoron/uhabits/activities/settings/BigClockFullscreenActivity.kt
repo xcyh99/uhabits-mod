@@ -300,8 +300,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondDigits.text = second
         seconds.text = third.orEmpty()
         seconds.visibility = if (third == null) View.GONE else View.VISIBLE
-        fitDigit(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-        fitDigit(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+        applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
     }
 
     override fun onResume() {
