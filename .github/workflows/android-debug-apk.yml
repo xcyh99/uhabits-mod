@@ -5,7 +5,7 @@
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
-# 115.72 offline QWeather + Meteocons icon libraries and fullscreen watermark language selector
+# 115.72 offline QWeather + Meteocons PNG assets; SVG rasterization is build-time only
 # Trigger 115.69 validation after default-branch filter update
 # Re-push validation commit to start the signed APK workflow
 # 115.69 fullscreen profile dark-theme compatibility
@@ -244,6 +244,8 @@ jobs:
           java-version: "17"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Install build-time SVG rasterizer
+        run: sudo apt-get install -y librsvg2-bin
       - name: Run core JVM tests
         run: ./gradlew :uhabits-core:jvmTest --no-daemon
 
