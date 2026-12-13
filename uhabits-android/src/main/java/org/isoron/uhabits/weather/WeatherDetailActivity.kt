@@ -2195,7 +2195,7 @@ class WeatherDetailActivity : AppCompatActivity() {
                     detail.removeAllViews()
                     val time = hour.time.substringAfter('T').take(5)
                     detail.addView(label(
-                        WeatherRepository.weatherIcon(hour.code, this@WeatherDetailActivity) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
+                        WeatherRepository.weatherIcon(hour.code, context) + "  " + time + "  " + WeatherRepository.weatherText(hour.code),
                         17f, true, cardPrimary
                     ).apply {
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
