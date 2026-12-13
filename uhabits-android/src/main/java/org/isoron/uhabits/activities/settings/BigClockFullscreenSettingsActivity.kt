@@ -210,28 +210,28 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     progress = state.getInt(key, 0).coerceIn(0, 200)
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                         override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                            value.text = \"$label：\u0024{progress} dp\"
+                            value.text = "$label：${progress} dp"
                             state.edit().putInt(key, progress).apply()
                         }
                         override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                         override fun onStopTrackingTouch(bar: SeekBar?) = Unit
                     })
                 }
-                value.text = \"$label：\u0024{seek.progress} dp\"
+                value.text = "$label：${seek.progress} dp"
                 sectionContainer.addView(value)
                 sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(30)))
             }
             sectionContainer.addView(TextView(this).apply {
-                text = \"$rowTitle边距（0–200 dp）\"
+                text = "$rowTitle边距（0–200 dp）"
                 textSize = 13f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
                 setPadding(0, dp(4), 0, 0)
             })
-            addOne(\"左边距\", leftKey)
-            addOne(\"右边距\", rightKey)
-            addOne(\"上边距\", topKey)
-            addOne(\"下边距\", bottomKey)
+            addOne("左边距", leftKey)
+            addOne("右边距", rightKey)
+            addOne("上边距", topKey)
+            addOne("下边距", bottomKey)
         }
 
         fun addDisplayModeControl(title: String, modeKey: String) {
