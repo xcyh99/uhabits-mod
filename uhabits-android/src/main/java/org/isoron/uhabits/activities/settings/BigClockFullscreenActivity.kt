@@ -282,7 +282,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         setPadding(0, 0, 0, 0)
     }
 
-    private fun applyDigitStyle(view: DigitTextView, sizeKey: String, colorKey: String) {
+    private fun applyDigitStyle(view: TextView, sizeKey: String, colorKey: String) {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
         val baseColor = state.getInt(colorKey, 0xFFBDBDBD.toInt())
@@ -297,17 +297,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val weightModeKey = if (firstRow) KEY_FIRST_WEIGHT_MODE else KEY_SECOND_WEIGHT_MODE
         applyTypeface(view, familyKey, weightKey, weightModeKey, 700)
 
-        view.outlineEnabled = state.getBoolean(
-            if (firstRow) KEY_FIRST_OUTLINE_ENABLED else KEY_SECOND_OUTLINE_ENABLED, false
-        )
-        view.outlineColor = state.getInt(
-            if (firstRow) KEY_FIRST_OUTLINE_COLOR else KEY_SECOND_OUTLINE_COLOR, Color.WHITE
-        )
-        view.outlineWidthPx = state.getInt(
-            if (firstRow) KEY_FIRST_OUTLINE_WIDTH else KEY_SECOND_OUTLINE_WIDTH, 2
-        ).coerceIn(0, 20) * resources.displayMetrics.density
-        view.invalidate()
-        view.post { updateNativeDigitTransform(view, firstRow) }
+        if (view is FullscreenDigitTextView) {
+            view.outlineEnabled = state.getBoolean(
+                if (firstRow) KEY_FIRST_OUTLINE_ENABLED else KEY_SECOND_OUTLINE_ENABLED, false
+            )
+            view.outlineColor = state.getInt(
+                if (firstRow) KEY_FIRST_OUTLINE_COLOR else KEY_SECOND_OUTLINE_COLOR, Color.WHITE
+            )
+            view.outlineWidthPx = state.getInt(
+                if (firstRow) KEY_FIRST_OUTLINE_WIDTH else KEY_SECOND_OUTLINE_WIDTH, 2
+            ).coerceIn(0, 20) * resources.displayMetrics.density
+            view.invalidate()
+            view.post { updateNativeDigitTransform(view, firstRow) }
+        }
     }
 
     private fun updateNativeDigitTransform(view: FullscreenDigitTextView, firstRow: Boolean) {
