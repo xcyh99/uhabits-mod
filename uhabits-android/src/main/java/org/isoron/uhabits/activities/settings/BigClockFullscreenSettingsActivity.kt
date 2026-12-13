@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -48,7 +49,23 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(14))
         })
 
-        fun addFontControl(title: String, sizeKey: String) {
+        root.addView(CheckBox(this).apply {
+            text = "第一行、第二行字号同步"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)
+            setOnCheckedChangeListener { _, checked ->
+                val edit = state.edit().putBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, checked)
+                if (checked) edit.putInt(
+                    BigClockFullscreenActivity.KEY_SECOND_SIZE,
+                    state.getInt(BigClockFullscreenActivity.KEY_FIRST_SIZE, 220)
+                )
+                edit.apply()
+                recreate()
+            }
+        })
+
+        fun addFontControl(title: String, sizeKey: String, otherSizeKey: String) {
             root.addView(TextView(this).apply {
                 text = title
                 textSize = 16f
@@ -66,8 +83,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val sp = progress + 40
+                        val edit = state.edit().putInt(sizeKey, sp)
+                        if (state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)) edit.putInt(otherSizeKey, sp)
+                        edit.apply()
                         sizeLabel.text = "字体大小：${sp} sp"
-                        state.edit().putInt(sizeKey, sp).apply()
                     }
                     override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
@@ -75,6 +94,33 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             sizeLabel.text = "字体大小：${seek.progress + 40} sp"
             root.addView(sizeLabel)
+            root.addView(seek, LinearLayout.LayoutParams(-1, dp(44)))
+        }
+
+        fun addVerticalControl(title: String, offsetKey: String) {
+            root.addView(TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primary)
+                setPadding(0, dp(10), 0, dp(4))
+            })
+            val valueLabel = TextView(this).apply { textSize = 14f; setTextColor(secondary) }
+            val seek = SeekBar(this).apply {
+                max = 400
+                progress = state.getInt(offsetKey, 0).coerceIn(-200, 200) + 200
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        val offset = progress - 200
+                        valueLabel.text = "垂直位置：${offset} dp（负数上移，正数下移）"
+                        state.edit().putInt(offsetKey, offset).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            valueLabel.text = "垂直位置：${seek.progress - 200} dp（负数上移，正数下移）"
+            root.addView(valueLabel)
             root.addView(seek, LinearLayout.LayoutParams(-1, dp(44)))
         }
 
@@ -130,9 +176,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         }
 
-        addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_SIZE)
+        addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_SIZE, BigClockFullscreenActivity.KEY_SECOND_SIZE)
+        addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
-        addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_SIZE)
+        addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_SIZE, BigClockFullscreenActivity.KEY_FIRST_SIZE)
+        addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
 
         root.addView(Button(this).apply {
@@ -144,6 +192,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_SECOND_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_COLOR)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_COLOR)
+                    .remove(BigClockFullscreenActivity.KEY_SYNC_SIZE)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_OFFSET)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_OFFSET)
                     .apply()
                 recreate()
             }
