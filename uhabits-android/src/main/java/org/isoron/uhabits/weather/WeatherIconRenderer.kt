@@ -52,7 +52,8 @@ object WeatherIconRenderer {
             LIB_WEATHER_ICONIC -> weatherIconicFile(code)
             else -> meteoconsFile(code)
         }
-        val relativePath = "weather_icons/$library/$fileName.png"
+        val assetLibrary = if (library == LIB_METEOCONS_FILL) "meteocons" else library
+        val relativePath = "weather_icons/$assetLibrary/$fileName.png"
         val rendered = try {
             val decoded = context.assets.open(relativePath).use { BitmapFactory.decodeStream(it) }
                 ?: throw IllegalStateException("Unable to decode $relativePath")
