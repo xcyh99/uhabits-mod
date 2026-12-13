@@ -1,7 +1,6 @@
 package org.isoron.uhabits.activities.settings
 
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -14,7 +13,6 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.util.TypedValue
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
@@ -111,12 +109,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(56)))
         setContentView(root)
 
-        // Fit each two-digit line to almost the full available width and its row height.
-        val fitListener = ViewTreeObserver.OnGlobalLayoutListener {
-            fitDigit(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-            fitDigit(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-        }
-        root.viewTreeObserver.addOnGlobalLayoutListener(fitListener)
+        // Apply the user's exact font sizes and colors. No automatic fitting or safety clamp.
+        applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+        applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
     }
 
     private fun digitRow() = TextView(this).apply {
@@ -130,18 +125,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         setPadding(0, 0, 0, 0)
     }
 
-    private fun fitDigit(view: TextView, sizeKey: String, colorKey: String) {
-        val configuredSp = state.getInt(sizeKey, 220).coerceIn(40, 320)
-        val availableWidth = (view.width - dp(4)).coerceAtLeast(1).toFloat()
-        val availableHeight = (view.height - dp(2)).coerceAtLeast(1).toFloat()
-        val paint = Paint(view.paint)
-        paint.textSize = 1f
-        val sample = view.text?.toString()?.ifBlank { "88" } ?: "88"
-        val widthAtOnePx = paint.measureText(sample).coerceAtLeast(1f)
-        val heightAtOnePx = (paint.fontMetrics.descent - paint.fontMetrics.ascent).coerceAtLeast(1f)
-        val maxFitPx = minOf(availableWidth * 0.985f / widthAtOnePx, availableHeight * 0.97f / heightAtOnePx)
-        val requestedPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat(), resources.displayMetrics)
-        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, minOf(requestedPx, maxFitPx))
+    private fun applyDigitStyle(view: TextView, sizeKey: String, colorKey: String) {
+        val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
+        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
         view.setTextColor(state.getInt(colorKey, 0xFFBDBDBD.toInt()))
     }
 
@@ -320,6 +306,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::firstDigits.isInitialized && ::secondDigits.isInitialized) {
+            applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+            applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        }
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
