@@ -663,6 +663,33 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 state.edit().putBoolean(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_ENABLED, checked).apply()
             }
         })
+        val watermarkLanguageLabel = TextView(this).apply {
+            text = "水印语言"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(0, dp(4), 0, dp(2))
+        }
+        root.addView(watermarkLanguageLabel)
+        val watermarkLanguageSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@BigClockFullscreenSettingsActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("英文（H / M / S）", "中文（时 / 分 / 秒）")
+            )
+            setSelection(
+                if (state.getString(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_LANGUAGE, "en") == "zh") 1 else 0
+            )
+            setOnItemSelectedListener(object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                    state.edit().putString(
+                        BigClockFullscreenActivity.KEY_UNIT_WATERMARK_LANGUAGE,
+                        if (position == 1) "zh" else "en"
+                    ).apply()
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            })
+        }
+        root.addView(watermarkLanguageSpinner, LinearLayout.LayoutParams(-1, dp(42)))
         val watermarkOpacityLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
         addInlineHeading("水印透明度", watermarkOpacityLabel)
         val watermarkOpacitySeek = SeekBar(this).apply {
