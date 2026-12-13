@@ -446,7 +446,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val labels = listOf(firstUnitLabel, secondUnitLabel, thirdUnitLabel)
         val segmentKeys = listOf(KEY_FIRST_SEGMENT, KEY_SECOND_SEGMENT, KEY_THIRD_SEGMENT)
         val language = state.getString(KEY_UNIT_WATERMARK_LANGUAGE, "en") ?: "en"
-        val displayUnits = if (language == "zh") listOf("时", "分", "秒") else units
+        val displayUnits = if (language == "zh") units.map { unit ->
+            when (unit) { "H" -> "时"; "M" -> "分"; "S" -> "秒"; else -> "" }
+        } else units
         labels.forEachIndexed { index, label ->
             val selected = state.getInt(segmentKeys[index], index).coerceIn(0, 2)
             val unit = displayUnits.getOrNull(selected).orEmpty()
