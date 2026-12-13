@@ -356,6 +356,7 @@ jobs:
             big-clock-textview-measure-fix-11566) OUTPUT_NAME="ShiziHabits-115.66.apk" ;;
             big-clock-font-spacing-zero-11567) OUTPUT_NAME="ShiziHabits-115.67.apk" ;;
             big-clock-fullscreen-profiles-11568) OUTPUT_NAME="ShiziHabits-115.68.apk" ;;
+            big-clock-profile-dark-theme-11569) OUTPUT_NAME="ShiziHabits-115.69.apk" ;;
             big-clock-simplify-remove-six-11565) OUTPUT_NAME="ShiziHabits-115.65.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
