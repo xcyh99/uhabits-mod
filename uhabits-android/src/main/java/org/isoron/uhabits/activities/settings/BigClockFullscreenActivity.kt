@@ -246,6 +246,35 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         var outlineColor: Int = Color.WHITE
         var outlineWidthPx: Float = 0f
 
+        // Keep the TextView's own drawing area at the glyph's natural size.
+        // FrameLayout remains responsible for clipping to the visible row bounds.
+        // If AT_MOST were honored here, TextView would clip the glyph internally;
+        // translating the view could never reveal the already-clipped portion.
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val value = text?.toString().orEmpty()
+            val metrics = paint.fontMetrics
+            val desiredWidth = kotlin.math.ceil(paint.measureText(value).toDouble()).toInt()
+                .plus(paddingLeft + paddingRight)
+                .coerceAtLeast(suggestedMinimumWidth)
+            val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
+                .plus(paddingTop + paddingBottom)
+                .coerceAtLeast(suggestedMinimumHeight)
+
+            val widthMode = MeasureSpec.getMode(widthMeasureSpec)
+            val heightMode = MeasureSpec.getMode(heightMeasureSpec)
+            val measuredWidth = if (widthMode == MeasureSpec.EXACTLY) {
+                MeasureSpec.getSize(widthMeasureSpec)
+            } else {
+                desiredWidth
+            }
+            val measuredHeight = if (heightMode == MeasureSpec.EXACTLY) {
+                MeasureSpec.getSize(heightMeasureSpec)
+            } else {
+                desiredHeight
+            }
+            setMeasuredDimension(measuredWidth, measuredHeight)
+        }
+
         override fun onDraw(canvas: android.graphics.Canvas) {
             if (outlineEnabled && outlineWidthPx > 0f && !text.isNullOrEmpty()) {
                 val p = paint
