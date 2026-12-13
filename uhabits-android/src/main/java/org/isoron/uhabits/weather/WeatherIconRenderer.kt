@@ -2,15 +2,18 @@ package org.isoron.uhabits.weather
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import androidx.preference.PreferenceManager
-import com.caverock.androidsvg.SVG
 
 /**
  * Offline weather icon renderer shared by the detail page and RemoteViews widgets.
- * Weather codes remain WMO/Open-Meteo values; only their visual representation changes.
+ * SVG source assets are rasterized to PNG during the build; the app uses Android's
+ * built-in Bitmap APIs only and carries no additional runtime graphics dependency.
  */
 object WeatherIconRenderer {
     const val PREF_LIBRARY = "weather_icon_library"
@@ -23,42 +26,57 @@ object WeatherIconRenderer {
         PreferenceManager.getDefaultSharedPreferences(context)
             .getString(PREF_LIBRARY, LIB_QWEATHER) ?: LIB_QWEATHER
 
-    fun bitmap(context: Context, code: Int, sizePx: Int, darkTheme: Boolean = false, libraryOverride: String? = null): Bitmap {
+    fun bitmap(
+        context: Context,
+        code: Int,
+        sizePx: Int,
+        darkTheme: Boolean = false,
+        libraryOverride: String? = null
+    ): Bitmap {
         val size = sizePx.coerceAtLeast(1)
         val library = libraryOverride ?: selectedLibrary(context)
         val cacheKey = "$library:$code:$size:$darkTheme"
         synchronized(cache) { cache[cacheKey]?.let { return it } }
 
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val relativePath = when (library) {
-            LIB_METEOCONS -> "weather_icons/meteocons/${meteoconsFile(code)}.svg"
-            else -> "weather_icons/qweather/${qweatherFile(code)}.svg"
-        }
-        try {
-            var source = context.assets.open(relativePath).bufferedReader().use { it.readText() }
-            if (library != LIB_METEOCONS) {
-                source = source.replace(
-                    "currentColor",
-                    if (darkTheme) "#F4F6FA" else "#263442"
+        val fileName = if (library == LIB_METEOCONS) meteoconsFile(code) else qweatherFile(code)
+        val relativePath = "weather_icons/$library/$fileName.png"
+        val rendered = try {
+            val decoded = context.assets.open(relativePath).use { BitmapFactory.decodeStream(it) }
+                ?: throw IllegalStateException("Unable to decode $relativePath")
+            val styled = if (library == LIB_QWEATHER) {
+                val tinted = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
+                val tintColor = if (darkTheme) Color.WHITE else Color.rgb(38, 52, 66)
+                Canvas(tinted).drawBitmap(
+                    decoded, 0f, 0f,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        colorFilter = PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
+                    }
                 )
-            }
-            val svg = SVG.getFromString(source)
-            svg.renderToCanvas(canvas, RectF(0f, 0f, size.toFloat(), size.toFloat()))
+                tinted
+            } else decoded
+            Bitmap.createScaledBitmap(styled, size, size, true)
         } catch (_: Exception) {
-            val fallback = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val fallback = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(fallback)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 textAlign = Paint.Align.CENTER
                 textSize = size * 0.78f
             }
             val emoji = WeatherRepository.weatherIcon(code)
-            val metrics = fallback.fontMetrics
-            canvas.drawText(emoji, size / 2f, size / 2f - (metrics.ascent + metrics.descent) / 2f, fallback)
+            val metrics = paint.fontMetrics
+            canvas.drawText(
+                emoji, size / 2f,
+                size / 2f - (metrics.ascent + metrics.descent) / 2f,
+                paint
+            )
+            fallback
         }
+
         synchronized(cache) {
             if (cache.size >= 96) cache.clear()
-            cache[cacheKey] = bitmap
+            cache[cacheKey] = rendered
         }
-        return bitmap
+        return rendered
     }
 
     fun qweatherFile(code: Int): String = when (code) {
