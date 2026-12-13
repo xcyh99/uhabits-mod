@@ -645,6 +645,58 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
         }
 
+        // Unit watermarks are presentation overlays. Their settings share the
+        // fullscreen_ prefix so saved appearance profiles capture them automatically.
+        root.addView(TextView(this).apply {
+            text = "单位水印（H / M / S）"
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(5), 0, dp(2))
+        })
+        root.addView(CheckBox(this).apply {
+            text = "显示右下角单位水印"
+            textSize = 13f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_ENABLED, true)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_ENABLED, checked).apply()
+            }
+        })
+        val watermarkOpacityLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
+        addInlineHeading("水印透明度", watermarkOpacityLabel)
+        val watermarkOpacitySeek = SeekBar(this).apply {
+            max = 100
+            progress = state.getInt(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_OPACITY, 28).coerceIn(0, 100)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    watermarkOpacityLabel.text = "透明度：${progress}%"
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_OPACITY, progress).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+        }
+        watermarkOpacityLabel.text = "透明度：${watermarkOpacitySeek.progress}%"
+        root.addView(watermarkOpacitySeek, LinearLayout.LayoutParams(-1, dp(28)))
+        val watermarkSizeLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
+        addInlineHeading("水印大小", watermarkSizeLabel)
+        val watermarkSizeSeek = SeekBar(this).apply {
+            max = 90
+            progress = state.getInt(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE, 24).coerceIn(10, 100) - 10
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    watermarkSizeLabel.text = "大小：${progress + 10} sp"
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE, progress + 10).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+        }
+        watermarkSizeLabel.text = "大小：${watermarkSizeSeek.progress + 10} sp"
+        root.addView(watermarkSizeSeek, LinearLayout.LayoutParams(-1, dp(28)))
+        addColorControl("水印颜色", BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR, 0xFFBDBDBD.toInt())
+
         beginSection("第一行设置", "独立控制第一行的显示内容、字号、颜色、缩放和上下位置", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
         addDisplayModeControl("第一行显示方式", BigClockFullscreenActivity.KEY_FIRST_DISPLAY_MODE)
@@ -754,6 +806,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_FIRST_BOUNDS_DEBUG)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_ENABLED)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_OPACITY)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE)
+                    .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR)
                     .apply()
                 recreate()
             }
