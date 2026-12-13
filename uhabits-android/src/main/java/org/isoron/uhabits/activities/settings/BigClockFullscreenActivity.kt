@@ -90,6 +90,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondDigits = digitRow()
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        firstDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateNativeDigitTransform(firstDigits, true)
+        }
+        secondDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateNativeDigitTransform(secondDigits, false)
+        }
         digitArea.addView(firstRowContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         digitArea.addView(secondRowContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(digitArea, LinearLayout.LayoutParams(-1, 0, 1f))
