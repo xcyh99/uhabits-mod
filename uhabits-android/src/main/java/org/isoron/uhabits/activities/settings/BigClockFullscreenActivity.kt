@@ -436,6 +436,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun applyUnitWatermarkStyle(units: List<String>) {
         val enabled = state.getBoolean(KEY_UNIT_WATERMARK_ENABLED, true)
+        val language = state.getString(KEY_UNIT_WATERMARK_LANGUAGE, "en") ?: "en"
         val baseColor = state.getInt(KEY_UNIT_WATERMARK_COLOR, 0xFFBDBDBD.toInt())
         val opacity = state.getInt(KEY_UNIT_WATERMARK_OPACITY, 28).coerceIn(0, 100)
         val color = Color.argb(
@@ -454,7 +455,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         labels.forEachIndexed { index, label ->
             val selected = state.getInt(segmentKeys[index], index).coerceIn(0, 2)
             val unit = units.getOrNull(selected).orEmpty()
-            label.text = unit
+            label.text = if (language == "zh") when (unit) {
+                "H" -> "时"
+                "M" -> "分"
+                "S" -> "秒"
+                else -> unit
+            } else unit
             label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizes[index])
             label.setTextColor(color)
             label.visibility = if (enabled && unit.isNotEmpty()) View.VISIBLE else View.GONE
@@ -728,6 +734,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SECOND_BOUNDS_DEBUG = "fullscreen_second_bounds_debug"
         const val KEY_THIRD_BOUNDS_DEBUG = "fullscreen_third_bounds_debug"
         const val KEY_UNIT_WATERMARK_ENABLED = "fullscreen_unit_watermark_enabled"
+        const val KEY_UNIT_WATERMARK_LANGUAGE = "fullscreen_unit_watermark_language"
         const val KEY_UNIT_WATERMARK_OPACITY = "fullscreen_unit_watermark_opacity"
         // Legacy shared size retained as a fallback for existing saved profiles.
         const val KEY_UNIT_WATERMARK_SIZE = "fullscreen_unit_watermark_size"
