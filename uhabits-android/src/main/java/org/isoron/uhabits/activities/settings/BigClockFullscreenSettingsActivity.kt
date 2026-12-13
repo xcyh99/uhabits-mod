@@ -540,6 +540,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         thirdSizeLabel.text = "${thirdSizeSeek.progress + 10} sp"
         addInlineHeading("字体大小", thirdSizeLabel)
         sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(28)))
+        addVerticalControl("第三行垂直位置", BigClockFullscreenActivity.KEY_THIRD_OFFSET)
         addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
         addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
         addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY)
@@ -580,6 +581,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_SYNC_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_OFFSET)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_OFFSET)
+                     .remove(BigClockFullscreenActivity.KEY_THIRD_OFFSET)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_COLOR)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_SEGMENT)
