@@ -322,11 +322,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
 
         val firstRow = sizeKey == KEY_FIRST_SIZE
-        val familyKey = if (firstRow) KEY_FIRST_FONT_FAMILY else KEY_SECOND_FONT_FAMILY
-        val weightKey = if (firstRow) KEY_FIRST_FONT_WEIGHT else KEY_SECOND_FONT_WEIGHT
-        val weightModeKey = if (firstRow) KEY_FIRST_WEIGHT_MODE else KEY_SECOND_WEIGHT_MODE
-        applyTypeface(view, familyKey, weightKey, weightModeKey, 700)
-
         if (view is FullscreenDigitTextView) {
             view.outlineEnabled = state.getBoolean(
                 if (firstRow) KEY_FIRST_OUTLINE_ENABLED else KEY_SECOND_OUTLINE_ENABLED, false
@@ -405,7 +400,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val opacity = state.getInt(KEY_THIRD_OPACITY, 100).coerceIn(0, 100)
         val alpha = opacity * 255 / 100
         seconds.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
-        applyTypeface(seconds, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
         seconds.displayMode = state.getInt(KEY_THIRD_DISPLAY_MODE, 0).coerceIn(0, 3)
         seconds.rowHeightFraction = 1f
         seconds.verticalOffsetPx = state.getInt(KEY_THIRD_OFFSET, 0) * resources.displayMetrics.density
@@ -415,32 +409,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         seconds.invalidate()
     }
 
-    private fun applyTypeface(
-        view: TextView,
-        familyKey: String,
-        weightKey: String,
-        modeKey: String,
-        defaultWeight: Int
-    ) {
-        val family = state.getString(familyKey, "sans-serif-condensed") ?: "sans-serif-condensed"
-        val mode = state.getInt(modeKey, 1).coerceIn(0, 1)
-        view.typeface = if (mode == 0) {
-            // 原生字重：使用字体家族的常规原生字形，不额外请求加粗。
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                Typeface.create(Typeface.create(family, Typeface.NORMAL), 400, false)
-            } else {
-                Typeface.create(family, Typeface.NORMAL)
-            }
-        } else {
-            // 统一字重：请求同一数值；系统按字体实际提供的字重选择最接近的原生字形。
-            val weight = state.getInt(weightKey, defaultWeight).coerceIn(100, 900)
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                Typeface.create(Typeface.create(family, Typeface.NORMAL), weight, false)
-            } else {
-                Typeface.create(family, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
-            }
-        }
-    }
     private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
         text = label
         textSize = 17f
