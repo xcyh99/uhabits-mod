@@ -1,0 +1,15 @@
+Weather icon font attributions
+
+1) QWeather Icons
+   Source: https://github.com/qwd/Icons
+   Copyright: QWeather
+   Icon artwork license: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   Project code license: MIT
+   The QWeather font is used to render weather-condition glyphs in the app.
+   Attribution: QWeather Icons, https://icons.qweather.com/
+
+2) Weather Icons
+   Source: https://github.com/erikflowers/weather-icons
+   Icon design: Lukas Bischoff; font and project by Erik Flowers
+   Font license: SIL Open Font License 1.1
+   Project code license: MIT
