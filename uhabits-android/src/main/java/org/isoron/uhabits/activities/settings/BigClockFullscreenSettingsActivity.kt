@@ -68,15 +68,18 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         })
 
         var sectionContainer: LinearLayout = root
-        fun beginSection(title: String, description: String) {
+        val sectionBorders = mutableMapOf<String, GradientDrawable>()
+        fun beginSection(title: String, description: String, colorKey: String, defaultColor: Int = 0xFFBDBDBD.toInt()) {
+            val borderDrawable = GradientDrawable().apply {
+                setColor(if (dark) 0xFF23262C.toInt() else Color.WHITE)
+                cornerRadius = dp(9).toFloat()
+                setStroke(dp(2), state.getInt(colorKey, defaultColor))
+            }
+            sectionBorders[colorKey] = borderDrawable
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(10), dp(7), dp(10), dp(8))
-                background = GradientDrawable().apply {
-                    setColor(if (dark) 0xFF23262C.toInt() else Color.WHITE)
-                    cornerRadius = dp(9).toFloat()
-                    setStroke(dp(1), primary)
-                }
+                background = borderDrawable
             }
             card.addView(TextView(this).apply {
                 text = title
@@ -243,6 +246,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     cornerRadius = dp(5).toFloat()
                     setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
                 }
+                // The section frame follows the corresponding digit color.
+                sectionBorders[colorKey]?.setStroke(dp(2), color)
             }
             update(state.getInt(colorKey, defaultColor))
             row.addView(name, LinearLayout.LayoutParams(0, dp(32), 1f))
@@ -384,7 +389,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
         }
 
-        beginSection("第一行设置", "独立控制第一行的显示内容、字号、颜色、缩放和上下位置")
+        beginSection("第一行设置", "独立控制第一行的显示内容、字号、颜色、缩放和上下位置", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
         addDisplayModeControl("第一行显示方式", BigClockFullscreenActivity.KEY_FIRST_DISPLAY_MODE)
         addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_SIZE, BigClockFullscreenActivity.KEY_SECOND_SIZE)
@@ -394,7 +399,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addFontFamilyControl("第一行字体", BigClockFullscreenActivity.KEY_FIRST_FONT_FAMILY)
         addFontWeightModeControl("第一行字重模式", BigClockFullscreenActivity.KEY_FIRST_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_FONT_WEIGHT)
         addOutlineControls("启用第一行字体描边", BigClockFullscreenActivity.KEY_FIRST_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_WIDTH)
-        beginSection("第二行设置", "独立控制第二行；字号可与第一行同步")
+        beginSection("第二行设置", "独立控制第二行；字号可与第一行同步", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
         addDisplayModeControl("第二行显示方式", BigClockFullscreenActivity.KEY_SECOND_DISPLAY_MODE)
         addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_SIZE, BigClockFullscreenActivity.KEY_FIRST_SIZE)
@@ -404,7 +409,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addFontFamilyControl("第二行字体", BigClockFullscreenActivity.KEY_SECOND_FONT_FAMILY)
         addFontWeightModeControl("第二行字重模式", BigClockFullscreenActivity.KEY_SECOND_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_FONT_WEIGHT)
         addOutlineControls("启用第二行字体描边", BigClockFullscreenActivity.KEY_SECOND_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_WIDTH)
-        beginSection("第三行设置", "独立控制底部第三行的显示内容、字号、颜色和缩放")
+        beginSection("第三行设置", "独立控制底部第三行的显示内容、字号、颜色和缩放", BigClockFullscreenActivity.KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
         addDisplayModeControl("底部第三行显示方式", BigClockFullscreenActivity.KEY_THIRD_DISPLAY_MODE)
         sectionContainer.addView(TextView(this).apply {
