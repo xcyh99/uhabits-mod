@@ -121,7 +121,37 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         applyThirdStyle()
     }
 
-    private fun digitRow() = TextView(this).apply {
+    private inner class DigitTextView : TextView(this) {
+        var displayMode: Int = 0
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            val value = text?.toString().orEmpty()
+            if (displayMode == 0 || value.isEmpty()) {
+                super.onDraw(canvas)
+                return
+            }
+            val availableWidth = (width - paddingLeft - paddingRight).toFloat().coerceAtLeast(1f)
+            val availableHeight = (height - paddingTop - paddingBottom).toFloat().coerceAtLeast(1f)
+            val textWidth = paint.measureText(value).coerceAtLeast(1f)
+            val metrics = paint.fontMetrics
+            val textHeight = (metrics.descent - metrics.ascent).coerceAtLeast(1f)
+            val sx = availableWidth / textWidth
+            val sy = availableHeight / textHeight
+            val scaleX: Float
+            val scaleY: Float
+            when (displayMode) {
+                1 -> { scaleX = sx; scaleY = sy }
+                2 -> { val scale = minOf(sx, sy); scaleX = scale; scaleY = scale }
+                3 -> { val scale = maxOf(sx, sy); scaleX = scale; scaleY = scale }
+                else -> { scaleX = 1f; scaleY = 1f }
+            }
+            val save = canvas.save()
+            canvas.scale(scaleX, scaleY, width / 2f, height / 2f)
+            super.onDraw(canvas)
+            canvas.restoreToCount(save)
+        }
+    }
+
+    private fun digitRow() = DigitTextView().apply {
         text = "00"
         gravity = Gravity.CENTER
         includeFontPadding = false
@@ -136,6 +166,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
         view.setTextColor(state.getInt(colorKey, 0xFFBDBDBD.toInt()))
+        view.displayMode = state.getInt(
+            if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_DISPLAY_MODE else KEY_SECOND_DISPLAY_MODE, 0
+        ).coerceIn(0, 3)
+        view.invalidate()
         val offsetKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET
         view.translationY = state.getInt(offsetKey, 0).toFloat() * resources.displayMetrics.density
     }
@@ -146,6 +180,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             state.getInt(KEY_THIRD_SIZE, 17).coerceIn(10, 100).toFloat()
         )
         seconds.setTextColor(state.getInt(KEY_THIRD_COLOR, 0xFFE0E0E0.toInt()))
+        seconds.displayMode = state.getInt(KEY_THIRD_DISPLAY_MODE, 0).coerceIn(0, 3)
+        seconds.invalidate()
     }
 
     private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
@@ -356,5 +392,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_SEGMENT = "fullscreen_first_segment"
         const val KEY_SECOND_SEGMENT = "fullscreen_second_segment"
         const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
+        const val KEY_FIRST_DISPLAY_MODE = "fullscreen_first_display_mode"
+        const val KEY_SECOND_DISPLAY_MODE = "fullscreen_second_display_mode"
+        const val KEY_THIRD_DISPLAY_MODE = "fullscreen_third_display_mode"
     }
 }
