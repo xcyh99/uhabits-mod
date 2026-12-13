@@ -138,9 +138,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             row.addView(TextView(this).apply {
                 text = title
                 textSize = 13f
+                includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(28), 1f))
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
             if (value != null) row.addView(value)
             sectionContainer.addView(row)
         }
@@ -221,6 +223,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         fun addSegmentControl(title: String, segmentKey: String, defaultSegment: Int) {
             val choices = listOf("第一段", "第二段", "第三段")
             val spinner = Spinner(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 0, 0, 0)
                 adapter = uniformSpinnerAdapter(choices)
                 setSelection(state.getInt(segmentKey, defaultSegment).coerceIn(0, 2))
                 onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -231,8 +235,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 }
             }
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
-                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(TextView(this).apply {
+                text = title
+                textSize = 13f
+                includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, dp(36), 1f))
             row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
             sectionContainer.addView(row)
         }
@@ -295,8 +304,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 }
             }
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
-                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(TextView(this).apply {
+                text = title
+                textSize = 13f
+                includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, dp(36), 1f))
             row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
             sectionContainer.addView(row)
         }
@@ -367,8 +381,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 }
             }
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
-                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(TextView(this).apply {
+                text = title
+                textSize = 13f
+                includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, dp(36), 1f))
             row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
             sectionContainer.addView(row)
         }
@@ -406,8 +425,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 }
             }
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary) },
-                LinearLayout.LayoutParams(0, dp(36), 1f))
+            row.addView(TextView(this).apply {
+                text = title
+                textSize = 13f
+                includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(0, dp(36), 1f))
             row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
             sectionContainer.addView(row)
             sectionContainer.addView(label)
