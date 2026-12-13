@@ -61,8 +61,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 setTextColor(secondary)
             }
             val seek = SeekBar(this).apply {
-                max = 280
-                progress = (state.getInt(sizeKey, 220).coerceIn(40, 320) - 40)
+                max = 760
+                progress = (state.getInt(sizeKey, 220).coerceIn(40, 800) - 40)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val sp = progress + 40
