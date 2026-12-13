@@ -78,7 +78,6 @@ android {
     sourceSets {
         getByName("main") {
             assets.srcDirs("src/main/assets", "../uhabits-core/assets/main", weatherIconPngOutput.get().asFile)
-            assets.exclude("weather_icons/**/*.svg")
         }
     }
 
