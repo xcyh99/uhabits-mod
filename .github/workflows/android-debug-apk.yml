@@ -242,7 +242,7 @@ jobs:
       # are built only from trusted branch pushes/manual runs with the
       # repository's long-lived signing key stored in GitHub Actions Secrets.
       - name: Prepare stable release signing key
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           SHIZI_KEYSTORE_BASE64: ${{ secrets.SHIZI_KEYSTORE_BASE64 }}
           LOOP_STORE_PASSWORD: ${{ secrets.LOOP_STORE_PASSWORD }}
@@ -260,19 +260,19 @@ jobs:
           echo "LOOP_STORE_PASSWORD=$LOOP_STORE_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         run: ./gradlew :uhabits-android:assembleRelease --no-daemon
 
       - name: Build pull-request debug APK
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         run: ./gradlew :uhabits-android:assembleDebug --no-daemon
 
       - name: Give test APK a readable filename
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         run: |
           APK_PATH="$(find uhabits-android/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
-          case "$GITHUB_REF_NAME" in
+          case "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" in
             113.1-manual-arrows) OUTPUT_NAME="ShiziHabits-113.1.apk" ;;
             113.2-stack-size-triangle-markers) OUTPUT_NAME="ShiziHabits-113.2.apk" ;;
             113.4-manual-widget-display-fix) OUTPUT_NAME="ShiziHabits-113.4.apk" ;;
@@ -338,13 +338,13 @@ jobs:
             113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
             big-clock-font-unclamped-11550) OUTPUT_NAME="ShiziHabits-115.51.apk" ;;
             big-clock-target-history-tight-11551) OUTPUT_NAME="ShiziHabits-115.52.apk" ;;
-            big-clock-history-touch-fullscreen-position-11553) OUTPUT_NAME="ShiziHabits-115.53.apk" ;;
+            big-clock-history-touch-fullscreen-position-11553) OUTPUT_NAME="ShiziHabits-115.54.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
 
       - name: Upload signed release APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v4
         with:
           name: shizi-habits-release
