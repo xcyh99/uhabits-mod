@@ -118,6 +118,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Apply the user's exact font sizes and colors. No automatic fitting or safety clamp.
         applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
         applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        applyThirdStyle()
     }
 
     private fun digitRow() = TextView(this).apply {
@@ -137,6 +138,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.setTextColor(state.getInt(colorKey, 0xFFBDBDBD.toInt()))
         val offsetKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET
         view.translationY = state.getInt(offsetKey, 0).toFloat() * resources.displayMetrics.density
+    }
+
+    private fun applyThirdStyle() {
+        seconds.setTextSize(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            state.getInt(KEY_THIRD_SIZE, 17).coerceIn(10, 100).toFloat()
+        )
+        seconds.setTextColor(state.getInt(KEY_THIRD_COLOR, 0xFFE0E0E0.toInt()))
     }
 
     private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
@@ -304,12 +313,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 }
             }
         }
-        firstDigits.text = first
-        secondDigits.text = second
-        seconds.text = third.orEmpty()
-        seconds.visibility = if (third == null) View.GONE else View.VISIBLE
+        val parts = listOf(first, second, third)
+        fun selectedPart(segmentKey: String, defaultIndex: Int): String =
+            parts.getOrNull(state.getInt(segmentKey, defaultIndex).coerceIn(0, 2)).orEmpty()
+        firstDigits.text = selectedPart(KEY_FIRST_SEGMENT, 0)
+        secondDigits.text = selectedPart(KEY_SECOND_SEGMENT, 1)
+        seconds.text = selectedPart(KEY_THIRD_SEGMENT, 2)
+        seconds.visibility = if (seconds.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
         applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        applyThirdStyle()
     }
 
     override fun onResume() {
@@ -317,6 +330,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         if (::firstDigits.isInitialized && ::secondDigits.isInitialized) {
             applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
             applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+            applyThirdStyle()
         }
         handler.removeCallbacks(ticker)
         handler.post(ticker)
@@ -337,5 +351,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SYNC_SIZE = "fullscreen_sync_font_size"
         const val KEY_FIRST_OFFSET = "fullscreen_first_vertical_offset_dp"
         const val KEY_SECOND_OFFSET = "fullscreen_second_vertical_offset_dp"
+        const val KEY_THIRD_SIZE = "fullscreen_third_font_sp"
+        const val KEY_THIRD_COLOR = "fullscreen_third_font_color"
+        const val KEY_FIRST_SEGMENT = "fullscreen_first_segment"
+        const val KEY_SECOND_SEGMENT = "fullscreen_second_segment"
+        const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
     }
 }
