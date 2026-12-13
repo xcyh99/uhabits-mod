@@ -190,7 +190,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         fun addDisplayModeControl(title: String, modeKey: String) {
-            root.addView(TextView(this).apply {
+            sectionContainer.addView(TextView(this).apply {
                 text = title
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
