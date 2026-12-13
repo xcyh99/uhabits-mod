@@ -288,7 +288,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.typeface = if (mode == 0) {
             // 原生字重：使用字体家族的常规原生字形，不额外请求加粗。
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                Typeface.create(family, 400, false)
+                Typeface.create(Typeface.create(family, Typeface.NORMAL), 400, false)
             } else {
                 Typeface.create(family, Typeface.NORMAL)
             }
