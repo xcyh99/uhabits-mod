@@ -408,6 +408,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         applyTypeface(seconds, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
         seconds.displayMode = state.getInt(KEY_THIRD_DISPLAY_MODE, 0).coerceIn(0, 3)
         seconds.rowHeightFraction = 1f
+        seconds.verticalOffsetPx = state.getInt(KEY_THIRD_OFFSET, 0) * resources.displayMetrics.density
         seconds.outlineEnabled = state.getBoolean(KEY_THIRD_OUTLINE_ENABLED, false)
         seconds.outlineColor = state.getInt(KEY_THIRD_OUTLINE_COLOR, Color.WHITE)
         seconds.outlineWidthPx = state.getInt(KEY_THIRD_OUTLINE_WIDTH, 2).coerceIn(0, 20) * resources.displayMetrics.density
@@ -658,6 +659,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SYNC_SIZE = "fullscreen_sync_font_size"
         const val KEY_FIRST_OFFSET = "fullscreen_first_vertical_offset_dp"
         const val KEY_SECOND_OFFSET = "fullscreen_second_vertical_offset_dp"
+        const val KEY_THIRD_OFFSET = "fullscreen_third_vertical_offset_dp"
         const val KEY_THIRD_SIZE = "fullscreen_third_font_sp"
         const val KEY_THIRD_COLOR = "fullscreen_third_font_color"
         const val KEY_THIRD_OPACITY = "fullscreen_third_font_opacity"
