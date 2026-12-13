@@ -442,14 +442,20 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             opacity * 255 / 100,
             Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)
         )
-        val size = state.getInt(KEY_UNIT_WATERMARK_SIZE, 24).coerceIn(10, 100).toFloat()
+        // Keep the equal-sized first and second frames linked; the smaller third frame is independent.
+        val legacySize = state.getInt(KEY_UNIT_WATERMARK_SIZE, 24).coerceIn(10, 100)
+        val firstSecondSize = state.getInt(KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND, legacySize)
+            .coerceIn(10, 100).toFloat()
+        val thirdSize = state.getInt(KEY_UNIT_WATERMARK_SIZE_THIRD, legacySize)
+            .coerceIn(10, 100).toFloat()
         val labels = listOf(firstUnitLabel, secondUnitLabel, thirdUnitLabel)
+        val sizes = listOf(firstSecondSize, firstSecondSize, thirdSize)
         val segmentKeys = listOf(KEY_FIRST_SEGMENT, KEY_SECOND_SEGMENT, KEY_THIRD_SEGMENT)
         labels.forEachIndexed { index, label ->
             val selected = state.getInt(segmentKeys[index], index).coerceIn(0, 2)
             val unit = units.getOrNull(selected).orEmpty()
             label.text = unit
-            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, size)
+            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizes[index])
             label.setTextColor(color)
             label.visibility = if (enabled && unit.isNotEmpty()) View.VISIBLE else View.GONE
         }
@@ -723,7 +729,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_THIRD_BOUNDS_DEBUG = "fullscreen_third_bounds_debug"
         const val KEY_UNIT_WATERMARK_ENABLED = "fullscreen_unit_watermark_enabled"
         const val KEY_UNIT_WATERMARK_OPACITY = "fullscreen_unit_watermark_opacity"
+        // Legacy shared size retained as a fallback for existing saved profiles.
         const val KEY_UNIT_WATERMARK_SIZE = "fullscreen_unit_watermark_size"
+        const val KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND = "fullscreen_unit_watermark_size_first_second"
+        const val KEY_UNIT_WATERMARK_SIZE_THIRD = "fullscreen_unit_watermark_size_third"
         const val KEY_UNIT_WATERMARK_COLOR = "fullscreen_unit_watermark_color"
     }
 }
