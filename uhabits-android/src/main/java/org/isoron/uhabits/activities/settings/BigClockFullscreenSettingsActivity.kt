@@ -39,21 +39,21 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
         root.addView(TextView(this).apply {
             text = "全屏数字显示"
-            textSize = 18f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(3), 0, dp(3))
         })
         root.addView(TextView(this).apply {
             text = "三行分别设置显示内容、字号、颜色和显示方式。"
-            textSize = 12f
+            textSize = 13f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(6))
         })
 
         root.addView(CheckBox(this).apply {
             text = "第一行、第二行字号同步"
-            textSize = 14f
+            textSize = 13f
             setTextColor(primary)
             isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)
             setOnCheckedChangeListener { _, checked ->
@@ -93,20 +93,20 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             heading.addView(TextView(this).apply {
                 text = title
-                textSize = 14f
+                textSize = 13f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
                 setPadding(0, 0, 0, 0)
             })
             heading.addView(TextView(this).apply {
                 text = description
-                textSize = 10f
+                textSize = 13f
                 setTextColor(secondary)
                 setPadding(0, 0, 0, 0)
             })
             val indicator = TextView(this).apply {
                 text = "＋"
-                textSize = 18f
+                textSize = 13f
                 setTextColor(primary)
                 gravity = Gravity.CENTER
                 setPadding(dp(8), 0, dp(2), 0)
@@ -149,7 +149,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         val fontLabels = mutableMapOf<String, TextView>()
         fun addFontControl(title: String, sizeKey: String, otherSizeKey: String) {
             val sizeLabel = TextView(this).apply {
-                textSize = 12f
+                textSize = 13f
                 setTextColor(secondary)
             }
             addInlineHeading(title, sizeLabel)
@@ -181,7 +181,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         fun addVerticalControl(title: String, offsetKey: String) {
-            val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val valueLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
             addInlineHeading(title, valueLabel)
             val seek = SeekBar(this).apply {
                 max = 400
@@ -200,13 +200,28 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
         }
 
+        // Keep both the selected Spinner value and its popup options at the same
+        // 13sp size as every other label in this settings screen.
+        fun uniformSpinnerAdapter(items: List<String>): ArrayAdapter<String> =
+            object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+                private fun styled(position: Int): TextView = TextView(this@BigClockFullscreenSettingsActivity).apply {
+                    text = getItem(position).orEmpty()
+                    textSize = 13f
+                    setTextColor(primary)
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(8), dp(4), dp(8), dp(4))
+                    minHeight = dp(36)
+                }
+                override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                    styled(position)
+                override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                    styled(position)
+            }
+
         fun addSegmentControl(title: String, segmentKey: String, defaultSegment: Int) {
             val choices = listOf("第一段", "第二段", "第三段")
             val spinner = Spinner(this).apply {
-                adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity,
-                    android.R.layout.simple_spinner_item, choices).also {
-                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                }
+                adapter = uniformSpinnerAdapter(choices)
                 setSelection(state.getInt(segmentKey, defaultSegment).coerceIn(0, 2))
                 onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                     override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
@@ -225,7 +240,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         fun addBoundsDebugControl(title: String, boundsKey: String) {
             sectionContainer.addView(CheckBox(this).apply {
                 text = title
-                textSize = 14f
+                textSize = 13f
                 setTextColor(primary)
                 isChecked = state.getBoolean(boundsKey, false)
                 setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(boundsKey, checked).apply() }
@@ -235,7 +250,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         fun addMarginControls(rowTitle: String, leftKey: String, topKey: String, rightKey: String, bottomKey: String) {
             fun addOne(label: String, key: String): LinearLayout {
                 val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                val value = TextView(this).apply { textSize = 11f; setTextColor(secondary) }
+                val value = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
                 val seek = SeekBar(this).apply {
                     max = 200
                     progress = state.getInt(key, 0).coerceIn(0, 200)
@@ -270,10 +285,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         fun addDisplayModeControl(title: String, modeKey: String) {
             val choices = listOf("原始尺寸", "拉伸铺满", "完全适应", "居中剪裁")
             val spinner = Spinner(this).apply {
-                adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity,
-                    android.R.layout.simple_spinner_item, choices).also {
-                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                }
+                adapter = uniformSpinnerAdapter(choices)
                 setSelection(state.getInt(modeKey, 0).coerceIn(0, 3))
                 onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                     override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
@@ -302,11 +314,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             val name = TextView(this).apply {
                 text = title
-                textSize = 14f
+                textSize = 13f
                 setTextColor(primary)
             }
             val code = TextView(this).apply {
-                textSize = 12f
+                textSize = 13f
                 setTextColor(secondary)
                 gravity = Gravity.CENTER_VERTICAL
             }
@@ -346,7 +358,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         val fontFamilyValues = listOf("sans-serif", "sans-serif", "sans-serif-condensed", "sans-serif-light", "sans-serif-medium", "sans-serif-black", "serif", "monospace")
         fun addFontFamilyControl(title: String, familyKey: String) {
             val spinner = Spinner(this).apply {
-                adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity, android.R.layout.simple_spinner_item, fontFamilies).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                adapter = uniformSpinnerAdapter(fontFamilies)
                 val saved = state.getString(familyKey, "sans-serif") ?: "sans-serif"
                 setSelection(fontFamilyValues.indexOf(saved).coerceAtLeast(0))
                 onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -362,7 +374,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
         fun addFontWeightModeControl(title: String, modeKey: String, weightKey: String) {
             val choices = listOf("原生字重", "统一字重")
-            val label = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val label = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
             val seek = SeekBar(this).apply {
                 max = 8
                 progress = ((state.getInt(weightKey, 700).coerceIn(100, 900) / 100) - 1)
@@ -383,10 +395,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 override fun onStopTrackingTouch(bar: SeekBar?) = Unit
             })
             val spinner = Spinner(this).apply {
-                adapter = ArrayAdapter(this@BigClockFullscreenSettingsActivity,
-                    android.R.layout.simple_spinner_item, choices).also {
-                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                }
+                adapter = uniformSpinnerAdapter(choices)
                 setSelection(state.getInt(modeKey, 1).coerceIn(0, 1))
                 onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                     override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
@@ -409,7 +418,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         fun addOutlineControls(title: String, enabledKey: String, colorKey: String, widthKey: String) {
             sectionContainer.addView(CheckBox(this).apply {
                 text = title
-                textSize = 14f
+                textSize = 13f
                 setTextColor(primary)
                 isChecked = state.getBoolean(enabledKey, false)
                 setOnCheckedChangeListener { _, checked ->
@@ -417,7 +426,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 }
             })
             addColorControl("描边颜色", colorKey, Color.WHITE)
-            val label = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val label = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
             val seek = SeekBar(this).apply {
                 max = 20
                 progress = state.getInt(widthKey, 2).coerceIn(0, 20)
@@ -436,7 +445,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         fun addOpacityControl(title: String, opacityKey: String) {
-            val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val valueLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
             val seek = SeekBar(this).apply {
                 max = 100
                 progress = state.getInt(opacityKey, 100).coerceIn(0, 100)
@@ -485,12 +494,12 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addMarginControls("第三行", BigClockFullscreenActivity.KEY_THIRD_MARGIN_LEFT, BigClockFullscreenActivity.KEY_THIRD_MARGIN_TOP, BigClockFullscreenActivity.KEY_THIRD_MARGIN_RIGHT, BigClockFullscreenActivity.KEY_THIRD_MARGIN_BOTTOM)
         sectionContainer.addView(TextView(this).apply {
             text = "字体大小（10–100 sp）"
-            textSize = 14f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(4), 0, dp(1))
         })
-        val thirdSizeLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+        val thirdSizeLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
         val thirdSizeSeek = SeekBar(this).apply {
             max = 90
             progress = state.getInt(BigClockFullscreenActivity.KEY_THIRD_SIZE, 17).coerceIn(10, 100) - 10
@@ -515,6 +524,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
 
         root.addView(Button(this).apply {
             text = "恢复默认设置"
+            textSize = 13f
             isAllCaps = false
             setOnClickListener {
                 state.edit()
