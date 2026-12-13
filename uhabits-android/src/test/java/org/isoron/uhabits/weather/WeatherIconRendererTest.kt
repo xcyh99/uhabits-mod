@@ -1,34 +1,29 @@
 package org.isoron.uhabits.weather
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class WeatherIconRendererTest {
-    @Test
-    fun qweatherKeepsSnowSeverityAndBlizzardDistinct() {
+    @Test fun originalIconsKeepSnowSeverityMapping() {
         assertEquals("400", WeatherIconRenderer.qweatherFile(71))
         assertEquals("401", WeatherIconRenderer.qweatherFile(73))
         assertEquals("402", WeatherIconRenderer.qweatherFile(75))
         assertEquals("403", WeatherIconRenderer.qweatherFile(86))
-        assertNotEquals(WeatherIconRenderer.qweatherFile(75), WeatherIconRenderer.qweatherFile(86))
     }
 
-    @Test
-    fun meteoconsKeepsSnowSeverityAndBlizzardDistinct() {
-        assertEquals("partly-cloudy-day-snow", WeatherIconRenderer.meteoconsFile(71))
-        assertEquals("snow", WeatherIconRenderer.meteoconsFlatFile(73))
-        assertEquals("sun-cloud-lightning", WeatherIconRenderer.weatherIconicFile(95))
-        assertEquals("snow", WeatherIconRenderer.meteoconsFile(73))
-        assertEquals("extreme-snow", WeatherIconRenderer.meteoconsFile(75))
-        assertEquals("overcast-snow", WeatherIconRenderer.meteoconsFile(86))
+    @Test fun openMeteoIconsMapEachWmoCodeAndDayNight() {
+        assertEquals("61d.png", WeatherIconRenderer.openMeteoFile(61, false))
+        assertEquals("61n.png", WeatherIconRenderer.openMeteoFile(61, true))
+        assertEquals("75d.png", WeatherIconRenderer.openMeteoFile(75, false))
+        assertEquals("99n.png", WeatherIconRenderer.openMeteoFile(99, true))
+        assertEquals("3d.png", WeatherIconRenderer.openMeteoFile(999, false))
     }
 
-    @Test
-    fun bothLibrariesMapThunderstormAndFog() {
-        assertEquals("302", WeatherIconRenderer.qweatherFile(95))
-        assertEquals("500", WeatherIconRenderer.qweatherFile(45))
-        assertEquals("thunderstorms-day", WeatherIconRenderer.meteoconsFile(95))
-        assertEquals("fog", WeatherIconRenderer.meteoconsFile(45))
+    @Test fun materialIconsGroupWmoCodesAsDefinedByThePack() {
+        assertEquals("clear_day", WeatherIconRenderer.materialWeatherFile(0, false))
+        assertEquals("partly_cloudy_night", WeatherIconRenderer.materialWeatherFile(2, true))
+        assertEquals("drizzle_day_night", WeatherIconRenderer.materialWeatherFile(53, false))
+        assertEquals("snow_day_night", WeatherIconRenderer.materialWeatherFile(75, true))
+        assertEquals("hail_day_night", WeatherIconRenderer.materialWeatherFile(99, false))
     }
 }

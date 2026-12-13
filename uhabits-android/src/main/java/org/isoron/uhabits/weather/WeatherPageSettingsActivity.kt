@@ -796,7 +796,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
 
 
 
-        // Three offline, colorful weather icon libraries shared by details and widgets.
+        // Three offline weather icon sets: original, Open-Meteo, and Material Weather.
         val weatherIconLibraryCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -813,7 +813,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         weatherIconLibraryCard.addView(TextView(this).apply {
-            text = "三款彩色图标任选其一。桌面组件、天气详情、七天与24小时预报共用同一选择。"
+            text = "三套图标任选其一。桌面组件、天气详情、七天与24小时预报共用同一选择。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(4), 0, dp(8))
@@ -875,21 +875,12 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             option.setOnClickListener { radio.performClick() }
             weatherIconLibraryCard.addView(option)
         }
-        addIconLibraryOption(
-            WeatherIconRenderer.LIB_METEOCONS_FILL,
-            "Meteocons Fill · 彩色填充",
-            "作者：Bas Milius；Meteocons 静态图标，MIT 许可。"
-        )
-        addIconLibraryOption(
-            WeatherIconRenderer.LIB_METEOCONS_FLAT,
-            "Meteocons Flat · 扁平插画",
-            "作者：Bas Milius；Meteocons 静态图标，MIT 许可。"
-        )
-        addIconLibraryOption(
-            WeatherIconRenderer.LIB_WEATHER_ICONIC,
-            "Weather Iconic · 多彩插画",
-            "来源：Weather Iconic；CC BY-SA 3.0，应用内保留来源与许可说明。"
-        )
+        addIconLibraryOption(WeatherIconRenderer.LIB_ORIGINAL, "原始图标",
+            "保留最初的 QWeather 图标，分类相对简洁。")
+        addIconLibraryOption(WeatherIconRenderer.LIB_OPEN_METEO, "Open-Meteo Icons",
+            "按 Open-Meteo WMO 天气代码逐项对应，区分白天与夜间。")
+        addIconLibraryOption(WeatherIconRenderer.LIB_MATERIAL, "Material Weather Icons",
+            "Material Design 风格图标；原作者许可为 CC BY-SA 4.0。")
         root.addView(weatherIconLibraryCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })

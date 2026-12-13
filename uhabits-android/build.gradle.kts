@@ -36,30 +36,55 @@ val generateWeatherIconPngs = tasks.register("generateWeatherIconPngs") {
     outputs.dir(weatherIconPngOutput)
     doLast {
         val outputRoot = weatherIconPngOutput.get().asFile
-        listOf("meteocons", "meteocons_flat", "weather_iconic").forEach { library ->
-            val inputDirectory = sourceRoot.resolve(library)
-            val outputDirectory = outputRoot.resolve("weather_icons/$library")
+        outputRoot.deleteRecursively()
+        val downloadRoot = layout.buildDirectory.dir("weather-icon-downloads").get().asFile
+        downloadRoot.deleteRecursively()
+        downloadRoot.mkdirs()
+
+        fun runCommand(vararg command: String) {
+            val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            check(process.waitFor() == 0) { "Command failed: " + command.joinToString(" ") + "\n" + output }
+        }
+
+        val materialSha = "63bd00f3d5a61aec6c278ad14f522b3c44a6858c"
+        val openMeteoSha = "0e795d5e6f0919dd4b73347e782c07ecfbc81906"
+        val materialZip = downloadRoot.resolve("material-weather-icons.zip")
+        val openMeteoZip = downloadRoot.resolve("open-meteo-icons.zip")
+        runCommand("curl", "-fL", "https://github.com/M00NJ/material-weather-icons/archive/" + materialSha + ".zip", "-o", materialZip.absolutePath)
+        runCommand("curl", "-fL", "https://github.com/engperini/open-meteo-icons/archive/" + openMeteoSha + ".zip", "-o", openMeteoZip.absolutePath)
+        runCommand("unzip", "-q", materialZip.absolutePath, "-d", downloadRoot.absolutePath)
+        runCommand("unzip", "-q", openMeteoZip.absolutePath, "-d", downloadRoot.absolutePath)
+
+        val materialSource = downloadRoot.resolve("material-weather-icons-" + materialSha + "/Icons")
+        val openMeteoSource = downloadRoot.resolve("open-meteo-icons-" + openMeteoSha + "/icons")
+        val openMeteoOutput = outputRoot.resolve("weather_icons/open_meteo").apply { mkdirs() }
+        val openMeteoCodes = listOf(0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99)
+        openMeteoCodes.forEach { code ->
+            listOf("d", "n").forEach { period ->
+                val source = openMeteoSource.resolve(code.toString() + period + ".png")
+                check(source.isFile) { "Missing Open-Meteo icon: " + source.absolutePath }
+                source.copyTo(openMeteoOutput.resolve(source.name), overwrite = true)
+            }
+        }
+
+        listOf("qweather", "material_weather").forEach { library ->
+            val inputDirectory = if (library == "qweather") sourceRoot.resolve(library) else materialSource
+            val outputDirectory = outputRoot.resolve("weather_icons/" + library)
             outputDirectory.mkdirs()
             val svgFiles = inputDirectory.listFiles()
                 ?.filter { it.isFile && it.extension.equals("svg", ignoreCase = true) }
                 ?.sortedBy { it.name }
                 .orEmpty()
-            check(svgFiles.isNotEmpty()) { "No $library weather SVG source assets found" }
+            check(svgFiles.isNotEmpty()) { "No " + library + " weather SVG source assets found" }
             svgFiles.forEach { svg ->
-                val png = outputDirectory.resolve("${svg.nameWithoutExtension}.png")
-                val process = ProcessBuilder(
-                    "rsvg-convert", "-w", "128", "-h", "128",
-                    "-o", png.absolutePath, svg.absolutePath
-                ).redirectErrorStream(true).start()
-                val output = process.inputStream.bufferedReader().use { it.readText() }
-                check(process.waitFor() == 0 && png.isFile && png.length() > 0L) {
-                    "Failed to rasterize ${svg.name}: $output"
-                }
+                val png = outputDirectory.resolve(svg.nameWithoutExtension + ".png")
+                runCommand("rsvg-convert", "-w", "128", "-h", "128", "-o", png.absolutePath, svg.absolutePath)
+                check(png.isFile && png.length() > 0L) { "Failed to rasterize " + svg.name }
             }
         }
     }
 }
-
 /*
 Added on top of kotlinOptions to work around this issue:
 https://youtrack.jetbrains.com/issue/KTIJ-24311/task-current-target-is-17-and-kaptGenerateStubsProductionDebugKotlin-task-current-target-is-1.8-jvm-target-compatibility-should#focus=Comments-27-6798448.0-0

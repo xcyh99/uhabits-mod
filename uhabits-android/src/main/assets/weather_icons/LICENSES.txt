@@ -1,26 +1,17 @@
 Weather icon asset attributions
 
-1) QWeather Icons
+1) Original QWeather Icons
 Copyright (c) 2021 QWeather 和风天气
 Source: https://github.com/qwd/Icons
-The QWeather icon artwork is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
-https://creativecommons.org/licenses/by/4.0/
-The icon assets are included and adapted for offline Android rendering. Attribution: QWeather Icons by QWeather.
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+Attribution: QWeather Icons by QWeather.
 
-2) Meteocons
-Copyright (c) Bas Milius
-Source: https://github.com/basmilius/meteocons
-The static SVG icons are distributed under the MIT License.
-The selected static icon files were sourced from the Meteocons static SVG collection.
+2) Open-Meteo Icons
+Source: https://github.com/engperini/open-meteo-icons
+Repository code is MIT licensed. Its icon artwork is sourced from OpenWeather and mapped to Open-Meteo WMO weather codes. The app downloads pinned day/night PNG assets at build time for offline rendering. Icon artwork attribution: OpenWeather.
 
-
-3) Meteocons Flat
-Copyright (c) 2020-present Bas Milius
-Source: https://github.com/basmilius/meteocons (redistributed by tempi-marathon/blade-meteocons)
-The static flat SVG icons are licensed under the MIT License. Original copyright and license notices are retained here.
-
-4) Weather Iconic
-Source: https://github.com/konradmichalik/weather-iconic
-The icon set is licensed under Creative Commons Attribution-ShareAlike 3.0 United States (CC BY-SA 3.0).
-Attribution link: https://github.com/jackd248/weather-iconic/
-The app includes colorized local SVG adaptations for offline Android rendering. License terms: http://creativecommons.org/licenses/by-sa/3.0/us/
+3) Material Weather Icons
+Copyright (c) M00NJ
+Source: https://github.com/M00NJ/material-weather-icons
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+The app downloads pinned SVG assets at build time and rasterizes them for offline rendering. Attribution: Material Weather Icons by M00NJ.
