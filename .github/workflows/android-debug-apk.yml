@@ -135,6 +135,7 @@ on:
       - big-clock-pause-visual-controls-11593
       - big-clock-pause-markers-custom-11594
       - 115.95-big-clock-stable-click-symbol-history
+      - 115.96-big-clock-label-routing-pinned-symbols
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -395,6 +396,7 @@ jobs:
             big-clock-pause-visual-controls-11593) OUTPUT_NAME="ShiziHabits-115.93.apk" ;;
             big-clock-pause-markers-custom-11594) OUTPUT_NAME="ShiziHabits-115.94.apk" ;;
             115.95-big-clock-stable-click-symbol-history) OUTPUT_NAME="ShiziHabits-115.95.apk" ;;
+            115.96-big-clock-label-routing-pinned-symbols) OUTPUT_NAME="ShiziHabits-115.96.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
