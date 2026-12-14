@@ -161,18 +161,13 @@
         </LinearLayout>
     </LinearLayout>
 
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/big_clock_display"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
-        <LinearLayout
-            android:id="@+id/big_clock_display_content"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_horizontal|bottom"
-            android:orientation="vertical">
-
+        android:layout_weight="1"
+        android:gravity="center_horizontal|bottom"
+        android:orientation="vertical">
         <TextClock
             android:id="@+id/big_clock_wall_time"
             android:layout_width="match_parent"
@@ -218,24 +213,5 @@
             android:includeFontPadding="false"
             android:layout_gravity="bottom"
             android:maxLines="1" />
-            </LinearLayout>
-        <LinearLayout
-            android:id="@+id/big_clock_display_click_zones"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="horizontal">
-            <View
-                android:id="@+id/big_clock_display_left"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@android:color/transparent" />
-            <View
-                android:id="@+id/big_clock_display_right"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@android:color/transparent" />
-        </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 </LinearLayout>
