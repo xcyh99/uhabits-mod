@@ -117,6 +117,7 @@ on:
       - big-clock-font-spacing-zero-11567
       - big-clock-fullscreen-profiles-11568
       - big-clock-profile-dark-theme-11569
+      - big-clock-fullscreen-fixes-11585
       - big-clock-watermark-linked-size-11570
       - weather-widget-remoteviews-fix-11573
       - weather-icons-three-libraries-11574
