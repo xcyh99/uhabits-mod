@@ -36,8 +36,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private var group = 0
     private lateinit var firstDigits: FullscreenDigitTextView
     private lateinit var secondDigits: FullscreenDigitTextView
-    private lateinit var smartFirstDigits: FullscreenDigitTextView
-    private lateinit var smartSecondDigits: FullscreenDigitTextView
+    private lateinit var smartFirstDigits: DigitTextView
+    private lateinit var smartSecondDigits: DigitTextView
     private lateinit var smartSeconds: DigitTextView
     private lateinit var firstRowContainer: FrameLayout
     private lateinit var secondRowContainer: FrameLayout
@@ -99,8 +99,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         thirdUnitLabel = unitWatermarkLabel()
         firstDigits = digitRow(false)
         secondDigits = digitRow(false)
-        smartFirstDigits = digitRow(true)
-        smartSecondDigits = digitRow(true)
+        // Reuse the exact DigitTextView drawing path already proven by the visible
+        // third smart row. The native rows remain untouched and independently layered.
+        smartFirstDigits = smartDigitRow(0)
+        smartSecondDigits = smartDigitRow(1)
         // Add watermark labels first so digits are drawn above them. They are
         // independent overlay children and never participate in digit measurement.
         firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
@@ -191,10 +193,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         var outlineEnabled: Boolean = false
         var outlineColor: Int = Color.WHITE
         var outlineWidthPx: Float = 0f
+        var smartRowIndex: Int = 2
 
         override fun onDraw(canvas: android.graphics.Canvas) {
             if (smartLayer && !text.isNullOrEmpty()) {
-                drawSmartDigits(canvas, this, 2, outlineEnabled, outlineColor, outlineWidthPx)
+                drawSmartDigits(canvas, this, smartRowIndex, outlineEnabled, outlineColor, outlineWidthPx)
                 return
             }
             val value = text?.toString().orEmpty()
@@ -458,6 +461,18 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         setPadding(0, 0, 0, 0)
     }
 
+    private fun smartDigitRow(rowIndex: Int) = DigitTextView(true).apply {
+        text = "00"
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        setSingleLine(true)
+        setTextColor(0xFFBDBDBD.toInt())
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        setPadding(0, 0, 0, 0)
+        smartRowIndex = rowIndex
+    }
+
     private fun applyDigitStyle(view: TextView, sizeKey: String, colorKey: String) {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
@@ -474,18 +489,29 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val spacingKey = if (firstRow) KEY_FIRST_LETTER_SPACING else KEY_SECOND_LETTER_SPACING
         applyTypeface(view, familyKey, weightKey, modeKey, 700)
         view.letterSpacing = state.getFloat(spacingKey, 0f).coerceIn(-0.5f, 0.5f)
-        if (view is FullscreenDigitTextView) {
-            view.outlineEnabled = state.getBoolean(
-                if (firstRow) KEY_FIRST_OUTLINE_ENABLED else KEY_SECOND_OUTLINE_ENABLED, false
-            )
-            view.outlineColor = state.getInt(
-                if (firstRow) KEY_FIRST_OUTLINE_COLOR else KEY_SECOND_OUTLINE_COLOR, Color.WHITE
-            )
-            view.outlineWidthPx = state.getInt(
-                if (firstRow) KEY_FIRST_OUTLINE_WIDTH else KEY_SECOND_OUTLINE_WIDTH, 2
-            ).coerceIn(0, 20) * resources.displayMetrics.density
-            view.invalidate()
-            view.post { updateNativeDigitTransform(view, firstRow) }
+        val outlineEnabled = state.getBoolean(
+            if (firstRow) KEY_FIRST_OUTLINE_ENABLED else KEY_SECOND_OUTLINE_ENABLED, false
+        )
+        val outlineColor = state.getInt(
+            if (firstRow) KEY_FIRST_OUTLINE_COLOR else KEY_SECOND_OUTLINE_COLOR, Color.WHITE
+        )
+        val outlineWidth = state.getInt(
+            if (firstRow) KEY_FIRST_OUTLINE_WIDTH else KEY_SECOND_OUTLINE_WIDTH, 2
+        ).coerceIn(0, 20) * resources.displayMetrics.density
+        when (view) {
+            is FullscreenDigitTextView -> {
+                view.outlineEnabled = outlineEnabled
+                view.outlineColor = outlineColor
+                view.outlineWidthPx = outlineWidth
+                view.invalidate()
+                if (!view.smartLayer) view.post { updateNativeDigitTransform(view, firstRow) }
+            }
+            is DigitTextView -> {
+                view.outlineEnabled = outlineEnabled
+                view.outlineColor = outlineColor
+                view.outlineWidthPx = outlineWidth
+                view.invalidate()
+            }
         }
     }
 
