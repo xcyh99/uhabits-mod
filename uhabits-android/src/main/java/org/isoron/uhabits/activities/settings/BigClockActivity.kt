@@ -274,7 +274,7 @@ class BigClockActivity : AppCompatActivity() {
             var visible = matchingId?.let { floatingPrefs.getBoolean("clock_" + it + "_visible", false) } ?: false
             lateinit var visibilityButton: Button
             visibilityButton = addCompactButtonRow(
-                if (visible) "隐藏本组全部时钟" else "显示本组全部时钟",
+                if (visible) "隐藏本组全部悬浮时钟" else "显示本组全部悬浮时钟",
                 {
                     val intent = android.content.Intent(this, FloatingTimerService::class.java)
                         .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
@@ -282,7 +282,7 @@ class BigClockActivity : AppCompatActivity() {
                         .putExtra(FloatingTimerService.EXTRA_GROUP, group)
                     if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                     visible = !visible
-                    visibilityButton.text = if (visible) "隐藏本组全部时钟" else "显示本组全部时钟"
+                    visibilityButton.text = if (visible) "隐藏本组全部悬浮时钟" else "显示本组全部悬浮时钟"
                 },
                 "设置本组悬浮时钟",
                 {
