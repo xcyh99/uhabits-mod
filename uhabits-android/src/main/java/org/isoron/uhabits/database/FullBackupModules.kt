@@ -872,92 +872,120 @@ internal object FullBackupModuleRegistry {
         override val requiredEntries = emptySet<String>()
 
         override fun export(context: Context, stagingRoot: File) {
-            val preferences = context.getSharedPreferences(FLOATING_TIMER_PREFS, Context.MODE_PRIVATE)
-            val mode = preferences.getString("mode", "down") ?: "down"
-            val duration = preferences.getLong("duration", 0L)
-            val base = preferences.getLong("base", duration)
-            val running = preferences.getBoolean("running", false)
-            val anchor = preferences.getLong("anchor", 0L)
-            val elapsed = if (running) (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L) else 0L
-            val portableBase = if (mode == "up") {
-                (base + elapsed).coerceAtLeast(0L)
-            } else {
-                (base - elapsed).coerceAtLeast(0L)
-            }
-            val values = JSONObject()
-                .put("mode", encodeValue(mode))
-                .put("duration", encodeValue(duration))
-                .put("base", encodeValue(portableBase))
-                .put("running", encodeValue(false))
-            val document = JSONObject()
-                .put("format", "SHIZI_FLOATING_TIMER")
-                .put("version", 1)
-                .put("values", values)
-            writePayload(stagingRoot, FLOATING_TIMER_ENTRY, document.toString())
+            writePreferences(context, stagingRoot, portable = true)
         }
 
         override fun validate(payloads: Map<String, ByteArray>) {
             val root = jsonPayload(payloads, FLOATING_TIMER_ENTRY)
+            val version = root.optInt("version", -1)
             val values = root.optJSONObject("values")
             if (root.optString("format") != "SHIZI_FLOATING_TIMER" ||
-                root.optInt("version", -1) != 1 || values == null
+                version !in setOf(1, 2) || values == null
             ) throw IOException("悬浮计时器备份格式不受支持")
-            val expected = mapOf(
-                "mode" to "string",
-                "duration" to "long",
-                "base" to "long",
-                "running" to "boolean"
-            )
-            if (values.length() != expected.size) throw IOException("悬浮计时器备份字段不完整")
-            expected.forEach { (key, type) ->
-                val item = values.optJSONObject(key)
-                    ?: throw IOException("悬浮计时器备份缺少字段：$key")
-                val value = item.opt("value")
-                val validValue = when (type) {
-                    "string" -> value is String
-                    "long" -> value is Number
-                    "boolean" -> value is Boolean
-                    else -> false
+
+            if (version == 1) {
+                val expected = mapOf(
+                    "mode" to "string",
+                    "duration" to "long",
+                    "base" to "long",
+                    "running" to "boolean"
+                )
+                if (values.length() != expected.size) throw IOException("悬浮计时器备份字段不完整")
+                expected.forEach { (key, type) ->
+                    val item = values.optJSONObject(key)
+                        ?: throw IOException("悬浮计时器备份缺少字段：$key")
+                    val value = item.opt("value")
+                    val validValue = when (type) {
+                        "string" -> value is String
+                        "long" -> value is Number
+                        "boolean" -> value is Boolean
+                        else -> false
+                    }
+                    if (item.optString("type") != type || !item.has("value") || !validValue) {
+                        throw IOException("悬浮计时器备份字段类型错误：$key")
+                    }
                 }
-                if (item.optString("type") != type || !item.has("value") || !validValue) {
-                    throw IOException("悬浮计时器备份字段类型错误：$key")
+                if (values.getJSONObject("mode").optString("value") !in setOf("up", "down")) {
+                    throw IOException("悬浮计时器模式无效")
+                }
+                values.getJSONObject("duration").getLong("value")
+                values.getJSONObject("base").getLong("value")
+                values.getJSONObject("running").getBoolean("value")
+            } else {
+                validatePreferencesDocument(
+                    JSONObject().put("format", "SHIZI_PREFERENCES")
+                        .put("version", 1).put("values", values),
+                    "悬浮计时器设置"
+                )
+                val mode = values.optJSONObject("mode")
+                if (mode != null && mode.optString("value") !in setOf("up", "down")) {
+                    throw IOException("悬浮计时器模式无效")
                 }
             }
-            if (values.getJSONObject("mode").optString("value") !in setOf("up", "down")) {
-                throw IOException("悬浮计时器模式无效")
-            }
-            values.getJSONObject("duration").getLong("value")
-            values.getJSONObject("base").getLong("value")
-            values.getJSONObject("running").getBoolean("value")
         }
 
         override fun snapshot(context: Context, safetyRoot: File) {
-            val preferences = context.getSharedPreferences(FLOATING_TIMER_PREFS, Context.MODE_PRIVATE)
-            writePayload(safetyRoot, FLOATING_TIMER_ENTRY, encodePreferences(preferences, false).toString())
+            writePreferences(context, safetyRoot, portable = false)
         }
 
         override fun restore(context: Context, restoreRoot: File) {
             val root = JSONObject(readPayload(restoreRoot, FLOATING_TIMER_ENTRY))
+            val version = root.getInt("version")
             val values = root.getJSONObject("values")
             val preferences = context.getSharedPreferences(FLOATING_TIMER_PREFS, Context.MODE_PRIVATE)
-            val editor = preferences.edit()
-                .putString("mode", values.getJSONObject("mode").getString("value"))
-                .putLong("duration", values.getJSONObject("duration").getLong("value"))
-                .putLong("base", values.getJSONObject("base").getLong("value"))
-                .putBoolean("running", false)
-                .putLong("anchor", 0L)
-            // x/y remain local to this device's screen.
-            if (!editor.commit()) throw IOException("悬浮计时器状态恢复失败")
+            if (version == 1) {
+                val editor = preferences.edit()
+                    .putString("mode", values.getJSONObject("mode").getString("value"))
+                    .putLong("duration", values.getJSONObject("duration").getLong("value"))
+                    .putLong("base", values.getJSONObject("base").getLong("value"))
+                    .putBoolean("running", false)
+                    .putLong("anchor", 0L)
+                if (!editor.commit()) throw IOException("悬浮计时器状态恢复失败")
+            } else {
+                restorePreferencesDocument(
+                    preferences,
+                    JSONObject().put("format", "SHIZI_PREFERENCES")
+                        .put("version", 1).put("values", values),
+                    clearExisting = true,
+                    skipDeviceLocal = false
+                )
+            }
         }
 
-        override fun rollback(context: Context, safetyRoot: File) {
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+
+        private fun writePreferences(context: Context, root: File, portable: Boolean) {
             val preferences = context.getSharedPreferences(FLOATING_TIMER_PREFS, Context.MODE_PRIVATE)
-            restorePreferencesDocument(
-                preferences,
-                JSONObject(readPayload(safetyRoot, FLOATING_TIMER_ENTRY)),
-                clearExisting = true,
-                skipDeviceLocal = false
-            )
+            val values = mutableMapOf<String, Any?>().apply { putAll(preferences.all) }
+            if (portable) {
+                val mode = values["mode"] as? String ?: "down"
+                val duration = (values["duration"] as? Number)?.toLong() ?: 0L
+                val base = (values["base"] as? Number)?.toLong() ?: duration
+                val running = values["running"] as? Boolean ?: false
+                val anchor = (values["anchor"] as? Number)?.toLong() ?: SystemClock.elapsedRealtime()
+                val elapsed = if (running) {
+                    (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L)
+                } else 0L
+                values["base"] = if (mode == "up") {
+                    (base + elapsed).coerceAtLeast(0L)
+                } else {
+                    (base - elapsed).coerceAtLeast(0L)
+                }
+                values["running"] = false
+                values["anchor"] = 0L
+                // Legacy overlay coordinates belong to this device's screen.
+                values.remove("x")
+                values.remove("y")
+            }
+            val encoded = JSONObject()
+            values.toSortedMap().forEach { (key, value) ->
+                encodeValue(value)?.let { encoded.put(key, it) }
+            }
+            writePayload(root, FLOATING_TIMER_ENTRY, JSONObject()
+                .put("format", "SHIZI_FLOATING_TIMER")
+                .put("version", 2)
+                .put("values", encoded)
+                .toString())
         }
     }
 
