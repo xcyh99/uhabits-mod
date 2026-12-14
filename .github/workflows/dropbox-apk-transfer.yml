@@ -1,0 +1,41 @@
+name: Temporary Dropbox APK transfer
+
+on:
+  push:
+    branches:
+      - temp/dropbox-apk-transfer
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-and-extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download original APK from Dropbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL='https://www.dropbox.com/scl/fi/hscp9e00132v502a30n6t/jishuqi.apk?rlkey=n5zals2p1zn0yvpi9lavyqnwy&dl=1'
+          curl --fail --location --retry 3 --retry-delay 2 "$URL" --output jishuqi.apk
+          test "$(stat -c%s jishuqi.apk)" -gt 1000000
+          file jishuqi.apk
+          unzip -tq jishuqi.apk
+      - name: Extract app resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p extracted
+          unzip -q jishuqi.apk 'res/*' 'assets/*' 'lib/*' -d extracted
+          zip -qr jishuqi-resources.zip extracted
+          ls -lh jishuqi.apk jishuqi-resources.zip
+      - name: Upload original APK and extracted resources
+        uses: actions/upload-artifact@v4
+        with:
+          name: dropbox-apk-transfer
+          path: |
+            jishuqi.apk
+            jishuji-resources.zip
+            jishuji-resources.zip
+          if-no-files-found: warn
+          retention-days: 3
