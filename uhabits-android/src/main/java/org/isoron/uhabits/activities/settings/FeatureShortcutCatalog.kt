@@ -60,6 +60,7 @@ object FeatureShortcutCatalog {
         BuiltIn("system:settings", "手机系统设置", "系统"),
 
         BuiltIn("timeRecords", "时间记录", "功能"),
+        BuiltIn("clickCounter", "计数器", "功能"),
         BuiltIn("puzzleGames", "游戏中心", "功能"),
         BuiltIn("floatingTimer", "悬浮计时器", "功能"),
         BuiltIn("desktopDoodle", "桌面涂鸦", "功能"),
@@ -257,13 +258,13 @@ object FeatureShortcutCatalog {
                     )
                 }
             }.getOrDefault(emptyList())
-            val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings", "digitalClockShortcutManagement") }
+            val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "clickCounter", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings", "digitalClockShortcutManagement") }
                 .map { Entry(it.key, it.title, "", it.category) }
             return (cached + directEntries).distinctBy { it.key }
         }
         // Weather is a direct built-in destination and remains available before the
         // full shortcut catalog has been scanned or its cache has been refreshed.
-        val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings") }
+        val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "clickCounter", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings") }
             .map { Entry(it.key, it.title, "", it.category) }
         return directEntries
     }
@@ -341,6 +342,7 @@ object FeatureShortcutCatalog {
             "pictureShortcutWidgetSettings" -> Intent(context, PictureShortcutWidgetSettingsActivity::class.java)
             "widgetRestore" -> Intent(context, org.isoron.uhabits.widgets.PictureWidgetRestoreActivity::class.java)
             "weatherForecast" -> Intent(context, org.isoron.uhabits.weather.WeatherDetailActivity::class.java)
+            "clickCounter" -> Intent(context, CounterActivity::class.java)
             else -> null
         }
         if (entry == null) return fallback?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
