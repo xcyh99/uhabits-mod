@@ -83,7 +83,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                 setOnClickListener {
                     val selected = state.getInt(key, defaultAction).coerceIn(0, 2)
                     AlertDialog.Builder(this@BigClockWidgetSettingsActivity)
-                        .setTitle("$label点击动作")
+                        .setTitle("${label}点击动作")
                         .setSingleChoiceItems(displayActions, selected) { dialog, which ->
                             state.edit().putInt(key, which).apply()
                             text = displayActionLabel(which)
