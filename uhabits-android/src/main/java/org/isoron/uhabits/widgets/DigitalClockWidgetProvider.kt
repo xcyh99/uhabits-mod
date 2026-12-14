@@ -57,14 +57,12 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             ).map { it.coerceAtLeast(0) }
             // Row height is a clipping viewport, never a font-size ceiling.
             // Both layout modes preserve the exact user-selected font size.
-            val hourSize = prefs.getFloat(
-                if (smartLayout) "digital_clock_hour_smart_size" else "digital_clock_hour_size",
-                48f
-            ).coerceIn(1f, 300f)
-            val minuteSize = prefs.getFloat(
-                if (smartLayout) "digital_clock_minute_smart_size" else "digital_clock_minute_size",
-                48f
-            ).coerceIn(1f, 300f)
+            val hourSize = if (smartLayout) {
+                prefs.getInt("digital_clock_hour_smart_size", 48).coerceIn(1, 300).toFloat()
+            } else prefs.getFloat("digital_clock_hour_size", 48f).coerceIn(1f, 300f)
+            val minuteSize = if (smartLayout) {
+                prefs.getInt("digital_clock_minute_smart_size", 48).coerceIn(1, 300).toFloat()
+            } else prefs.getFloat("digital_clock_minute_size", 48f).coerceIn(1f, 300f)
             val dateSize = prefs.getFloat("digital_clock_date_size", 15f).coerceIn(1f, 300f)
             views.setTextViewTextSize(R.id.digital_clock_time, android.util.TypedValue.COMPLEX_UNIT_SP, hourSize)
             views.setTextViewTextSize(R.id.digital_clock_minute, android.util.TypedValue.COMPLEX_UNIT_SP, minuteSize)
