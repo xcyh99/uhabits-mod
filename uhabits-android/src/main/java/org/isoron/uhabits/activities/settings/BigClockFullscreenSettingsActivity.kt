@@ -895,9 +895,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf { it.isNotBlank() } }.distinct().toMutableList()
             } catch (_: Exception) { mutableListOf() }
         }
+        val pinnedPauseSymbols = setOf("▲", "▼")
         fun savePauseSymbolHistory(items: List<String>) {
             val array = JSONArray()
-            items.distinct().take(16).forEach { array.put(it) }
+            items.asSequence().filter { it.isNotBlank() && it !in pinnedPauseSymbols }.distinct().take(16).forEach { array.put(it) }
             state.edit().putString(pauseSymbolHistoryKey, array.toString()).apply()
         }
         fun markerEditor(title: String, visibleKey: String, symbolKey: String, sizeKey: String, colorKey: String, alphaKey: String, offsetKey: String, defaultSymbol: String, defaultOffset: Int) {
@@ -905,10 +906,17 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             val historyItems = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             fun renderSymbolHistory() {
                 historyItems.removeAllViews()
-                readPauseSymbolHistory().forEach { item ->
-                    val chip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), 0, dp(3), 0); background = GradientDrawable().apply { setColor(controlSurface); cornerRadius = dp(5).toFloat(); setStroke(dp(1), controlStroke) } }
+                // Both defaults are permanently available; the current row's own
+                // default is first. They are not stored in or removable from history.
+                val orderedItems = listOf(defaultSymbol, if (defaultSymbol == "▲") "▼" else "▲") +
+                    readPauseSymbolHistory().filterNot { it in pinnedPauseSymbols }
+                orderedItems.distinct().forEach { item ->
+                    val pinned = item in pinnedPauseSymbols
+                    val chip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), 0, dp(if (pinned) 5 else 3), 0); background = GradientDrawable().apply { setColor(controlSurface); cornerRadius = dp(5).toFloat(); setStroke(dp(1), controlStroke) } }
                     chip.addView(TextView(this).apply { text = item; textSize = 16f; setTextColor(primary); gravity = Gravity.CENTER; setPadding(dp(3), 0, dp(3), 0); setOnClickListener { symbol.setText(item); symbol.setSelection(symbol.text.length) } }, LinearLayout.LayoutParams(-2, dp(30)))
-                    chip.addView(TextView(this).apply { text = "×"; textSize = 13f; setTextColor(secondary); gravity = Gravity.CENTER; setPadding(dp(4), 0, dp(3), 0); setOnClickListener { savePauseSymbolHistory(readPauseSymbolHistory().filterNot { it == item }); renderSymbolHistory() } }, LinearLayout.LayoutParams(dp(22), dp(30)))
+                    if (!pinned) {
+                        chip.addView(TextView(this).apply { text = "×"; textSize = 13f; setTextColor(secondary); gravity = Gravity.CENTER; setPadding(dp(4), 0, dp(3), 0); setOnClickListener { savePauseSymbolHistory(readPauseSymbolHistory().filterNot { it == item }); renderSymbolHistory() } }, LinearLayout.LayoutParams(dp(22), dp(30)))
+                    }
                     historyItems.addView(chip, LinearLayout.LayoutParams(-2, dp(30)).apply { marginEnd = dp(4) })
                 }
             }
