@@ -412,7 +412,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Fixed user-selected vertical scale; independent of changing digit content.
         val scaleKey = if (firstRow) KEY_FIRST_NATIVE_VERTICAL_SCALE else KEY_SECOND_NATIVE_VERTICAL_SCALE
         val widthKey = if (firstRow) KEY_FIRST_NATIVE_HORIZONTAL_SCALE else KEY_SECOND_NATIVE_HORIZONTAL_SCALE
-        view.scaleX = state.getInt(widthKey, 100).coerceIn(50, 500) / 100f
+        view.scaleX = state.getInt(widthKey, 118).coerceIn(50, 500) / 100f
         view.scaleY = state.getInt(scaleKey, 100).coerceIn(50, 150) / 100f
         val offsetKey = if (firstRow) KEY_FIRST_NATIVE_OFFSET else KEY_SECOND_NATIVE_OFFSET
         view.translationY = state.getInt(offsetKey, 0) * resources.displayMetrics.density
