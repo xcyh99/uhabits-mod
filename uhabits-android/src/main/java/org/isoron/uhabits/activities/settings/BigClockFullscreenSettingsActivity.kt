@@ -50,6 +50,19 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             migrateFloat(BigClockFullscreenActivity.KEY_FIRST_LETTER_SPACING, BigClockFullscreenActivity.KEY_FIRST_NATIVE_LETTER_SPACING, BigClockFullscreenActivity.KEY_FIRST_SMART_LETTER_SPACING)
             migrateFloat(BigClockFullscreenActivity.KEY_SECOND_LETTER_SPACING, BigClockFullscreenActivity.KEY_SECOND_NATIVE_LETTER_SPACING, BigClockFullscreenActivity.KEY_SECOND_SMART_LETTER_SPACING)
             migrateFloat(BigClockFullscreenActivity.KEY_THIRD_LETTER_SPACING, BigClockFullscreenActivity.KEY_THIRD_NATIVE_LETTER_SPACING, BigClockFullscreenActivity.KEY_THIRD_SMART_LETTER_SPACING)
+            fun migrateNativeWidthScale(prefix: String, nativeKey: String) {
+                if (!state.contains(nativeKey)) {
+                    edit.putInt(
+                        nativeKey,
+                        state.getInt("fullscreen_${prefix}_smart_digit_width_scale", 118)
+                            .coerceIn(50, 150)
+                    )
+                }
+                edit.remove("fullscreen_${prefix}_smart_digit_width_scale")
+            }
+            migrateNativeWidthScale("first", BigClockFullscreenActivity.KEY_FIRST_NATIVE_HORIZONTAL_SCALE)
+            migrateNativeWidthScale("second", BigClockFullscreenActivity.KEY_SECOND_NATIVE_HORIZONTAL_SCALE)
+            migrateNativeWidthScale("third", BigClockFullscreenActivity.KEY_THIRD_NATIVE_HORIZONTAL_SCALE)
             edit.apply()
         }
         val density = resources.displayMetrics.density
@@ -109,8 +122,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             profileStore.edit().putStringSet("names", names)
                 .putString("profile:$name", captureProfile()).apply()
         }
-        fun applyProfile(name: String) {
-            val raw = profileStore.getString("profile:$name", null) ?: return
+        fun restoreSnapshot(raw: String) {
             val snapshot = JSONObject(raw)
             val edit = state.edit()
             state.all.keys.filter { it.startsWith("fullscreen_") }.forEach { edit.remove(it) }
@@ -134,6 +146,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             edit.apply()
             recreate()
+        }
+        fun applyProfile(name: String) {
+            val raw = profileStore.getString("profile:$name", null) ?: return
+            restoreSnapshot(raw)
         }
         fun askProfileName(title: String, initial: String = "", onDone: (String) -> Unit) {
             val input = EditText(this).apply {
@@ -248,8 +264,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
 
         var sectionContainer: LinearLayout = root
         val sectionBorders = mutableMapOf<String, GradientDrawable>()
-        val smartModeControls = mutableListOf<android.view.View>()
-        val nativeModeControls = mutableListOf<android.view.View>()
         fun setControlEnabled(view: android.view.View, enabled: Boolean) {
             fun setEnabledTree(node: android.view.View) {
                 node.isEnabled = enabled
@@ -261,7 +275,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             // Apply dimming once at the tracked control root; child alpha is inherited.
             view.alpha = if (enabled) 1f else 0.38f
         }
-        fun refreshModeControls() = Unit
         fun beginSection(title: String, description: String, colorKey: String, defaultColor: Int = 0xFFBDBDBD.toInt()) {
             val borderDrawable = GradientDrawable().apply {
                 setColor(if (dark) 0xFF23262C.toInt() else Color.WHITE)
@@ -393,6 +406,26 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 })
             }
             valueLabel.text = "纵向比例：${seek.progress + 50}%（100%为原始高度）"
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
+        }
+
+        fun addNativeHorizontalScaleControl(title: String, scaleKey: String) {
+            val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            addInlineHeading(title, valueLabel)
+            val seek = SeekBar(this).apply {
+                max = 100
+                progress = state.getInt(scaleKey, 100).coerceIn(50, 150) - 50
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        val percent = progress + 50
+                        valueLabel.text = "字形横向比例：${percent}%（100%为原始宽度）"
+                        state.edit().putInt(scaleKey, percent).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            valueLabel.text = "字形横向比例：${seek.progress + 50}%（100%为原始宽度）"
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
@@ -694,9 +727,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             if (!state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)) return
             val verticalKey = "fullscreen_" + rowPrefix + "_smart_vertical_padding"
             val spacingKey = "fullscreen_" + rowPrefix + "_smart_digit_spacing_weight"
-            val widthKey = "fullscreen_" + rowPrefix + "_smart_digit_width_scale"
             val verticalLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
-            smartModeControls.add(addInlineHeading("智能适配上下留白", verticalLabel))
+            addInlineHeading("智能适配上下留白", verticalLabel)
             val verticalSeek = SeekBar(this).apply {
                 max = 25
                 progress = state.getInt(verticalKey, 0).coerceIn(0, 25)
@@ -711,9 +743,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             verticalLabel.text = String.format("上下留白：%d%%", verticalSeek.progress)
             sectionContainer.addView(verticalSeek, LinearLayout.LayoutParams(-1, dp(24)))
-            smartModeControls.add(verticalSeek)
             val spacingLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
-            smartModeControls.add(addInlineHeading("数字间距权重", spacingLabel))
+            addInlineHeading("数字间距权重", spacingLabel)
             val spacingSeek = SeekBar(this).apply {
                 max = 120
                 progress = state.getInt(spacingKey, 100).coerceIn(-20, 100) + 20
@@ -729,25 +760,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             spacingLabel.text = String.format("数字间距权重：%d%%", spacingSeek.progress - 20)
             sectionContainer.addView(spacingSeek, LinearLayout.LayoutParams(-1, dp(24)))
-            smartModeControls.add(spacingSeek)
-            val widthLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
-            smartModeControls.add(addInlineHeading("字形横向比例", widthLabel))
-            val widthSeek = SeekBar(this).apply {
-                max = 450
-                progress = state.getInt(widthKey, 118).coerceIn(50, 500) - 50
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        val v = progress + 50
-                        widthLabel.text = String.format("字形横向比例：%d%%", v)
-                        state.edit().putInt(widthKey, v).apply()
-                    }
-                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-                })
-            }
-            widthLabel.text = String.format("字形横向比例：%d%%", widthSeek.progress + 50)
-            sectionContainer.addView(widthSeek, LinearLayout.LayoutParams(-1, dp(24)))
-            smartModeControls.add(widthSeek)
         }
 
         // Global fullscreen options share the same collapsible card layout as the three digit rows.
@@ -914,7 +926,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
         val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
-        if (smartMode) addSmartAdaptControls("first") else addVerticalScaleControl("第一行纵向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
+        if (smartMode) addSmartAdaptControls("first") else {
+            addVerticalScaleControl("第一行纵向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
+            addNativeHorizontalScaleControl("第一行字形横向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_HORIZONTAL_SCALE)
+        }
         addBoundsDebugControl("显示第一行空间边框（白色）", BigClockFullscreenActivity.KEY_FIRST_BOUNDS_DEBUG)
         addFontControl("第一行字体大小", if (smartMode) BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE else BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE, if (smartMode) BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE else BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE)
         if (!smartMode) addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_NATIVE_OFFSET)
@@ -926,7 +941,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addOutlineControls("启用第一行字体描边", BigClockFullscreenActivity.KEY_FIRST_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_WIDTH)
         beginSection("第二行设置", "独立控制第二行，字号可与第一行同步", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
-        if (smartMode) addSmartAdaptControls("second") else addVerticalScaleControl("第二行纵向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
+        if (smartMode) addSmartAdaptControls("second") else {
+            addVerticalScaleControl("第二行纵向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
+            addNativeHorizontalScaleControl("第二行字形横向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_HORIZONTAL_SCALE)
+        }
         addBoundsDebugControl("显示第二行空间边框（白色）", BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
         addFontControl("第二行字体大小", if (smartMode) BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE else BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE, if (smartMode) BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE else BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE)
         if (!smartMode) addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_NATIVE_OFFSET)
@@ -938,7 +956,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addOutlineControls("启用第二行字体描边", BigClockFullscreenActivity.KEY_SECOND_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_WIDTH)
         beginSection("第三行设置", "独立控制底部第三行", BigClockFullscreenActivity.KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
-        if (smartMode) addSmartAdaptControls("third") else addVerticalScaleControl("第三行纵向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
+        if (smartMode) addSmartAdaptControls("third") else {
+            addVerticalScaleControl("第三行纵向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
+            addNativeHorizontalScaleControl("第三行字形横向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_HORIZONTAL_SCALE)
+        }
         addBoundsDebugControl("显示第三行空间边框（白色）", BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
         sectionContainer.addView(TextView(this).apply {
             text = "字体大小（10–100 sp）"
@@ -979,7 +1000,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             textSize = 12f
             isAllCaps = false
             setOnClickListener {
-                state.edit()
+                androidx.appcompat.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
+                    .setTitle("恢复默认设置？")
+                    .setMessage("当前全屏设置将恢复默认值。为防止误操作，恢复前会自动保存当前设置，之后可以撤销。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("确认恢复") { _, _ ->
+                        profileStore.edit().putString("undo_last_reset", captureProfile()).apply()
+                        state.edit()
                     .remove(BigClockFullscreenActivity.KEY_FIRST_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE)
@@ -1016,7 +1043,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_THIRD_OUTLINE_WIDTH)
                     .remove(BigClockFullscreenActivity.KEY_SYNC_SIZE)
                     .remove(BigClockFullscreenActivity.KEY_SMART_ADAPT)
+                    .remove(BigClockFullscreenActivity.KEY_SMART_ADAPT_STRATEGY)
                     .remove(BigClockFullscreenActivity.KEY_SMART_HORIZONTAL_PADDING)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_NATIVE_HORIZONTAL_SCALE)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_NATIVE_HORIZONTAL_SCALE)
+                    .remove(BigClockFullscreenActivity.KEY_THIRD_NATIVE_HORIZONTAL_SCALE)
                     .remove("fullscreen_first_smart_vertical_padding")
                     .remove("fullscreen_second_smart_vertical_padding")
                     .remove("fullscreen_third_smart_vertical_padding")
@@ -1060,9 +1091,28 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_SIZE_THIRD)
                     .remove(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR)
                     .apply()
-                recreate()
+                        recreate()
+                    }.show()
             }
         }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
+        root.addView(Button(this).apply {
+            text = "撤销上次恢复"
+            textSize = 12f
+            isAllCaps = false
+            visibility = if (profileStore.contains("undo_last_reset")) android.view.View.VISIBLE else android.view.View.GONE
+            setOnClickListener {
+                val raw = profileStore.getString("undo_last_reset", null) ?: return@setOnClickListener
+                androidx.appcompat.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
+                    .setTitle("撤销恢复默认？")
+                    .setMessage("将还原恢复默认之前保存的全屏设置，并覆盖当前设置。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("确认撤销") { _, _ ->
+                        profileStore.edit().remove("undo_last_reset").apply()
+                        restoreSnapshot(raw)
+                    }
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(5) })
         setContentView(android.widget.ScrollView(this).apply {
             isFillViewport = true
             addView(root)
