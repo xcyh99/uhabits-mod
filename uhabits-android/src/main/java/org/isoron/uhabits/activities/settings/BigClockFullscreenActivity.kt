@@ -167,6 +167,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         var outlineWidthPx: Float = 0f
 
         override fun onDraw(canvas: android.graphics.Canvas) {
+            if (state.getBoolean(KEY_SMART_ADAPT, true) && !text.isNullOrEmpty()) {
+                drawSmartDigits(canvas, this, 2, outlineEnabled, outlineColor, outlineWidthPx)
+                return
+            }
             val value = text?.toString().orEmpty()
             if (value.isEmpty() || width <= 0 || height <= 0) return
 
@@ -285,7 +289,37 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             super.onMeasure(exactWidth, exactHeight)
         }
 
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            if (state.getBoolean(KEY_SMART_ADAPT, true) && parent is FrameLayout) {
+                val frame = parent as FrameLayout
+                val w = frame.measuredWidth.takeIf { it > 0 } ?: MeasureSpec.getSize(widthMeasureSpec)
+                val h = frame.measuredHeight.takeIf { it > 0 } ?: MeasureSpec.getSize(heightMeasureSpec)
+                if (w > 0 && h > 0) {
+                    super.onMeasure(
+                        MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
+                    )
+                    return
+                }
+            }
+            val value = text?.toString().orEmpty()
+            val metrics = paint.fontMetrics
+            val spacingExtra = (value.length - 1).coerceAtLeast(0) * paint.textSize * letterSpacing
+            val desiredWidth = kotlin.math.ceil((paint.measureText(value) + spacingExtra).toDouble()).toInt()
+                .plus(paddingLeft + paddingRight).coerceAtLeast(suggestedMinimumWidth)
+            val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
+                .plus(paddingTop + paddingBottom).coerceAtLeast(suggestedMinimumHeight)
+            super.onMeasure(
+                MeasureSpec.makeMeasureSpec(desiredWidth, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(desiredHeight, MeasureSpec.EXACTLY)
+            )
+        }
+
         override fun onDraw(canvas: android.graphics.Canvas) {
+            if (state.getBoolean(KEY_SMART_ADAPT, true) && !text.isNullOrEmpty()) {
+                drawSmartDigits(canvas, this, 0, outlineEnabled, outlineColor, outlineWidthPx)
+                return
+            }
             if (outlineEnabled && outlineWidthPx > 0f && !text.isNullOrEmpty()) {
                 val p = paint
                 val oldColor = p.color
@@ -309,6 +343,79 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 super.onDraw(canvas)
             }
         }
+    }
+
+    private fun drawSmartDigits(
+        canvas: android.graphics.Canvas,
+        view: TextView,
+        rowIndex: Int,
+        outlineEnabled: Boolean,
+        outlineColor: Int,
+        outlineWidthPx: Float
+    ) {
+        val value = view.text?.toString().orEmpty()
+        if (value.isEmpty() || view.width <= 0 || view.height <= 0) return
+        val density = resources.displayMetrics.density
+        val prefix = when (rowIndex) { 0 -> "first"; 1 -> "second"; else -> "third" }
+        val verticalPercent = state.getInt("fullscreen_" + prefix + "_smart_vertical_padding", 0).coerceIn(0, 25)
+        val spacingWeight = state.getInt("fullscreen_" + prefix + "_smart_digit_spacing_weight", 100).coerceIn(-20, 100) / 100f
+        val widthRatio = state.getInt("fullscreen_" + prefix + "_smart_digit_width_scale", 118).coerceIn(50, 500) / 100f
+        val horizontalPadding = state.getInt(KEY_SMART_HORIZONTAL_PADDING, 7).coerceIn(-20, 20) * density
+        val p = android.graphics.Paint(view.paint).apply { textAlign = android.graphics.Paint.Align.LEFT }
+        val availableWidth = (view.width - 2f * horizontalPadding).coerceAtLeast(1f)
+        val availableHeight = (view.height * (1f - verticalPercent / 100f)).coerceAtLeast(1f)
+        val metrics = p.fontMetrics
+        val heightScale = (availableHeight / (metrics.descent - metrics.ascent).coerceAtLeast(1f)).coerceAtMost(1f)
+        p.textSize *= heightScale
+        val baseSize = p.textSize
+        val baseGapDp = when (value.length) { 2 -> 0.4f; 3 -> 0.3f; 4 -> 0.2f; else -> 0f }
+        fun widths(): List<Float> = value.map { p.measureText(it.toString()) }
+        fun gaps(ws: List<Float>): List<Float> = (0 until (ws.size - 1).coerceAtLeast(0)).map { i ->
+            if (spacingWeight >= 0f) baseGapDp * spacingWeight * density
+            else -((ws[i] + ws[i + 1]) / 2f) * -spacingWeight
+        }
+        p.textScaleX = widthRatio
+        var ws = widths()
+        var gs = gaps(ws)
+        var total = ws.sum() + gs.sum()
+        if (total > availableWidth) {
+            var lo = 0.05f
+            var hi = p.textScaleX
+            repeat(24) {
+                val mid = (lo + hi) / 2f
+                p.textScaleX = mid
+                val candidate = widths()
+                if (candidate.sum() + gaps(candidate).sum() <= availableWidth) lo = mid else hi = mid
+            }
+            p.textScaleX = lo
+            ws = widths()
+            gs = gaps(ws)
+            total = ws.sum() + gs.sum()
+        }
+        val x0 = (view.width - total) / 2f
+        val fm = p.fontMetrics
+        val baseline = view.height / 2f - (fm.ascent + fm.descent) / 2f
+        val save = canvas.save()
+        canvas.clipRect(0f, 0f, view.width.toFloat(), view.height.toFloat())
+        var x = x0
+        value.forEachIndexed { index, ch ->
+            if (outlineEnabled && outlineWidthPx > 0f) {
+                val stroke = android.graphics.Paint(p).apply {
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeJoin = android.graphics.Paint.Join.ROUND
+                    strokeWidth = outlineWidthPx
+                    color = Color.argb(
+                        Color.alpha(outlineColor) * Color.alpha(p.color) / 255,
+                        Color.red(outlineColor), Color.green(outlineColor), Color.blue(outlineColor)
+                    )
+                }
+                canvas.drawText(ch.toString(), x, baseline, stroke)
+            }
+            canvas.drawText(ch.toString(), x, baseline, p)
+            x += ws[index] + gs.getOrElse(index) { 0f }
+        }
+        canvas.restoreToCount(save)
+        p.textSize = baseSize
     }
 
     private fun watermarkLayoutParams() = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
@@ -401,19 +508,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val availableHeight = (container.height - container.paddingTop - container.paddingBottom).toFloat().coerceAtLeast(1f)
         val sx = availableWidth / view.width.toFloat()
         val sy = availableHeight / view.height.toFloat()
-        val displayMode = state.getInt(
-            if (firstRow) KEY_FIRST_DISPLAY_MODE else KEY_SECOND_DISPLAY_MODE, 0
-        ).coerceIn(0, 3)
-        val scaleX: Float
-        val scaleY: Float
-        when (displayMode) {
-            1 -> { scaleX = sx; scaleY = sy } // 拉伸铺满
-            2 -> { val s = minOf(sx, sy); scaleX = s; scaleY = s } // 完全适应
-            3 -> { val s = maxOf(sx, sy); scaleX = s; scaleY = s } // 居中剪裁
-            else -> { scaleX = 1f; scaleY = 1f } // 原始尺寸
+        if (state.getBoolean(KEY_SMART_ADAPT, true)) {
+            view.scaleX = 1f
+            view.scaleY = 1f
+        } else {
+            view.scaleX = 1f
+            view.scaleY = 1f
         }
-        view.scaleX = scaleX.coerceAtLeast(0.01f)
-        view.scaleY = scaleY.coerceAtLeast(0.01f)
         val offsetKey = if (firstRow) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET
         view.translationY = state.getInt(offsetKey, 0) * resources.displayMetrics.density
     }
@@ -478,7 +579,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         seconds.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
         applyTypeface(seconds, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
         seconds.letterSpacing = state.getFloat(KEY_THIRD_LETTER_SPACING, 0f).coerceIn(-0.5f, 0.5f)
-        seconds.displayMode = state.getInt(KEY_THIRD_DISPLAY_MODE, 0).coerceIn(0, 3)
+        seconds.displayMode = 0
         seconds.rowHeightFraction = 1f
         seconds.verticalOffsetPx = state.getInt(KEY_THIRD_OFFSET, 0) * resources.displayMetrics.density
         seconds.outlineEnabled = state.getBoolean(KEY_THIRD_OUTLINE_ENABLED, false)
