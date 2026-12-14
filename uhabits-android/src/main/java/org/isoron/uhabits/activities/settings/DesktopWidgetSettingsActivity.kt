@@ -260,6 +260,9 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         section("显示设置", "通用外观设置，两层共用")
         actionCard("字体与日期字号", "数字字体家族共用；日期字号保持原设置") { showFontSettingsDialog() }
         actionCard("白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
+        actionCard("日期排版设置", "日期星期的字符间距与横向变形保持通用，不随原生层或智能层切换") {
+            showRowSpacingSettings("date", "第三行 · 日期星期")
+        }
         actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
 
         section("颜色与效果")
