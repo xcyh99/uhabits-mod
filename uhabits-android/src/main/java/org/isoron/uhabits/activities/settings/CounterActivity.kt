@@ -73,7 +73,7 @@ class CounterActivity : Activity() {
                 getSystemService(VIBRATOR_SERVICE) as Vibrator
             }
             if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createOneShot(180, VibrationEffect.DEFAULT_AMPLITUDE))
-            else @Suppress("DEPRECATION") vibrator.vibrate(180)
+            else vibrator.vibrate(180)
         }
     }
 
