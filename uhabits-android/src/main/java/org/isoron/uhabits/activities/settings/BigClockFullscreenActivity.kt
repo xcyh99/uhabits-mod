@@ -600,6 +600,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.digitWidthScaleOverride = state.getInt(
             "fullscreen_" + prefix + "_smart_digit_width_scale", 118
         ).coerceIn(50, 500) / 100f
+        val letterSpacingKey = when (rowIndex) {
+            0 -> KEY_FIRST_LETTER_SPACING
+            1 -> KEY_SECOND_LETTER_SPACING
+            else -> KEY_THIRD_LETTER_SPACING
+        }
+        view.letterSpacingOverride = state.getFloat(letterSpacingKey, 0f).coerceIn(-0.5f, 0.5f)
         view.horizontalPaddingOverride = state.getInt(
             KEY_SMART_HORIZONTAL_PADDING, 7
         ).coerceIn(-20, 20).toFloat()
