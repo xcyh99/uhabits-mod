@@ -20,7 +20,7 @@ import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 
-/** Independent appearance controls for the two main rows in fullscreen mode. */
+/** Independent appearance controls for all three fullscreen rows. */
 class BigClockFullscreenSettingsActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE) }
 
