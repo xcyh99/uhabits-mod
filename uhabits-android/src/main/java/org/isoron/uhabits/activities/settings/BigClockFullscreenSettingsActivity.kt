@@ -766,6 +766,24 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 recreate()
             }
         })
+        if (state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)) {
+            val strategyLabel = TextView(this).apply {
+                textSize = 12f
+                setTextColor(secondary)
+                text = "智能适配策略"
+            }
+            sectionContainer.addView(strategyLabel)
+            sectionContainer.addView(Spinner(this).apply {
+                adapter = uniformSpinnerAdapter(listOf("自动判断（推荐）", "始终静态精调", "始终动态锁定"))
+                setSelection(state.getInt(BigClockFullscreenActivity.KEY_SMART_ADAPT_STRATEGY, 0).coerceIn(0, 2))
+                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                        state.edit().putInt(BigClockFullscreenActivity.KEY_SMART_ADAPT_STRATEGY, position).apply()
+                    }
+                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                }
+            }, LinearLayout.LayoutParams(-1, dp(32)))
+        }
         sectionContainer.addView(CheckBox(this).apply {
             text = "第一行、第二行字号同步"
             textSize = 12f
