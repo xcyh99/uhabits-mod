@@ -872,11 +872,35 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             cell.addView(spinner, LinearLayout.LayoutParams(-1, dp(30)))
             touchActions.addView(cell, LinearLayout.LayoutParams(0, dp(47), 1f))
         }
-        addTouchActionSelector("首上", BigClockFullscreenActivity.KEY_TOUCH_FIRST_UPPER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
-        addTouchActionSelector("首下", BigClockFullscreenActivity.KEY_TOUCH_FIRST_LOWER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
+        addTouchActionSelector("一上", BigClockFullscreenActivity.KEY_TOUCH_FIRST_UPPER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
+        addTouchActionSelector("一下", BigClockFullscreenActivity.KEY_TOUCH_FIRST_LOWER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
         addTouchActionSelector("第二", BigClockFullscreenActivity.KEY_TOUCH_SECOND_ACTION, BigClockFullscreenActivity.KEY_TAP_SECOND_ROW, true)
         addTouchActionSelector("第三", BigClockFullscreenActivity.KEY_TOUCH_THIRD_ACTION, BigClockFullscreenActivity.KEY_TAP_THIRD_ROW, false)
         sectionContainer.addView(touchActions, LinearLayout.LayoutParams(-1, dp(48)))
+        sectionContainer.addView(CheckBox(this).apply {
+            text = "显示橙色暂停三角形"
+            textSize = 12f
+            setTextColor(primary)
+            minHeight = dp(30)
+            minimumHeight = dp(30)
+            setPadding(0, 0, 0, 0)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_PAUSE_MARKERS_ENABLED, true)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_PAUSE_MARKERS_ENABLED, checked).apply()
+            }
+        })
+        sectionContainer.addView(CheckBox(this).apply {
+            text = "暂停时数字变暗"
+            textSize = 12f
+            setTextColor(primary)
+            minHeight = dp(30)
+            minimumHeight = dp(30)
+            setPadding(0, 0, 0, 0)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_DIM_DIGITS_WHEN_PAUSED, false)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_DIM_DIGITS_WHEN_PAUSED, checked).apply()
+            }
+        })
 
         val horizontalPaddingLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
         val horizontalPaddingSeek = SeekBar(this).apply {
