@@ -784,9 +784,9 @@ internal object FullBackupModuleRegistry {
     }
 
     /**
-     * Multi-floating-clock appearance/configuration. Window coordinates are
-     * device-specific and visibility is always restored as hidden, preventing
-     * an imported backup from unexpectedly creating overlay windows.
+     * Complete multi-floating-clock configuration, including per-clock window
+     * coordinates and visibility. The user's saved overlay state is preserved
+     * exactly as part of the full backup.
      */
     private object FloatingTimerMultiModule : FullBackupModule {
         private const val ENTRY = "modules/floating_timer_multi.json"
@@ -797,13 +797,9 @@ internal object FullBackupModuleRegistry {
 
         override fun export(context: Context, stagingRoot: File) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            // Keep every persisted value: positions, visibility, appearance,
+            // typography, sizing, interaction and group/mode assignments.
             val values = mutableMapOf<String, Any?>().apply { putAll(prefs.all) }
-            values.keys.filter { key ->
-                key == "global_default_x" || key == "global_default_y" ||
-                    Regex("^clock_.+_(x|y)$").matches(key)
-            }.forEach { values.remove(it) }
-            values.keys.filter { it.startsWith("clock_") && it.endsWith("_visible") }
-                .forEach { values[it] = false }
             val encoded = JSONObject()
             values.toSortedMap().forEach { (key, value) ->
                 encodeValue(value)?.let { encoded.put(key, it) }
@@ -973,9 +969,6 @@ internal object FullBackupModuleRegistry {
                 }
                 values["running"] = false
                 values["anchor"] = 0L
-                // Legacy overlay coordinates belong to this device's screen.
-                values.remove("x")
-                values.remove("y")
             }
             val encoded = JSONObject()
             values.toSortedMap().forEach { (key, value) ->
