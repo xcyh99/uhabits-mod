@@ -270,26 +270,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // If AT_MOST were honored here, TextView would clip the glyph internally;
         // translating the view could never reveal the already-clipped portion.
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            val value = text?.toString().orEmpty()
-            val metrics = paint.fontMetrics
-            val spacingExtra = (value.length - 1).coerceAtLeast(0) * paint.textSize * letterSpacing
-            val desiredWidth = kotlin.math.ceil((paint.measureText(value) + spacingExtra).toDouble()).toInt()
-                .plus(paddingLeft + paddingRight)
-                .coerceAtLeast(suggestedMinimumWidth)
-            val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
-                .plus(paddingTop + paddingBottom)
-                .coerceAtLeast(suggestedMinimumHeight)
-
-            // Preserve the natural glyph bounds, but let TextView perform its
-            // normal measurement so its internal text Layout is initialized.
-            // Calling setMeasuredDimension() directly skips that initialization;
-            // super.onDraw() can then have no text layout to render.
-            val exactWidth = MeasureSpec.makeMeasureSpec(desiredWidth, MeasureSpec.EXACTLY)
-            val exactHeight = MeasureSpec.makeMeasureSpec(desiredHeight, MeasureSpec.EXACTLY)
-            super.onMeasure(exactWidth, exactHeight)
-        }
-
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             if (state.getBoolean(KEY_SMART_ADAPT, true) && parent is FrameLayout) {
                 val frame = parent as FrameLayout
                 val w = frame.measuredWidth.takeIf { it > 0 } ?: MeasureSpec.getSize(widthMeasureSpec)
@@ -306,9 +286,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val metrics = paint.fontMetrics
             val spacingExtra = (value.length - 1).coerceAtLeast(0) * paint.textSize * letterSpacing
             val desiredWidth = kotlin.math.ceil((paint.measureText(value) + spacingExtra).toDouble()).toInt()
-                .plus(paddingLeft + paddingRight).coerceAtLeast(suggestedMinimumWidth)
+                .plus(paddingLeft + paddingRight)
+                .coerceAtLeast(suggestedMinimumWidth)
             val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
-                .plus(paddingTop + paddingBottom).coerceAtLeast(suggestedMinimumHeight)
+                .plus(paddingTop + paddingBottom)
+                .coerceAtLeast(suggestedMinimumHeight)
+            // Keep native glyph bounds and initialize TextView's internal text Layout.
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(desiredWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(desiredHeight, MeasureSpec.EXACTLY)
