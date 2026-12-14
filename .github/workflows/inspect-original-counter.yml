@@ -1,0 +1,47 @@
+name: Inspect original counter APK
+on:
+  push:
+    branches:
+      - 116.6-original-counter
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install APK inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool jadx
+      - name: Download original APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49422178267 -n dropbox-apk-transfer -D original
+          find original -maxdepth 3 -type f -printf '%p %s bytes\\n'
+          APK="$(find original -type f -name '*.apk' | head -1)"
+          test -n "$APK"
+          mkdir decoded
+          apktool d -f "$APK" -o decoded/apktool
+          jadx --show-bad-code -d decoded/jadx "$APK"
+      - name: Extract counter-related source and resource references
+        run: |
+          mkdir -p report
+          grep -RniE 'counter|click|reset|mute|vibrat|theme' decoded/jadx --include='*.java' --include='*.xml' > report/counter-hits.txt || true
+          find decoded/apktool/res -type f | sort > report/resource-files.txt
+          du -ah decoded/apktool/res | sort -h | tail -60 > report/largest-resources.txt
+          cp -a decoded/apktool/res report/res
+          mkdir -p report/jadx-counter
+          grep -RilE 'counter|clickcounter|click_counter' decoded/jadx --include='*.java' | head -100 | while read f; do cp --parents "$f" report/jadx-counter/; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-counter-decoded
+          path: report/
+          retention-days: 3
