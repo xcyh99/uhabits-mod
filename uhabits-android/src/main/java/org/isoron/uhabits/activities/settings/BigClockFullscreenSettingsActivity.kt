@@ -887,8 +887,32 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 state.edit().putBoolean(BigClockFullscreenActivity.KEY_PAUSE_MARKERS_ENABLED, checked).apply()
             }
         })
+        val pauseSymbolHistoryKey = "fullscreen_pause_symbol_history"
+        fun readPauseSymbolHistory(): MutableList<String> {
+            val raw = state.getString(pauseSymbolHistoryKey, null) ?: return mutableListOf()
+            return try {
+                val array = JSONArray(raw)
+                (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf { it.isNotBlank() } }.distinct().toMutableList()
+            } catch (_: Exception) { mutableListOf() }
+        }
+        fun savePauseSymbolHistory(items: List<String>) {
+            val array = JSONArray()
+            items.distinct().take(16).forEach { array.put(it) }
+            state.edit().putString(pauseSymbolHistoryKey, array.toString()).apply()
+        }
         fun markerEditor(title: String, visibleKey: String, symbolKey: String, sizeKey: String, colorKey: String, alphaKey: String, offsetKey: String, defaultSymbol: String, defaultOffset: Int) {
             val symbol = EditText(this).apply { setSingleLine(true); setText(state.getString(symbolKey, defaultSymbol)); hint = "图案或表情符号"; textSize = 14f; setTextColor(primary) }
+            val historyItems = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            fun renderSymbolHistory() {
+                historyItems.removeAllViews()
+                readPauseSymbolHistory().forEach { item ->
+                    val chip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(5), 0, dp(3), 0); background = GradientDrawable().apply { setColor(controlSurface); cornerRadius = dp(5).toFloat(); setStroke(dp(1), controlStroke) } }
+                    chip.addView(TextView(this).apply { text = item; textSize = 16f; setTextColor(primary); gravity = Gravity.CENTER; setPadding(dp(3), 0, dp(3), 0); setOnClickListener { symbol.setText(item); symbol.setSelection(symbol.text.length) } }, LinearLayout.LayoutParams(-2, dp(30)))
+                    chip.addView(TextView(this).apply { text = "×"; textSize = 13f; setTextColor(secondary); gravity = Gravity.CENTER; setPadding(dp(4), 0, dp(3), 0); setOnClickListener { savePauseSymbolHistory(readPauseSymbolHistory().filterNot { it == item }); renderSymbolHistory() } }, LinearLayout.LayoutParams(dp(22), dp(30)))
+                    historyItems.addView(chip, LinearLayout.LayoutParams(-2, dp(30)).apply { marginEnd = dp(4) })
+                }
+            }
+            renderSymbolHistory()
             val size = SeekBar(this).apply { max = 152; progress = state.getInt(sizeKey, 40).coerceIn(8, 160) - 8 }
             val alpha = SeekBar(this).apply { max = 100; progress = state.getInt(alphaKey, 100).coerceIn(0, 100) }
             val offset = SeekBar(this).apply { max = 200; progress = state.getInt(offsetKey, defaultOffset).coerceIn(-100, 100) + 100 }
@@ -923,6 +947,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0)
                 addView(TextView(this@BigClockFullscreenSettingsActivity).apply { text = "图案"; textSize = 11f; setTextColor(secondary) })
                 addView(symbol, LinearLayout.LayoutParams(-1, dp(36)))
+                addView(TextView(this@BigClockFullscreenSettingsActivity).apply { text = "历史记录（上下标记共用，点符号选用，× 删除）"; textSize = 10f; setTextColor(secondary); setPadding(0, dp(3), 0, 0) })
+                addView(android.widget.HorizontalScrollView(this@BigClockFullscreenSettingsActivity).apply { isHorizontalScrollBarEnabled = false; addView(historyItems) }, LinearLayout.LayoutParams(-1, dp(34)))
                 addView(control("大小", sizeText, size)); addView(control("透明度", alphaText, alpha)); addView(control("上下位置", offsetText, offset))
                 addView(LinearLayout(this@BigClockFullscreenSettingsActivity).apply {
                     gravity = Gravity.CENTER_VERTICAL
@@ -932,7 +958,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(title + "设置").setView(editor)
                 .setNegativeButton("取消", null).setPositiveButton("保存") { _, _ ->
-                    state.edit().putString(symbolKey, symbol.text.toString().trim().ifEmpty { defaultSymbol })
+                    val chosenSymbol = symbol.text.toString().trim().ifEmpty { defaultSymbol }
+                    val history = readPauseSymbolHistory()
+                    savePauseSymbolHistory(listOf(chosenSymbol) + history.filterNot { it == chosenSymbol })
+                    state.edit().putString(symbolKey, chosenSymbol)
                         .putInt(sizeKey, size.progress + 8).putInt(colorKey, picked)
                         .putInt(alphaKey, alpha.progress).putInt(offsetKey, offset.progress - 100).apply()
                 }.show()
