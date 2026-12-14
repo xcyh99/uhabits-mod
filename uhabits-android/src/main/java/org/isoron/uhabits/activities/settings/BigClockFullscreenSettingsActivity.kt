@@ -60,9 +60,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 }
                 edit.remove(nativeKey)
             }
-            restoreSmartWidthScale("first", BigClockFullscreenActivity.KEY_FIRST_NATIVE_HORIZONTAL_SCALE)
-            restoreSmartWidthScale("second", BigClockFullscreenActivity.KEY_SECOND_NATIVE_HORIZONTAL_SCALE)
-            restoreSmartWidthScale("third", BigClockFullscreenActivity.KEY_THIRD_NATIVE_HORIZONTAL_SCALE)
+            restoreSmartWidthScale("first", "fullscreen_first_native_horizontal_scale")
+            restoreSmartWidthScale("second", "fullscreen_second_native_horizontal_scale")
+            restoreSmartWidthScale("third", "fullscreen_third_native_horizontal_scale")
             edit.apply()
         }
         val density = resources.displayMetrics.density
@@ -448,7 +448,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
 
         fun addSegmentControl(title: String, segmentKey: String, defaultSegment: Int) {
-            val choices = listOf("第一段", "第二段", "第三段")
+            val choices = listOf("时", "分", "秒")
             val spinner = Spinner(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 0, 0, 0)
