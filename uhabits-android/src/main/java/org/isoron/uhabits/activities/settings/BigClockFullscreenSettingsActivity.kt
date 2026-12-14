@@ -238,7 +238,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(3), 0, dp(3))
         })
         root.addView(TextView(this).apply {
-            text = "三行分别设置显示内容、字号、颜色和显示方式。"
+            text = "三行分别设置显示内容、字号、纵向比例、颜色等。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(6))
@@ -373,6 +373,26 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             fontSeekBars[sizeKey] = seek
             fontLabels[sizeKey] = sizeLabel
             sizeLabel.text = "${seek.progress + 40} sp"
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
+        }
+
+        fun addVerticalScaleControl(title: String, scaleKey: String) {
+            val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            addInlineHeading(title, valueLabel)
+            val seek = SeekBar(this).apply {
+                max = 100
+                progress = state.getInt(scaleKey, 100).coerceIn(50, 150) - 50
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        val percent = progress + 50
+                        valueLabel.text = "纵向比例：${percent}%（100%为原始高度）"
+                        state.edit().putInt(scaleKey, percent).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            valueLabel.text = "纵向比例：${seek.progress + 50}%（100%为原始高度）"
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
@@ -876,7 +896,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
         val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
-        if (smartMode) addSmartAdaptControls("first") else addNativeDisplayModeControl("原生显示方式", BigClockFullscreenActivity.KEY_FIRST_NATIVE_DISPLAY_MODE)
+        if (smartMode) addSmartAdaptControls("first") else addVerticalScaleControl("第一行纵向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第一行空间边框（白色）", BigClockFullscreenActivity.KEY_FIRST_BOUNDS_DEBUG)
         addFontControl("第一行字体大小", if (smartMode) BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE else BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE, if (smartMode) BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE else BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE)
         if (!smartMode) addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_NATIVE_OFFSET)
@@ -888,7 +908,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addOutlineControls("启用第一行字体描边", BigClockFullscreenActivity.KEY_FIRST_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_WIDTH)
         beginSection("第二行设置", "独立控制第二行，字号可与第一行同步", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
-        if (smartMode) addSmartAdaptControls("second") else addNativeDisplayModeControl("原生显示方式", BigClockFullscreenActivity.KEY_SECOND_NATIVE_DISPLAY_MODE)
+        if (smartMode) addSmartAdaptControls("second") else addVerticalScaleControl("第二行纵向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第二行空间边框（白色）", BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
         addFontControl("第二行字体大小", if (smartMode) BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE else BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE, if (smartMode) BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE else BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE)
         if (!smartMode) addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_NATIVE_OFFSET)
@@ -900,7 +920,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addOutlineControls("启用第二行字体描边", BigClockFullscreenActivity.KEY_SECOND_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_WIDTH)
         beginSection("第三行设置", "独立控制底部第三行", BigClockFullscreenActivity.KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
-        if (smartMode) addSmartAdaptControls("third") else addNativeDisplayModeControl("原生显示方式", BigClockFullscreenActivity.KEY_THIRD_NATIVE_DISPLAY_MODE)
+        if (smartMode) addSmartAdaptControls("third") else addVerticalScaleControl("第三行纵向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第三行空间边框（白色）", BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
         sectionContainer.addView(TextView(this).apply {
             text = "字体大小（10–100 sp）"
@@ -1001,6 +1021,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove(BigClockFullscreenActivity.KEY_FIRST_NATIVE_DISPLAY_MODE)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_NATIVE_DISPLAY_MODE)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_NATIVE_DISPLAY_MODE)
+                    .remove(BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
+                    .remove(BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
+                    .remove(BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
                     .remove(BigClockFullscreenActivity.KEY_SECOND_OFFSET)
                      .remove(BigClockFullscreenActivity.KEY_THIRD_OFFSET)
                     .remove(BigClockFullscreenActivity.KEY_THIRD_SIZE)
