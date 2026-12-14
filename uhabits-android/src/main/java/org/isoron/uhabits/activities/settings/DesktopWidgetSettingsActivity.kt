@@ -870,8 +870,11 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle("原生层设置").setView(panel).setNegativeButton("取消", null)
             .setPositiveButton("保存字号") { _, _ ->
                 val values = inputs.map { it.first to it.second.text.toString().trim().toFloatOrNull() }
-                val invalid = values.firstOrNull { it.second == null || it.second !in 1f..300f }
-                if (invalid != null) { inputs.firstOrNull { it.first == invalid.first }?.second?.error = "请输入 1～300"; return@setPositiveButton }
+                val invalid = values.firstOrNull { (_, value) -> value == null || value < 1f || value > 300f }
+                if (invalid != null) {
+                    inputs.firstOrNull { it.first == invalid.first }?.second?.error = "请输入 1～300"
+                    return@setPositiveButton
+                }
                 values.forEach { (key, value) -> store.edit().putFloat(key, value!!).apply() }
                 updateWidget()
             }.show()
@@ -902,10 +905,10 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
         listOf(Triple("小时", "hour", 48), Triple("分钟", "minute", 48)).forEach { (title, row, defaultSize) ->
             panel.addView(TextView(this).apply { text = "—— $title ——"; textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, dp(8), 0, dp(2)) })
-            addNumber("$title智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
-            addNumber("$title上下留白", "digital_clock_${row}_smart_vertical_padding", 0, 25, 0, "%")
-            addNumber("$title数字间距权重", "digital_clock_${row}_smart_spacing_weight", -20, 100, 100, "%")
-            addNumber("$title字形横向比例", "digital_clock_${row}_smart_width_scale", 50, 500, 118, "%")
+            addNumber("${title}智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
+            addNumber("${title}上下留白", "digital_clock_${row}_smart_vertical_padding", 0, 25, 0, "%")
+            addNumber("${title}数字间距权重", "digital_clock_${row}_smart_spacing_weight", -20, 100, 100, "%")
+            addNumber("${title}字形横向比例", "digital_clock_${row}_smart_width_scale", 50, 500, 118, "%")
         }
         addNumber("左右留白", "digital_clock_smart_horizontal_padding", -20, 20, 7, " dp")
         val save = Button(this).apply { text = "保存智能层设置" }
