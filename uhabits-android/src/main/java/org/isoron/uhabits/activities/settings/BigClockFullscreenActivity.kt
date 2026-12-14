@@ -78,11 +78,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var firstUnitLabel: TextView
     private lateinit var secondUnitLabel: TextView
     private lateinit var thirdUnitLabel: TextView
-    private lateinit var pauseIndicator: TextView
+    private lateinit var pauseIndicatorTop: TextView
+    private lateinit var pauseIndicatorBottom: TextView
     private lateinit var seconds: FullscreenDigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
     private lateinit var root: LinearLayout
+    private lateinit var bottomControls: LinearLayout
+    private var immersiveFullScreen = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -109,6 +112,35 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         migrateLegacyModeSettings()
         buildLayout()
         render()
+        applyImmersiveMode()
+    }
+
+    private fun touchAction(actionKey: String, legacyRowKey: String, defaultPause: Boolean): Int {
+        val legacyPause = if (state.contains(legacyRowKey)) {
+            state.getBoolean(legacyRowKey, defaultPause)
+        } else {
+            state.getBoolean(KEY_TAP_TO_TOGGLE, defaultPause)
+        }
+        val fallback = if (legacyPause) ACTION_PAUSE else ACTION_NONE
+        return state.getInt(actionKey, fallback).coerceIn(ACTION_NONE, ACTION_IMMERSIVE)
+    }
+
+    private fun performTouchAction(action: Int) {
+        when (action) {
+            ACTION_PAUSE -> if (mode != "clock") toggleRunning()
+            ACTION_IMMERSIVE -> {
+                immersiveFullScreen = !immersiveFullScreen
+                applyImmersiveMode()
+            }
+        }
+    }
+
+    private fun applyImmersiveMode() {
+        bottomControls.visibility = if (immersiveFullScreen) View.GONE else View.VISIBLE
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                if (immersiveFullScreen) View.SYSTEM_UI_FLAG_FULLSCREEN else 0
     }
 
     private fun migrateLegacyModeSettings() {
@@ -153,15 +185,24 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstRowContainer = FrameLayout(this).apply {
             clipChildren = true; clipToPadding = true
             isClickable = true
-            setOnClickListener {
-                if (state.getBoolean(KEY_TAP_FIRST_ROW, state.getBoolean(KEY_TAP_TO_TOGGLE, true)) && mode != "clock") toggleRunning()
+            setOnTouchListener { view, event ->
+                when (event.action) {
+                    android.view.MotionEvent.ACTION_DOWN -> true
+                    android.view.MotionEvent.ACTION_UP -> {
+                        val actionKey = if (event.y < view.height / 2f) KEY_TOUCH_FIRST_UPPER_ACTION else KEY_TOUCH_FIRST_LOWER_ACTION
+                        performTouchAction(touchAction(actionKey, KEY_TAP_FIRST_ROW, true))
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> true
+                    else -> true
+                }
             }
         }
         secondRowContainer = FrameLayout(this).apply {
             clipChildren = true; clipToPadding = true
             isClickable = true
             setOnClickListener {
-                if (state.getBoolean(KEY_TAP_SECOND_ROW, state.getBoolean(KEY_TAP_TO_TOGGLE, true)) && mode != "clock") toggleRunning()
+                performTouchAction(touchAction(KEY_TOUCH_SECOND_ACTION, KEY_TAP_SECOND_ROW, true))
             }
         }
         thirdRowContainer = FrameLayout(this).apply {
@@ -169,14 +210,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             clipToPadding = true
             isClickable = true
             setOnClickListener {
-                if (state.getBoolean(KEY_TAP_THIRD_ROW, false) && mode != "clock") toggleRunning()
+                performTouchAction(touchAction(KEY_TOUCH_THIRD_ACTION, KEY_TAP_THIRD_ROW, false))
             }
         }
         firstUnitLabel = unitWatermarkLabel()
         secondUnitLabel = unitWatermarkLabel()
         thirdUnitLabel = unitWatermarkLabel()
-        pauseIndicator = TextView(this).apply {
-            text = "Ⅱ"
+        fun pauseTriangle(symbol: String) = TextView(this).apply {
+            text = symbol
             gravity = Gravity.CENTER
             includeFontPadding = false
             maxLines = 1
@@ -186,6 +227,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             visibility = View.GONE
         }
+        pauseIndicatorTop = pauseTriangle("▲")
+        pauseIndicatorBottom = pauseTriangle("▼")
         firstDigits = digitRow()
         secondDigits = digitRow()
         // Smart rows directly reuse the same DaysSinceLastCheckinView renderer
@@ -195,11 +238,17 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Add watermark labels first so digits are drawn above them. They are
         // independent overlay children and never participate in digit measurement.
         firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
-        firstRowContainer.addView(pauseIndicator, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
-            marginStart = dp(6)
-            topMargin = dp(3)
-        })
+        // The two orange pause markers live on the watermark layer. Their base edges
+        // meet at the boundary between row one and row two; digits are drawn above them.
+        firstRowContainer.addView(
+            pauseIndicatorTop,
+            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
+        secondRowContainer.addView(
+            pauseIndicatorBottom,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        )
         thirdRowContainer.addView(thirdUnitLabel, watermarkLayoutParams())
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
@@ -215,7 +264,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         digitArea.addView(secondRowContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(digitArea, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val bottom = LinearLayout(this).apply {
+        bottomControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.BLACK)
@@ -230,25 +279,28 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         smartSeconds = smartDigitView()
         thirdRowContainer.addView(seconds, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         thirdRowContainer.addView(smartSeconds, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
-        bottom.addView(thirdRowContainer, LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottomControls.addView(thirdRowContainer, LinearLayout.LayoutParams(0, dp(52), 1f))
 
         pauseButton = bottomButton("暂停") { toggleRunning() }
         resetButton = bottomButton("重置") { resetTimer() }
-        bottom.addView(pauseButton, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
+        bottomControls.addView(pauseButton, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
             marginStart = dp(2); marginEnd = dp(2)
         })
-        bottom.addView(resetButton, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
+        bottomControls.addView(resetButton, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
             marginStart = dp(2); marginEnd = dp(2)
         })
-        bottom.addView(bottomButton("设置") {
-            startActivity(Intent(this, BigClockFullscreenSettingsActivity::class.java))
+        bottomControls.addView(bottomButton("设置") {
+            startActivity(Intent(this, BigClockFullscreenSettingsActivity::class.java).apply {
+                putExtra(EXTRA_MODE, mode)
+                putExtra(EXTRA_GROUP, group)
+            })
         }, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
             marginStart = dp(2); marginEnd = dp(2)
         })
-        bottom.addView(bottomButton("退出") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
+        bottomControls.addView(bottomButton("退出") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
             marginStart = dp(2); marginEnd = dp(2)
         })
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(56)))
+        root.addView(bottomControls, LinearLayout.LayoutParams(-1, dp(56)))
         setContentView(root)
 
         // Smart mode uses the full row container as the drawing viewport. Native mode
@@ -806,8 +858,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND,
             state.getInt(KEY_UNIT_WATERMARK_SIZE, 24)
         ).coerceIn(10, 100).toFloat()
-        pauseIndicator.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
-        pauseIndicator.visibility = if (mode != "clock" && !timerRunning) View.VISIBLE else View.GONE
+        pauseIndicatorTop.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
+        pauseIndicatorBottom.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
+        val showPauseMarkers = mode != "clock" && !timerRunning
+        pauseIndicatorTop.visibility = if (showPauseMarkers) View.VISIBLE else View.GONE
+        pauseIndicatorBottom.visibility = if (showPauseMarkers) View.VISIBLE else View.GONE
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
         val smartMode = state.getBoolean(KEY_SMART_ADAPT, true)
@@ -846,6 +901,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_TAP_FIRST_ROW = "fullscreen_tap_first_row_toggle"
         const val KEY_TAP_SECOND_ROW = "fullscreen_tap_second_row_toggle"
         const val KEY_TAP_THIRD_ROW = "fullscreen_tap_third_row_toggle"
+        const val KEY_TOUCH_FIRST_UPPER_ACTION = "fullscreen_touch_first_upper_action"
+        const val KEY_TOUCH_FIRST_LOWER_ACTION = "fullscreen_touch_first_lower_action"
+        const val KEY_TOUCH_SECOND_ACTION = "fullscreen_touch_second_action"
+        const val KEY_TOUCH_THIRD_ACTION = "fullscreen_touch_third_action"
+        const val ACTION_NONE = 0
+        const val ACTION_PAUSE = 1
+        const val ACTION_IMMERSIVE = 2
         const val KEY_FIRST_SIZE = "fullscreen_first_font_sp"
         const val KEY_FIRST_NATIVE_SIZE = "fullscreen_first_native_font_sp"
         const val KEY_SECOND_NATIVE_SIZE = "fullscreen_second_native_font_sp"
