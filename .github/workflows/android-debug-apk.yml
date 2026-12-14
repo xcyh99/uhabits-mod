@@ -5,6 +5,7 @@
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
+# 115.86: fixed native TextView vertical scale; no per-tick auto-fit
 # 115.72 offline QWeather + Meteocons PNG assets; SVG rasterization is build-time only
 # Trigger 115.69 validation after default-branch filter update
 # Re-push validation commit to start the signed APK workflow
