@@ -125,6 +125,7 @@ on:
       - big-clock-three-layer-11582
       - big-clock-stable-fit-11583
       - big-clock-native-smart-config-11584
+      - big-clock-native-vertical-scale-11586
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -379,6 +380,7 @@ jobs:
             big-clock-three-layer-11582) OUTPUT_NAME="ShiziHabits-115.82.apk" ;;
             big-clock-stable-fit-11583) OUTPUT_NAME="ShiziHabits-115.83.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
+            big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-simplify-remove-six-11565) OUTPUT_NAME="ShiziHabits-115.65.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
