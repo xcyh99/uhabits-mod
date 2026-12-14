@@ -98,10 +98,9 @@ class FullBackupManager(private val context: Context) {
             .put("android_sdk", Build.VERSION.SDK_INT)
             .put("device", Build.MANUFACTURER + " " + Build.MODEL)
             .put("modules", JSONArray(listOf("habits_database") + registeredModules.map { it.id }))
-            // Marks archives created by this implementation as complete for the
-            // portable-data scope. Older archives omit this marker and remain
-            // subject to the legacy optional-module compatibility rules.
-            .put("module_manifest_version", 1)
+            // Version 2 records the expanded module registry. Version-1 marked
+            // archives remain restorable when they omit modules introduced later.
+            .put("module_manifest_version", 2)
             .put("backup_scope", "portable_app_data")
             .put("excluded_data", JSONArray(listOf(
                 "photos_and_other_media_files",
@@ -209,12 +208,18 @@ class FullBackupManager(private val context: Context) {
         // New archives promise a complete portable-data snapshot. Enforce every
         // currently registered module for these archives, while retaining the
         // old optional-module behavior for archives created before this marker.
-        if (manifest.optInt("module_manifest_version", 0) >= 1) {
+        val moduleManifestVersion = manifest.optInt("module_manifest_version", 0)
+        if (moduleManifestVersion >= 1) {
             if (manifest.optString("backup_scope") != "portable_app_data") {
                 throw IOException("备份范围标记无效")
             }
-            if (declaredModuleIds.toSet() != supportedModuleIds ||
-                !payloadNames.containsAll(supportedPayloads)
+            // Version 1 archives were complete for the registry that existed
+            // when they were created. Permit newly introduced optional modules
+            // to be absent, while still checking their declared/present modules
+            // exactly above. Version 2 archives must contain today's full set.
+            if (moduleManifestVersion >= 2 &&
+                (declaredModuleIds.toSet() != supportedModuleIds ||
+                    !payloadNames.containsAll(supportedPayloads))
             ) {
                 throw IOException("完整备份缺少当前版本要求的数据模块")
             }
