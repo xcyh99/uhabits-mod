@@ -1,3 +1,4 @@
+// 116.3 smart layer: dedicated fitting parameters, separate from legacy native transforms.
 package org.isoron.uhabits.widgets
 
 import android.app.PendingIntent
