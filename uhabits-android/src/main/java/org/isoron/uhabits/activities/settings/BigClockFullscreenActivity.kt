@@ -18,6 +18,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
+import org.isoron.uhabits.widgets.calculateDigitFitScale
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -144,7 +145,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Keep its own independent smart-layer view, but render it with the exact
         // third-row style (size/color/typeface/opacity) without first/second-row
         // smart spacing and width-scaling rules.
-        smartSeconds = DigitTextView(false).apply {
+        smartSeconds = DigitTextView(true).apply {
+            smartRowIndex = 2
             text = "00"
             textSize = 17f
             gravity = Gravity.CENTER
@@ -357,6 +359,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Smart digit renderer ported from DaysSinceLastCheckinView's proven
+     * second-row fitting algorithm. Each fullscreen row supplies its own
+     * measured viewport and row-specific preferences; no widget-size
+     * assumptions are carried over.
+     */
     private fun drawSmartDigits(
         canvas: android.graphics.Canvas,
         view: TextView,
@@ -367,67 +375,124 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     ) {
         val value = view.text?.toString().orEmpty()
         if (value.isEmpty() || view.width <= 0 || view.height <= 0) return
+
         val density = resources.displayMetrics.density
         val prefix = when (rowIndex) { 0 -> "first"; 1 -> "second"; else -> "third" }
-        val verticalPercent = state.getInt("fullscreen_" + prefix + "_smart_vertical_padding", 0).coerceIn(0, 25)
-        val spacingWeight = state.getInt("fullscreen_" + prefix + "_smart_digit_spacing_weight", 100).coerceIn(-20, 100) / 100f
-        val widthRatio = state.getInt("fullscreen_" + prefix + "_smart_digit_width_scale", 118).coerceIn(50, 500) / 100f
-        val horizontalPadding = state.getInt(KEY_SMART_HORIZONTAL_PADDING, 7).coerceIn(-20, 20) * density
-        val p = android.graphics.Paint(view.paint).apply { textAlign = android.graphics.Paint.Align.LEFT }
+        val verticalPercent = state.getInt(
+            "fullscreen_" + prefix + "_smart_vertical_padding", 0
+        ).coerceIn(0, 25)
+        val spacingWeight = state.getInt(
+            "fullscreen_" + prefix + "_smart_digit_spacing_weight", 100
+        ).coerceIn(-20, 100) / 100f
+        val widthRatio = state.getInt(
+            "fullscreen_" + prefix + "_smart_digit_width_scale", 118
+        ).coerceIn(50, 500) / 100f
+        val horizontalPadding = state.getInt(KEY_SMART_HORIZONTAL_PADDING, 7)
+            .coerceIn(-20, 20) * density
+
         val availableWidth = (view.width - 2f * horizontalPadding).coerceAtLeast(1f)
         val availableHeight = (view.height * (1f - verticalPercent / 100f)).coerceAtLeast(1f)
-        val metrics = p.fontMetrics
-        val heightScale = (availableHeight / (metrics.descent - metrics.ascent).coerceAtLeast(1f)).coerceAtMost(1f)
-        p.textSize *= heightScale
-        val baseSize = p.textSize
-        val baseGapDp = when (value.length) { 2 -> 0.4f; 3 -> 0.3f; 4 -> 0.2f; else -> 0f }
-        fun widths(): List<Float> = value.map { p.measureText(it.toString()) }
-        fun gaps(ws: List<Float>): List<Float> = (0 until (ws.size - 1).coerceAtLeast(0)).map { i ->
-            if (spacingWeight >= 0f) baseGapDp * spacingWeight * density
-            else -((ws[i] + ws[i + 1]) / 2f) * -spacingWeight
+        val safeInkHeight = (availableHeight - 4f * density).coerceAtLeast(1f)
+
+        // Keep the independently selected row font size as its ceiling. The
+        // widget's binary-search fitting logic then reduces it only when this
+        // particular fullscreen row's measured height requires it.
+        val p = android.graphics.Paint(view.paint).apply {
+            textAlign = android.graphics.Paint.Align.LEFT
+            style = android.graphics.Paint.Style.FILL
+            textScaleX = 1f
         }
-        p.textScaleX = widthRatio
-        var ws = widths()
-        var gs = gaps(ws)
-        var total = ws.sum() + gs.sum()
-        if (total > availableWidth) {
-            var lo = 0.05f
-            var hi = p.textScaleX
-            repeat(24) {
-                val mid = (lo + hi) / 2f
-                p.textScaleX = mid
-                val candidate = widths()
-                if (candidate.sum() + gaps(candidate).sum() <= availableWidth) lo = mid else hi = mid
+        val preferredTextSize = p.textSize.coerceAtLeast(1f)
+        var low = 1f
+        var high = minOf(preferredTextSize, (safeInkHeight * 3f).coerceAtLeast(2f))
+            .coerceAtLeast(1f)
+        val inkBoundsForFit = android.graphics.Rect()
+        repeat(24) {
+            val candidate = (low + high) / 2f
+            p.textSize = candidate
+            p.getTextBounds(value, 0, value.length, inkBoundsForFit)
+            if (inkBoundsForFit.height() <= safeInkHeight) low = candidate else high = candidate
+        }
+        p.textSize = low
+
+        val baseGapDp = when (value.length) {
+            2 -> 0.4f
+            3 -> 0.3f
+            4 -> 0.2f
+            else -> 0f
+        }
+        fun glyphWidths(): List<Float> =
+            value.map { p.measureText(it.toString()) }
+        fun digitGaps(widths: List<Float>): List<Float> =
+            (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
+                if (spacingWeight >= 0f) {
+                    baseGapDp * spacingWeight * density
+                } else {
+                    -((widths[index] + widths[index + 1]) / 2f) * -spacingWeight
+                }
             }
-            p.textScaleX = lo
-            ws = widths()
-            gs = gaps(ws)
-            total = ws.sum() + gs.sum()
+
+        p.textScaleX = widthRatio
+        var widths = glyphWidths()
+        var gaps = digitGaps(widths)
+        var totalWidth = widths.sum() + gaps.sum()
+
+        // Match the source widget: negative side padding expands the target
+        // advance width; the row's own clip trims the outer side bearings.
+        if (horizontalPadding < 0f && totalWidth < availableWidth) {
+            var lowScale = p.textScaleX
+            var highScale = 5f
+            repeat(24) {
+                val candidate = (lowScale + highScale) / 2f
+                p.textScaleX = candidate
+                val candidateWidths = glyphWidths()
+                val candidateTotal = candidateWidths.sum() + digitGaps(candidateWidths).sum()
+                if (candidateTotal <= availableWidth) lowScale = candidate else highScale = candidate
+            }
+            p.textScaleX = lowScale
+            widths = glyphWidths()
+            gaps = digitGaps(widths)
+            totalWidth = widths.sum() + gaps.sum()
         }
-        val x0 = (view.width - total) / 2f
-        val fm = p.fontMetrics
-        val baseline = view.height / 2f - (fm.ascent + fm.descent) / 2f
+
+        if (horizontalPadding >= 0f && totalWidth > availableWidth) {
+            val fitScale = calculateDigitFitScale(widths, gaps, availableWidth)
+            p.textScaleX *= fitScale
+            widths = glyphWidths()
+            gaps = digitGaps(widths)
+            totalWidth = widths.sum() + gaps.sum()
+        }
+
+        val strokePaint = android.graphics.Paint(p).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeJoin = android.graphics.Paint.Join.ROUND
+            strokeWidth = outlineWidthPx
+            color = Color.argb(
+                Color.alpha(outlineColor) * Color.alpha(p.color) / 255,
+                Color.red(outlineColor),
+                Color.green(outlineColor),
+                Color.blue(outlineColor)
+            )
+        }
+        val inkBounds = android.graphics.Rect()
+        p.getTextBounds(value, 0, value.length, inkBounds)
+        val baseline = view.height / 2f - (inkBounds.top + inkBounds.bottom) / 2f
+        var x = (view.width - totalWidth) / 2f
+
         val save = canvas.save()
         canvas.clipRect(0f, 0f, view.width.toFloat(), view.height.toFloat())
-        var x = x0
-        value.forEachIndexed { index, ch ->
+        value.forEachIndexed { index, character ->
+            val glyph = character.toString()
             if (outlineEnabled && outlineWidthPx > 0f) {
-                val stroke = android.graphics.Paint(p).apply {
-                    style = android.graphics.Paint.Style.STROKE
-                    strokeJoin = android.graphics.Paint.Join.ROUND
-                    strokeWidth = outlineWidthPx
-                    color = Color.argb(
-                        Color.alpha(outlineColor) * Color.alpha(p.color) / 255,
-                        Color.red(outlineColor), Color.green(outlineColor), Color.blue(outlineColor)
-                    )
-                }
-                canvas.drawText(ch.toString(), x, baseline, stroke)
+                canvas.drawText(glyph, x, baseline, strokePaint)
             }
-            canvas.drawText(ch.toString(), x, baseline, p)
-            x += ws[index] + gs.getOrElse(index) { 0f }
+            val glowColor = (p.color and 0x00FFFFFF) or (96 shl 24)
+            p.setShadowLayer(2.2f * density, 0f, 0f, glowColor)
+            canvas.drawText(glyph, x, baseline, p)
+            p.clearShadowLayer()
+            x += widths[index] + gaps.getOrElse(index) { 0f }
         }
         canvas.restoreToCount(save)
-        p.textSize = baseSize
     }
 
     private fun watermarkLayoutParams() = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
