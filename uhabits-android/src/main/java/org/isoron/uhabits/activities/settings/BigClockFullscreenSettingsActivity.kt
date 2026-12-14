@@ -830,8 +830,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        fun addTouchActionSelector(label: String, key: String, legacyKey: String, defaultPause: Boolean) {
-            val fallback = legacyPauseAction(legacyKey, defaultPause)
+        fun addTouchActionSelector(label: String, key: String, fallback: Int) {
             val cell = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -872,10 +871,15 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             cell.addView(spinner, LinearLayout.LayoutParams(-1, dp(30)))
             touchActions.addView(cell, LinearLayout.LayoutParams(0, dp(47), 1f))
         }
-        addTouchActionSelector("一上", BigClockFullscreenActivity.KEY_TOUCH_FIRST_UPPER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
-        addTouchActionSelector("一下", BigClockFullscreenActivity.KEY_TOUCH_FIRST_LOWER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
-        addTouchActionSelector("第二", BigClockFullscreenActivity.KEY_TOUCH_SECOND_ACTION, BigClockFullscreenActivity.KEY_TAP_SECOND_ROW, true)
-        addTouchActionSelector("第三", BigClockFullscreenActivity.KEY_TOUCH_THIRD_ACTION, BigClockFullscreenActivity.KEY_TAP_THIRD_ROW, false)
+        val firstRowFallback = legacyPauseAction(BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
+        val secondRowFallback = legacyPauseAction(BigClockFullscreenActivity.KEY_TAP_SECOND_ROW, true)
+        val thirdRowFallback = legacyPauseAction(BigClockFullscreenActivity.KEY_TAP_THIRD_ROW, false)
+        val secondUpperFallback = state.getInt(BigClockFullscreenActivity.KEY_TOUCH_SECOND_ACTION, secondRowFallback)
+        addTouchActionSelector("一上", BigClockFullscreenActivity.KEY_TOUCH_FIRST_UPPER_ACTION, firstRowFallback)
+        addTouchActionSelector("一下", BigClockFullscreenActivity.KEY_TOUCH_FIRST_LOWER_ACTION, firstRowFallback)
+        addTouchActionSelector("二上", BigClockFullscreenActivity.KEY_TOUCH_SECOND_ACTION, secondRowFallback)
+        addTouchActionSelector("二下", BigClockFullscreenActivity.KEY_TOUCH_SECOND_LOWER_ACTION, secondUpperFallback)
+        addTouchActionSelector("三", BigClockFullscreenActivity.KEY_TOUCH_THIRD_ACTION, thirdRowFallback)
         sectionContainer.addView(touchActions, LinearLayout.LayoutParams(-1, dp(48)))
         sectionContainer.addView(CheckBox(this).apply {
             text = "暂停标记总开关"
