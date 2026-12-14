@@ -224,11 +224,41 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         actionCard("添加到桌面", "将数字时钟组件添加到手机桌面") { pinWidget() }
         actionCard("预览效果", "先查看当前设置，不会修改参数") { showWidgetPreview() }
 
-        section("尺寸与裁切", "四行分别控制尺寸、窗口和位置")
-        actionCard("字符间距与数字变形", "前三行分别调整字符间距和横向比例") { showSpacingAndTransformSettings() }
-        actionCard("四行高度与自动布局", "独立设置四行窗口高度、自动适配与数字比例") { showRowSettings() }
-        section("显示设置", "点击选项后弹出设置菜单")
-        actionCard("字体设置", "调整小时、分钟、日期三行字号") { showFontSettingsDialog() }
+        section("数字排版模式", "原生层保留原有调节方式；智能层采用大字钟全屏智能适配思路")
+        val modeGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.HORIZONTAL
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (isDark()) Color.rgb(45, 48, 55) else Color.WHITE)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (isDark()) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
+            }
+        }
+        val nativeMode = android.widget.RadioButton(this).apply { id = android.view.View.generateViewId(); text = "原生层"; textSize = 14f; setTextColor(resolvePrimaryText()) }
+        val smartMode = android.widget.RadioButton(this).apply { id = android.view.View.generateViewId(); text = "智能层"; textSize = 14f; setTextColor(resolvePrimaryText()) }
+        modeGroup.addView(nativeMode, android.widget.RadioGroup.LayoutParams(0, -2, 1f))
+        modeGroup.addView(smartMode, android.widget.RadioGroup.LayoutParams(0, -2, 1f))
+        val selectedLayer = store.getInt(KEY_LAYOUT_MODE, 0).coerceIn(0, 1)
+        modeGroup.check(if (selectedLayer == 1) smartMode.id else nativeMode.id)
+        modeGroup.setOnCheckedChangeListener { _, checkedId ->
+            val next = if (checkedId == smartMode.id) 1 else 0
+            if (store.getInt(KEY_LAYOUT_MODE, 0) != next) {
+                store.edit().putInt(KEY_LAYOUT_MODE, next).apply()
+                updateWidget()
+                render()
+            }
+        }
+        root.addView(modeGroup, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+
+        section("尺寸与裁切", "行高和四行窗口属于通用布局设置")
+        actionCard("四行高度", "独立设置小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
+        if (selectedLayer == 0) {
+            actionCard("原生层排版设置", "小时、分钟字号、字符间距和原生横向变形") { showNativeLayerSettings() }
+        } else {
+            actionCard("智能层排版设置", "小时、分钟智能字号、上下留白、数字间距权重和字形比例") { showSmartLayerSettings() }
+        }
+        section("显示设置", "通用外观设置，两层共用")
+        actionCard("字体与日期字号", "数字字体家族共用；日期字号保持原设置") { showFontSettingsDialog() }
         actionCard("白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
         actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
 
@@ -275,7 +305,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             setPadding(dp(20), dp(8), dp(20), dp(4))
         }
         panel.addView(TextView(this).apply {
-            text = "第一、二行共用所选数字字体；第三行日期保持原字体。三行字号仍可分别设置。"
+            text = "数字字体家族由原生层和智能层共用；小时、分钟字号分别保存在各自排版层，日期字号保持原设置。"
             textSize = 13f
             setTextColor(resolveSecondaryText())
             setPadding(0, 0, 0, dp(10))
@@ -298,8 +328,6 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
         panel.addView(fontSelector, LinearLayout.LayoutParams(-1, dp(48)))
         val specs = listOf(
-            Triple("小时字号", KEY_HOUR_SIZE, 48f),
-            Triple("分钟字号", KEY_MINUTE_SIZE, 48f),
             Triple("日期字号", KEY_DATE_SIZE, 15f)
         )
         val inputs = specs.map { (label, prefKey, defaultValue) ->
@@ -783,74 +811,11 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
     private fun showRowSettings() {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
-        }
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
         panel.addView(TextView(this).apply {
-            text = "行高只决定每一行可显示的窗口高度，不再限制字号。字号按你设置的数值绘制，超出行高的部分由窗口裁切。自动适配只调整数字横向宽度，不改变字号和行高。"
-            textSize = 13f
-            setTextColor(resolveSecondaryText())
-            setPadding(0, 0, 0, dp(10))
+            text = "行高只决定每一行可显示的窗口高度。小时、分钟的字号和排版参数由当前选择的原生层或智能层分别管理；日期和快捷入口保持原有设置。"
+            textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(10))
         })
-
-        val modeTitle = TextView(this).apply {
-            text = "布局方式"
-            textSize = 15f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(resolvePrimaryText())
-            setPadding(0, dp(4), 0, dp(4))
-        }
-        panel.addView(modeTitle)
-        val modeCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (isDark()) Color.rgb(45, 48, 55) else Color.rgb(245, 247, 250))
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), if (isDark()) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
-            }
-        }
-        val modeGroup = android.widget.RadioGroup(this).apply {
-            orientation = android.widget.RadioGroup.VERTICAL
-        }
-        val manualOption = android.widget.RadioButton(this).apply {
-            id = android.view.View.generateViewId()
-            text = "手动布局"
-            textSize = 14f
-            setTextColor(resolvePrimaryText())
-        }
-        val autoOption = android.widget.RadioButton(this).apply {
-            id = android.view.View.generateViewId()
-            text = "自动适配"
-            textSize = 14f
-            setTextColor(resolvePrimaryText())
-        }
-        modeGroup.addView(manualOption)
-        modeGroup.addView(autoOption)
-        val savedMode = store.getInt(KEY_LAYOUT_MODE, 0).coerceIn(0, 1)
-        modeGroup.check(if (savedMode == 1) autoOption.id else manualOption.id)
-        modeCard.addView(modeGroup)
-
-        val ratioCheck = android.widget.CheckBox(this).apply {
-            text = "保持数字原始比例"
-            textSize = 14f
-            setTextColor(resolvePrimaryText())
-            isChecked = store.getBoolean(KEY_KEEP_DIGIT_RATIO, true)
-            isEnabled = savedMode == 1
-        }
-        modeCard.addView(ratioCheck)
-        modeCard.addView(TextView(this).apply {
-            text = "选中：数字保持原始宽高比例；不选中：自动模式允许数字横向加宽或变窄。此选项只影响宽度，不影响字号与行高。"
-            textSize = 12f
-            setTextColor(resolveSecondaryText())
-            setPadding(dp(4), dp(2), dp(4), dp(4))
-        })
-        modeGroup.setOnCheckedChangeListener { _, checkedId ->
-            ratioCheck.isEnabled = checkedId == autoOption.id
-        }
-        panel.addView(modeCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
-
         val rowSpecs = listOf(
             Triple("第一行 · 小时", KEY_HOUR_HEIGHT, 48),
             Triple("第二行 · 分钟", KEY_MINUTE_HEIGHT, 48),
@@ -858,57 +823,96 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             Triple("第四行 · 快捷入口", KEY_SHORTCUT_HEIGHT, 37)
         )
         val inputs = rowSpecs.map { (label, prefKey, defaultValue) ->
-            val line = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, dp(5), 0, dp(5))
-            }
-            line.addView(TextView(this).apply {
-                text = label
-                textSize = 14f
-                setTextColor(resolvePrimaryText())
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, dp(5), 0, dp(5)) }
+            line.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(0, -2, 1f))
             val input = android.widget.EditText(this).apply {
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER
-                setSingleLine(true)
-                setEms(5)
-                gravity = android.view.Gravity.CENTER
-                hint = "整数 dp"
-                setText(store.getInt(prefKey, defaultValue).toString())
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER; setSingleLine(true); setEms(5)
+                gravity = android.view.Gravity.CENTER; hint = "整数 dp"; setText(store.getInt(prefKey, defaultValue).toString())
             }
-            line.addView(input, LinearLayout.LayoutParams(dp(100), -2))
-            panel.addView(line)
-            input
+            line.addView(input, LinearLayout.LayoutParams(dp(100), -2)); panel.addView(line); input
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("四行高度（整数输入）")
-            .setView(panel)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("应用", null)
-            .create()
+        val dialog = AlertDialog.Builder(this).setTitle("四行高度（整数输入）").setView(panel)
+            .setNegativeButton("取消", null).setPositiveButton("应用", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val values = inputs.mapIndexed { index, input ->
-                    input.text.toString().trim().toIntOrNull().also { value ->
-                        if (value == null || value !in 0..2000) {
-                            input.error = "请输入 0～2000 的整数 dp"
-                        }
-                    }
-                }
+                val values = inputs.map { input -> input.text.toString().trim().toIntOrNull().also { if (it == null || it !in 0..2000) input.error = "请输入 0～2000 的整数 dp" } }
                 if (values.any { it == null }) return@setOnClickListener
-                rowSpecs.forEachIndexed { index, spec ->
-                    store.edit().putInt(spec.second, values[index]!!).apply()
-                }
-                store.edit()
-                    .putInt(KEY_LAYOUT_MODE, if (modeGroup.checkedRadioButtonId == autoOption.id) 1 else 0)
-                    .putBoolean(KEY_KEEP_DIGIT_RATIO, ratioCheck.isChecked)
-                    .apply()
-                updateWidget()
-                dialog.dismiss()
-                Toast.makeText(this, "四行高度已保存", Toast.LENGTH_SHORT).show()
+                rowSpecs.forEachIndexed { index, spec -> store.edit().putInt(spec.second, values[index]!!).apply() }
+                updateWidget(); dialog.dismiss(); Toast.makeText(this, "四行高度已保存", Toast.LENGTH_SHORT).show()
             }
         }
         dialog.show()
+    }
+
+    private fun showNativeLayerSettings() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
+        panel.addView(TextView(this).apply {
+            text = "原生层完整保留旧版小时、分钟的字号、字符间距和横向变形参数。切换到智能层不会覆盖这些值。"
+            textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(10))
+        })
+        val specs = listOf(Triple("小时字号（sp）", KEY_HOUR_SIZE, 48f), Triple("分钟字号（sp）", KEY_MINUTE_SIZE, 48f))
+        val inputs = specs.map { (label, key, defaultValue) ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+            row.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(0, -2, 1f))
+            val input = android.widget.EditText(this).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                setSingleLine(true); gravity = android.view.Gravity.CENTER; setText(store.getFloat(key, defaultValue).toString())
+            }
+            row.addView(input, LinearLayout.LayoutParams(dp(90), dp(44))); panel.addView(row); key to input
+        }
+        panel.addView(Button(this).apply { text = "字符间距与横向变形…"; setOnClickListener { showSpacingAndTransformSettings() } },
+            LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+        AlertDialog.Builder(this).setTitle("原生层设置").setView(panel).setNegativeButton("取消", null)
+            .setPositiveButton("保存字号") { _, _ ->
+                val values = inputs.map { it.first to it.second.text.toString().trim().toFloatOrNull() }
+                val invalid = values.firstOrNull { it.second == null || it.second !in 1f..300f }
+                if (invalid != null) { inputs.firstOrNull { it.first == invalid.first }?.second?.error = "请输入 1～300"; return@setPositiveButton }
+                values.forEach { (key, value) -> store.edit().putFloat(key, value!!).apply() }
+                updateWidget()
+            }.show()
+    }
+
+    private fun showSmartLayerSettings() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(8)) }
+        panel.addView(TextView(this).apply {
+            text = "智能层参考大字钟全屏智能模式：自动测量数字宽度并适配组件空间。小时、分钟参数独立保存。"
+            textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(8))
+        })
+        val bars = mutableListOf<Triple<String, android.widget.SeekBar, Int>>()
+        fun addNumber(label: String, key: String, min: Int, max: Int, default: Int, suffix: String = "") {
+            val value = TextView(this).apply { textSize = 13f; setTextColor(resolvePrimaryText()) }
+            panel.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(resolvePrimaryText()) })
+            panel.addView(value)
+            val bar = android.widget.SeekBar(this).apply {
+                this.max = max - min; progress = store.getInt(key, default).coerceIn(min, max) - min
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) { value.text = "${progress + min}$suffix" }
+                    override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                    override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                })
+            }
+            value.text = "${bar.progress + min}$suffix"; panel.addView(bar); bars.add(Triple(key, bar, min))
+        }
+        listOf(Triple("小时", "hour", 48), Triple("分钟", "minute", 48)).forEach { (title, row, defaultSize) ->
+            panel.addView(TextView(this).apply { text = "—— $title ——"; textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, dp(8), 0, dp(2)) })
+            addNumber("$title智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
+            addNumber("$title上下留白", "digital_clock_${row}_smart_vertical_padding", 0, 25, 0, "%")
+            addNumber("$title数字间距权重", "digital_clock_${row}_smart_spacing_weight", -20, 100, 100, "%")
+            addNumber("$title字形横向比例", "digital_clock_${row}_smart_width_scale", 50, 500, 118, "%")
+        }
+        addNumber("左右留白", "digital_clock_smart_horizontal_padding", -20, 20, 7, " dp")
+        val save = Button(this).apply { text = "保存智能层设置" }
+        panel.addView(save, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(8) })
+        save.setOnClickListener {
+            bars.forEach { (key, bar, min) -> store.edit().putInt(key, bar.progress + min).apply() }
+            updateWidget(); Toast.makeText(this, "智能层设置已保存", Toast.LENGTH_SHORT).show()
+        }
+        AlertDialog.Builder(this).setTitle("智能层设置").setView(android.widget.ScrollView(this).apply { addView(panel) })
+            .setNegativeButton("关闭", null).show()
     }
 
     private fun showRowBorderSettings() {
@@ -1013,8 +1017,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
     private fun showSpacingAndTransformSettings() {
         val rows = listOf(
             Triple("第一行 · 小时", "hour", -0.04f),
-            Triple("第二行 · 分钟", "minute", -0.04f),
-            Triple("第三行 · 日期星期", "date", -0.04f)
+            Triple("第二行 · 分钟", "minute", -0.04f)
         )
         val rowLabels = rows.map { it.first }.toTypedArray()
         AlertDialog.Builder(this)
