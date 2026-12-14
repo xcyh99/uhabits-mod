@@ -950,8 +950,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(dp(108), dp(32)))
             sectionContainer.addView(row, LinearLayout.LayoutParams(-1, dp(33)))
         }
-        markerRow("上标记", BigClockFullscreenActivity.KEY_PAUSE_TOP_VISIBLE, BigClockFullscreenActivity.KEY_PAUSE_TOP_SYMBOL, BigClockFullscreenActivity.KEY_PAUSE_TOP_SIZE, BigClockFullscreenActivity.KEY_PAUSE_TOP_COLOR, BigClockFullscreenActivity.KEY_PAUSE_TOP_OPACITY, BigClockFullscreenActivity.KEY_PAUSE_TOP_OFFSET, "▲", -8)
-        markerRow("下标记", BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_VISIBLE, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_SYMBOL, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_SIZE, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_COLOR, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_OPACITY, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_OFFSET, "▼", 8)
+        markerRow("上标记", BigClockFullscreenActivity.KEY_PAUSE_TOP_VISIBLE, BigClockFullscreenActivity.KEY_PAUSE_TOP_SYMBOL, BigClockFullscreenActivity.KEY_PAUSE_TOP_SIZE, BigClockFullscreenActivity.KEY_PAUSE_TOP_COLOR, BigClockFullscreenActivity.KEY_PAUSE_TOP_OPACITY, BigClockFullscreenActivity.KEY_PAUSE_TOP_OFFSET, "▲", 0)
+        markerRow("下标记", BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_VISIBLE, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_SYMBOL, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_SIZE, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_COLOR, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_OPACITY, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_OFFSET, "▼", 0)
         sectionContainer.addView(CheckBox(this).apply {
             text = "暂停时数字变暗"; textSize = 12f; setTextColor(primary); minHeight = dp(28); minimumHeight = dp(28); setPadding(0, 0, 0, 0)
             isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_DIM_DIGITS_WHEN_PAUSED, false)

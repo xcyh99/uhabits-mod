@@ -240,9 +240,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
         // The two orange pause markers live on the watermark layer. Their base edges
         // meet at the boundary between row one and row two; digits are drawn above them.
-        firstRowContainer.addView(pauseIndicatorTop, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        firstRowContainer.addView(
+            pauseIndicatorTop,
+            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = -dp(12)
+            }
+        )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
-        secondRowContainer.addView(pauseIndicatorBottom, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        secondRowContainer.addView(
+            pauseIndicatorBottom,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = -dp(12)
+            }
+        )
         thirdRowContainer.addView(thirdUnitLabel, watermarkLayoutParams())
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
@@ -863,8 +873,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 state.getBoolean(visibleKey, true) && mode != "clock" && !timerRunning
             view.visibility = if (visible) View.VISIBLE else View.GONE
         }
-        stylePauseMarker(pauseIndicatorTop, KEY_PAUSE_TOP_VISIBLE, KEY_PAUSE_TOP_SYMBOL, KEY_PAUSE_TOP_SIZE, KEY_PAUSE_TOP_COLOR, KEY_PAUSE_TOP_OPACITY, KEY_PAUSE_TOP_OFFSET, "▲", 0xFFF59E0B.toInt(), -8)
-        stylePauseMarker(pauseIndicatorBottom, KEY_PAUSE_BOTTOM_VISIBLE, KEY_PAUSE_BOTTOM_SYMBOL, KEY_PAUSE_BOTTOM_SIZE, KEY_PAUSE_BOTTOM_COLOR, KEY_PAUSE_BOTTOM_OPACITY, KEY_PAUSE_BOTTOM_OFFSET, "▼", 0xFFF59E0B.toInt(), 8)
+        stylePauseMarker(pauseIndicatorTop, KEY_PAUSE_TOP_VISIBLE, KEY_PAUSE_TOP_SYMBOL, KEY_PAUSE_TOP_SIZE, KEY_PAUSE_TOP_COLOR, KEY_PAUSE_TOP_OPACITY, KEY_PAUSE_TOP_OFFSET, "▲", 0xFFF59E0B.toInt(), 0)
+        stylePauseMarker(pauseIndicatorBottom, KEY_PAUSE_BOTTOM_VISIBLE, KEY_PAUSE_BOTTOM_SYMBOL, KEY_PAUSE_BOTTOM_SIZE, KEY_PAUSE_BOTTOM_COLOR, KEY_PAUSE_BOTTOM_OPACITY, KEY_PAUSE_BOTTOM_OFFSET, "▼", 0xFFF59E0B.toInt(), 0)
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
         val smartMode = state.getBoolean(KEY_SMART_ADAPT, true)
