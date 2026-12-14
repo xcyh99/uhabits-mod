@@ -313,12 +313,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val value = text?.toString().orEmpty()
             val metrics = paint.fontMetrics
             val spacingExtra = (value.length - 1).coerceAtLeast(0) * paint.textSize * letterSpacing
+            // Measure the actual glyph run, not a suggested/minimum widget width.
+            // This keeps View.scaleX/scaleY proportional to the visible digits.
             val desiredWidth = kotlin.math.ceil((paint.measureText(value) + spacingExtra).toDouble()).toInt()
                 .plus(paddingLeft + paddingRight)
-                .coerceAtLeast(suggestedMinimumWidth)
+                .coerceAtLeast(1)
             val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
                 .plus(paddingTop + paddingBottom)
-                .coerceAtLeast(suggestedMinimumHeight)
+                .coerceAtLeast(1)
             // Keep native glyph bounds and initialize TextView's internal text Layout.
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(desiredWidth, MeasureSpec.EXACTLY),
@@ -483,8 +485,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         if (container.width <= 0 || container.height <= 0) return
         val availableWidth = (container.width - container.paddingLeft - container.paddingRight).toFloat().coerceAtLeast(1f)
         val availableHeight = (container.height - container.paddingTop - container.paddingBottom).toFloat().coerceAtLeast(1f)
-        val sx = availableWidth / view.width.toFloat()
-        val sy = availableHeight / view.height.toFloat()
+        // Use the measured native TextView bounds as the source dimensions. The
+        // view is measured to the glyph run above, then scaled as a View (no custom
+        // Canvas text rendering) so horizontal and vertical stretch both fill the row.
+        val sourceWidth = view.width.toFloat().coerceAtLeast(1f)
+        val sourceHeight = view.height.toFloat().coerceAtLeast(1f)
+        val sx = availableWidth / sourceWidth
+        val sy = availableHeight / sourceHeight
         val modeKey = if (firstRow) KEY_FIRST_NATIVE_DISPLAY_MODE else KEY_SECOND_NATIVE_DISPLAY_MODE
         val displayMode = state.getInt(modeKey, 0).coerceIn(0, 3)
         val scaleX: Float
@@ -495,6 +502,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             3 -> { val crop = maxOf(sx, sy); scaleX = crop; scaleY = crop }
             else -> { scaleX = 1f; scaleY = 1f }
         }
+        // Explicit center pivots keep the glyph centered while the TextView itself
+        // expands to the row bounds in 拉伸铺满 mode.
+        view.pivotX = view.width / 2f
+        view.pivotY = view.height / 2f
         view.scaleX = scaleX
         view.scaleY = scaleY
         val offsetKey = if (firstRow) KEY_FIRST_NATIVE_OFFSET else KEY_SECOND_NATIVE_OFFSET
@@ -802,15 +813,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
             "up" -> {
                 val totalSeconds = elapsed() / 1000L
-                if (totalSeconds >= 3600L) {
-                    first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
-                    second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
-                    third = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
-                } else {
-                    first = String.format(Locale.getDefault(), "%02d", totalSeconds / 60L)
-                    second = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
-                    third = null
-                }
+                // Full-screen count-up always reserves H:M:S. Keep the hour field
+                // visible as "00" below one hour so the two large rows never shift.
+                first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
+                second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
+                third = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
                 pauseButton.visibility = View.VISIBLE
                 resetButton.visibility = View.VISIBLE
                 pauseButton.text = if (state.getBoolean(key("running"), false)) "暂停" else "继续"
@@ -833,10 +840,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         }
         val parts = listOf(first, second, third)
-        val units = when (mode) {
-            "clock", "down" -> listOf("H", "M", "S")
-            else -> if (third == null) listOf("M", "S", "") else listOf("H", "M", "S")
-        }
+        // All full-screen modes use stable H:M:S segment positions.
+        val units = listOf("H", "M", "S")
         fun selectedPart(segmentKey: String, defaultIndex: Int): String =
             parts.getOrNull(state.getInt(segmentKey, defaultIndex).coerceIn(0, 2)).orEmpty()
         firstDigits.text = selectedPart(KEY_FIRST_SEGMENT, 0)
@@ -863,13 +868,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::firstDigits.isInitialized && ::secondDigits.isInitialized) {
-            updateSmartDigitLayoutMode()
-            applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-            applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-            applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-            applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-            applyThirdStyle(seconds)
-            applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SIZE, KEY_THIRD_COLOR)
+            // Re-render from the active native/smart preference set when returning
+            // from settings. Avoid applying the legacy shared font keys here.
+            render()
             applyRowBoundsAndMargins()
         }
         handler.removeCallbacks(ticker)
