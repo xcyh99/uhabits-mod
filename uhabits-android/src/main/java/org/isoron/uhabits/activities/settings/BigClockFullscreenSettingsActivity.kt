@@ -1098,6 +1098,215 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .show()
             }
         }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(5) })
+
+        // Compact fullscreen color presets: one preset stores exactly three row colors.
+        val presetNamesKey = "fullscreen_color_preset_names"
+        val presetCurrentKey = "fullscreen_color_preset_current"
+        fun presetNames() = profileStore.getStringSet(presetNamesKey, emptySet())?.toMutableSet() ?: mutableSetOf()
+        fun presetKey(name: String, row: Int) = "fullscreen_color_preset:" + name + ":" + row
+        fun applyPreset(name: String) {
+            state.edit()
+                .putInt(BigClockFullscreenActivity.KEY_FIRST_COLOR, profileStore.getInt(presetKey(name, 0), Color.LTGRAY))
+                .putInt(BigClockFullscreenActivity.KEY_SECOND_COLOR, profileStore.getInt(presetKey(name, 1), Color.LTGRAY))
+                .putInt(BigClockFullscreenActivity.KEY_THIRD_COLOR, profileStore.getInt(presetKey(name, 2), Color.LTGRAY))
+                .apply()
+            profileStore.edit().putString(presetCurrentKey, name).apply()
+            refreshPresetRows()
+        }
+        val presetRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun editPreset(oldName: String? = null) {
+            val colors = (0..2).map { row ->
+                if (oldName == null) state.getInt(
+                    listOf(BigClockFullscreenActivity.KEY_FIRST_COLOR, BigClockFullscreenActivity.KEY_SECOND_COLOR, BigClockFullscreenActivity.KEY_THIRD_COLOR)[row],
+                    Color.LTGRAY
+                ) else profileStore.getInt(presetKey(oldName, row), Color.LTGRAY)
+            }.toMutableList()
+            val nameField = EditText(this).apply {
+                hint = "方案名称"
+                setSingleLine(true)
+                setText(oldName ?: "")
+                textSize = 13f
+            }
+            val editor = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(18), dp(4), dp(18), 0)
+            }
+            editor.addView(nameField)
+            val swatches = mutableListOf<Button>()
+            val rowNames = listOf("第一行", "第二行", "第三行")
+            rowNames.forEachIndexed { index, rowName ->
+                val choose = Button(this).apply {
+                    text = String.format("#%06X", 0xFFFFFF and colors[index])
+                    textSize = 11f
+                    isAllCaps = false
+                    backgroundTintList = ColorStateList.valueOf(colors[index])
+                    setOnClickListener {
+                        ColorPickerDialog().apply {
+                            setInitialColor(colors[index])
+                            setDialogTitle(rowName + "颜色")
+                            setListener { picked ->
+                                colors[index] = picked.argb
+                                text = String.format("#%06X", 0xFFFFFF and picked.argb)
+                                backgroundTintList = ColorStateList.valueOf(picked.argb)
+                            }
+                        }.showNow(supportFragmentManager, "preset_row_" + index)
+                    }
+                }
+                swatches.add(choose)
+                editor.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(TextView(this@BigClockFullscreenSettingsActivity).apply {
+                        text = rowName
+                        textSize = 12f
+                        setTextColor(primary)
+                    }, LinearLayout.LayoutParams(0, dp(38), 1f))
+                    addView(choose, LinearLayout.LayoutParams(dp(118), dp(38)))
+                })
+            }
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(if (oldName == null) "添加配色方案" else "编辑配色方案")
+                .setView(editor)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存") { _, _ ->
+                    val name = nameField.text.toString().trim()
+                    val names = presetNames()
+                    if (name.isEmpty()) {
+                        android.widget.Toast.makeText(this, "方案名称不能为空", android.widget.Toast.LENGTH_SHORT).show()
+                    } else if (name != oldName && names.contains(name)) {
+                        android.widget.Toast.makeText(this, "方案名称已存在", android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        val edit = profileStore.edit()
+                        if (oldName != null && oldName != name) {
+                            names.remove(oldName)
+                            for (i in 0..2) edit.remove(presetKey(oldName, i))
+                        }
+                        names.add(name)
+                        for (i in 0..2) edit.putInt(presetKey(name, i), colors[i])
+                        edit.putStringSet(presetNamesKey, names).apply()
+                        if (oldName == profileStore.getString(presetCurrentKey, "") || profileStore.getString(presetCurrentKey, "").isNullOrEmpty()) applyPreset(name)
+                        else refreshPresetRows()
+                    }
+                }.show()
+        }
+        fun refreshPresetRows() {
+            presetRows.removeAllViews()
+            val current = profileStore.getString(presetCurrentKey, "")
+            presetNames().sorted().forEach { name ->
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(6), dp(2), dp(6), dp(2))
+                    background = GradientDrawable().apply {
+                        setColor(if (dark) Color.rgb(39, 42, 48) else Color.WHITE)
+                        cornerRadius = dp(6).toFloat()
+                        setStroke(dp(1), controlStroke)
+                    }
+                    setOnClickListener { applyPreset(name) }
+                    isClickable = true
+                }
+                val titleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                titleRow.addView(TextView(this).apply {
+                    text = name
+                    textSize = 12f
+                    setTextColor(primary)
+                }, LinearLayout.LayoutParams(0, dp(23), 1f))
+                if (name == current) titleRow.addView(TextView(this).apply {
+                    text = "使用中"
+                    textSize = 10f
+                    setTextColor(if (dark) 0xFF80CBC4.toInt() else 0xFF287A62.toInt())
+                })
+                card.addView(titleRow)
+                val swatchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                for (i in 0..2) {
+                    swatchRow.addView(android.view.View(this).apply {
+                        background = GradientDrawable().apply {
+                            setColor(profileStore.getInt(presetKey(name, i), Color.LTGRAY))
+                            cornerRadius = dp(4).toFloat()
+                            setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
+                        }
+                    }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(5) })
+                }
+                val edit = TextView(this).apply {
+                    text = "编辑"
+                    textSize = 11f
+                    setTextColor(secondary)
+                    setPadding(dp(8), 0, dp(6), 0)
+                    setOnClickListener { editPreset(name) }
+                }
+                val delete = TextView(this).apply {
+                    text = "删除"
+                    textSize = 11f
+                    setTextColor(if (dark) 0xFFFF8A80.toInt() else 0xFFB3261E.toInt())
+                    setPadding(dp(5), 0, dp(2), 0)
+                    setOnClickListener {
+                        androidx.appcompat.app.AlertDialog.Builder(this@BigClockFullscreenSettingsActivity)
+                            .setMessage("确定删除配色方案“" + name + "”吗？")
+                            .setNegativeButton("取消", null)
+                            .setPositiveButton("删除") { _, _ ->
+                                val names = presetNames()
+                                names.remove(name)
+                                val editStore = profileStore.edit().putStringSet(presetNamesKey, names)
+                                for (i in 0..2) editStore.remove(presetKey(name, i))
+                                val wasCurrent = profileStore.getString(presetCurrentKey, "") == name
+                                if (wasCurrent) editStore.remove(presetCurrentKey)
+                                editStore.apply()
+                                if (wasCurrent && names.isNotEmpty()) applyPreset(names.first())
+                                else refreshPresetRows()
+                            }.show()
+                    }
+                }
+                swatchRow.addView(edit)
+                swatchRow.addView(delete)
+                card.addView(swatchRow)
+                presetRows.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(3) })
+            }
+        }
+        if (presetNames().isEmpty()) {
+            val defaultName = "日常彩色"
+            profileStore.edit()
+                .putStringSet(presetNamesKey, setOf(defaultName))
+                .putString(presetCurrentKey, defaultName)
+                .putInt(presetKey(defaultName, 0), state.getInt(BigClockFullscreenActivity.KEY_FIRST_COLOR, Color.LTGRAY))
+                .putInt(presetKey(defaultName, 1), state.getInt(BigClockFullscreenActivity.KEY_SECOND_COLOR, Color.LTGRAY))
+                .putInt(presetKey(defaultName, 2), state.getInt(BigClockFullscreenActivity.KEY_THIRD_COLOR, Color.LTGRAY))
+                .apply()
+        }
+        val presetCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(7), dp(4), dp(7), dp(4))
+            background = GradientDrawable().apply {
+                setColor(if (dark) Color.rgb(35, 38, 44) else Color.WHITE)
+                cornerRadius = dp(7).toFloat()
+                setStroke(dp(1), controlStroke)
+            }
+        }
+        presetCard.addView(TextView(this).apply {
+            text = "全屏配色方案"
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+        })
+        presetCard.addView(presetRows)
+        presetCard.addView(Button(this).apply {
+            text = "＋ 添加配色方案"
+            textSize = 11f
+            isAllCaps = false
+            minHeight = dp(32)
+            setOnClickListener { editPreset() }
+        }, LinearLayout.LayoutParams(-1, dp(32)).apply { topMargin = dp(2) })
+        refreshPresetRows()
+        root.addView(presetCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+        root.addView(CheckBox(this).apply {
+            text = "点击第一行或第二行暂停/继续"
+            textSize = 12f
+            setTextColor(primary)
+            minHeight = dp(30)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE, false)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE, checked).apply()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(32)).apply { topMargin = dp(2) })
+
         setContentView(android.widget.ScrollView(this).apply {
             isFillViewport = true
             addView(root)
