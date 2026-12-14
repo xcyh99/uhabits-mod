@@ -18,7 +18,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
-import org.isoron.uhabits.widgets.calculateDigitFitScale
+import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,9 +37,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private var group = 0
     private lateinit var firstDigits: FullscreenDigitTextView
     private lateinit var secondDigits: FullscreenDigitTextView
-    private lateinit var smartFirstDigits: DigitTextView
-    private lateinit var smartSecondDigits: DigitTextView
-    private lateinit var smartSeconds: DigitTextView
+    private lateinit var smartFirstDigits: DaysSinceLastCheckinView
+    private lateinit var smartSecondDigits: DaysSinceLastCheckinView
+    private lateinit var smartSeconds: DaysSinceLastCheckinView
     private lateinit var firstRowContainer: FrameLayout
     private lateinit var secondRowContainer: FrameLayout
     private lateinit var thirdRowContainer: FrameLayout
@@ -98,12 +98,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstUnitLabel = unitWatermarkLabel()
         secondUnitLabel = unitWatermarkLabel()
         thirdUnitLabel = unitWatermarkLabel()
-        firstDigits = digitRow(false)
-        secondDigits = digitRow(false)
-        // Reuse the exact DigitTextView drawing path already proven by the visible
-        // third smart row. The native rows remain untouched and independently layered.
-        smartFirstDigits = smartDigitRow(0)
-        smartSecondDigits = smartDigitRow(1)
+        firstDigits = digitRow()
+        secondDigits = digitRow()
+        // Smart rows directly reuse the same DaysSinceLastCheckinView renderer
+        // used by the positive/negative day-count widget's second-row digits.
+        smartFirstDigits = smartDigitView()
+        smartSecondDigits = smartDigitView()
         // Add watermark labels first so digits are drawn above them. They are
         // independent overlay children and never participate in digit measurement.
         firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
@@ -113,9 +113,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         firstRowContainer.addView(smartFirstDigits, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         secondRowContainer.addView(smartSecondDigits, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
-        secondDigits.smartRowIndex = 1
-        smartFirstDigits.smartRowIndex = 0
-        smartSecondDigits.smartRowIndex = 1
         firstDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateNativeDigitTransform(firstDigits, true)
         }
@@ -132,7 +129,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             setBackgroundColor(Color.BLACK)
             setPadding(dp(2), 0, dp(2), 0)
         }
-        seconds = DigitTextView(false).apply {
+        seconds = DigitTextView().apply {
             text = "00"
             textSize = 17f
             gravity = Gravity.CENTER
@@ -141,20 +138,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
             maxLines = 1
         }
-        // The third row is a compact value strip, not a full-width smart digit row.
-        // Keep its own independent smart-layer view, but render it with the exact
-        // third-row style (size/color/typeface/opacity) without first/second-row
-        // smart spacing and width-scaling rules.
-        smartSeconds = DigitTextView(true).apply {
-            smartRowIndex = 2
-            text = "00"
-            textSize = 17f
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTextColor(0xFFE0E0E0.toInt())
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-            maxLines = 1
-        }
+        // Third row uses the same renderer, with its own independent parameters.
+        smartSeconds = smartDigitView()
         thirdRowContainer.addView(seconds, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         thirdRowContainer.addView(smartSeconds, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         bottom.addView(thirdRowContainer, LinearLayout.LayoutParams(0, dp(52), 1f))
@@ -184,14 +169,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Apply the user's exact font sizes and colors. No automatic fitting or safety clamp.
         applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
         applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-        applyDigitStyle(smartFirstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-        applyDigitStyle(smartSecondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+        applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
         applyThirdStyle(seconds)
-        applyThirdStyle(smartSeconds)
+        applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SIZE, KEY_THIRD_COLOR)
         applyRowBoundsAndMargins()
     }
 
-    private inner class DigitTextView(private val smartLayer: Boolean) : TextView(this@BigClockFullscreenActivity) {
+    private inner class DigitTextView : TextView(this@BigClockFullscreenActivity) {
         var displayMode: Int = 0
         var rowCenterOffsetFraction: Float = 0f
         var verticalOffsetPx: Float = 0f
@@ -199,13 +184,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         var outlineEnabled: Boolean = false
         var outlineColor: Int = Color.WHITE
         var outlineWidthPx: Float = 0f
-        var smartRowIndex: Int = 2
 
         override fun onDraw(canvas: android.graphics.Canvas) {
-            if (smartLayer && !text.isNullOrEmpty()) {
-                drawSmartDigits(canvas, this, smartRowIndex, outlineEnabled, outlineColor, outlineWidthPx)
-                return
-            }
             val value = text?.toString().orEmpty()
             if (value.isEmpty() || width <= 0 || height <= 0) return
 
@@ -295,7 +275,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
      * Main digits use TextView's native text layout and glyph renderer.
      * Outline is a second native TextView draw pass using the same TextPaint.
      */
-    private inner class FullscreenDigitTextView(val smartLayer: Boolean) : TextView(this@BigClockFullscreenActivity) {
+    private inner class FullscreenDigitTextView : TextView(this@BigClockFullscreenActivity) {
         var outlineEnabled = false
         var outlineColor: Int = Color.WHITE
         var outlineWidthPx: Float = 0f
@@ -306,13 +286,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // If AT_MOST were honored here, TextView would clip the glyph internally;
         // translating the view could never reveal the already-clipped portion.
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            if (smartLayer) {
-                // In smart mode the child is MATCH_PARENT, so these specs are the
-                // already-measured row container bounds. Do not read the parent's
-                // measured size during its own child-measure pass.
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-                return
-            }
             val value = text?.toString().orEmpty()
             val metrics = paint.fontMetrics
             val spacingExtra = (value.length - 1).coerceAtLeast(0) * paint.textSize * letterSpacing
@@ -330,10 +303,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
 
         override fun onDraw(canvas: android.graphics.Canvas) {
-            if (smartLayer && !text.isNullOrEmpty()) {
-                drawSmartDigits(canvas, this, smartRowIndex, outlineEnabled, outlineColor, outlineWidthPx)
-                return
-            }
             if (outlineEnabled && outlineWidthPx > 0f && !text.isNullOrEmpty()) {
                 val p = paint
                 val oldColor = p.color
@@ -359,141 +328,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Smart digit renderer ported from DaysSinceLastCheckinView's proven
-     * second-row fitting algorithm. Each fullscreen row supplies its own
-     * measured viewport and row-specific preferences; no widget-size
-     * assumptions are carried over.
-     */
-    private fun drawSmartDigits(
-        canvas: android.graphics.Canvas,
-        view: TextView,
-        rowIndex: Int,
-        outlineEnabled: Boolean,
-        outlineColor: Int,
-        outlineWidthPx: Float
-    ) {
-        val value = view.text?.toString().orEmpty()
-        if (value.isEmpty() || view.width <= 0 || view.height <= 0) return
-
-        val density = resources.displayMetrics.density
-        val prefix = when (rowIndex) { 0 -> "first"; 1 -> "second"; else -> "third" }
-        val verticalPercent = state.getInt(
-            "fullscreen_" + prefix + "_smart_vertical_padding", 0
-        ).coerceIn(0, 25)
-        val spacingWeight = state.getInt(
-            "fullscreen_" + prefix + "_smart_digit_spacing_weight", 100
-        ).coerceIn(-20, 100) / 100f
-        val widthRatio = state.getInt(
-            "fullscreen_" + prefix + "_smart_digit_width_scale", 118
-        ).coerceIn(50, 500) / 100f
-        val horizontalPadding = state.getInt(KEY_SMART_HORIZONTAL_PADDING, 7)
-            .coerceIn(-20, 20) * density
-
-        val availableWidth = (view.width - 2f * horizontalPadding).coerceAtLeast(1f)
-        val availableHeight = (view.height * (1f - verticalPercent / 100f)).coerceAtLeast(1f)
-        val safeInkHeight = (availableHeight - 4f * density).coerceAtLeast(1f)
-
-        // Keep the independently selected row font size as its ceiling. The
-        // widget's binary-search fitting logic then reduces it only when this
-        // particular fullscreen row's measured height requires it.
-        val p = android.graphics.Paint(view.paint).apply {
-            textAlign = android.graphics.Paint.Align.LEFT
-            style = android.graphics.Paint.Style.FILL
-            textScaleX = 1f
-        }
-        val preferredTextSize = p.textSize.coerceAtLeast(1f)
-        var low = 1f
-        var high = minOf(preferredTextSize, (safeInkHeight * 3f).coerceAtLeast(2f))
-            .coerceAtLeast(1f)
-        val inkBoundsForFit = android.graphics.Rect()
-        repeat(24) {
-            val candidate = (low + high) / 2f
-            p.textSize = candidate
-            p.getTextBounds(value, 0, value.length, inkBoundsForFit)
-            if (inkBoundsForFit.height() <= safeInkHeight) low = candidate else high = candidate
-        }
-        p.textSize = low
-
-        val baseGapDp = when (value.length) {
-            2 -> 0.4f
-            3 -> 0.3f
-            4 -> 0.2f
-            else -> 0f
-        }
-        fun glyphWidths(): List<Float> =
-            value.map { p.measureText(it.toString()) }
-        fun digitGaps(widths: List<Float>): List<Float> =
-            (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
-                if (spacingWeight >= 0f) {
-                    baseGapDp * spacingWeight * density
-                } else {
-                    -((widths[index] + widths[index + 1]) / 2f) * -spacingWeight
-                }
-            }
-
-        p.textScaleX = widthRatio
-        var widths = glyphWidths()
-        var gaps = digitGaps(widths)
-        var totalWidth = widths.sum() + gaps.sum()
-
-        // Match the source widget: negative side padding expands the target
-        // advance width; the row's own clip trims the outer side bearings.
-        if (horizontalPadding < 0f && totalWidth < availableWidth) {
-            var lowScale = p.textScaleX
-            var highScale = 5f
-            repeat(24) {
-                val candidate = (lowScale + highScale) / 2f
-                p.textScaleX = candidate
-                val candidateWidths = glyphWidths()
-                val candidateTotal = candidateWidths.sum() + digitGaps(candidateWidths).sum()
-                if (candidateTotal <= availableWidth) lowScale = candidate else highScale = candidate
-            }
-            p.textScaleX = lowScale
-            widths = glyphWidths()
-            gaps = digitGaps(widths)
-            totalWidth = widths.sum() + gaps.sum()
-        }
-
-        if (horizontalPadding >= 0f && totalWidth > availableWidth) {
-            val fitScale = calculateDigitFitScale(widths, gaps, availableWidth)
-            p.textScaleX *= fitScale
-            widths = glyphWidths()
-            gaps = digitGaps(widths)
-            totalWidth = widths.sum() + gaps.sum()
-        }
-
-        val strokePaint = android.graphics.Paint(p).apply {
-            style = android.graphics.Paint.Style.STROKE
-            strokeJoin = android.graphics.Paint.Join.ROUND
-            strokeWidth = outlineWidthPx
-            color = Color.argb(
-                Color.alpha(outlineColor) * Color.alpha(p.color) / 255,
-                Color.red(outlineColor),
-                Color.green(outlineColor),
-                Color.blue(outlineColor)
-            )
-        }
-        val inkBounds = android.graphics.Rect()
-        p.getTextBounds(value, 0, value.length, inkBounds)
-        val baseline = view.height / 2f - (inkBounds.top + inkBounds.bottom) / 2f
-        var x = (view.width - totalWidth) / 2f
-
-        val save = canvas.save()
-        canvas.clipRect(0f, 0f, view.width.toFloat(), view.height.toFloat())
-        value.forEachIndexed { index, character ->
-            val glyph = character.toString()
-            if (outlineEnabled && outlineWidthPx > 0f) {
-                canvas.drawText(glyph, x, baseline, strokePaint)
-            }
-            val glowColor = (p.color and 0x00FFFFFF) or (96 shl 24)
-            p.setShadowLayer(2.2f * density, 0f, 0f, glowColor)
-            canvas.drawText(glyph, x, baseline, p)
-            p.clearShadowLayer()
-            x += widths[index] + gaps.getOrElse(index) { 0f }
-        }
-        canvas.restoreToCount(save)
-    }
 
     private fun watermarkLayoutParams() = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
         marginEnd = dp(6)
@@ -519,7 +353,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         smartSecondDigits.visibility = if (smart) View.VISIBLE else View.GONE
     }
 
-    private fun digitRow(smartLayer: Boolean) = FullscreenDigitTextView(smartLayer).apply {
+    private fun digitRow() = FullscreenDigitTextView().apply {
         text = "00"
         gravity = Gravity.CENTER
         includeFontPadding = false
@@ -530,17 +364,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         setPadding(0, 0, 0, 0)
     }
 
-    private fun smartDigitRow(rowIndex: Int) = DigitTextView(true).apply {
-        text = "00"
-        gravity = Gravity.CENTER
-        includeFontPadding = false
-        maxLines = 1
-        setSingleLine(true)
-        setTextColor(0xFFBDBDBD.toInt())
-        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        setPadding(0, 0, 0, 0)
-        smartRowIndex = rowIndex
+    private fun smartDigitView() = DaysSinceLastCheckinView(this).apply {
+        habitName = ""
+        footerText = ""
+        cardBackgroundColor = Color.TRANSPARENT
+        backgroundAlpha = 0
+        footerColor = Color.TRANSPARENT
+        activeColor = 0xFFBDBDBD.toInt()
+        numberTextOverride = "00"
     }
+
 
     private fun applyDigitStyle(view: TextView, sizeKey: String, colorKey: String) {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
@@ -573,7 +406,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 view.outlineColor = outlineColor
                 view.outlineWidthPx = outlineWidth
                 view.invalidate()
-                if (!view.smartLayer) view.post { updateNativeDigitTransform(view, firstRow) }
+                view.post { updateNativeDigitTransform(view, firstRow) }
             }
             is DigitTextView -> {
                 view.outlineEnabled = outlineEnabled
@@ -584,16 +417,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyTypeface(
-        view: TextView,
+    private fun resolveTypeface(
         familyKey: String,
         weightKey: String,
         modeKey: String,
         defaultWeight: Int
-    ) {
+    ): Typeface {
         val family = state.getString(familyKey, "sans-serif-condensed") ?: "sans-serif-condensed"
         val mode = state.getInt(modeKey, 1).coerceIn(0, 1)
-        view.typeface = if (mode == 0) {
+        return if (mode == 0) {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 Typeface.create(Typeface.create(family, Typeface.NORMAL), 400, false)
             } else {
@@ -607,6 +439,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 Typeface.create(family, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
             }
         }
+    }
+
+    private fun applyTypeface(
+        view: TextView,
+        familyKey: String,
+        weightKey: String,
+        modeKey: String,
+        defaultWeight: Int
+    ) {
+        view.typeface = resolveTypeface(familyKey, weightKey, modeKey, defaultWeight)
     }
 
     private fun updateNativeDigitTransform(view: FullscreenDigitTextView, firstRow: Boolean) {
@@ -640,6 +482,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstRowContainer.requestLayout()
         secondRowContainer.requestLayout()
         seconds.requestLayout()
+        smartFirstDigits.requestLayout()
+        smartSecondDigits.requestLayout()
+        smartSeconds.requestLayout()
         firstDigits.post { updateNativeDigitTransform(firstDigits, true) }
         secondDigits.post { updateNativeDigitTransform(secondDigits, false) }
     }
@@ -695,6 +540,94 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.outlineColor = state.getInt(KEY_THIRD_OUTLINE_COLOR, Color.WHITE)
         view.outlineWidthPx = state.getInt(KEY_THIRD_OUTLINE_WIDTH, 2).coerceIn(0, 20) * resources.displayMetrics.density
         view.invalidate()
+    }    
+
+    private fun applySmartDigitStyle(
+        view: DaysSinceLastCheckinView,
+        rowIndex: Int,
+        sizeKey: String,
+        colorKey: String
+    ) {
+        val prefix = when (rowIndex) { 0 -> "first"; 1 -> "second"; else -> "third" }
+        val defaultSize = if (rowIndex == 2) 17 else 220
+        val configuredSp = state.getInt(sizeKey, defaultSize).coerceAtLeast(1)
+        view.numberSizeLimitOverride = android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            configuredSp.toFloat(),
+            resources.displayMetrics
+        )
+
+        val defaultColor = if (rowIndex == 2) 0xFFE0E0E0.toInt() else 0xFFBDBDBD.toInt()
+        val baseColor = state.getInt(colorKey, defaultColor)
+        val opacityKey = when (rowIndex) {
+            0 -> KEY_FIRST_OPACITY
+            1 -> KEY_SECOND_OPACITY
+            else -> KEY_THIRD_OPACITY
+        }
+        val opacity = state.getInt(opacityKey, 100).coerceIn(0, 100)
+        view.activeColor = Color.argb(
+            opacity * 255 / 100,
+            Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)
+        )
+
+        val familyKey = when (rowIndex) {
+            0 -> KEY_FIRST_FONT_FAMILY
+            1 -> KEY_SECOND_FONT_FAMILY
+            else -> KEY_THIRD_FONT_FAMILY
+        }
+        val weightKey = when (rowIndex) {
+            0 -> KEY_FIRST_FONT_WEIGHT
+            1 -> KEY_SECOND_FONT_WEIGHT
+            else -> KEY_THIRD_FONT_WEIGHT
+        }
+        val modeKey = when (rowIndex) {
+            0 -> KEY_FIRST_WEIGHT_MODE
+            1 -> KEY_SECOND_WEIGHT_MODE
+            else -> KEY_THIRD_WEIGHT_MODE
+        }
+        view.numberTypefaceOverride = resolveTypeface(
+            familyKey, weightKey, modeKey, if (rowIndex == 2) 400 else 700
+        )
+
+        val verticalPercent = state.getInt(
+            "fullscreen_" + prefix + "_smart_vertical_padding", 0
+        ).coerceIn(0, 25)
+        view.upperSpacingRatioOverride = verticalPercent / 200f
+        view.lowerSpacingRatioOverride = verticalPercent / 200f
+        view.digitSpacingWeightOverride = state.getInt(
+            "fullscreen_" + prefix + "_smart_digit_spacing_weight", 100
+        ).coerceIn(-20, 100) / 100f
+        view.digitWidthScaleOverride = state.getInt(
+            "fullscreen_" + prefix + "_smart_digit_width_scale", 118
+        ).coerceIn(50, 500) / 100f
+        view.horizontalPaddingOverride = state.getInt(
+            KEY_SMART_HORIZONTAL_PADDING, 7
+        ).coerceIn(-20, 20).toFloat()
+
+        val outlineEnabledKey = when (rowIndex) {
+            0 -> KEY_FIRST_OUTLINE_ENABLED
+            1 -> KEY_SECOND_OUTLINE_ENABLED
+            else -> KEY_THIRD_OUTLINE_ENABLED
+        }
+        val outlineColorKey = when (rowIndex) {
+            0 -> KEY_FIRST_OUTLINE_COLOR
+            1 -> KEY_SECOND_OUTLINE_COLOR
+            else -> KEY_THIRD_OUTLINE_COLOR
+        }
+        val outlineWidthKey = when (rowIndex) {
+            0 -> KEY_FIRST_OUTLINE_WIDTH
+            1 -> KEY_SECOND_OUTLINE_WIDTH
+            else -> KEY_THIRD_OUTLINE_WIDTH
+        }
+        view.numberOutlineEnabledOverride = state.getBoolean(outlineEnabledKey, false)
+        view.numberOutlineColorOverride = state.getInt(outlineColorKey, Color.WHITE)
+        view.numberOutlineWidthOverride = state.getInt(outlineWidthKey, 2).coerceIn(0, 20).toFloat()
+        view.habitName = ""
+        view.footerText = ""
+        view.cardBackgroundColor = Color.TRANSPARENT
+        view.backgroundAlpha = 0
+        view.footerColor = Color.TRANSPARENT
+        view.refresh()
     }
 
     private fun bottomButton(label: String, action: () -> Unit) = TextView(this).apply {
@@ -871,10 +804,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             parts.getOrNull(state.getInt(segmentKey, defaultIndex).coerceIn(0, 2)).orEmpty()
         firstDigits.text = selectedPart(KEY_FIRST_SEGMENT, 0)
         secondDigits.text = selectedPart(KEY_SECOND_SEGMENT, 1)
-        smartFirstDigits.text = firstDigits.text
-        smartSecondDigits.text = secondDigits.text
+        smartFirstDigits.numberTextOverride = firstDigits.text?.toString().orEmpty()
+        smartSecondDigits.numberTextOverride = secondDigits.text?.toString().orEmpty()
         seconds.text = selectedPart(KEY_THIRD_SEGMENT, 2)
-        smartSeconds.text = seconds.text
+        smartSeconds.numberTextOverride = seconds.text?.toString().orEmpty()
         applyUnitWatermarkStyle(units)
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
@@ -884,10 +817,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         updateSmartDigitLayoutMode()
         applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
         applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-        applyDigitStyle(smartFirstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-        applyDigitStyle(smartSecondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+        applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
         applyThirdStyle(seconds)
-        applyThirdStyle(smartSeconds)
+        applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SIZE, KEY_THIRD_COLOR)
     }
 
     override fun onResume() {
@@ -896,10 +829,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             updateSmartDigitLayoutMode()
             applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
             applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-            applyDigitStyle(smartFirstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-            applyDigitStyle(smartSecondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+            applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
+            applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
             applyThirdStyle(seconds)
-            applyThirdStyle(smartSeconds)
+            applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SIZE, KEY_THIRD_COLOR)
             applyRowBoundsAndMargins()
         }
         handler.removeCallbacks(ticker)
