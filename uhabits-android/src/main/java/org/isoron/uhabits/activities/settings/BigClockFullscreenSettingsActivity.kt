@@ -1490,6 +1490,10 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             textSize = 13f
             isAllCaps = false
             minHeight = dp(44)
+            setTextColor(Color.WHITE)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                if (dark) 0xFFE08A00.toInt() else 0xFF1769AA.toInt()
+            )
             setOnClickListener {
                 startActivity(Intent(this@BigClockFullscreenSettingsActivity, BigClockFullscreenActivity::class.java).apply {
                     putExtra(
