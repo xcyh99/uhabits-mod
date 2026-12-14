@@ -878,28 +878,84 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addTouchActionSelector("第三", BigClockFullscreenActivity.KEY_TOUCH_THIRD_ACTION, BigClockFullscreenActivity.KEY_TAP_THIRD_ROW, false)
         sectionContainer.addView(touchActions, LinearLayout.LayoutParams(-1, dp(48)))
         sectionContainer.addView(CheckBox(this).apply {
-            text = "显示橙色暂停三角形"
+            text = "暂停标记总开关"
             textSize = 12f
             setTextColor(primary)
-            minHeight = dp(30)
-            minimumHeight = dp(30)
-            setPadding(0, 0, 0, 0)
+            minHeight = dp(28); minimumHeight = dp(28); setPadding(0, 0, 0, 0)
             isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_PAUSE_MARKERS_ENABLED, true)
             setOnCheckedChangeListener { _, checked ->
                 state.edit().putBoolean(BigClockFullscreenActivity.KEY_PAUSE_MARKERS_ENABLED, checked).apply()
             }
         })
-        sectionContainer.addView(CheckBox(this).apply {
-            text = "暂停时数字变暗"
-            textSize = 12f
-            setTextColor(primary)
-            minHeight = dp(30)
-            minimumHeight = dp(30)
-            setPadding(0, 0, 0, 0)
-            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_DIM_DIGITS_WHEN_PAUSED, false)
-            setOnCheckedChangeListener { _, checked ->
-                state.edit().putBoolean(BigClockFullscreenActivity.KEY_DIM_DIGITS_WHEN_PAUSED, checked).apply()
+        fun markerEditor(title: String, visibleKey: String, symbolKey: String, sizeKey: String, colorKey: String, alphaKey: String, offsetKey: String, defaultSymbol: String, defaultOffset: Int) {
+            val symbol = EditText(this).apply { setSingleLine(true); setText(state.getString(symbolKey, defaultSymbol)); hint = "图案或表情符号"; textSize = 14f; setTextColor(primary) }
+            val size = SeekBar(this).apply { max = 152; progress = state.getInt(sizeKey, 40).coerceIn(8, 160) - 8 }
+            val alpha = SeekBar(this).apply { max = 100; progress = state.getInt(alphaKey, 100).coerceIn(0, 100) }
+            val offset = SeekBar(this).apply { max = 200; progress = state.getInt(offsetKey, defaultOffset).coerceIn(-100, 100) + 100 }
+            val sizeText = TextView(this).apply { setTextColor(secondary); textSize = 11f }
+            val alphaText = TextView(this).apply { setTextColor(secondary); textSize = 11f }
+            val offsetText = TextView(this).apply { setTextColor(secondary); textSize = 11f }
+            var picked = state.getInt(colorKey, 0xFFF59E0B.toInt())
+            val color = Button(this).apply { text = String.format("#%06X", 0xFFFFFF and picked); textSize = 11f; isAllCaps = false; minHeight = dp(32); backgroundTintList = ColorStateList.valueOf(picked) }
+            color.setOnClickListener {
+                ColorPickerDialog().apply {
+                    setInitialColor(picked); setDialogTitle(title + "颜色")
+                    setListener { chosen -> picked = chosen.argb; color.text = String.format("#%06X", 0xFFFFFF and picked); color.backgroundTintList = ColorStateList.valueOf(picked) }
+                }.showNow(supportFragmentManager, "pause_marker_" + title)
             }
+            fun labels() { sizeText.text = "字号 ${size.progress + 8}sp"; alphaText.text = "透明度 ${alpha.progress}%"; offsetText.text = "位置 ${offset.progress - 100}dp" }
+            val listener = object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) = labels()
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            }
+            size.setOnSeekBarChangeListener(listener); alpha.setOnSeekBarChangeListener(listener); offset.setOnSeekBarChangeListener(listener); labels()
+            fun control(label: String, value: TextView, seek: SeekBar) = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(LinearLayout(this@BigClockFullscreenSettingsActivity).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(TextView(this@BigClockFullscreenSettingsActivity).apply { text = label; textSize = 11f; setTextColor(primary) }, LinearLayout.LayoutParams(0, dp(20), 1f))
+                    addView(value)
+                })
+                addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
+            }
+            val editor = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0)
+                addView(TextView(this@BigClockFullscreenSettingsActivity).apply { text = "图案"; textSize = 11f; setTextColor(secondary) })
+                addView(symbol, LinearLayout.LayoutParams(-1, dp(36)))
+                addView(control("大小", sizeText, size)); addView(control("透明度", alphaText, alpha)); addView(control("上下位置", offsetText, offset))
+                addView(LinearLayout(this@BigClockFullscreenSettingsActivity).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(TextView(this@BigClockFullscreenSettingsActivity).apply { text = "颜色"; textSize = 11f; setTextColor(primary) }, LinearLayout.LayoutParams(0, dp(34), 1f))
+                    addView(color, LinearLayout.LayoutParams(dp(112), dp(34)))
+                })
+            }
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(title + "设置").setView(editor)
+                .setNegativeButton("取消", null).setPositiveButton("保存") { _, _ ->
+                    state.edit().putString(symbolKey, symbol.text.toString().trim().ifEmpty { defaultSymbol })
+                        .putInt(sizeKey, size.progress + 8).putInt(colorKey, picked)
+                        .putInt(alphaKey, alpha.progress).putInt(offsetKey, offset.progress - 100).apply()
+                }.show()
+        }
+        fun markerRow(title: String, visibleKey: String, symbolKey: String, sizeKey: String, colorKey: String, alphaKey: String, offsetKey: String, symbolDefault: String, offsetDefault: Int) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(CheckBox(this).apply {
+                text = title; textSize = 12f; setTextColor(primary); minHeight = dp(30); minimumHeight = dp(30); setPadding(0, 0, 0, 0)
+                isChecked = state.getBoolean(visibleKey, true)
+                setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(visibleKey, checked).apply() }
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            row.addView(Button(this).apply {
+                text = state.getString(symbolKey, symbolDefault) + " 设置"; textSize = 11f; isAllCaps = false; minHeight = dp(30); setPadding(dp(5), 0, dp(5), 0)
+                setOnClickListener { markerEditor(title, visibleKey, symbolKey, sizeKey, colorKey, alphaKey, offsetKey, symbolDefault, offsetDefault) }
+            }, LinearLayout.LayoutParams(dp(108), dp(32)))
+            sectionContainer.addView(row, LinearLayout.LayoutParams(-1, dp(33)))
+        }
+        markerRow("上标记", BigClockFullscreenActivity.KEY_PAUSE_TOP_VISIBLE, BigClockFullscreenActivity.KEY_PAUSE_TOP_SYMBOL, BigClockFullscreenActivity.KEY_PAUSE_TOP_SIZE, BigClockFullscreenActivity.KEY_PAUSE_TOP_COLOR, BigClockFullscreenActivity.KEY_PAUSE_TOP_OPACITY, BigClockFullscreenActivity.KEY_PAUSE_TOP_OFFSET, "▲", -8)
+        markerRow("下标记", BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_VISIBLE, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_SYMBOL, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_SIZE, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_COLOR, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_OPACITY, BigClockFullscreenActivity.KEY_PAUSE_BOTTOM_OFFSET, "▼", 8)
+        sectionContainer.addView(CheckBox(this).apply {
+            text = "暂停时数字变暗"; textSize = 12f; setTextColor(primary); minHeight = dp(28); minimumHeight = dp(28); setPadding(0, 0, 0, 0)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_DIM_DIGITS_WHEN_PAUSED, false)
+            setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(BigClockFullscreenActivity.KEY_DIM_DIGITS_WHEN_PAUSED, checked).apply() }
         })
 
         val horizontalPaddingLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }

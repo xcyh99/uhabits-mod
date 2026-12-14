@@ -240,19 +240,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
         // The two orange pause markers live on the watermark layer. Their base edges
         // meet at the boundary between row one and row two; digits are drawn above them.
-        firstRowContainer.addView(
-            pauseIndicatorTop,
-            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-                bottomMargin = -dp(12)
-            }
-        )
+        firstRowContainer.addView(pauseIndicatorTop, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
-        secondRowContainer.addView(
-            pauseIndicatorBottom,
-            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = -dp(12)
-            }
-        )
+        secondRowContainer.addView(pauseIndicatorBottom, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         thirdRowContainer.addView(thirdUnitLabel, watermarkLayoutParams())
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
@@ -862,11 +852,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND,
             state.getInt(KEY_UNIT_WATERMARK_SIZE, 24)
         ).coerceIn(10, 100).toFloat()
-        pauseIndicatorTop.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
-        pauseIndicatorBottom.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
-        val showPauseMarkers = state.getBoolean(KEY_PAUSE_MARKERS_ENABLED, true) && mode != "clock" && !timerRunning
-        pauseIndicatorTop.visibility = if (showPauseMarkers) View.VISIBLE else View.GONE
-        pauseIndicatorBottom.visibility = if (showPauseMarkers) View.VISIBLE else View.GONE
+        fun stylePauseMarker(view: TextView, visibleKey: String, symbolKey: String, sizeKey: String, colorKey: String, opacityKey: String, offsetKey: String, defaultSymbol: String, defaultColor: Int, defaultOffset: Int) {
+            view.text = state.getString(symbolKey, defaultSymbol) ?: defaultSymbol
+            view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, state.getInt(sizeKey, 40).coerceIn(8, 160).toFloat())
+            val color = state.getInt(colorKey, defaultColor)
+            val alpha = state.getInt(opacityKey, 100).coerceIn(0, 100) * 255 / 100
+            view.setTextColor(Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)))
+            view.translationY = dp(state.getInt(offsetKey, defaultOffset).coerceIn(-100, 100)).toFloat()
+            val visible = state.getBoolean(KEY_PAUSE_MARKERS_ENABLED, true) &&
+                state.getBoolean(visibleKey, true) && mode != "clock" && !timerRunning
+            view.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        stylePauseMarker(pauseIndicatorTop, KEY_PAUSE_TOP_VISIBLE, KEY_PAUSE_TOP_SYMBOL, KEY_PAUSE_TOP_SIZE, KEY_PAUSE_TOP_COLOR, KEY_PAUSE_TOP_OPACITY, KEY_PAUSE_TOP_OFFSET, "▲", 0xFFF59E0B.toInt(), -8)
+        stylePauseMarker(pauseIndicatorBottom, KEY_PAUSE_BOTTOM_VISIBLE, KEY_PAUSE_BOTTOM_SYMBOL, KEY_PAUSE_BOTTOM_SIZE, KEY_PAUSE_BOTTOM_COLOR, KEY_PAUSE_BOTTOM_OPACITY, KEY_PAUSE_BOTTOM_OFFSET, "▼", 0xFFF59E0B.toInt(), 8)
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
         val smartMode = state.getBoolean(KEY_SMART_ADAPT, true)
@@ -918,6 +916,18 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_TOUCH_SECOND_ACTION = "fullscreen_touch_second_action"
         const val KEY_TOUCH_THIRD_ACTION = "fullscreen_touch_third_action"
         const val KEY_PAUSE_MARKERS_ENABLED = "fullscreen_pause_markers_enabled"
+        const val KEY_PAUSE_TOP_VISIBLE = "fullscreen_pause_top_visible"
+        const val KEY_PAUSE_TOP_SYMBOL = "fullscreen_pause_top_symbol"
+        const val KEY_PAUSE_TOP_SIZE = "fullscreen_pause_top_size"
+        const val KEY_PAUSE_TOP_COLOR = "fullscreen_pause_top_color"
+        const val KEY_PAUSE_TOP_OPACITY = "fullscreen_pause_top_opacity"
+        const val KEY_PAUSE_TOP_OFFSET = "fullscreen_pause_top_offset"
+        const val KEY_PAUSE_BOTTOM_VISIBLE = "fullscreen_pause_bottom_visible"
+        const val KEY_PAUSE_BOTTOM_SYMBOL = "fullscreen_pause_bottom_symbol"
+        const val KEY_PAUSE_BOTTOM_SIZE = "fullscreen_pause_bottom_size"
+        const val KEY_PAUSE_BOTTOM_COLOR = "fullscreen_pause_bottom_color"
+        const val KEY_PAUSE_BOTTOM_OPACITY = "fullscreen_pause_bottom_opacity"
+        const val KEY_PAUSE_BOTTOM_OFFSET = "fullscreen_pause_bottom_offset"
         const val KEY_DIM_DIGITS_WHEN_PAUSED = "fullscreen_dim_digits_when_paused"
         const val ACTION_NONE = 0
         const val ACTION_PAUSE = 1
