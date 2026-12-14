@@ -672,6 +672,19 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         // Global fullscreen options share the same collapsible card layout as the three digit rows.
         beginSection("全局设置", "全屏通用设置", "fullscreen_global_section_color")
         sectionContainer.addView(CheckBox(this).apply {
+            text = "智能适配（关闭即原生模式）"
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFF44336.toInt())
+            minHeight = dp(38)
+            minimumHeight = dp(38)
+            setPadding(0, 0, 0, 0)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, checked).apply()
+            }
+        })
+        sectionContainer.addView(CheckBox(this).apply {
             text = "第一行、第二行字号同步"
             textSize = 12f
             setTextColor(primary)
@@ -687,15 +700,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 )
                 edit.apply()
                 recreate()
-            }
-        })
-        sectionContainer.addView(CheckBox(this).apply {
-            text = "智能适配（关闭即原生模式）"
-            textSize = 12f
-            setTextColor(primary)
-            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
-            setOnCheckedChangeListener { _, checked ->
-                state.edit().putBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, checked).apply()
             }
         })
         val horizontalPaddingLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
