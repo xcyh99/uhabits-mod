@@ -55,8 +55,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         private const val EXTRA_MODE = "mode"
         private const val EXTRA_GROUP = "group"
         const val EXTRA_APPWIDGET_ID = "big_clock_app_widget_id"
-        const val KEY_DISPLAY_LEFT_ACTION = "widget_big_clock_display_left_action"
-        const val KEY_DISPLAY_RIGHT_ACTION = "widget_big_clock_display_right_action"
+        const val KEY_DISPLAY_NUMBER_ACTION = "widget_big_clock_display_number_action"
+        const val KEY_DISPLAY_LABEL_ACTION = "widget_big_clock_display_label_action"
         const val DISPLAY_ACTION_NONE = 0
         const val DISPLAY_ACTION_DETAIL = 1
         const val DISPLAY_ACTION_FULLSCREEN = 2
@@ -142,16 +142,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             ids.forEach { updateWidget(context, manager, it) }
         }
 
-        private fun displayActionPendingIntent(
-            context: Context,
-            widgetId: Int,
-            mode: String,
-            group: Int,
-            action: Int,
-            isLeft: Boolean
-        ): PendingIntent? {
+        private fun displayActionPendingIntent(context: Context, widgetId: Int, mode: String, group: Int, action: Int, isLabel: Boolean): PendingIntent? {
             if (action == DISPLAY_ACTION_NONE) return null
-            val requestCode = 8900 + widgetId * 2 + (if (isLeft) 0 else 1)
+            val requestCode = 8900 + widgetId * 2 + (if (isLabel) 1 else 0)
             val intent = when (action) {
                 DISPLAY_ACTION_DETAIL -> Intent(context, BigClockActivity::class.java).apply {
                     putExtra(EXTRA_APPWIDGET_ID, widgetId)
@@ -165,13 +158,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 }
                 else -> return null
-            }.apply {
-                data = android.net.Uri.parse("bigclock://display/" + widgetId + "/" + (if (isLeft) "left" else "right") + "/" + mode + "/" + group)
-            }
-            return PendingIntent.getActivity(
-                context, requestCode, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            }.apply { data = android.net.Uri.parse("bigclock://display/" + widgetId + "/" + (if (isLabel) "label" else "number") + "/" + mode + "/" + group) }
+            return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
@@ -274,13 +262,14 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val color = Color.argb(alpha, Color.red(bg), Color.green(bg), Color.blue(bg))
             views.setInt(R.id.big_clock_root, "setBackgroundColor", color)
 
-            val leftAction = prefs.getInt(KEY_DISPLAY_LEFT_ACTION, DISPLAY_ACTION_DETAIL)
-            val rightAction = prefs.getInt(KEY_DISPLAY_RIGHT_ACTION, DISPLAY_ACTION_FULLSCREEN)
-            displayActionPendingIntent(context, id, mode, group, leftAction, true)?.let {
-                views.setOnClickPendingIntent(R.id.big_clock_display_left, it)
+            val numberAction = prefs.getInt(KEY_DISPLAY_NUMBER_ACTION, DISPLAY_ACTION_DETAIL)
+            val labelAction = prefs.getInt(KEY_DISPLAY_LABEL_ACTION, DISPLAY_ACTION_FULLSCREEN)
+            displayActionPendingIntent(context, id, mode, group, numberAction, false)?.let {
+                views.setOnClickPendingIntent(R.id.big_clock_wall_time, it)
+                views.setOnClickPendingIntent(R.id.big_clock_chronometer, it)
             }
-            displayActionPendingIntent(context, id, mode, group, rightAction, false)?.let {
-                views.setOnClickPendingIntent(R.id.big_clock_display_right, it)
+            displayActionPendingIntent(context, id, mode, group, labelAction, true)?.let {
+                views.setOnClickPendingIntent(R.id.big_clock_city, it)
             }
             listOf("clock", "up", "down").forEachIndexed { index, item ->
                 val intent = Intent(context, BigClockWidgetProvider::class.java).apply {
