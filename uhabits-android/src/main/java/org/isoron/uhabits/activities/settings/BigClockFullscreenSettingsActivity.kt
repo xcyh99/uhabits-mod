@@ -368,7 +368,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     setTextColor(primary)
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(8), dp(4), dp(8), dp(4))
-                    minHeight = dp(36)
+                    minHeight = dp(32)
                 }
                 override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
                     styled(position)
@@ -407,6 +407,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 text = title
                 textSize = 13f
                 setTextColor(primary)
+                minHeight = dp(30)
+                minimumHeight = dp(30)
+                setPadding(0, 0, 0, 0)
                 isChecked = state.getBoolean(boundsKey, false)
                 setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(boundsKey, checked).apply() }
             })
@@ -494,6 +497,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 text = title
                 textSize = 13f
                 setTextColor(primary)
+                minHeight = dp(30)
+                minimumHeight = dp(30)
+                setPadding(0, 0, 0, 0)
                 isChecked = state.getBoolean(enabledKey, false)
                 setOnCheckedChangeListener { _, checked ->
                     state.edit().putBoolean(enabledKey, checked).apply()
@@ -515,7 +521,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             label.text = "描边粗细：${seek.progress} dp（0 为关闭）"
             sectionContainer.addView(label)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(32)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
         fun addOpacityControl(title: String, opacityKey: String) {
@@ -637,6 +643,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             text = "第一行、第二行字号同步"
             textSize = 13f
             setTextColor(primary)
+            minHeight = dp(30)
+            minimumHeight = dp(30)
+            setPadding(0, 0, 0, 0)
             isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)
             setOnCheckedChangeListener { _, checked ->
                 val edit = state.edit().putBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, checked)
@@ -655,7 +664,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(5), 0, dp(2))
+            setPadding(0, dp(2), 0, 0)
         })
         sectionContainer.addView(CheckBox(this).apply {
             text = "显示右下角单位水印"
@@ -670,7 +679,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             text = "水印语言"
             textSize = 13f
             setTextColor(secondary)
-            setPadding(0, dp(4), 0, dp(2))
+            setPadding(0, dp(2), 0, 0)
         }
         sectionContainer.addView(watermarkLanguageLabel)
         val watermarkLanguageSpinner = Spinner(this).apply {
@@ -688,7 +697,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             })
         }
-        sectionContainer.addView(watermarkLanguageSpinner, LinearLayout.LayoutParams(-1, dp(42)))
+        sectionContainer.addView(watermarkLanguageSpinner, LinearLayout.LayoutParams(-1, dp(32)))
         val watermarkOpacityLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
         addInlineHeading("水印透明度", watermarkOpacityLabel)
         val watermarkOpacitySeek = SeekBar(this).apply {
