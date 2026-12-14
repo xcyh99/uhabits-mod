@@ -279,7 +279,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         var outlineEnabled = false
         var outlineColor: Int = Color.WHITE
         var outlineWidthPx: Float = 0f
-        var smartRowIndex: Int = 0
 
         // Keep the TextView's own drawing area at the glyph's natural size.
         // FrameLayout remains responsible for clipping to the visible row bounds.
