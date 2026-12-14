@@ -221,21 +221,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(6))
         })
 
-        root.addView(CheckBox(this).apply {
-            text = "第一行、第二行字号同步"
-            textSize = 13f
-            setTextColor(primary)
-            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)
-            setOnCheckedChangeListener { _, checked ->
-                val edit = state.edit().putBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, checked)
-                if (checked) edit.putInt(
-                    BigClockFullscreenActivity.KEY_SECOND_SIZE,
-                    state.getInt(BigClockFullscreenActivity.KEY_FIRST_SIZE, 220)
-                )
-                edit.apply()
-                recreate()
-            }
-        })
+
 
         var sectionContainer: LinearLayout = root
         val sectionBorders = mutableMapOf<String, GradientDrawable>()
@@ -248,7 +234,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionBorders[colorKey] = borderDrawable
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(9), dp(5), dp(9), dp(5))
+                setPadding(dp(8), dp(3), dp(8), dp(3))
                 background = borderDrawable
             }
             val header = LinearLayout(this).apply {
@@ -282,11 +268,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 setPadding(dp(8), 0, dp(2), 0)
             }
             header.addView(heading)
-            header.addView(indicator, LinearLayout.LayoutParams(-2, dp(36)))
+            header.addView(indicator, LinearLayout.LayoutParams(-2, dp(32)))
             val content = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = android.view.View.GONE
-                setPadding(0, dp(4), 0, dp(1))
+                setPadding(0, dp(2), 0, 0)
             }
             header.setOnClickListener {
                 val expanded = content.visibility != android.view.View.VISIBLE
@@ -295,7 +281,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             card.addView(header)
             card.addView(content)
-            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             sectionContainer = content
         }
 
@@ -312,7 +298,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            }, LinearLayout.LayoutParams(0, dp(28), 1f))
             if (value != null) row.addView(value)
             sectionContainer.addView(row)
         }
@@ -349,7 +335,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             fontSeekBars[sizeKey] = seek
             fontLabels[sizeKey] = sizeLabel
             sizeLabel.text = "${seek.progress + 40} sp"
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
         fun addVerticalControl(title: String, offsetKey: String) {
@@ -369,7 +355,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 })
             }
             valueLabel.text = "${seek.progress - 200} dp"
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
         // Keep both the selected Spinner value and its popup options at the same
@@ -411,8 +397,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 includeFontPadding = false
                 gravity = Gravity.CENTER_VERTICAL
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(36), 1f))
-            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(116), dp(32)))
             sectionContainer.addView(row)
         }
 
@@ -445,8 +431,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 includeFontPadding = false
                 gravity = Gravity.CENTER_VERTICAL
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(36), 1f))
-            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(116), dp(32)))
             sectionContainer.addView(row)
         }
 
@@ -454,7 +440,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(7), dp(2), dp(7), dp(2))
+                setPadding(dp(6), 0, dp(6), 0)
                 background = GradientDrawable().apply {
                     setColor(if (dark) 0xFF303238.toInt() else Color.WHITE)
                     cornerRadius = dp(8).toFloat()
@@ -483,9 +469,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 sectionBorders[colorKey]?.setStroke(dp(2), color)
             }
             update(state.getInt(colorKey, defaultColor))
-            row.addView(name, LinearLayout.LayoutParams(0, dp(32), 1f))
-            row.addView(code, LinearLayout.LayoutParams(-2, dp(32)).apply { marginEnd = dp(8) })
-            row.addView(swatch, LinearLayout.LayoutParams(dp(24), dp(24)))
+            row.addView(name, LinearLayout.LayoutParams(0, dp(28), 1f))
+            row.addView(code, LinearLayout.LayoutParams(-2, dp(28)).apply { marginEnd = dp(6) })
+            row.addView(swatch, LinearLayout.LayoutParams(dp(20), dp(20)))
             row.setOnClickListener {
                 val tag = "fullscreen_color_$colorKey"
                 if (supportFragmentManager.isStateSaved) return@setOnClickListener
@@ -500,7 +486,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     }
                 }.showNow(supportFragmentManager, tag)
             }
-            sectionContainer.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+            sectionContainer.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         }
 
         fun addOutlineControls(title: String, enabledKey: String, colorKey: String, widthKey: String) {
@@ -548,7 +534,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             valueLabel.text = "${seek.progress}%"
             addInlineHeading(title, valueLabel)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
         val fontFamilies = listOf("系统默认", "无衬线", "无衬线紧凑", "无衬线细体", "无衬线中等", "无衬线粗黑", "衬线", "等宽")
@@ -572,8 +558,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 includeFontPadding = false
                 gravity = Gravity.CENTER_VERTICAL
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(36), 1f))
-            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(116), dp(32)))
             sectionContainer.addView(row)
         }
 
@@ -617,11 +603,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 includeFontPadding = false
                 gravity = Gravity.CENTER_VERTICAL
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(36), 1f))
-            row.addView(spinner, LinearLayout.LayoutParams(dp(132), dp(36)))
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            row.addView(spinner, LinearLayout.LayoutParams(dp(116), dp(32)))
             sectionContainer.addView(row)
             sectionContainer.addView(label)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
             updateWeightUi(state.getInt(modeKey, 1).coerceIn(0, 1))
         }
 
@@ -642,19 +628,36 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             label.text = String.format(java.util.Locale.getDefault(), "数字间距：%+.2f em", (seek.progress - 50) / 100f)
             addInlineHeading(title, label)
-            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
+        // Global fullscreen options share the same collapsible card layout as the three digit rows.
+        beginSection("全局设置", "统一管理全屏显示的通用选项", "fullscreen_global_section_color")
+        sectionContainer.addView(CheckBox(this).apply {
+            text = "第一行、第二行字号同步"
+            textSize = 13f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, false)
+            setOnCheckedChangeListener { _, checked ->
+                val edit = state.edit().putBoolean(BigClockFullscreenActivity.KEY_SYNC_SIZE, checked)
+                if (checked) edit.putInt(
+                    BigClockFullscreenActivity.KEY_SECOND_SIZE,
+                    state.getInt(BigClockFullscreenActivity.KEY_FIRST_SIZE, 220)
+                )
+                edit.apply()
+                recreate()
+            }
+        })
         // Unit watermarks are presentation overlays. Their settings share the
         // fullscreen_ prefix so saved appearance profiles capture them automatically.
-        root.addView(TextView(this).apply {
+        sectionContainer.addView(TextView(this).apply {
             text = "单位水印（H / M / S）"
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(5), 0, dp(2))
         })
-        root.addView(CheckBox(this).apply {
+        sectionContainer.addView(CheckBox(this).apply {
             text = "显示右下角单位水印"
             textSize = 13f
             setTextColor(primary)
@@ -669,13 +672,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, dp(4), 0, dp(2))
         }
-        root.addView(watermarkLanguageLabel)
+        sectionContainer.addView(watermarkLanguageLabel)
         val watermarkLanguageSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@BigClockFullscreenSettingsActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("英文（H / M / S）", "中文（时 / 分 / 秒）")
-            )
+            adapter = uniformSpinnerAdapter(listOf("英文（H / M / S）", "中文（时 / 分 / 秒）"))
             setSelection(
                 if (state.getString(BigClockFullscreenActivity.KEY_UNIT_WATERMARK_LANGUAGE, "en") == "zh") 1 else 0
             )
@@ -689,7 +688,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             })
         }
-        root.addView(watermarkLanguageSpinner, LinearLayout.LayoutParams(-1, dp(42)))
+        sectionContainer.addView(watermarkLanguageSpinner, LinearLayout.LayoutParams(-1, dp(42)))
         val watermarkOpacityLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
         addInlineHeading("水印透明度", watermarkOpacityLabel)
         val watermarkOpacitySeek = SeekBar(this).apply {
@@ -705,7 +704,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             })
         }
         watermarkOpacityLabel.text = "透明度：${watermarkOpacitySeek.progress}%"
-        root.addView(watermarkOpacitySeek, LinearLayout.LayoutParams(-1, dp(28)))
+        sectionContainer.addView(watermarkOpacitySeek, LinearLayout.LayoutParams(-1, dp(24)))
         // Rows one and two share one watermark size because their frames are equal.
         // Row three has its own size because its frame is smaller.
         fun addWatermarkSizeControl(title: String, key: String) {
@@ -727,7 +726,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 })
             }
             label.text = "大小：${seek.progress + 10} sp"
-            root.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
+            sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
         addWatermarkSizeControl(
             "第一、二行水印大小（联动）",
@@ -772,7 +771,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(4), 0, dp(1))
+            setPadding(0, dp(2), 0, 0)
         })
         val thirdSizeLabel = TextView(this).apply { textSize = 13f; setTextColor(secondary) }
         val thirdSizeSeek = SeekBar(this).apply {
@@ -790,7 +789,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
         thirdSizeLabel.text = "${thirdSizeSeek.progress + 10} sp"
         addInlineHeading("字体大小", thirdSizeLabel)
-        sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(28)))
+        sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(24)))
         addVerticalControl("第三行垂直位置", BigClockFullscreenActivity.KEY_THIRD_OFFSET)
         addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
         addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
