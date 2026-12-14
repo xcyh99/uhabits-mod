@@ -213,10 +213,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val value = text?.toString().orEmpty()
             val metrics = paint.fontMetrics
-            val spacingExtra = (value.length - 1).coerceAtLeast(0) * paint.textSize * letterSpacing
-            // Measure the actual glyph run, not a suggested/minimum widget width.
-            // This keeps View.scaleX/scaleY proportional to the visible digits.
-            val desiredWidth = kotlin.math.ceil((paint.measureText(value) + spacingExtra).toDouble()).toInt()
+            // TextView's TextPaint.measureText() already includes letterSpacing (EM).
+            // Do not add tracking a second time: that double-counts positive spacing
+            // and makes negative spacing under-measure the line, clipping the last glyph.
+            val desiredWidth = kotlin.math.ceil(paint.measureText(value).toDouble()).toInt()
                 .plus(paddingLeft + paddingRight)
                 .coerceAtLeast(1)
             val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
