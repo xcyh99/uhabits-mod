@@ -77,6 +77,11 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var numberOutlineEnabledOverride: Boolean? = null
     var numberOutlineColorOverride: Int? = null
     var numberOutlineWidthOverride: Float? = null
+    // Optional overrides let fullscreen rows reuse this exact widget renderer.
+    var numberTextOverride: String? = null
+    var upperSpacingRatioOverride: Float? = null
+    var lowerSpacingRatioOverride: Float? = null
+    var numberSizeLimitOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -112,7 +117,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bg }
         canvas.drawRoundRect(cardRect, 12f * density, 12f * density, bgPaint)
 
-        val number = dayCount?.toString() ?: "—"
+        val number = numberTextOverride ?: dayCount?.toString() ?: "—"
         val storedFontPath = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
             .getString(numberTypefacePreferenceKey, "").orEmpty()
         val selectedTypeface = numberTypefaceOverride ?: try {
@@ -148,11 +153,11 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val verticalGap = 0.5f * density
         val spacingPreferences =
             androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        val upperSpacingRatio = spacingPreferences
-            .getFloat(upperSpacingPreferenceKey, 0f)
+        val upperSpacingRatio = (upperSpacingRatioOverride
+            ?: spacingPreferences.getFloat(upperSpacingPreferenceKey, 0f))
             .coerceIn(0f, 0.25f)
-        val lowerSpacingRatio = spacingPreferences
-            .getFloat(lowerSpacingPreferenceKey, 0f)
+        val lowerSpacingRatio = (lowerSpacingRatioOverride
+            ?: spacingPreferences.getFloat(lowerSpacingPreferenceKey, 0f))
             .coerceIn(0f, 0.25f)
 
         fun spacingGaps(
@@ -204,7 +209,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
                 numberPaint.getTextBounds(number, 0, number.length, inkBounds)
                 if (inkBounds.height() <= safeInkHeight) low = candidate else high = candidate
             }
-            return low
+            return min(low, numberSizeLimitOverride?.coerceAtLeast(1f) ?: Float.MAX_VALUE)
         }
 
         fun measureVerticalSpace(): Triple<Float, Float, Float> {
