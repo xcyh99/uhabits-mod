@@ -242,12 +242,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // meet at the boundary between row one and row two; digits are drawn above them.
         firstRowContainer.addView(
             pauseIndicatorTop,
-            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = -dp(12)
+            }
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
         secondRowContainer.addView(
             pauseIndicatorBottom,
-            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = -dp(12)
+            }
         )
         thirdRowContainer.addView(thirdUnitLabel, watermarkLayoutParams())
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
@@ -860,7 +864,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         ).coerceIn(10, 100).toFloat()
         pauseIndicatorTop.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
         pauseIndicatorBottom.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
-        val showPauseMarkers = mode != "clock" && !timerRunning
+        val showPauseMarkers = state.getBoolean(KEY_PAUSE_MARKERS_ENABLED, true) && mode != "clock" && !timerRunning
         pauseIndicatorTop.visibility = if (showPauseMarkers) View.VISIBLE else View.GONE
         pauseIndicatorBottom.visibility = if (showPauseMarkers) View.VISIBLE else View.GONE
         // "00" is a valid displayed value; hide only a genuinely absent segment.
@@ -875,6 +879,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SMART_SIZE, KEY_SECOND_COLOR)
         applyThirdStyle(seconds)
         applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SMART_SIZE, KEY_THIRD_COLOR)
+        val dimPausedDigits = state.getBoolean(KEY_DIM_DIGITS_WHEN_PAUSED, false) && mode != "clock" && !timerRunning
+        val digitAlpha = if (dimPausedDigits) 0.42f else 1f
+        firstDigits.alpha = digitAlpha
+        secondDigits.alpha = digitAlpha
+        smartFirstDigits.alpha = digitAlpha
+        smartSecondDigits.alpha = digitAlpha
+        seconds.alpha = digitAlpha
+        smartSeconds.alpha = digitAlpha
     }
 
     override fun onResume() {
@@ -905,6 +917,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_TOUCH_FIRST_LOWER_ACTION = "fullscreen_touch_first_lower_action"
         const val KEY_TOUCH_SECOND_ACTION = "fullscreen_touch_second_action"
         const val KEY_TOUCH_THIRD_ACTION = "fullscreen_touch_third_action"
+        const val KEY_PAUSE_MARKERS_ENABLED = "fullscreen_pause_markers_enabled"
+        const val KEY_DIM_DIGITS_WHEN_PAUSED = "fullscreen_dim_digits_when_paused"
         const val ACTION_NONE = 0
         const val ACTION_PAUSE = 1
         const val ACTION_IMMERSIVE = 2
