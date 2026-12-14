@@ -129,6 +129,7 @@ on:
       - big-clock-native-vertical-scale-11586
       - big-clock-smart-stability-11588
       - fullscreen-settings-safety-mode-split-11589
+      - fullscreen-color-presets-click-pause-11590
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -383,6 +384,7 @@ jobs:
             big-clock-three-layer-11582) OUTPUT_NAME="ShiziHabits-115.82.apk" ;;
             big-clock-stable-fit-11583) OUTPUT_NAME="ShiziHabits-115.83.apk" ;;
             fullscreen-settings-safety-mode-split-11589) OUTPUT_NAME="ShiziHabits-115.89.apk" ;;
+            fullscreen-color-presets-click-pause-11590) OUTPUT_NAME="ShiziHabits-115.90.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
