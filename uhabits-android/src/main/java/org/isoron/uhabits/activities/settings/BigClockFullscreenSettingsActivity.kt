@@ -55,7 +55,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     edit.putInt(
                         nativeKey,
                         state.getInt("fullscreen_${prefix}_smart_digit_width_scale", 118)
-                            .coerceIn(50, 150)
+                            .coerceIn(50, 500)
                     )
                 }
                 edit.remove("fullscreen_${prefix}_smart_digit_width_scale")
@@ -393,8 +393,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             val valueLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
             addInlineHeading(title, valueLabel)
             val seek = SeekBar(this).apply {
-                max = 100
-                progress = state.getInt(scaleKey, 100).coerceIn(50, 150) - 50
+                max = 450
+                progress = state.getInt(scaleKey, 118).coerceIn(50, 500) - 50
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val percent = progress + 50
