@@ -1,6 +1,7 @@
 package org.isoron.uhabits.activities.settings
 
 import android.graphics.Color
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -813,34 +814,69 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
         })
         sectionContainer.addView(TextView(this).apply {
-            text = "点击区域暂停 / 继续"
+            text = "点击区域动作（单击）"
             textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(4), 0, 0)
+            setPadding(0, dp(4), 0, dp(2))
         })
-        fun addTapRowToggle(title: String, key: String, defaultValue: Boolean) {
-            val legacyValue = state.getBoolean(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE, false)
-            val initialValue = state.getBoolean(
-                key,
-                if (state.contains(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE)) legacyValue else defaultValue
-            )
-            sectionContainer.addView(CheckBox(this).apply {
-                text = title
-                textSize = 12f
-                setTextColor(primary)
-                minHeight = dp(30)
-                minimumHeight = dp(30)
-                setPadding(0, 0, 0, 0)
-                isChecked = initialValue
-                setOnCheckedChangeListener { _, checked ->
-                    state.edit().putBoolean(key, checked).apply()
-                }
-            })
+        fun legacyPauseAction(rowKey: String, defaultPause: Boolean): Int {
+            val enabled = if (state.contains(rowKey)) state.getBoolean(rowKey, defaultPause)
+                else state.getBoolean(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE, defaultPause)
+            return if (enabled) BigClockFullscreenActivity.ACTION_PAUSE else BigClockFullscreenActivity.ACTION_NONE
         }
-        addTapRowToggle("第一行：点击暂停 / 继续", BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
-        addTapRowToggle("第二行：点击暂停 / 继续", BigClockFullscreenActivity.KEY_TAP_SECOND_ROW, true)
-        addTapRowToggle("第三行：点击暂停 / 继续", BigClockFullscreenActivity.KEY_TAP_THIRD_ROW, false)
+        val actionOptions = listOf("无", "暂停", "满屏")
+        val touchActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun addTouchActionSelector(label: String, key: String, legacyKey: String, defaultPause: Boolean) {
+            val fallback = legacyPauseAction(legacyKey, defaultPause)
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(1), 0, dp(1), 0)
+            }
+            cell.addView(TextView(this).apply {
+                text = label
+                textSize = 10f
+                includeFontPadding = false
+                gravity = Gravity.CENTER
+                setTextColor(secondary)
+            }, LinearLayout.LayoutParams(-1, dp(17)))
+            val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, actionOptions) {
+                private fun styled(position: Int) = TextView(this@BigClockFullscreenSettingsActivity).apply {
+                    text = getItem(position).orEmpty()
+                    textSize = 11f
+                    includeFontPadding = false
+                    gravity = Gravity.CENTER
+                    setTextColor(primary)
+                    setPadding(0, dp(2), 0, dp(2))
+                    minHeight = dp(28)
+                }
+                override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                    styled(position)
+                override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                    styled(position)
+            }
+            val spinner = Spinner(this).apply {
+                this.adapter = adapter
+                setSelection(state.getInt(key, fallback).coerceIn(0, 2))
+                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                        state.edit().putInt(key, position).apply()
+                    }
+                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                }
+            }
+            cell.addView(spinner, LinearLayout.LayoutParams(-1, dp(30)))
+            touchActions.addView(cell, LinearLayout.LayoutParams(0, dp(47), 1f))
+        }
+        addTouchActionSelector("首上", BigClockFullscreenActivity.KEY_TOUCH_FIRST_UPPER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
+        addTouchActionSelector("首下", BigClockFullscreenActivity.KEY_TOUCH_FIRST_LOWER_ACTION, BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
+        addTouchActionSelector("第二", BigClockFullscreenActivity.KEY_TOUCH_SECOND_ACTION, BigClockFullscreenActivity.KEY_TAP_SECOND_ROW, true)
+        addTouchActionSelector("第三", BigClockFullscreenActivity.KEY_TOUCH_THIRD_ACTION, BigClockFullscreenActivity.KEY_TAP_THIRD_ROW, false)
+        sectionContainer.addView(touchActions, LinearLayout.LayoutParams(-1, dp(48)))
 
         val horizontalPaddingLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
         val horizontalPaddingSeek = SeekBar(this).apply {
@@ -1327,6 +1363,26 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, dp(32)).apply { topMargin = dp(2) })
         refreshPresetRows()
         root.addView(presetCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+
+        root.addView(Button(this).apply {
+            text = "进入全屏"
+            textSize = 13f
+            isAllCaps = false
+            minHeight = dp(44)
+            setOnClickListener {
+                startActivity(Intent(this@BigClockFullscreenSettingsActivity, BigClockFullscreenActivity::class.java).apply {
+                    putExtra(
+                        BigClockFullscreenActivity.EXTRA_MODE,
+                        intent.getStringExtra(BigClockFullscreenActivity.EXTRA_MODE) ?: "clock"
+                    )
+                    putExtra(
+                        BigClockFullscreenActivity.EXTRA_GROUP,
+                        intent.getIntExtra(BigClockFullscreenActivity.EXTRA_GROUP, 0)
+                    )
+                })
+                finish()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
 
         setContentView(android.widget.ScrollView(this).apply {
             isFillViewport = true
