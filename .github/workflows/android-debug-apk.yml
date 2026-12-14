@@ -121,6 +121,7 @@ on:
       - weather-widget-remoteviews-fix-11573
       - weather-icons-three-libraries-11574
       - weather-icons-original-openmeteo-material-11575
+      - big-clock-smart-adapt-fix-11581
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -371,6 +372,7 @@ jobs:
             big-clock-watermark-linked-size-11570) OUTPUT_NAME="ShiziHabits-115.72.apk" ;;
             weather-widget-remoteviews-fix-11573) OUTPUT_NAME="ShiziHabits-115.74.apk" ;;
             weather-icons-original-openmeteo-material-11575) OUTPUT_NAME="ShiziHabits-115.78.apk" ;;
+            big-clock-smart-adapt-fix-11581) OUTPUT_NAME="ShiziHabits-115.81.apk" ;;
             big-clock-simplify-remove-six-11565) OUTPUT_NAME="ShiziHabits-115.65.apk" ;;
             *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
           esac
