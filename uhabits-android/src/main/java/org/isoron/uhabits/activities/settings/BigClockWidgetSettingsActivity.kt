@@ -50,36 +50,26 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(16))
         })
         root.addView(TextView(this).apply {
-            text = "显示区域点击动作"
+            text = "点击区域动作"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(2), 0, dp(4))
         })
         root.addView(TextView(this).apply {
-            text = "下方时钟显示区域分为左右两半，所有桌面大字钟组件统一使用这里的设置；上方六个按键不受影响。"
+            text = "数字区域和最下面的说明文字区域分别设置，所有桌面大字钟组件统一生效。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(6))
         })
-        val displayActions = arrayOf("无操作", "大字钟详情页", "全屏时钟")
+        val displayActions = arrayOf("不执行操作", "大字钟详情页", "全屏时钟")
         fun displayActionLabel(action: Int) = displayActions[action.coerceIn(0, 2)]
         fun addDisplayActionRow(label: String, key: String, defaultAction: Int) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(2), 0, dp(2))
-            }
-            row.addView(TextView(this).apply {
-                text = label
-                textSize = 14f
-                setTextColor(primary)
-            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(2), 0, dp(2)) }
+            row.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(primary) }, LinearLayout.LayoutParams(0, dp(42), 1f))
             val actionButton = Button(this).apply {
                 text = displayActionLabel(state.getInt(key, defaultAction))
-                textSize = 12f
-                isAllCaps = false
-                minHeight = dp(38)
+                textSize = 12f; isAllCaps = false; minHeight = dp(38)
                 setOnClickListener {
                     val selected = state.getInt(key, defaultAction).coerceIn(0, 2)
                     AlertDialog.Builder(this@BigClockWidgetSettingsActivity)
@@ -89,16 +79,14 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                             text = displayActionLabel(which)
                             BigClockWidgetProvider.updateAll(this@BigClockWidgetSettingsActivity)
                             dialog.dismiss()
-                        }
-                        .setNegativeButton("取消", null)
-                        .show()
+                        }.setNegativeButton("取消", null).show()
                 }
             }
             row.addView(actionButton, LinearLayout.LayoutParams(dp(150), dp(42)))
             root.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
-        addDisplayActionRow("左半边", BigClockWidgetProvider.KEY_DISPLAY_LEFT_ACTION, BigClockWidgetProvider.DISPLAY_ACTION_DETAIL)
-        addDisplayActionRow("右半边", BigClockWidgetProvider.KEY_DISPLAY_RIGHT_ACTION, BigClockWidgetProvider.DISPLAY_ACTION_FULLSCREEN)
+        addDisplayActionRow("数字显示区域", BigClockWidgetProvider.KEY_DISPLAY_NUMBER_ACTION, BigClockWidgetProvider.DISPLAY_ACTION_DETAIL)
+        addDisplayActionRow("最下面说明文字", BigClockWidgetProvider.KEY_DISPLAY_LABEL_ACTION, BigClockWidgetProvider.DISPLAY_ACTION_FULLSCREEN)
         root.addView(View(this).apply {
             setBackgroundColor(if (dark) 0x33444444 else 0x22333333)
         }, LinearLayout.LayoutParams(-1, dp(1)).apply {
