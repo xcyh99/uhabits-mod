@@ -47,6 +47,8 @@ internal object FullBackupModuleRegistry {
         WeatherHomepageCitiesModule,
         WeatherManualLocationModule,
         BigClockStateModule,
+        BigClockFullscreenProfilesModule,
+        FloatingTimerMultiModule,
         AppPreferencesModule,
         FloatingTimerModule
     )
@@ -608,6 +610,12 @@ internal object FullBackupModuleRegistry {
     }
 
     /** Portable big-clock stopwatch/countdown state; active timers restore paused. */
+    /**
+     * Full big-clock settings and state. Version 1 archives contained only the
+     * legacy single-timer fields; version 2 stores every supported preference
+     * so new display, layout, color, watermark, history and widget settings
+     * are included automatically.
+     */
     private object BigClockStateModule : FullBackupModule {
         private const val ENTRY = "settings/big_clock_state.json"
         private const val PREFS = "big_clock_state"
@@ -617,73 +625,212 @@ internal object FullBackupModuleRegistry {
         override val requiredEntries = emptySet<String>()
 
         override fun export(context: Context, stagingRoot: File) {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val now = SystemClock.elapsedRealtime()
-            val upRunning = prefs.getBoolean("up_running", false)
-            val downRunning = prefs.getBoolean("down_running", false)
-            val upBase = (prefs.getLong("up_base", 0L) +
-                if (upRunning) (now - prefs.getLong("up_anchor", now)).coerceAtLeast(0L) else 0L
-            ).coerceAtLeast(0L)
-            val downDuration = prefs.getLong("down_duration", 0L).coerceAtLeast(0L)
-            val downBase = (prefs.getLong("down_base", downDuration) -
-                if (downRunning) (now - prefs.getLong("down_anchor", now)).coerceAtLeast(0L) else 0L
-            ).coerceAtLeast(0L)
-            val mode = prefs.getString("mode", "clock") ?: "clock"
-            val laps = try { JSONArray(prefs.getString("laps", "[]") ?: "[]") }
-                catch (_: Exception) { JSONArray() }
-            val values = JSONObject()
-                .put("mode", mode)
-                .put("up_base", upBase)
-                .put("down_duration", downDuration)
-                .put("down_base", downBase)
-                .put("laps", laps)
-            writePayload(stagingRoot, ENTRY, JSONObject()
-                .put("format", "SHIZI_BIG_CLOCK_STATE")
-                .put("version", 1)
-                .put("values", values)
-                .toString())
+            writePreferences(context, stagingRoot, portable = true)
         }
 
         override fun validate(payloads: Map<String, ByteArray>) {
             val root = jsonPayload(payloads, ENTRY)
+            val version = root.optInt("version", -1)
             val values = root.optJSONObject("values")
             if (root.optString("format") != "SHIZI_BIG_CLOCK_STATE" ||
-                root.optInt("version", -1) != 1 || values == null
+                version !in setOf(1, 2) || values == null
             ) throw IOException("大字钟状态备份格式不受支持")
-            if (values.optString("mode") !in setOf("clock", "up", "down") ||
-                !values.has("up_base") || values.opt("up_base") !is Number ||
-                !values.has("down_duration") || values.opt("down_duration") !is Number ||
-                !values.has("down_base") || values.opt("down_base") !is Number ||
-                values.optLong("up_base", -1L) < 0L ||
-                values.optLong("down_duration", -1L) < 0L ||
-                values.optLong("down_base", -1L) < 0L
-            ) throw IOException("大字钟状态备份字段无效")
-            val laps = values.optJSONArray("laps")
-                ?: throw IOException("大字钟圈数记录缺失")
-            for (index in 0 until laps.length()) {
-                if (laps.opt(index) !is Number || laps.optLong(index, -1L) < 0L) {
-                    throw IOException("大字钟圈数记录无效")
+
+            if (version == 1) {
+                if (values.optString("mode") !in setOf("clock", "up", "down") ||
+                    !values.has("up_base") || values.opt("up_base") !is Number ||
+                    !values.has("down_duration") || values.opt("down_duration") !is Number ||
+                    !values.has("down_base") || values.opt("down_base") !is Number ||
+                    values.optLong("up_base", -1L) < 0L ||
+                    values.optLong("down_duration", -1L) < 0L ||
+                    values.optLong("down_base", -1L) < 0L
+                ) throw IOException("大字钟状态备份字段无效")
+                val laps = values.optJSONArray("laps")
+                    ?: throw IOException("大字钟圈数记录缺失")
+                for (index in 0 until laps.length()) {
+                    if (laps.opt(index) !is Number || laps.optLong(index, -1L) < 0L) {
+                        throw IOException("大字钟圈数记录无效")
+                    }
+                }
+            } else {
+                validatePreferencesDocument(
+                    JSONObject().put("format", "SHIZI_PREFERENCES")
+                        .put("version", 1).put("values", values),
+                    "大字钟设置"
+                )
+            }
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) {
+            // Rollback snapshots retain live running flags and elapsed-realtime
+            // anchors exactly; only portable exports freeze timers.
+            writePreferences(context, safetyRoot, portable = false)
+        }
+
+        override fun restore(context: Context, restoreRoot: File) {
+            val root = JSONObject(readPayload(restoreRoot, ENTRY))
+            val version = root.getInt("version")
+            val values = root.getJSONObject("values")
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (version == 1) {
+                // Backward compatibility with older full backups.
+                val editor = prefs.edit()
+                    .putString("mode", values.getString("mode"))
+                    .putLong("up_base", values.getLong("up_base"))
+                    .putLong("up_anchor", 0L)
+                    .putBoolean("up_running", false)
+                    .putLong("down_duration", values.getLong("down_duration"))
+                    .putLong("down_base", values.getLong("down_base"))
+                    .putLong("down_anchor", 0L)
+                    .putBoolean("down_running", false)
+                    .putString("laps", values.getJSONArray("laps").toString())
+                if (!editor.commit()) throw IOException("大字钟状态恢复失败")
+            } else {
+                restorePreferencesDocument(
+                    prefs,
+                    JSONObject().put("format", "SHIZI_PREFERENCES")
+                        .put("version", 1).put("values", values),
+                    clearExisting = true,
+                    skipDeviceLocal = false
+                )
+            }
+            BigClockAlarmReceiver.cancel(context)
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+
+        private fun writePreferences(context: Context, root: File, portable: Boolean) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val values = mutableMapOf<String, Any?>().apply { putAll(prefs.all) }
+            if (portable) {
+                val now = SystemClock.elapsedRealtime()
+                freezeTimer(values, "up_base", "up_running", "up_anchor", now, countdown = false)
+                freezeTimer(values, "down_base", "down_running", "down_anchor", now,
+                    countdown = true, durationKey = "down_duration")
+                for (group in 1..3) {
+                    freezeTimer(values, "up_base_$group", "up_running_$group", "up_anchor_$group",
+                        now, countdown = false)
+                    freezeTimer(values, "down_base_$group", "down_running_$group", "down_anchor_$group",
+                        now, countdown = true, durationKey = "down_duration_$group")
                 }
             }
+            val encoded = JSONObject()
+            values.toSortedMap().forEach { (key, value) ->
+                encodeValue(value)?.let { encoded.put(key, it) }
+            }
+            writePayload(root, ENTRY, JSONObject()
+                .put("format", "SHIZI_BIG_CLOCK_STATE")
+                .put("version", 2)
+                .put("values", encoded)
+                .toString())
+        }
+
+        private fun freezeTimer(
+            values: MutableMap<String, Any?>,
+            baseKey: String,
+            runningKey: String,
+            anchorKey: String,
+            now: Long,
+            countdown: Boolean,
+            durationKey: String? = null
+        ) {
+            if (!values.containsKey(baseKey) && !values.containsKey(runningKey) &&
+                !values.containsKey(anchorKey)
+            ) return
+            val running = values[runningKey] as? Boolean ?: false
+            val fallback = durationKey?.let { (values[it] as? Number)?.toLong() } ?: 0L
+            val base = (values[baseKey] as? Number)?.toLong() ?: fallback
+            val anchor = (values[anchorKey] as? Number)?.toLong() ?: now
+            val elapsed = if (running) (now - anchor).coerceAtLeast(0L) else 0L
+            values[baseKey] = if (countdown) {
+                (base - elapsed).coerceAtLeast(0L)
+            } else {
+                (base + elapsed).coerceAtLeast(0L)
+            }
+            values[runningKey] = false
+            values[anchorKey] = 0L
+        }
+    }
+
+    /** User-created fullscreen appearance profiles are stored outside big_clock_state. */
+    private object BigClockFullscreenProfilesModule : FullBackupModule {
+        private const val ENTRY = "settings/big_clock_fullscreen_profiles.json"
+        private const val PREFS = "big_clock_fullscreen_profiles"
+        override val id = "big_clock_fullscreen_profiles"
+        override val entries = setOf(ENTRY)
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            writePayload(stagingRoot, ENTRY, encodePreferences(prefs, excludeDeviceLocal = false).toString())
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            validatePreferencesDocument(jsonPayload(payloads, ENTRY), "大字钟全屏方案")
         }
 
         override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
 
         override fun restore(context: Context, restoreRoot: File) {
-            val values = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONObject("values")
+            restorePreferencesDocument(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+                JSONObject(readPayload(restoreRoot, ENTRY)),
+                clearExisting = true,
+                skipDeviceLocal = false
+            )
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
+
+    /**
+     * Multi-floating-clock appearance/configuration. Window coordinates are
+     * device-specific and visibility is always restored as hidden, preventing
+     * an imported backup from unexpectedly creating overlay windows.
+     */
+    private object FloatingTimerMultiModule : FullBackupModule {
+        private const val ENTRY = "modules/floating_timer_multi.json"
+        private const val PREFS = "floating_timer_multi"
+        override val id = "floating_timer_multi"
+        override val entries = setOf(ENTRY)
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val editor = prefs.edit()
-                .putString("mode", values.getString("mode"))
-                .putLong("up_base", values.getLong("up_base"))
-                .putLong("up_anchor", 0L)
-                .putBoolean("up_running", false)
-                .putLong("down_duration", values.getLong("down_duration"))
-                .putLong("down_base", values.getLong("down_base"))
-                .putLong("down_anchor", 0L)
-                .putBoolean("down_running", false)
-                .putString("laps", values.getJSONArray("laps").toString())
-            if (!editor.commit()) throw IOException("大字钟状态恢复失败")
-            BigClockAlarmReceiver.cancel(context)
+            val values = mutableMapOf<String, Any?>().apply { putAll(prefs.all) }
+            values.keys.filter { key ->
+                key == "global_default_x" || key == "global_default_y" ||
+                    Regex("^clock_.+_(x|y)$").matches(key)
+            }.forEach { values.remove(it) }
+            values.keys.filter { it.startsWith("clock_") && it.endsWith("_visible") }
+                .forEach { values[it] = false }
+            val encoded = JSONObject()
+            values.toSortedMap().forEach { (key, value) ->
+                encodeValue(value)?.let { encoded.put(key, it) }
+            }
+            writePayload(stagingRoot, ENTRY, JSONObject()
+                .put("format", "SHIZI_PREFERENCES")
+                .put("version", 1)
+                .put("values", encoded)
+                .toString())
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            validatePreferencesDocument(jsonPayload(payloads, ENTRY), "多悬浮时钟设置")
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            writePayload(safetyRoot, ENTRY, encodePreferences(prefs, excludeDeviceLocal = false).toString())
+        }
+
+        override fun restore(context: Context, restoreRoot: File) {
+            restorePreferencesDocument(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+                JSONObject(readPayload(restoreRoot, ENTRY)),
+                clearExisting = true,
+                skipDeviceLocal = false
+            )
         }
 
         override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
