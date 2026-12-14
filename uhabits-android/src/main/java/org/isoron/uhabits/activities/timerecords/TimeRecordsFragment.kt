@@ -9,6 +9,7 @@ package org.isoron.uhabits.activities.timerecords
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
+import android.content.Intent
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -22,6 +23,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import org.isoron.uhabits.R
+import org.isoron.uhabits.activities.settings.DayCountWidgetSettingsActivity
 import android.graphics.Color
 import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
@@ -74,6 +76,14 @@ class TimeRecordsFragment : PreferenceFragmentCompat() {
             isIconSpaceReserved = false
         }
         screen.addPreference(intro)
+
+        // Keep the day-widget configuration entry directly above the new-record section.
+        screen.addPreference(createAction(
+            "天数组件设置",
+            "调整正计天、倒计天和未打卡天数组件的显示参数"
+        ) {
+            startActivity(Intent(requireContext(), DayCountWidgetSettingsActivity::class.java))
+        })
 
         val addCategory = PreferenceCategory(context).apply {
             title = getString(R.string.time_records_add_category)
