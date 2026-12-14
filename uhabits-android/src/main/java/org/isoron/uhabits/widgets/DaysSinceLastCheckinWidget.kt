@@ -84,6 +84,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var numberSizeLimitOverride: Float? = null
     // Full-screen live digits use the tallest glyph in 0-9 as a stable height reference.
     var stableDigitHeightOverride: Boolean = false
+    // When enabled, each glyph is centered in a fixed-width slot. The slot width
+    // is based on the widest decimal digit, so changing 0 to 1 cannot resize
+    // neighboring digits or move their centers.
+    var stableDynamicLayoutOverride: Boolean = false
     // Full-screen negative side padding expands by its actual dp amount, not to the full viewport.
     var boundedHorizontalPaddingExpansionOverride: Boolean = false
     var letterSpacingOverride: Float? = null
@@ -287,13 +291,44 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             }
         var glyphWidths = measureGlyphWidths()
         var digitGaps = calculateDigitGaps(glyphWidths)
-        var totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
+        var dynamicSlotWidth = 0f
+        var totalNumberWidth: Float
+        if (stableDynamicLayoutOverride) {
+            val widestDigit = "0123456789".map { numberPaint.measureText(it.toString()) }.maxOrNull() ?: 0f
+            val baseGap = if (digitSpacingWeight >= 0f) {
+                digitSpacingDp * digitSpacingWeight * density
+            } else {
+                -widestDigit * -digitSpacingWeight
+            }
+            val requestedGap = baseGap +
+                (letterSpacingOverride ?: 0f) * numberPaint.textSize * numberPaint.textScaleX
+            val requestedWidth = widestDigit * number.length +
+                requestedGap * (number.length - 1).coerceAtLeast(0)
+            // Fit is calculated from the widest digit and current digit count,
+            // never from the particular values currently displayed.
+            val fit = if (requestedWidth > maxTextWidth && requestedWidth > 0f) {
+                maxTextWidth / requestedWidth
+            } else 1f
+            numberPaint.textScaleX *= fit
+            outlinePaint.textScaleX = numberPaint.textScaleX
+            dynamicSlotWidth = widestDigit * fit
+            glyphWidths = measureGlyphWidths()
+            val fixedGap = if (digitSpacingWeight >= 0f) {
+                digitSpacingDp * digitSpacingWeight * density
+            } else {
+                -dynamicSlotWidth * -digitSpacingWeight
+            } + (letterSpacingOverride ?: 0f) * numberPaint.textSize * numberPaint.textScaleX
+            digitGaps = List((number.length - 1).coerceAtLeast(0)) { fixedGap }
+            totalNumberWidth = dynamicSlotWidth * number.length + digitGaps.sum()
+        } else {
+            totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
+        }
 
         // Negative fullscreen padding is a small, linear ink-width correction:
         // -1 dp adds only 2 dp to the whole digit run. It must never trigger
         // "fill the entire viewport" scaling. Other widget instances retain
         // their legacy behavior unless this override is enabled.
-        if (horizontalPaddingDp < 0f) {
+        if (!stableDynamicLayoutOverride && horizontalPaddingDp < 0f) {
             if (boundedHorizontalPaddingExpansionOverride) {
                 val targetAdvanceWidth = totalNumberWidth + (-horizontalPadding * 2f)
                 if (totalNumberWidth > 0f && targetAdvanceWidth > totalNumberWidth) {
@@ -340,7 +375,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         }
 
         // Preserve the original safety-fit and centering behavior.
-        if (horizontalPaddingDp >= 0f && totalNumberWidth > maxTextWidth) {
+        if (!stableDynamicLayoutOverride && horizontalPaddingDp >= 0f && totalNumberWidth > maxTextWidth) {
             // Negative gaps are proportional to glyph advances. The previous
             // fit calculation compressed glyphs against the full available
             // width but ignored the negative gaps, leaving unused side space
@@ -377,7 +412,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             0.6f * density
         }
         val numberInkBounds = android.graphics.Rect()
-        numberPaint.getTextBounds(number, 0, number.length, numberInkBounds)
+        val baselineSample = if (stableDynamicLayoutOverride) "0123456789" else number
+        numberPaint.getTextBounds(baselineSample, 0, baselineSample.length, numberInkBounds)
         val numberCenterY = (numberTopLimit + numberBottomLimit) / 2f
         val numberBaseline = numberCenterY -
             (numberInkBounds.top + numberInkBounds.bottom) / 2f
@@ -386,13 +422,17 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         number.forEachIndexed { index, character ->
             val glyph = character.toString()
-            if (drawOutline) canvas.drawText(glyph, numberX, numberBaseline, outlinePaint)
+            val glyphX = if (stableDynamicLayoutOverride) {
+                numberX + (dynamicSlotWidth - glyphWidths[index]) / 2f
+            } else numberX
+            if (drawOutline) canvas.drawText(glyph, glyphX, numberBaseline, outlinePaint)
             // A restrained same-color glow adds depth without changing the digit fill.
             val glowColor = (activeColor and 0x00FFFFFF) or (96 shl 24)
             numberPaint.setShadowLayer(2.2f * density, 0f, 0f, glowColor)
-            canvas.drawText(glyph, numberX, numberBaseline, numberPaint)
+            canvas.drawText(glyph, glyphX, numberBaseline, numberPaint)
             numberPaint.clearShadowLayer()
-            numberX += glyphWidths[index] + digitGaps.getOrElse(index) { 0f }
+            numberX += (if (stableDynamicLayoutOverride) dynamicSlotWidth else glyphWidths[index]) +
+                digitGaps.getOrElse(index) { 0f }
         }
         canvas.restore()
         canvas.drawText(footerText, width / 2f, labelBaseline, labelPaint)
