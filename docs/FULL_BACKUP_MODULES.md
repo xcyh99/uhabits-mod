@@ -42,7 +42,7 @@ The portable scope includes app-owned records and settings, including the main h
 - If any entry of a multi-entry module is present, all of that module's entries must be present.
 - Keep the archive format version when adding optional modules. Increment `module_manifest_version` when changing the completeness contract; version 1 archives remain valid if they omit modules added later.
 - Unknown module IDs or payload paths are rejected rather than silently restoring only part of a newer backup.
-- Device-bound secrets, SAF folder grants, ringtone URIs, and screen-specific window coordinates must not be migrated to another device.
+- Device-bound secrets, SAF folder grants, and ringtone URIs remain device-local. Floating-clock window coordinates and each clock's visibility are included in the full backup and restored as saved. When restoring to a device with a different screen size, a saved coordinate may need to be repositioned by the user.
 
 ## Restore safety
 
@@ -61,10 +61,10 @@ The current registry includes:
 - `weather_manual_location`: desktop weather widget's manually selected city and coordinates; forecast JSON, request metadata and timestamps remain transient local cache.
 - `big_clock_state`: all persisted big-clock settings and state, including all three groups for clock/up/down, fullscreen row styling and layout, native/smart adaptation, touch actions, pause markers and symbol history, watermark, city/target histories, and desktop-widget settings. Portable exports freeze running timers at their current elapsed/remaining values; restored timers are paused. Older version-1 big-clock payloads remain supported.
 - `big_clock_fullscreen_profiles`: all saved fullscreen appearance profiles and their names.
-- `floating_timer_multi`: global and per-floating-clock appearance, typography, sizing, interaction, and mode/group configuration. Device-specific window coordinates are excluded and all floating windows restore hidden.
+- `floating_timer_multi`: complete global and per-floating-clock settings, including appearance, typography, sizing, interaction, mode/group configuration, window coordinates, and each clock's visibility. These values are preserved and restored as saved.
 - `app_preferences`: serializable values from AndroidX default shared preferences, except device-local values.
-- `floating_timer`: legacy floating-timer settings and portable timer mode/remaining or elapsed value; portable restores are paused and legacy screen coordinates stay local.
+- `floating_timer`: complete legacy floating-timer settings and portable timer mode/remaining or elapsed value, including its saved screen coordinates; portable restores are paused.
 
-The main SQLite database is included separately by `FullBackupManager`. Photos, thumbnails, forecast caches, temporary files and logs are not added as backup payloads. Device-bound secrets, SAF folder grants, ringtone URIs and screen-specific window coordinates remain local.
+The main SQLite database is included separately by `FullBackupManager`. Photos, thumbnails, forecast caches, temporary files and logs are not added as backup payloads. Device-bound secrets, SAF folder grants and ringtone URIs remain local; floating-clock coordinates and visibility are backed up.
 
 The desktop doodle currently has no persisted drawing history to back up. Android Launcher widget placement is owned by the Launcher and is not portable app data.
