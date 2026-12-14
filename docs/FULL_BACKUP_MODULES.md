@@ -31,7 +31,7 @@ The manager automatically includes registered module payloads in the archive, SH
 
 ## Backup scope and completeness
 
-Archives created with `module_manifest_version: 1` declare the `portable_app_data` scope and must contain the main database plus every module registered by that app version. Inspection rejects a marked archive if any registered module or payload is missing. Archives created before this marker remain readable under the legacy optional-module rules, preserving backward compatibility.
+Archives declare the `portable_app_data` scope. `module_manifest_version: 1` archives are checked against the modules they declared when created; optional modules introduced in later app versions may be absent. `module_manifest_version: 2` archives must contain the main database plus every module registered by the creating app version. This keeps existing version-1 full backups restorable while making newly created version-2 backups complete.
 
 The portable scope includes app-owned records and settings, including the main habit database and registered configuration modules. It deliberately excludes photos and other media files, image thumbnails, weather forecast cache, temporary files, logs, and device-local permissions/secrets. A picture-widget source URI may be retained as a configuration reference, but the referenced image bytes and external URI grants are not portable.
 
@@ -40,7 +40,7 @@ The portable scope includes app-owned records and settings, including the main h
 - A newly added module is optional by default: leave `requiredEntries` empty unless a deliberate format migration makes it mandatory.
 - Existing core modules that every supported archive must contain explicitly declare their entries as required.
 - If any entry of a multi-entry module is present, all of that module's entries must be present.
-- Keep the current format version when adding an optional module in a backward-compatible way. Bump and migrate the format only when the archive contract itself changes.
+- Keep the archive format version when adding optional modules. Increment `module_manifest_version` when changing the completeness contract; version 1 archives remain valid if they omit modules added later.
 - Unknown module IDs or payload paths are rejected rather than silently restoring only part of a newer backup.
 - Device-bound secrets, SAF folder grants, ringtone URIs, and screen-specific window coordinates must not be migrated to another device.
 
@@ -50,7 +50,7 @@ Before applying a restore, the manager validates the archive and stages it. Befo
 
 ## Current registered modules
 
-The 112 registry currently includes:
+The current registry includes:
 
 - `time_records`: separate time-record data.
 - `time_record_widget_links`: time-record widget association settings.
