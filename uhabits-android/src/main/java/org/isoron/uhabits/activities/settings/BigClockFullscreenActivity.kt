@@ -33,6 +33,38 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences("big_clock_state", MODE_PRIVATE) }
     private val handler = Handler(Looper.getMainLooper())
 
+    // Each visible segment learns its own update cadence (hours/minutes/seconds).
+    private val digitStabilityTrackers = Array(3) { DigitStabilityTracker() }
+
+    private class DigitStabilityTracker {
+        private var lastText: String? = null
+        private var lastChangeAt = 0L
+        private var dynamic = false
+
+        fun update(value: String, now: Long, strategy: Int): Boolean {
+            if (lastText == null) {
+                lastText = value
+                lastChangeAt = now
+            } else if (value != lastText) {
+                val interval = (now - lastChangeAt).coerceAtLeast(0L)
+                // Fast, repeated changes are dynamic; slow changes remain eligible
+                // for per-glyph static refinement. The middle band preserves state.
+                if (interval <= 5_000L) dynamic = true
+                else if (interval >= 15_000L) dynamic = false
+                lastText = value
+                lastChangeAt = now
+            } else if (dynamic && now - lastChangeAt >= 30_000L) {
+                // A paused/stopped timer can return to static refinement.
+                dynamic = false
+            }
+            return when (strategy.coerceIn(0, 2)) {
+                1 -> false // Always static refinement
+                2 -> true  // Always stable dynamic slots
+                else -> dynamic
+            }
+        }
+    }
+
     private var mode = "clock"
     private var group = 0
     private lateinit var firstDigits: FullscreenDigitTextView
@@ -719,6 +751,20 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         smartSecondDigits.numberTextOverride = secondDigits.text?.toString().orEmpty()
         seconds.text = selectedPart(KEY_THIRD_SEGMENT, 2)
         smartSeconds.numberTextOverride = seconds.text?.toString().orEmpty()
+
+        // Smart adaptation is evaluated independently for each displayed segment.
+        // Auto mode uses observed cadence; manual modes override all three trackers.
+        val stabilityStrategy = state.getInt(KEY_SMART_ADAPT_STRATEGY, 0)
+        val stabilityNow = SystemClock.elapsedRealtime()
+        smartFirstDigits.stableDynamicLayoutOverride = digitStabilityTrackers[0].update(
+            smartFirstDigits.numberTextOverride.orEmpty(), stabilityNow, stabilityStrategy
+        )
+        smartSecondDigits.stableDynamicLayoutOverride = digitStabilityTrackers[1].update(
+            smartSecondDigits.numberTextOverride.orEmpty(), stabilityNow, stabilityStrategy
+        )
+        smartSeconds.stableDynamicLayoutOverride = digitStabilityTrackers[2].update(
+            smartSeconds.numberTextOverride.orEmpty(), stabilityNow, stabilityStrategy
+        )
         applyUnitWatermarkStyle(units)
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
@@ -813,6 +859,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SECOND_SEGMENT = "fullscreen_second_segment"
         const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
         const val KEY_SMART_ADAPT = "fullscreen_smart_adapt_enabled"
+        const val KEY_SMART_ADAPT_STRATEGY = "fullscreen_smart_adapt_strategy"
         const val KEY_SMART_HORIZONTAL_PADDING = "fullscreen_smart_horizontal_padding_dp"
         const val KEY_FIRST_BOUNDS_DEBUG = "fullscreen_first_bounds_debug"
         const val KEY_SECOND_BOUNDS_DEBUG = "fullscreen_second_bounds_debug"
