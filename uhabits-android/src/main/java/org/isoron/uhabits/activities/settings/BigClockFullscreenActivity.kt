@@ -140,7 +140,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
             maxLines = 1
         }
-        smartSeconds = DigitTextView(true).apply {
+        // The third row is a compact value strip, not a full-width smart digit row.
+        // Keep its own independent smart-layer view, but render it with the exact
+        // third-row style (size/color/typeface/opacity) without first/second-row
+        // smart spacing and width-scaling rules.
+        smartSeconds = DigitTextView(false).apply {
             text = "00"
             textSize = 17f
             gravity = Gravity.CENTER
