@@ -35,7 +35,6 @@ jobs:
           name: dropbox-apk-transfer
           path: |
             jishuqi.apk
-            jishuji-resources.zip
-            jishuji-resources.zip
-          if-no-files-found: warn
+            jishuqi-resources.zip
+          if-no-files-found: error
           retention-days: 3
