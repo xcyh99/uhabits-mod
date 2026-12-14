@@ -49,6 +49,15 @@
         android:theme="@style/AppBaseTheme">
 
         <activity
+            android:name="org.isoron.uhabits.activities.settings.CounterActivity"
+            android:exported="false"
+            android:screenOrientation="portrait">
+            <meta-data android:name="org.isoron.uhabits.shortcut.key" android:value="clickCounter" />
+            <meta-data android:name="org.isoron.uhabits.shortcut.title" android:value="计数器" />
+            <meta-data android:name="org.isoron.uhabits.shortcut.category" android:value="功能" />
+        </activity>
+
+        <activity
             android:name="org.isoron.uhabits.activities.habits.edit.EditHabitActivity"
             android:exported="true">
             <meta-data
