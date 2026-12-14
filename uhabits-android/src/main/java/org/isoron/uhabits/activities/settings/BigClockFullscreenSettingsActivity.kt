@@ -993,7 +993,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addLetterSpacingControl("第三行数字间距", if (smartMode) BigClockFullscreenActivity.KEY_THIRD_SMART_LETTER_SPACING else BigClockFullscreenActivity.KEY_THIRD_NATIVE_LETTER_SPACING)
         addOutlineControls("启用第三行字体描边", BigClockFullscreenActivity.KEY_THIRD_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_WIDTH)
 
-        refreshModeControls()
 
         root.addView(Button(this).apply {
             text = "恢复默认设置"
