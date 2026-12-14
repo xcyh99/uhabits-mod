@@ -18,6 +18,7 @@ import org.isoron.uhabits.activities.settings.BigClockActivity
 import org.isoron.uhabits.activities.settings.BigClockFullscreenActivity
 
 /** One compact desktop clock with three modes and three selectable groups per mode. */
+// 115.95: stable original display layout; number and caption have independent click actions.
 class BigClockWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
