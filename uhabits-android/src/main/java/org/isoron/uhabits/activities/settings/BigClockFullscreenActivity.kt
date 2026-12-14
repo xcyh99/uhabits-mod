@@ -591,7 +591,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val opacity = state.getInt(KEY_THIRD_OPACITY, 100).coerceIn(0, 100)
         val alpha = opacity * 255 / 100
         view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
-        applyTypeface(seconds, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
+        applyTypeface(view, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
         view.letterSpacing = state.getFloat(KEY_THIRD_LETTER_SPACING, 0f).coerceIn(-0.5f, 0.5f)
         view.displayMode = 0
         view.rowHeightFraction = 1f
