@@ -149,8 +149,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             clipChildren = true
             clipToPadding = true
         }
-        firstRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
-        secondRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
+        firstRowContainer = FrameLayout(this).apply {
+            clipChildren = true; clipToPadding = true
+            isClickable = true
+            setOnClickListener { if (state.getBoolean(KEY_TAP_TO_TOGGLE, false) && mode != "clock") toggleRunning() }
+        }
+        secondRowContainer = FrameLayout(this).apply {
+            clipChildren = true; clipToPadding = true
+            isClickable = true
+            setOnClickListener { if (state.getBoolean(KEY_TAP_TO_TOGGLE, false) && mode != "clock") toggleRunning() }
+        }
         thirdRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
         firstUnitLabel = unitWatermarkLabel()
         secondUnitLabel = unitWatermarkLabel()
@@ -800,6 +808,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_MODE = "fullscreen_mode"
         const val EXTRA_GROUP = "fullscreen_group"
+        const val KEY_TAP_TO_TOGGLE = "fullscreen_tap_first_second_toggle"
         const val KEY_FIRST_SIZE = "fullscreen_first_font_sp"
         const val KEY_FIRST_NATIVE_SIZE = "fullscreen_first_native_font_sp"
         const val KEY_SECOND_NATIVE_SIZE = "fullscreen_second_native_font_sp"
