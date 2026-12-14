@@ -94,6 +94,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(newIntent: Intent) {
+        super.onNewIntent(newIntent)
+        // A desktop widget can launch another mode/group while this activity is
+        // already on top. Recreate from the new extras so the requested timer is shown.
+        setIntent(newIntent)
+        recreate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(
