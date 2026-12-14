@@ -481,7 +481,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.outlineEnabled = state.getBoolean(KEY_THIRD_OUTLINE_ENABLED, false)
         view.outlineColor = state.getInt(KEY_THIRD_OUTLINE_COLOR, Color.WHITE)
         view.outlineWidthPx = state.getInt(KEY_THIRD_OUTLINE_WIDTH, 2).coerceIn(0, 20) * resources.displayMetrics.density
-        view.scaleX = state.getInt(KEY_THIRD_NATIVE_HORIZONTAL_SCALE, 100).coerceIn(50, 500) / 100f
+        view.scaleX = state.getInt(KEY_THIRD_NATIVE_HORIZONTAL_SCALE, 118).coerceIn(50, 500) / 100f
         view.scaleY = state.getInt(KEY_THIRD_NATIVE_VERTICAL_SCALE, 100).coerceIn(50, 150) / 100f
         view.translationY = state.getInt(KEY_THIRD_NATIVE_OFFSET, 0) * resources.displayMetrics.density
         view.invalidate()
