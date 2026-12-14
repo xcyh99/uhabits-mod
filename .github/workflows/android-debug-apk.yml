@@ -140,6 +140,7 @@ on:
       - 116.1-full-big-clock-backup
       - 116.2-complete-backup-five-touch-zones-floating-clock-labels
       - 116.3-digital-clock-native-smart-layers
+      - 116.4-combo-midnight-refresh-reliability
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -404,6 +405,7 @@ jobs:
             116.1-full-big-clock-backup) OUTPUT_NAME="ShiziHabits-116.1.apk" ;;
             116.2-complete-backup-five-touch-zones-floating-clock-labels) OUTPUT_NAME="ShiziHabits-116.2.apk" ;;
             116.3-digital-clock-native-smart-layers) OUTPUT_NAME="ShiziHabits-116.3.apk" ;;
+            116.4-combo-midnight-refresh-reliability) OUTPUT_NAME="ShiziHabits-116.4.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;

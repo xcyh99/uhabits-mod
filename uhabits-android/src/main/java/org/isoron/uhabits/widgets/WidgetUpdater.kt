@@ -84,10 +84,18 @@ class WidgetUpdater(
 
     fun scheduleStartDayWidgetUpdate() {
         val timestamp = DateUtils.getStartOfTomorrowWithOffset(preferences.midnightDelayHours, 0)
-        intentScheduler.scheduleWidgetUpdate(timestamp)
+        val result = intentScheduler.scheduleWidgetUpdate(timestamp)
+        ComboWidgetTrace.log(
+            context,
+            "WidgetUpdater scheduled logical-day refresh timestamp=$timestamp midnightDelayHours=${preferences.midnightDelayHours} result=$result"
+        )
     }
 
-    fun updateWidgets(modifiedHabitId: Long?, reason: String = "explicit") {
+    fun updateWidgets(
+        modifiedHabitId: Long?,
+        reason: String = "explicit",
+        onComplete: (() -> Unit)? = null
+    ) {
         // Capture the synchronous caller before work is dispatched to TaskRunner.
         // This identifies the exact Activity, command callback, or other code path
         // that requested a broad widget refresh.
@@ -104,13 +112,17 @@ class WidgetUpdater(
                 "modifiedHabitId=${modifiedHabitId ?: "all"} callerStack=${callerStack}"
         )
         taskRunner.execute {
-            updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java, reason = reason)
-            updateWidgets(modifiedHabitId, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason)
-            updateWidgets(modifiedHabitId, HistoryWidgetProvider::class.java, reason = reason)
-            updateWidgets(modifiedHabitId, ScoreWidgetProvider::class.java, reason = reason)
-            updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java, reason = reason)
-            updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java, reason = reason)
-            updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java, reason = reason)
+            try {
+                updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java, reason = reason)
+                updateWidgets(modifiedHabitId, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason)
+                updateWidgets(modifiedHabitId, HistoryWidgetProvider::class.java, reason = reason)
+                updateWidgets(modifiedHabitId, ScoreWidgetProvider::class.java, reason = reason)
+                updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java, reason = reason)
+                updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java, reason = reason)
+                updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java, reason = reason)
+            } finally {
+                onComplete?.invoke()
+            }
         }
     }
 
@@ -198,6 +210,11 @@ class WidgetUpdater(
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, modifiedWidgetIds.toIntArray())
             }
         )
+    }
+
+    /** Refresh every widget and invoke the callback after all provider refresh requests are sent. */
+    fun updateWidgets(onComplete: () -> Unit) {
+        updateWidgets(null, "scheduled_logical_day_boundary", onComplete)
     }
 
     fun updateWidgets() {

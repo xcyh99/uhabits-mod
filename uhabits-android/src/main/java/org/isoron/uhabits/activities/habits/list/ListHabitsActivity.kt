@@ -207,6 +207,10 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         val logicalDayChanged = previousLogicalDay != null && previousLogicalDay != logicalDayKey
         widgetRefreshPrefs.edit().putString("widget_resume_logical_day", logicalDayKey).apply()
 
+        // Re-arm the next boundary whenever the app returns to the foreground.
+        // This also recovers if the OS cleared or deferred a previous alarm.
+        appComponent.widgetUpdater.scheduleStartDayWidgetUpdate()
+
         taskRunner.run {
             try {
                 AutoBackup(this@ListHabitsActivity).run()

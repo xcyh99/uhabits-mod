@@ -82,7 +82,8 @@ class WidgetReceiver : BroadcastReceiver() {
         // completed. Without this, Android may reclaim an idle app process after
         // onReceive returns, before the check-in write finishes.
         val pendingResult = when (intent.action) {
-            ACTION_ADD_REPETITION, ACTION_TOGGLE_REPETITION, ACTION_REMOVE_REPETITION -> goAsync()
+            ACTION_ADD_REPETITION, ACTION_TOGGLE_REPETITION, ACTION_REMOVE_REPETITION,
+            ACTION_UPDATE_WIDGETS_VALUE -> goAsync()
             else -> null
         }
         val pendingFinished = AtomicBoolean(false)
@@ -146,11 +147,30 @@ class WidgetReceiver : BroadcastReceiver() {
                     )
                 }
                 ACTION_UPDATE_WIDGETS_VALUE -> {
-                    setToday(computeToday(prefs.midnightDelayHours, 0))
+                    // A logical-day change also invalidates cached habit statistics.
+                    // Updating only the global date leaves collection widgets showing
+                    // values derived from yesterday when the app process stayed alive.
+                    val logicalDayChanged = app.refreshTodayIfNeeded()
                     setFirstWeekday(prefs.firstWeekday)
-                    widgetUpdater.updateWidgets()
-                    org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(context)
-                    widgetUpdater.scheduleStartDayWidgetUpdate()
+                    org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                        context,
+                        "WidgetReceiver logical-day alarm received logicalDayChanged=${logicalDayChanged} today=${org.isoron.platform.time.getToday()}"
+                    )
+                    widgetUpdater.updateWidgets {
+                        try {
+                            org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(context)
+                            // Re-arm the next logical-day boundary only after this
+                            // refresh request has completed. The async broadcast is
+                            // held open until this callback finishes.
+                            widgetUpdater.scheduleStartDayWidgetUpdate()
+                            org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                context,
+                                "WidgetReceiver logical-day widget refresh completed"
+                            )
+                        } finally {
+                            finishPendingResult()
+                        }
+                    }
                 }
             }
         } catch (e: RuntimeException) {

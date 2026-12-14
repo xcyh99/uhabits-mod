@@ -20,7 +20,6 @@
 package org.isoron.uhabits.intents
 
 import android.app.AlarmManager
-import android.app.AlarmManager.RTC
 import android.app.AlarmManager.RTC_WAKEUP
 import android.app.PendingIntent
 import android.content.Context
@@ -77,7 +76,7 @@ class IntentScheduler(
 
     override fun scheduleWidgetUpdate(updateTime: Long): SchedulerResult {
         val intent = pendingIntents.updateWidgets()
-        return schedule(updateTime, intent, RTC)
+        return schedule(updateTime, intent, RTC_WAKEUP)
     }
 
     override fun log(componentName: String, msg: String) {
