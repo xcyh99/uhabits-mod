@@ -133,6 +133,7 @@ on:
       - big-clock-pause-row-select-indicator-11591
       - big-clock-four-touch-zones-11592
       - big-clock-pause-visual-controls-11593
+      - big-clock-pause-markers-custom-11594
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -391,6 +392,7 @@ jobs:
             big-clock-pause-row-select-indicator-11591) OUTPUT_NAME="ShiziHabits-115.91.apk" ;;
             big-clock-four-touch-zones-11592) OUTPUT_NAME="ShiziHabits-115.92.apk" ;;
             big-clock-pause-visual-controls-11593) OUTPUT_NAME="ShiziHabits-115.93.apk" ;;
+            big-clock-pause-markers-custom-11594) OUTPUT_NAME="ShiziHabits-115.94.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
