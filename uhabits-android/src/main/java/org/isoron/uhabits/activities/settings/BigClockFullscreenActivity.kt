@@ -73,8 +73,33 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
         mode = intent.getStringExtra(EXTRA_MODE)?.takeIf { it in setOf("clock", "up", "down") } ?: "clock"
         group = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 2)
+        migrateLegacyModeSettings()
         buildLayout()
         render()
+    }
+
+    private fun migrateLegacyModeSettings() {
+        val edit = state.edit()
+        fun copyInt(oldKey: String, nativeKey: String, smartKey: String, defaultValue: Int) {
+            val oldValue = state.getInt(oldKey, defaultValue)
+            if (!state.contains(nativeKey)) edit.putInt(nativeKey, oldValue)
+            if (!state.contains(smartKey)) edit.putInt(smartKey, oldValue)
+        }
+        fun copyFloat(oldKey: String, nativeKey: String, smartKey: String) {
+            val oldValue = state.getFloat(oldKey, 0f)
+            if (!state.contains(nativeKey)) edit.putFloat(nativeKey, oldValue)
+            if (!state.contains(smartKey)) edit.putFloat(smartKey, oldValue)
+        }
+        copyInt(KEY_FIRST_SIZE, KEY_FIRST_NATIVE_SIZE, KEY_FIRST_SMART_SIZE, 220)
+        copyInt(KEY_SECOND_SIZE, KEY_SECOND_NATIVE_SIZE, KEY_SECOND_SMART_SIZE, 220)
+        copyInt(KEY_THIRD_SIZE, KEY_THIRD_NATIVE_SIZE, KEY_THIRD_SMART_SIZE, 17)
+        copyInt(KEY_FIRST_OFFSET, KEY_FIRST_NATIVE_OFFSET, KEY_FIRST_NATIVE_OFFSET, 0)
+        copyInt(KEY_SECOND_OFFSET, KEY_SECOND_NATIVE_OFFSET, KEY_SECOND_NATIVE_OFFSET, 0)
+        copyInt(KEY_THIRD_OFFSET, KEY_THIRD_NATIVE_OFFSET, KEY_THIRD_NATIVE_OFFSET, 0)
+        copyFloat(KEY_FIRST_LETTER_SPACING, KEY_FIRST_NATIVE_LETTER_SPACING, KEY_FIRST_SMART_LETTER_SPACING)
+        copyFloat(KEY_SECOND_LETTER_SPACING, KEY_SECOND_NATIVE_LETTER_SPACING, KEY_SECOND_SMART_LETTER_SPACING)
+        copyFloat(KEY_THIRD_LETTER_SPACING, KEY_THIRD_NATIVE_LETTER_SPACING, KEY_THIRD_SMART_LETTER_SPACING)
+        edit.apply()
     }
 
     private fun buildLayout() {
@@ -167,12 +192,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // keeps the original natural-size TextView geometry.
         updateSmartDigitLayoutMode()
         // Apply the user's exact font sizes and colors. No automatic fitting or safety clamp.
-        applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-        applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-        applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-        applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        applyDigitStyle(firstDigits, KEY_FIRST_NATIVE_SIZE, KEY_FIRST_COLOR)
+        applyDigitStyle(secondDigits, KEY_SECOND_NATIVE_SIZE, KEY_SECOND_COLOR)
+        applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SMART_SIZE, KEY_FIRST_COLOR)
+        applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SMART_SIZE, KEY_SECOND_COLOR)
         applyThirdStyle(seconds)
-        applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SIZE, KEY_THIRD_COLOR)
+        applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SMART_SIZE, KEY_THIRD_COLOR)
         applyRowBoundsAndMargins()
     }
 
@@ -380,16 +405,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val configuredSp = state.getInt(sizeKey, 220).coerceAtLeast(1)
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, configuredSp.toFloat())
         val baseColor = state.getInt(colorKey, 0xFFBDBDBD.toInt())
-        val opacityKey = if (sizeKey == KEY_FIRST_SIZE) KEY_FIRST_OPACITY else KEY_SECOND_OPACITY
+        val opacityKey = if (sizeKey == KEY_FIRST_NATIVE_SIZE) KEY_FIRST_OPACITY else KEY_SECOND_OPACITY
         val opacity = state.getInt(opacityKey, 100).coerceIn(0, 100)
         val alpha = opacity * 255 / 100
         view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
 
-        val firstRow = sizeKey == KEY_FIRST_SIZE
+        val firstRow = sizeKey == KEY_FIRST_NATIVE_SIZE
         val familyKey = if (firstRow) KEY_FIRST_FONT_FAMILY else KEY_SECOND_FONT_FAMILY
         val weightKey = if (firstRow) KEY_FIRST_FONT_WEIGHT else KEY_SECOND_FONT_WEIGHT
         val modeKey = if (firstRow) KEY_FIRST_WEIGHT_MODE else KEY_SECOND_WEIGHT_MODE
-        val spacingKey = if (firstRow) KEY_FIRST_LETTER_SPACING else KEY_SECOND_LETTER_SPACING
+        val spacingKey = if (firstRow) KEY_FIRST_NATIVE_LETTER_SPACING else KEY_SECOND_NATIVE_LETTER_SPACING
         applyTypeface(view, familyKey, weightKey, modeKey, 700)
         view.letterSpacing = state.getFloat(spacingKey, 0f).coerceIn(-0.5f, 0.5f)
         val outlineEnabled = state.getBoolean(
@@ -460,14 +485,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val availableHeight = (container.height - container.paddingTop - container.paddingBottom).toFloat().coerceAtLeast(1f)
         val sx = availableWidth / view.width.toFloat()
         val sy = availableHeight / view.height.toFloat()
-        if (state.getBoolean(KEY_SMART_ADAPT, true)) {
-            view.scaleX = 1f
-            view.scaleY = 1f
-        } else {
-            view.scaleX = 1f
-            view.scaleY = 1f
+        val modeKey = if (firstRow) KEY_FIRST_NATIVE_DISPLAY_MODE else KEY_SECOND_NATIVE_DISPLAY_MODE
+        val displayMode = state.getInt(modeKey, 0).coerceIn(0, 3)
+        val scaleX: Float
+        val scaleY: Float
+        when (displayMode) {
+            1 -> { scaleX = sx; scaleY = sy }
+            2 -> { val fit = minOf(sx, sy); scaleX = fit; scaleY = fit }
+            3 -> { val crop = maxOf(sx, sy); scaleX = crop; scaleY = crop }
+            else -> { scaleX = 1f; scaleY = 1f }
         }
-        val offsetKey = if (firstRow) KEY_FIRST_OFFSET else KEY_SECOND_OFFSET
+        view.scaleX = scaleX
+        view.scaleY = scaleY
+        val offsetKey = if (firstRow) KEY_FIRST_NATIVE_OFFSET else KEY_SECOND_NATIVE_OFFSET
         view.translationY = state.getInt(offsetKey, 0) * resources.displayMetrics.density
     }
 
@@ -526,17 +556,17 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun applyThirdStyle(view: DigitTextView) {
         view.setTextSize(
             android.util.TypedValue.COMPLEX_UNIT_SP,
-            state.getInt(KEY_THIRD_SIZE, 17).coerceIn(10, 100).toFloat()
+            state.getInt(KEY_THIRD_NATIVE_SIZE, 17).coerceIn(10, 100).toFloat()
         )
         val baseColor = state.getInt(KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         val opacity = state.getInt(KEY_THIRD_OPACITY, 100).coerceIn(0, 100)
         val alpha = opacity * 255 / 100
         view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
         applyTypeface(view, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
-        view.letterSpacing = state.getFloat(KEY_THIRD_LETTER_SPACING, 0f).coerceIn(-0.5f, 0.5f)
-        view.displayMode = 0
+        view.letterSpacing = state.getFloat(KEY_THIRD_NATIVE_LETTER_SPACING, 0f).coerceIn(-0.5f, 0.5f)
+        view.displayMode = state.getInt(KEY_THIRD_NATIVE_DISPLAY_MODE, 0).coerceIn(0, 3)
         view.rowHeightFraction = 1f
-        view.verticalOffsetPx = state.getInt(KEY_THIRD_OFFSET, 0) * resources.displayMetrics.density
+        view.verticalOffsetPx = state.getInt(KEY_THIRD_NATIVE_OFFSET, 0) * resources.displayMetrics.density
         view.outlineEnabled = state.getBoolean(KEY_THIRD_OUTLINE_ENABLED, false)
         view.outlineColor = state.getInt(KEY_THIRD_OUTLINE_COLOR, Color.WHITE)
         view.outlineWidthPx = state.getInt(KEY_THIRD_OUTLINE_WIDTH, 2).coerceIn(0, 20) * resources.displayMetrics.density
@@ -602,9 +632,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             "fullscreen_" + prefix + "_smart_digit_width_scale", 118
         ).coerceIn(50, 500) / 100f
         val letterSpacingKey = when (rowIndex) {
-            0 -> KEY_FIRST_LETTER_SPACING
-            1 -> KEY_SECOND_LETTER_SPACING
-            else -> KEY_THIRD_LETTER_SPACING
+            0 -> KEY_FIRST_SMART_LETTER_SPACING
+            1 -> KEY_SECOND_SMART_LETTER_SPACING
+            else -> KEY_THIRD_SMART_LETTER_SPACING
         }
         view.letterSpacingOverride = state.getFloat(letterSpacingKey, 0f).coerceIn(-0.5f, 0.5f)
         view.horizontalPaddingOverride = state.getInt(
@@ -822,12 +852,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         seconds.visibility = if (!smartMode && hasThird) View.VISIBLE else View.GONE
         smartSeconds.visibility = if (smartMode && hasThird) View.VISIBLE else View.GONE
         updateSmartDigitLayoutMode()
-        applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-        applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
-        applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
-        applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
+        applyDigitStyle(firstDigits, KEY_FIRST_NATIVE_SIZE, KEY_FIRST_COLOR)
+        applyDigitStyle(secondDigits, KEY_SECOND_NATIVE_SIZE, KEY_SECOND_COLOR)
+        applySmartDigitStyle(smartFirstDigits, 0, KEY_FIRST_SMART_SIZE, KEY_FIRST_COLOR)
+        applySmartDigitStyle(smartSecondDigits, 1, KEY_SECOND_SMART_SIZE, KEY_SECOND_COLOR)
         applyThirdStyle(seconds)
-        applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SIZE, KEY_THIRD_COLOR)
+        applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SMART_SIZE, KEY_THIRD_COLOR)
     }
 
     override fun onResume() {
@@ -855,6 +885,24 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val EXTRA_MODE = "fullscreen_mode"
         const val EXTRA_GROUP = "fullscreen_group"
         const val KEY_FIRST_SIZE = "fullscreen_first_font_sp"
+        const val KEY_FIRST_NATIVE_SIZE = "fullscreen_first_native_font_sp"
+        const val KEY_SECOND_NATIVE_SIZE = "fullscreen_second_native_font_sp"
+        const val KEY_THIRD_NATIVE_SIZE = "fullscreen_third_native_font_sp"
+        const val KEY_FIRST_SMART_SIZE = "fullscreen_first_smart_font_sp"
+        const val KEY_SECOND_SMART_SIZE = "fullscreen_second_smart_font_sp"
+        const val KEY_THIRD_SMART_SIZE = "fullscreen_third_smart_font_sp"
+        const val KEY_FIRST_NATIVE_OFFSET = "fullscreen_first_native_vertical_offset_dp"
+        const val KEY_SECOND_NATIVE_OFFSET = "fullscreen_second_native_vertical_offset_dp"
+        const val KEY_THIRD_NATIVE_OFFSET = "fullscreen_third_native_vertical_offset_dp"
+        const val KEY_FIRST_SMART_LETTER_SPACING = "fullscreen_first_smart_letter_spacing"
+        const val KEY_SECOND_SMART_LETTER_SPACING = "fullscreen_second_smart_letter_spacing"
+        const val KEY_THIRD_SMART_LETTER_SPACING = "fullscreen_third_smart_letter_spacing"
+        const val KEY_FIRST_NATIVE_LETTER_SPACING = "fullscreen_first_native_letter_spacing"
+        const val KEY_SECOND_NATIVE_LETTER_SPACING = "fullscreen_second_native_letter_spacing"
+        const val KEY_THIRD_NATIVE_LETTER_SPACING = "fullscreen_third_native_letter_spacing"
+        const val KEY_FIRST_NATIVE_DISPLAY_MODE = "fullscreen_first_native_display_mode"
+        const val KEY_SECOND_NATIVE_DISPLAY_MODE = "fullscreen_second_native_display_mode"
+        const val KEY_THIRD_NATIVE_DISPLAY_MODE = "fullscreen_third_native_display_mode"
         const val KEY_SECOND_SIZE = "fullscreen_second_font_sp"
         const val KEY_FIRST_COLOR = "fullscreen_first_font_color"
         const val KEY_FIRST_OPACITY = "fullscreen_first_font_opacity"
