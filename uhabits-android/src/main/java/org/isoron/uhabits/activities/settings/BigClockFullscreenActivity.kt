@@ -209,8 +209,21 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondRowContainer = FrameLayout(this).apply {
             clipChildren = true; clipToPadding = true
             isClickable = true
-            setOnClickListener {
-                performTouchAction(touchAction(KEY_TOUCH_SECOND_ACTION, KEY_TAP_SECOND_ROW, true))
+            setOnTouchListener { view, event ->
+                when (event.action) {
+                    android.view.MotionEvent.ACTION_DOWN -> true
+                    android.view.MotionEvent.ACTION_UP -> {
+                        val actionKey = if (event.y < view.height / 2f) {
+                            KEY_TOUCH_SECOND_ACTION
+                        } else {
+                            KEY_TOUCH_SECOND_LOWER_ACTION
+                        }
+                        performTouchAction(touchAction(actionKey, KEY_TAP_SECOND_ROW, true))
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> true
+                    else -> true
+                }
             }
         }
         thirdRowContainer = FrameLayout(this).apply {
@@ -932,6 +945,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_TOUCH_FIRST_UPPER_ACTION = "fullscreen_touch_first_upper_action"
         const val KEY_TOUCH_FIRST_LOWER_ACTION = "fullscreen_touch_first_lower_action"
         const val KEY_TOUCH_SECOND_ACTION = "fullscreen_touch_second_action"
+        const val KEY_TOUCH_SECOND_LOWER_ACTION = "fullscreen_touch_second_lower_action"
         const val KEY_TOUCH_THIRD_ACTION = "fullscreen_touch_third_action"
         const val KEY_PAUSE_MARKERS_ENABLED = "fullscreen_pause_markers_enabled"
         const val KEY_PAUSE_TOP_VISIBLE = "fullscreen_pause_top_visible"
