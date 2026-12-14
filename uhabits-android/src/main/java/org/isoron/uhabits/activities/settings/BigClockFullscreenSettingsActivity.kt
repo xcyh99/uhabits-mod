@@ -812,6 +812,36 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 recreate()
             }
         })
+        sectionContainer.addView(TextView(this).apply {
+            text = "点击区域暂停 / 继续"
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(4), 0, 0)
+        })
+        fun addTapRowToggle(title: String, key: String, defaultValue: Boolean) {
+            val legacyValue = state.getBoolean(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE, false)
+            val initialValue = state.getBoolean(
+                key,
+                if (state.contains(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE)) legacyValue else defaultValue
+            )
+            sectionContainer.addView(CheckBox(this).apply {
+                text = title
+                textSize = 12f
+                setTextColor(primary)
+                minHeight = dp(30)
+                minimumHeight = dp(30)
+                setPadding(0, 0, 0, 0)
+                isChecked = initialValue
+                setOnCheckedChangeListener { _, checked ->
+                    state.edit().putBoolean(key, checked).apply()
+                }
+            })
+        }
+        addTapRowToggle("第一行：点击暂停 / 继续", BigClockFullscreenActivity.KEY_TAP_FIRST_ROW, true)
+        addTapRowToggle("第二行：点击暂停 / 继续", BigClockFullscreenActivity.KEY_TAP_SECOND_ROW, true)
+        addTapRowToggle("第三行：点击暂停 / 继续", BigClockFullscreenActivity.KEY_TAP_THIRD_ROW, false)
+
         val horizontalPaddingLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
         val horizontalPaddingSeek = SeekBar(this).apply {
             max = 40
@@ -1297,16 +1327,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, dp(32)).apply { topMargin = dp(2) })
         refreshPresetRows()
         root.addView(presetCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-        root.addView(CheckBox(this).apply {
-            text = "点击第一行或第二行暂停/继续"
-            textSize = 12f
-            setTextColor(primary)
-            minHeight = dp(30)
-            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE, false)
-            setOnCheckedChangeListener { _, checked ->
-                state.edit().putBoolean(BigClockFullscreenActivity.KEY_TAP_TO_TOGGLE, checked).apply()
-            }
-        }, LinearLayout.LayoutParams(-1, dp(32)).apply { topMargin = dp(2) })
 
         setContentView(android.widget.ScrollView(this).apply {
             isFillViewport = true
