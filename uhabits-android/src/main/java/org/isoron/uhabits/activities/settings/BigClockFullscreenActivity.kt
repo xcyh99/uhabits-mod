@@ -46,7 +46,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var firstUnitLabel: TextView
     private lateinit var secondUnitLabel: TextView
     private lateinit var thirdUnitLabel: TextView
-    private lateinit var seconds: DigitTextView
+    private lateinit var seconds: FullscreenDigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
     private lateinit var root: LinearLayout
@@ -154,14 +154,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             setBackgroundColor(Color.BLACK)
             setPadding(dp(2), 0, dp(2), 0)
         }
-        seconds = DigitTextView().apply {
+        seconds = digitRow().apply {
             text = "00"
             textSize = 17f
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTextColor(0xFFE0E0E0.toInt())
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-            maxLines = 1
         }
         // Third row uses the same renderer, with its own independent parameters.
         smartSeconds = smartDigitView()
@@ -199,101 +195,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         applyThirdStyle(seconds)
         applySmartDigitStyle(smartSeconds, 2, KEY_THIRD_SMART_SIZE, KEY_THIRD_COLOR)
         applyRowBoundsAndMargins()
-    }
-
-    private inner class DigitTextView : TextView(this@BigClockFullscreenActivity) {
-        var displayMode: Int = 0
-        var rowCenterOffsetFraction: Float = 0f
-        var verticalOffsetPx: Float = 0f
-        var rowHeightFraction: Float = 0.5f
-        var outlineEnabled: Boolean = false
-        var outlineColor: Int = Color.WHITE
-        var outlineWidthPx: Float = 0f
-
-        override fun onDraw(canvas: android.graphics.Canvas) {
-            val value = text?.toString().orEmpty()
-            if (value.isEmpty() || width <= 0 || height <= 0) return
-
-            val centerX = (paddingLeft + width - paddingRight) / 2f
-            val clipCenterY = height / 2f + height * rowCenterOffsetFraction
-            val rowHeight = (height * rowHeightFraction).coerceAtLeast(1f)
-            val centerY = clipCenterY + verticalOffsetPx
-            val availableWidth = (width - paddingLeft - paddingRight).toFloat().coerceAtLeast(1f)
-            val availableHeight = (rowHeight - paddingTop - paddingBottom).coerceAtLeast(1f)
-
-            // Measure with the same TextPaint that TextView uses to lay out and draw text.
-            val textPaint = paint
-            val spacingExtra = (value.length - 1).coerceAtLeast(0) * textPaint.textSize * letterSpacing
-            val textWidth = (textPaint.measureText(value) + spacingExtra).coerceAtLeast(1f)
-            val metrics = textPaint.fontMetrics
-            val textHeight = (metrics.descent - metrics.ascent).coerceAtLeast(1f)
-            val sx = availableWidth / textWidth
-            val sy = availableHeight / textHeight
-            val scaleX: Float
-            val scaleY: Float
-            when (displayMode) {
-                1 -> { // 拉伸铺满：横纵分别缩放
-                    scaleX = sx
-                    scaleY = sy
-                }
-                2 -> { // 完全适应：保持比例，完整显示
-                    val scale = minOf(sx, sy)
-                    scaleX = scale
-                    scaleY = scale
-                }
-                3 -> { // 居中剪裁：保持比例，填满后裁掉边缘
-                    val scale = maxOf(sx, sy)
-                    scaleX = scale
-                    scaleY = scale
-                }
-                else -> { // 原始尺寸：不缩放
-                    scaleX = 1f
-                    scaleY = 1f
-                }
-            }
-
-            val save = canvas.save()
-            // Keep clipping in screen coordinates, then move the native TextView line
-            // into its own half of the display area.
-            canvas.clipRect(
-                paddingLeft.toFloat(),
-                (clipCenterY - rowHeight / 2f).coerceAtLeast(0f),
-                (width - paddingRight).toFloat(),
-                (clipCenterY + rowHeight / 2f).coerceAtMost(height.toFloat())
-            )
-            canvas.translate(0f, centerY - height / 2f)
-            canvas.scale(scaleX, scaleY, centerX, height / 2f)
-
-            if (outlineEnabled && outlineWidthPx > 0f) {
-                val originalColor = textPaint.color
-                val originalStyle = textPaint.style
-                val originalStrokeWidth = textPaint.strokeWidth
-                val originalStrokeJoin = textPaint.strokeJoin
-                val alpha = Color.alpha(outlineColor) * Color.alpha(originalColor) / 255
-                textPaint.color = Color.argb(
-                    alpha,
-                    Color.red(outlineColor),
-                    Color.green(outlineColor),
-                    Color.blue(outlineColor)
-                )
-                textPaint.style = android.graphics.Paint.Style.STROKE
-                textPaint.strokeJoin = android.graphics.Paint.Join.ROUND
-                textPaint.strokeWidth = outlineWidthPx
-                super.onDraw(canvas)
-
-                textPaint.color = originalColor
-                textPaint.style = android.graphics.Paint.Style.FILL
-                super.onDraw(canvas)
-
-                textPaint.style = originalStyle
-                textPaint.strokeWidth = originalStrokeWidth
-                textPaint.strokeJoin = originalStrokeJoin
-                textPaint.color = originalColor
-            } else {
-                super.onDraw(canvas)
-            }
-            canvas.restoreToCount(save)
-        }
     }
 
     /**
@@ -434,12 +335,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 view.invalidate()
                 view.post { updateNativeDigitTransform(view, firstRow) }
             }
-            is DigitTextView -> {
-                view.outlineEnabled = outlineEnabled
-                view.outlineColor = outlineColor
-                view.outlineWidthPx = outlineWidth
-                view.invalidate()
-            }
+
         }
     }
 
@@ -479,24 +375,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun updateNativeDigitTransform(view: FullscreenDigitTextView, firstRow: Boolean) {
         if (!view.isLaidOut || view.width <= 0 || view.height <= 0) return
-        val container = if (firstRow) firstRowContainer else secondRowContainer
-        if (container.width <= 0 || container.height <= 0) return
-        val availableWidth = (container.width - container.paddingLeft - container.paddingRight).toFloat().coerceAtLeast(1f)
-        val availableHeight = (container.height - container.paddingTop - container.paddingBottom).toFloat().coerceAtLeast(1f)
-        val sx = availableWidth / view.width.toFloat()
-        val sy = availableHeight / view.height.toFloat()
-        val modeKey = if (firstRow) KEY_FIRST_NATIVE_DISPLAY_MODE else KEY_SECOND_NATIVE_DISPLAY_MODE
-        val displayMode = state.getInt(modeKey, 0).coerceIn(0, 3)
-        val scaleX: Float
-        val scaleY: Float
-        when (displayMode) {
-            1 -> { scaleX = sx; scaleY = sy }
-            2 -> { val fit = minOf(sx, sy); scaleX = fit; scaleY = fit }
-            3 -> { val crop = maxOf(sx, sy); scaleX = crop; scaleY = crop }
-            else -> { scaleX = 1f; scaleY = 1f }
-        }
-        view.scaleX = scaleX
-        view.scaleY = scaleY
+        // Fixed user-selected vertical scale; independent of changing digit content.
+        val scaleKey = if (firstRow) KEY_FIRST_NATIVE_VERTICAL_SCALE else KEY_SECOND_NATIVE_VERTICAL_SCALE
+        view.scaleX = 1f
+        view.scaleY = state.getInt(scaleKey, 100).coerceIn(50, 150) / 100f
         val offsetKey = if (firstRow) KEY_FIRST_NATIVE_OFFSET else KEY_SECOND_NATIVE_OFFSET
         view.translationY = state.getInt(offsetKey, 0) * resources.displayMetrics.density
     }
@@ -553,23 +435,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyThirdStyle(view: DigitTextView) {
-        view.setTextSize(
-            android.util.TypedValue.COMPLEX_UNIT_SP,
-            state.getInt(KEY_THIRD_NATIVE_SIZE, 17).coerceIn(10, 100).toFloat()
-        )
+    private fun applyThirdStyle(view: FullscreenDigitTextView) {
+        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+            state.getInt(KEY_THIRD_NATIVE_SIZE, 17).coerceIn(10, 100).toFloat())
         val baseColor = state.getInt(KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         val opacity = state.getInt(KEY_THIRD_OPACITY, 100).coerceIn(0, 100)
-        val alpha = opacity * 255 / 100
-        view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
+        view.setTextColor(Color.argb(opacity * 255 / 100, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
         applyTypeface(view, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
         view.letterSpacing = state.getFloat(KEY_THIRD_NATIVE_LETTER_SPACING, 0f).coerceIn(-0.5f, 0.5f)
-        view.displayMode = state.getInt(KEY_THIRD_NATIVE_DISPLAY_MODE, 0).coerceIn(0, 3)
-        view.rowHeightFraction = 1f
-        view.verticalOffsetPx = state.getInt(KEY_THIRD_NATIVE_OFFSET, 0) * resources.displayMetrics.density
         view.outlineEnabled = state.getBoolean(KEY_THIRD_OUTLINE_ENABLED, false)
         view.outlineColor = state.getInt(KEY_THIRD_OUTLINE_COLOR, Color.WHITE)
         view.outlineWidthPx = state.getInt(KEY_THIRD_OUTLINE_WIDTH, 2).coerceIn(0, 20) * resources.displayMetrics.density
+        view.scaleY = state.getInt(KEY_THIRD_NATIVE_VERTICAL_SCALE, 100).coerceIn(50, 150) / 100f
+        view.translationY = state.getInt(KEY_THIRD_NATIVE_OFFSET, 0) * resources.displayMetrics.density
         view.invalidate()
     }    
 
@@ -903,6 +781,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_NATIVE_DISPLAY_MODE = "fullscreen_first_native_display_mode"
         const val KEY_SECOND_NATIVE_DISPLAY_MODE = "fullscreen_second_native_display_mode"
         const val KEY_THIRD_NATIVE_DISPLAY_MODE = "fullscreen_third_native_display_mode"
+        const val KEY_FIRST_NATIVE_VERTICAL_SCALE = "fullscreen_first_native_vertical_scale"
+        const val KEY_SECOND_NATIVE_VERTICAL_SCALE = "fullscreen_second_native_vertical_scale"
+        const val KEY_THIRD_NATIVE_VERTICAL_SCALE = "fullscreen_third_native_vertical_scale"
         const val KEY_SECOND_SIZE = "fullscreen_second_font_sp"
         const val KEY_FIRST_COLOR = "fullscreen_first_font_color"
         const val KEY_FIRST_OPACITY = "fullscreen_first_font_opacity"
