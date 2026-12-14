@@ -358,8 +358,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
-        // Keep both the selected Spinner value and its popup options at the same
-        // 12sp size as every other label in this settings screen.
+        // 115.78: Keep Spinner values and popup options at the same 12sp size
+        // as every other label in this settings screen.
         fun uniformSpinnerAdapter(items: List<String>): ArrayAdapter<String> =
             object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
                 private fun styled(position: Int): TextView = TextView(this@BigClockFullscreenSettingsActivity).apply {
