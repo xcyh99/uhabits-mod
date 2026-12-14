@@ -118,10 +118,14 @@ class CounterActivity : Activity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val sx = width / 740f
-            val sy = height / 1920f
+            // Keep the original 740:1920 design canvas proportional. Independent X/Y
+            // scaling distorted every circular button into an oval on most phone screens.
+            val scale = min(width / 740f, height / 1920f)
+            val offsetX = (width - 740f * scale) / 2f
+            val offsetY = (height - 1920f * scale) / 2f
             canvas.save()
-            canvas.scale(sx, sy)
+            canvas.translate(offsetX, offsetY)
+            canvas.scale(scale, scale)
             val theme = themes[prefs.getInt("theme", 0).coerceIn(0, 3)]
             drawBackground(canvas, theme)
             drawTitle(canvas)
@@ -239,8 +243,11 @@ class CounterActivity : Activity() {
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            val x = event.x * 740f / width
-            val y = event.y * 1920f / height
+            val scale = min(width / 740f, height / 1920f)
+            val offsetX = (width - 740f * scale) / 2f
+            val offsetY = (height - 1920f * scale) / 2f
+            val x = (event.x - offsetX) / scale
+            val y = (event.y - offsetY) / scale
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     pressed = x in 80f..660f && y in 650f..1205f
