@@ -44,8 +44,9 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             val layoutId = if (digitFontFamily == "sans-serif-light") R.layout.widget_digital_clock_roboto_light else R.layout.widget_digital_clock
             val views = RemoteViews(context.packageName, layoutId)
             val rowBorderEnabled = prefs.getBoolean("digital_clock_row_border_enabled", true)
-            val autoLayout = prefs.getInt("digital_clock_layout_mode", 0) == 1
-            val keepDigitRatio = prefs.getBoolean("digital_clock_keep_digit_ratio", true)
+            // 116.3: the existing layout-mode preference now selects the two independent
+            // rendering layers. 0 keeps the legacy native layout; 1 uses smart fitting.
+            val smartLayout = prefs.getInt("digital_clock_layout_mode", 0) == 1
             val density = context.resources.displayMetrics.density
             val scaledDensity = context.resources.displayMetrics.scaledDensity
             val rowHeights = intArrayOf(
@@ -56,8 +57,14 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             ).map { it.coerceAtLeast(0) }
             // Row height is a clipping viewport, never a font-size ceiling.
             // Both layout modes preserve the exact user-selected font size.
-            val hourSize = prefs.getFloat("digital_clock_hour_size", 48f).coerceIn(1f, 300f)
-            val minuteSize = prefs.getFloat("digital_clock_minute_size", 48f).coerceIn(1f, 300f)
+            val hourSize = prefs.getFloat(
+                if (smartLayout) "digital_clock_hour_smart_size" else "digital_clock_hour_size",
+                48f
+            ).coerceIn(1f, 300f)
+            val minuteSize = prefs.getFloat(
+                if (smartLayout) "digital_clock_minute_smart_size" else "digital_clock_minute_size",
+                48f
+            ).coerceIn(1f, 300f)
             val dateSize = prefs.getFloat("digital_clock_date_size", 15f).coerceIn(1f, 300f)
             views.setTextViewTextSize(R.id.digital_clock_time, android.util.TypedValue.COMPLEX_UNIT_SP, hourSize)
             views.setTextViewTextSize(R.id.digital_clock_minute, android.util.TypedValue.COMPLEX_UNIT_SP, minuteSize)
@@ -65,14 +72,17 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
 
             val widthDp = manager.getAppWidgetOptions(widgetId)
                 .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110).coerceAtLeast(80)
-            fun autoDigitWidth(sizeSp: Float): Float {
+            fun smartDigitWidth(sizeSp: Float, rowKey: String): Float {
                 val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     textSize = sizeSp * scaledDensity
                     typeface = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
                 }
-                val availablePx = widthDp.coerceAtLeast(48) * density
+                val sidePaddingDp = prefs.getInt("digital_clock_smart_horizontal_padding", 7).coerceIn(-20, 20)
+                val availablePx = (widthDp - sidePaddingDp * 2).coerceAtLeast(48) * density
                 val naturalPx = paint.measureText("88").coerceAtLeast(1f)
-                return (availablePx / naturalPx).coerceIn(0.72f, 1.25f)
+                val fitScale = availablePx / naturalPx
+                val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 118).coerceIn(50, 500) / 118f
+                return (fitScale * userScale).coerceIn(0.50f, 5.0f)
             }
             // Keep manual spacing/transforms intact; auto mode applies a safe spacing floor
             // and optionally adapts digit width to the actual widget width.
@@ -84,14 +94,17 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             textRows.forEachIndexed { index, (textId, rowKey, defaultSpacing) ->
                 val savedSpacing = prefs.getFloat("digital_clock_${rowKey}_letter_spacing", defaultSpacing)
                     .coerceIn(-0.20f, 0.20f)
-                val letterSpacing = if (autoLayout) savedSpacing.coerceAtLeast(-0.12f) else savedSpacing
+                val smartWeight = prefs.getInt("digital_clock_${rowKey}_smart_spacing_weight", 100).coerceIn(-20, 100)
+                val letterSpacing = if (smartLayout && index < 2) {
+                    ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
+                } else savedSpacing
                 val transformEnabled = prefs.getBoolean("digital_clock_${rowKey}_transform_enabled", false)
                 val manualScale = if (transformEnabled) prefs.getFloat("digital_clock_${rowKey}_horizontal_scale", 0.90f).coerceIn(0.60f, 1.20f) else 1f
                 val horizontalScale = when {
-                    !autoLayout -> manualScale
-                    index == 2 || keepDigitRatio -> 1f
-                    index == 0 -> autoDigitWidth(hourSize)
-                    else -> autoDigitWidth(minuteSize)
+                    smartLayout && index == 0 -> smartDigitWidth(hourSize, "hour")
+                    smartLayout && index == 1 -> smartDigitWidth(minuteSize, "minute")
+                    smartLayout -> 1f
+                    else -> manualScale
                 }
                 views.setFloat(textId, "setLetterSpacing", letterSpacing)
                 // Horizontal adaptation never changes the fixed row height.
@@ -169,7 +182,16 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     } else {
                         views.setInt(viewId, "setHeight", rowHeightPx)
                     }
-                    views.setViewPadding(viewId, 0, offsetTopPadding, 0, offsetBottomPadding)
+                    val smartVerticalPadding = if (smartLayout && index < 2) {
+                        (rowHeight * prefs.getInt(
+                            if (index == 0) "digital_clock_hour_smart_vertical_padding" else "digital_clock_minute_smart_vertical_padding",
+                            0
+                        ).coerceIn(0, 25) / 100f * density).roundToInt()
+                    } else 0
+                    views.setViewPadding(
+                        viewId, 0, offsetTopPadding + smartVerticalPadding,
+                        0, offsetBottomPadding + smartVerticalPadding
+                    )
                 } else if (android.os.Build.VERSION.SDK_INT >= 31) {
                     views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
                     val extraPaddingPx = (((rowHeight - naturalHeightsDp[index]).coerceAtLeast(0f) / 2f) * density).toInt()
