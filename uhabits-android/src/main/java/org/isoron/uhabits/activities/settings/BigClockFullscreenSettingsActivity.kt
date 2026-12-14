@@ -1104,6 +1104,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         val presetCurrentKey = "fullscreen_color_preset_current"
         fun presetNames() = profileStore.getStringSet(presetNamesKey, emptySet())?.toMutableSet() ?: mutableSetOf()
         fun presetKey(name: String, row: Int) = "fullscreen_color_preset:" + name + ":" + row
+        lateinit var refreshPresetRows: () -> Unit
         fun applyPreset(name: String) {
             state.edit()
                 .putInt(BigClockFullscreenActivity.KEY_FIRST_COLOR, profileStore.getInt(presetKey(name, 0), Color.LTGRAY))
@@ -1189,7 +1190,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     }
                 }.show()
         }
-        fun refreshPresetRows() {
+        refreshPresetRows = {
             presetRows.removeAllViews()
             val current = profileStore.getString(presetCurrentKey, "")
             presetNames().sorted().forEach { name ->
