@@ -103,6 +103,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         thirdRowContainer.addView(thirdUnitLabel, watermarkLayoutParams())
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        secondDigits.smartRowIndex = 1
         firstDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateNativeDigitTransform(firstDigits, true)
         }
@@ -150,6 +151,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(56)))
         setContentView(root)
 
+        // Smart mode uses the full row container as the drawing viewport. Native mode
+        // keeps the original natural-size TextView geometry.
+        updateSmartDigitLayoutMode()
         // Apply the user's exact font sizes and colors. No automatic fitting or safety clamp.
         applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
         applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
@@ -264,23 +268,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         var outlineEnabled = false
         var outlineColor: Int = Color.WHITE
         var outlineWidthPx: Float = 0f
+        var smartRowIndex: Int = 0
 
         // Keep the TextView's own drawing area at the glyph's natural size.
         // FrameLayout remains responsible for clipping to the visible row bounds.
         // If AT_MOST were honored here, TextView would clip the glyph internally;
         // translating the view could never reveal the already-clipped portion.
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            if (state.getBoolean(KEY_SMART_ADAPT, true) && parent is FrameLayout) {
-                val frame = parent as FrameLayout
-                val w = frame.measuredWidth.takeIf { it > 0 } ?: MeasureSpec.getSize(widthMeasureSpec)
-                val h = frame.measuredHeight.takeIf { it > 0 } ?: MeasureSpec.getSize(heightMeasureSpec)
-                if (w > 0 && h > 0) {
-                    super.onMeasure(
-                        MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
-                    )
-                    return
-                }
+            if (state.getBoolean(KEY_SMART_ADAPT, true)) {
+                // In smart mode the child is MATCH_PARENT, so these specs are the
+                // already-measured row container bounds. Do not read the parent's
+                // measured size during its own child-measure pass.
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                return
             }
             val value = text?.toString().orEmpty()
             val metrics = paint.fontMetrics
@@ -300,7 +300,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
         override fun onDraw(canvas: android.graphics.Canvas) {
             if (state.getBoolean(KEY_SMART_ADAPT, true) && !text.isNullOrEmpty()) {
-                drawSmartDigits(canvas, this, 0, outlineEnabled, outlineColor, outlineWidthPx)
+                drawSmartDigits(canvas, this, smartRowIndex, outlineEnabled, outlineColor, outlineWidthPx)
                 return
             }
             if (outlineEnabled && outlineWidthPx > 0f && !text.isNullOrEmpty()) {
@@ -414,6 +414,17 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         isClickable = false
         isFocusable = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    private fun updateSmartDigitLayoutMode() {
+        if (!::firstDigits.isInitialized || !::secondDigits.isInitialized) return
+        val smart = state.getBoolean(KEY_SMART_ADAPT, true)
+        val width = if (smart) -1 else -2
+        val height = if (smart) -1 else -2
+        firstDigits.layoutParams = FrameLayout.LayoutParams(width, height, Gravity.CENTER)
+        secondDigits.layoutParams = FrameLayout.LayoutParams(width, height, Gravity.CENTER)
+        firstDigits.requestLayout()
+        secondDigits.requestLayout()
     }
 
     private fun digitRow() = FullscreenDigitTextView().apply {
@@ -757,6 +768,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::firstDigits.isInitialized && ::secondDigits.isInitialized) {
+            updateSmartDigitLayoutMode()
             applyDigitStyle(firstDigits, KEY_FIRST_SIZE, KEY_FIRST_COLOR)
             applyDigitStyle(secondDigits, KEY_SECOND_SIZE, KEY_SECOND_COLOR)
             applyThirdStyle()
