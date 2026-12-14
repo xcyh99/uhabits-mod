@@ -228,11 +228,15 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         val smartModeControls = mutableListOf<android.view.View>()
         val nativeModeControls = mutableListOf<android.view.View>()
         fun setControlEnabled(view: android.view.View, enabled: Boolean) {
-            view.isEnabled = enabled
-            view.alpha = if (enabled) 1f else 0.38f
-            if (view is android.view.ViewGroup) {
-                for (i in 0 until view.childCount) setControlEnabled(view.getChildAt(i), enabled)
+            fun setEnabledTree(node: android.view.View) {
+                node.isEnabled = enabled
+                if (node is android.view.ViewGroup) {
+                    for (i in 0 until node.childCount) setEnabledTree(node.getChildAt(i))
+                }
             }
+            setEnabledTree(view)
+            // Apply dimming once at the tracked control root; child alpha is inherited.
+            view.alpha = if (enabled) 1f else 0.38f
         }
         fun refreshModeControls() {
             val smart = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
