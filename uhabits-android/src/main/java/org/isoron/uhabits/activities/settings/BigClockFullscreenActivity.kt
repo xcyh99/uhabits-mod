@@ -78,6 +78,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var firstUnitLabel: TextView
     private lateinit var secondUnitLabel: TextView
     private lateinit var thirdUnitLabel: TextView
+    private lateinit var pauseIndicator: TextView
     private lateinit var seconds: FullscreenDigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
@@ -152,17 +153,39 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         firstRowContainer = FrameLayout(this).apply {
             clipChildren = true; clipToPadding = true
             isClickable = true
-            setOnClickListener { if (state.getBoolean(KEY_TAP_TO_TOGGLE, false) && mode != "clock") toggleRunning() }
+            setOnClickListener {
+                if (state.getBoolean(KEY_TAP_FIRST_ROW, state.getBoolean(KEY_TAP_TO_TOGGLE, true)) && mode != "clock") toggleRunning()
+            }
         }
         secondRowContainer = FrameLayout(this).apply {
             clipChildren = true; clipToPadding = true
             isClickable = true
-            setOnClickListener { if (state.getBoolean(KEY_TAP_TO_TOGGLE, false) && mode != "clock") toggleRunning() }
+            setOnClickListener {
+                if (state.getBoolean(KEY_TAP_SECOND_ROW, state.getBoolean(KEY_TAP_TO_TOGGLE, true)) && mode != "clock") toggleRunning()
+            }
         }
-        thirdRowContainer = FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
+        thirdRowContainer = FrameLayout(this).apply {
+            clipChildren = true
+            clipToPadding = true
+            isClickable = true
+            setOnClickListener {
+                if (state.getBoolean(KEY_TAP_THIRD_ROW, false) && mode != "clock") toggleRunning()
+            }
+        }
         firstUnitLabel = unitWatermarkLabel()
         secondUnitLabel = unitWatermarkLabel()
         thirdUnitLabel = unitWatermarkLabel()
+        pauseIndicator = TextView(this).apply {
+            text = "Ⅱ"
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            maxLines = 1
+            setTextColor(0xFFF59E0B.toInt())
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            visibility = View.GONE
+        }
         firstDigits = digitRow()
         secondDigits = digitRow()
         // Smart rows directly reuse the same DaysSinceLastCheckinView renderer
@@ -172,6 +195,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Add watermark labels first so digits are drawn above them. They are
         // independent overlay children and never participate in digit measurement.
         firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
+        firstRowContainer.addView(pauseIndicator, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+            marginStart = dp(6)
+            topMargin = dp(3)
+        })
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
         thirdRowContainer.addView(thirdUnitLabel, watermarkLayoutParams())
         firstRowContainer.addView(firstDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
@@ -774,6 +801,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             smartSeconds.numberTextOverride.orEmpty(), stabilityNow, stabilityStrategy
         )
         applyUnitWatermarkStyle(units)
+        val timerRunning = state.getBoolean(key("running"), false)
+        val watermarkSize = state.getInt(
+            KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND,
+            state.getInt(KEY_UNIT_WATERMARK_SIZE, 24)
+        ).coerceIn(10, 100).toFloat()
+        pauseIndicator.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, watermarkSize)
+        pauseIndicator.visibility = if (mode != "clock" && !timerRunning) View.VISIBLE else View.GONE
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
         val smartMode = state.getBoolean(KEY_SMART_ADAPT, true)
@@ -808,7 +842,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_MODE = "fullscreen_mode"
         const val EXTRA_GROUP = "fullscreen_group"
-        const val KEY_TAP_TO_TOGGLE = "fullscreen_tap_first_second_toggle"
+        const val KEY_TAP_TO_TOGGLE = "fullscreen_tap_first_second_toggle" // Legacy setting; retained for migration.
+        const val KEY_TAP_FIRST_ROW = "fullscreen_tap_first_row_toggle"
+        const val KEY_TAP_SECOND_ROW = "fullscreen_tap_second_row_toggle"
+        const val KEY_TAP_THIRD_ROW = "fullscreen_tap_third_row_toggle"
         const val KEY_FIRST_SIZE = "fullscreen_first_font_sp"
         const val KEY_FIRST_NATIVE_SIZE = "fullscreen_first_native_font_sp"
         const val KEY_SECOND_NATIVE_SIZE = "fullscreen_second_native_font_sp"
