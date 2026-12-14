@@ -411,7 +411,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         if (!view.isLaidOut || view.width <= 0 || view.height <= 0) return
         // Fixed user-selected vertical scale; independent of changing digit content.
         val scaleKey = if (firstRow) KEY_FIRST_NATIVE_VERTICAL_SCALE else KEY_SECOND_NATIVE_VERTICAL_SCALE
-        view.scaleX = 1f
+        val widthKey = if (firstRow) KEY_FIRST_NATIVE_HORIZONTAL_SCALE else KEY_SECOND_NATIVE_HORIZONTAL_SCALE
+        view.scaleX = state.getInt(widthKey, 100).coerceIn(50, 150) / 100f
         view.scaleY = state.getInt(scaleKey, 100).coerceIn(50, 150) / 100f
         val offsetKey = if (firstRow) KEY_FIRST_NATIVE_OFFSET else KEY_SECOND_NATIVE_OFFSET
         view.translationY = state.getInt(offsetKey, 0) * resources.displayMetrics.density
@@ -480,6 +481,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.outlineEnabled = state.getBoolean(KEY_THIRD_OUTLINE_ENABLED, false)
         view.outlineColor = state.getInt(KEY_THIRD_OUTLINE_COLOR, Color.WHITE)
         view.outlineWidthPx = state.getInt(KEY_THIRD_OUTLINE_WIDTH, 2).coerceIn(0, 20) * resources.displayMetrics.density
+        view.scaleX = state.getInt(KEY_THIRD_NATIVE_HORIZONTAL_SCALE, 100).coerceIn(50, 150) / 100f
         view.scaleY = state.getInt(KEY_THIRD_NATIVE_VERTICAL_SCALE, 100).coerceIn(50, 150) / 100f
         view.translationY = state.getInt(KEY_THIRD_NATIVE_OFFSET, 0) * resources.displayMetrics.density
         view.invalidate()
@@ -540,9 +542,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.digitSpacingWeightOverride = state.getInt(
             "fullscreen_" + prefix + "_smart_digit_spacing_weight", 100
         ).coerceIn(-20, 100) / 100f
-        view.digitWidthScaleOverride = state.getInt(
-            "fullscreen_" + prefix + "_smart_digit_width_scale", 118
-        ).coerceIn(50, 500) / 100f
+        view.digitWidthScaleOverride = 1.18f
         val letterSpacingKey = when (rowIndex) {
             0 -> KEY_FIRST_SMART_LETTER_SPACING
             1 -> KEY_SECOND_SMART_LETTER_SPACING
@@ -822,6 +822,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_NATIVE_VERTICAL_SCALE = "fullscreen_first_native_vertical_scale"
         const val KEY_SECOND_NATIVE_VERTICAL_SCALE = "fullscreen_second_native_vertical_scale"
         const val KEY_THIRD_NATIVE_VERTICAL_SCALE = "fullscreen_third_native_vertical_scale"
+        const val KEY_FIRST_NATIVE_HORIZONTAL_SCALE = "fullscreen_first_native_horizontal_scale"
+        const val KEY_SECOND_NATIVE_HORIZONTAL_SCALE = "fullscreen_second_native_horizontal_scale"
+        const val KEY_THIRD_NATIVE_HORIZONTAL_SCALE = "fullscreen_third_native_horizontal_scale"
         const val KEY_SECOND_SIZE = "fullscreen_second_font_sp"
         const val KEY_FIRST_COLOR = "fullscreen_first_font_color"
         const val KEY_FIRST_OPACITY = "fullscreen_first_font_opacity"
