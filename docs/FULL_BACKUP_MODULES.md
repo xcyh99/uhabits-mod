@@ -63,7 +63,7 @@ The current registry includes:
 - `big_clock_fullscreen_profiles`: all saved fullscreen appearance profiles and their names.
 - `floating_timer_multi`: global and per-floating-clock appearance, typography, sizing, interaction, and mode/group configuration. Device-specific window coordinates are excluded and all floating windows restore hidden.
 - `app_preferences`: serializable values from AndroidX default shared preferences, except device-local values.
-- `floating_timer`: portable timer mode and remaining/elapsed value; restored paused. Screen coordinates stay on the current device.
+- `floating_timer`: legacy floating-timer settings and portable timer mode/remaining or elapsed value; portable restores are paused and legacy screen coordinates stay local.
 
 The main SQLite database is included separately by `FullBackupManager`. Photos, thumbnails, forecast caches, temporary files and logs are not added as backup payloads. Device-bound secrets, SAF folder grants, ringtone URIs and screen-specific window coordinates remain local.
 
