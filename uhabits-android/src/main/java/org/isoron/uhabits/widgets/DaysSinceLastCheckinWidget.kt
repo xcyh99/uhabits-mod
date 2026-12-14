@@ -82,6 +82,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var upperSpacingRatioOverride: Float? = null
     var lowerSpacingRatioOverride: Float? = null
     var numberSizeLimitOverride: Float? = null
+    var letterSpacingOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -272,11 +273,12 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             number.map { numberPaint.measureText(it.toString()) }
         fun calculateDigitGaps(widths: List<Float>): List<Float> =
             (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
-                if (digitSpacingWeight >= 0f) {
+                val baseGap = if (digitSpacingWeight >= 0f) {
                     digitSpacingDp * digitSpacingWeight * density
                 } else {
                     -((widths[index] + widths[index + 1]) / 2f) * -digitSpacingWeight
                 }
+                baseGap + (letterSpacingOverride ?: 0f) * numberPaint.textSize * numberPaint.textScaleX
             }
         var glyphWidths = measureGlyphWidths()
         var digitGaps = calculateDigitGaps(glyphWidths)
