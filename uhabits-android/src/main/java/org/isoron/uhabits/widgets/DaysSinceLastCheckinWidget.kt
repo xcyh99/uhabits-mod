@@ -82,6 +82,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var upperSpacingRatioOverride: Float? = null
     var lowerSpacingRatioOverride: Float? = null
     var numberSizeLimitOverride: Float? = null
+    // Full-screen live digits use the tallest glyph in 0-9 as a stable height reference.
+    var stableDigitHeightOverride: Boolean = false
+    // Full-screen negative side padding expands by its actual dp amount, not to the full viewport.
+    var boundedHorizontalPaddingExpansionOverride: Boolean = false
     var letterSpacingOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -207,7 +211,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
                 val candidate = (low + high) / 2f
                 numberPaint.textSize = candidate
                 val inkBounds = android.graphics.Rect()
-                numberPaint.getTextBounds(number, 0, number.length, inkBounds)
+                val heightSample = if (stableDigitHeightOverride) "0123456789" else number
+                numberPaint.getTextBounds(heightSample, 0, heightSample.length, inkBounds)
                 if (inkBounds.height() <= safeInkHeight) low = candidate else high = candidate
             }
             return min(low, numberSizeLimitOverride?.coerceAtLeast(1f) ?: Float.MAX_VALUE)
@@ -284,29 +289,53 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         var digitGaps = calculateDigitGaps(glyphWidths)
         var totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
 
-        // For negative padding, expand the digit run's advance width beyond the View.
-        // Its outer side bearings are whitespace, so clipping at the View edges removes
-        // that whitespace first; only larger negative values begin clipping actual ink.
+        // Negative fullscreen padding is a small, linear ink-width correction:
+        // -1 dp adds only 2 dp to the whole digit run. It must never trigger
+        // "fill the entire viewport" scaling. Other widget instances retain
+        // their legacy behavior unless this override is enabled.
         if (horizontalPaddingDp < 0f) {
-            val targetAdvanceWidth = width.toFloat() - 2f * horizontalPadding
-            if (totalNumberWidth < targetAdvanceWidth) {
-                var lowScale = numberPaint.textScaleX
-                var highScale = 5f
-                repeat(24) {
-                    val candidate = (lowScale + highScale) / 2f
-                    numberPaint.textScaleX = candidate
-                    outlinePaint.textScaleX = candidate
-                    val candidateWidths = measureGlyphWidths()
-                    val candidateGaps = calculateDigitGaps(candidateWidths)
-                    val candidateTotal = candidateWidths.sum() + candidateGaps.sum()
-                    if (candidateTotal <= targetAdvanceWidth) lowScale = candidate
-                    else highScale = candidate
+            if (boundedHorizontalPaddingExpansionOverride) {
+                val targetAdvanceWidth = totalNumberWidth + (-horizontalPadding * 2f)
+                if (totalNumberWidth > 0f && targetAdvanceWidth > totalNumberWidth) {
+                    var lowScale = numberPaint.textScaleX
+                    var highScale = 5f
+                    repeat(24) {
+                        val candidate = (lowScale + highScale) / 2f
+                        numberPaint.textScaleX = candidate
+                        outlinePaint.textScaleX = candidate
+                        val candidateWidths = measureGlyphWidths()
+                        val candidateGaps = calculateDigitGaps(candidateWidths)
+                        val candidateTotal = candidateWidths.sum() + candidateGaps.sum()
+                        if (candidateTotal <= targetAdvanceWidth) lowScale = candidate
+                        else highScale = candidate
+                    }
+                    numberPaint.textScaleX = lowScale
+                    outlinePaint.textScaleX = lowScale
+                    glyphWidths = measureGlyphWidths()
+                    digitGaps = calculateDigitGaps(glyphWidths)
+                    totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
                 }
-                numberPaint.textScaleX = lowScale
-                outlinePaint.textScaleX = lowScale
-                glyphWidths = measureGlyphWidths()
-                digitGaps = calculateDigitGaps(glyphWidths)
-                totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
+            } else {
+                val targetAdvanceWidth = width.toFloat() - 2f * horizontalPadding
+                if (totalNumberWidth < targetAdvanceWidth) {
+                    var lowScale = numberPaint.textScaleX
+                    var highScale = 5f
+                    repeat(24) {
+                        val candidate = (lowScale + highScale) / 2f
+                        numberPaint.textScaleX = candidate
+                        outlinePaint.textScaleX = candidate
+                        val candidateWidths = measureGlyphWidths()
+                        val candidateGaps = calculateDigitGaps(candidateWidths)
+                        val candidateTotal = candidateWidths.sum() + candidateGaps.sum()
+                        if (candidateTotal <= targetAdvanceWidth) lowScale = candidate
+                        else highScale = candidate
+                    }
+                    numberPaint.textScaleX = lowScale
+                    outlinePaint.textScaleX = lowScale
+                    glyphWidths = measureGlyphWidths()
+                    digitGaps = calculateDigitGaps(glyphWidths)
+                    totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
+                }
             }
         }
 

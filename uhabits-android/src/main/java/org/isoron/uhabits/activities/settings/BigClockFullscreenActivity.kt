@@ -364,6 +364,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     private fun smartDigitView() = DaysSinceLastCheckinView(this).apply {
+        stableDigitHeightOverride = true
+        boundedHorizontalPaddingExpansionOverride = true
         habitName = ""
         footerText = ""
         cardBackgroundColor = Color.TRANSPARENT
