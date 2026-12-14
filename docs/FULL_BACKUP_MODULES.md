@@ -59,7 +59,9 @@ The 112 registry currently includes:
 - `simple_widget_instances`: app-managed widget instance metadata.
 - `weather_homepage_cities`: weather homepage city list, manual ordering, selected city and manual default city.
 - `weather_manual_location`: desktop weather widget's manually selected city and coordinates; forecast JSON, request metadata and timestamps remain transient local cache.
-- `big_clock_state`: big-clock mode, stopwatch elapsed value and laps, and countdown duration/remaining value; running timers restore paused and device-specific elapsed-realtime anchors are not migrated.
+- `big_clock_state`: all persisted big-clock settings and state, including all three groups for clock/up/down, fullscreen row styling and layout, native/smart adaptation, touch actions, pause markers and symbol history, watermark, city/target histories, and desktop-widget settings. Portable exports freeze running timers at their current elapsed/remaining values; restored timers are paused. Older version-1 big-clock payloads remain supported.
+- `big_clock_fullscreen_profiles`: all saved fullscreen appearance profiles and their names.
+- `floating_timer_multi`: global and per-floating-clock appearance, typography, sizing, interaction, and mode/group configuration. Device-specific window coordinates are excluded and all floating windows restore hidden.
 - `app_preferences`: serializable values from AndroidX default shared preferences, except device-local values.
 - `floating_timer`: portable timer mode and remaining/elapsed value; restored paused. Screen coordinates stay on the current device.
 
