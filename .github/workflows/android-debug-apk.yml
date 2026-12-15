@@ -415,6 +415,7 @@ jobs:
             116.6-original-counter) OUTPUT_NAME="ShiziHabits-116.8.apk" ;;
             116.9-floating-timer-manager-compact-follow-colors) OUTPUT_NAME="ShiziHabits-116.9.apk" ;;
             116.10-digital-clock-layout-and-manager) OUTPUT_NAME="ShiziHabits-116.10.apk" ;;
+            116.11-digital-clock-compact-cards) OUTPUT_NAME="ShiziHabits-116.11.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
