@@ -77,7 +77,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
         val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(TextView(this).apply {
-            text = "时间组件设置"
+            text = "快捷时钟设置"
             textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(resolvePrimaryText())
