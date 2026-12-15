@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
+import org.isoron.uhabits.widgets.SharedDigitLayout
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -360,7 +361,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             // TextView's TextPaint.measureText() already includes letterSpacing (EM).
             // Do not add tracking a second time: that double-counts positive spacing
             // and makes negative spacing under-measure the line, clipping the last glyph.
-            val desiredWidth = kotlin.math.ceil(paint.measureText(value).toDouble()).toInt()
+            val desiredWidth = kotlin.math.ceil(SharedDigitLayout.measureNativeRunWidth(paint, value).toDouble()).toInt()
                 .plus(paddingLeft + paddingRight)
                 .coerceAtLeast(1)
             val desiredHeight = kotlin.math.ceil((metrics.descent - metrics.ascent).toDouble()).toInt()
