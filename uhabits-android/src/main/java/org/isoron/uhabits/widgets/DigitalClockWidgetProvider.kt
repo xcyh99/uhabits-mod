@@ -162,6 +162,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             views.setCharSequence(R.id.digital_clock_date, "setFormat12Hour", dateFormat)
             views.setCharSequence(R.id.digital_clock_date, "setFormat24Hour", dateFormat)
             if (!smartLayout) {
+                when (prefs.getInt("digital_clock_time_mode", 0)) {
                     1 -> {
                         views.setCharSequence(R.id.digital_clock_time, "setFormat12Hour", "h")
                         views.setCharSequence(R.id.digital_clock_time, "setFormat24Hour", "h")
