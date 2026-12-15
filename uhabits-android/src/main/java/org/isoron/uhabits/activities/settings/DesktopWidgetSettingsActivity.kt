@@ -301,7 +301,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         actionCard("四行高度", "小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
         actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
         actionCard("四行白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
-        actionCard("字体与日期字号", "原生层、智能层各自统一控制小时与分钟字体；日期字体独立设置") { showFontSettingsDialog() }
+        actionCard("日期字体与字号", "小时、分钟字体已归入各自的原生层、智能层设置") { showFontSettingsDialog() }
         actionCard("日期排版设置", "日期星期字符间距与横向变形") {
             showRowSpacingSettings("date", "第三行 · 日期星期")
         }
