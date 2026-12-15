@@ -925,19 +925,43 @@ listOf("hour", "minute").flatMap { row ->
 
     private fun showSmartLayerSettings() {
         val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
-        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(8)) }
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+        }
         panel.addView(TextView(this).apply {
             text = "智能层参考大字钟全屏智能模式：自动测量数字宽度并适配组件空间。小时、分钟参数独立保存。"
-            textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(8))
+            textSize = 12f
+            setTextColor(resolveSecondaryText())
+            setPadding(0, 0, 0, dp(3))
         })
         val bars = mutableListOf<Triple<String, android.widget.SeekBar, Int>>()
         fun addNumber(label: String, key: String, min: Int, max: Int, default: Int, suffix: String = "", displayValue: ((Int) -> String)? = null) {
-            val value = TextView(this).apply { textSize = 13f; setTextColor(resolvePrimaryText()) }
-            panel.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(resolvePrimaryText()) })
-            panel.addView(value)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            val name = TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(resolvePrimaryText())
+                maxLines = 1
+            }
+            val value = TextView(this).apply {
+                textSize = 12f
+                setTextColor(resolvePrimaryText())
+                gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+                minWidth = dp(58)
+            }
+            row.addView(name, LinearLayout.LayoutParams(0, dp(22), 1f))
+            row.addView(value, LinearLayout.LayoutParams(dp(66), dp(22)))
+            panel.addView(row)
             val bar = android.widget.SeekBar(this).apply {
-                this.max = max - min; progress = store.getInt(key, default).coerceIn(min, max) - min
+                this.max = max - min
+                progress = store.getInt(key, default).coerceIn(min, max) - min
+                setPadding(0, 0, 0, 0)
+                minimumHeight = dp(22)
                 setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
                         val current = progress + min
@@ -949,10 +973,19 @@ listOf("hour", "minute").flatMap { row ->
             }
             val initial = bar.progress + min
             value.text = displayValue?.invoke(initial) ?: "$initial$suffix"
-            panel.addView(bar); bars.add(Triple(key, bar, min))
+            panel.addView(bar, LinearLayout.LayoutParams(-1, dp(26)).apply {
+                topMargin = 0
+                bottomMargin = dp(2)
+            })
+            bars.add(Triple(key, bar, min))
         }
         listOf(Triple("小时", "hour", 48), Triple("分钟", "minute", 48)).forEach { (title, row, defaultSize) ->
-            panel.addView(TextView(this).apply { text = "—— $title ——"; textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, dp(8), 0, dp(2)) })
+            panel.addView(TextView(this).apply {
+                text = "—— $title ——"
+                textSize = 12f
+                setTextColor(resolveSecondaryText())
+                setPadding(0, dp(3), 0, 0)
+            })
             addNumber("${title}智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
             addNumber("${title}上下留白", "digital_clock_${row}_smart_vertical_padding", 0, 25, 0, "%")
             addNumber("${title}数字间距权重", "digital_clock_${row}_smart_spacing_weight", -20, 100, 100, "%")
@@ -963,14 +996,36 @@ listOf("hour", "minute").flatMap { row ->
             addNumber("${title}左右留白", paddingKey, -20, 20,
                 store.getInt(paddingKey, store.getInt("digital_clock_smart_horizontal_padding", 7)), " dp")
         }
-        val save = Button(this).apply { text = "保存智能层设置" }
-        panel.addView(save, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(8) })
+        val save = Button(this).apply {
+            text = "保存智能层设置"
+            textSize = 12f
+            isAllCaps = false
+            minHeight = dp(34)
+            setPadding(dp(8), 0, dp(8), 0)
+        }
+        panel.addView(save, LinearLayout.LayoutParams(-1, dp(36)).apply { topMargin = dp(3) })
         save.setOnClickListener {
             bars.forEach { (key, bar, min) -> store.edit().putInt(key, bar.progress + min).apply() }
-            updateWidget(); Toast.makeText(this, "智能层设置已保存", Toast.LENGTH_SHORT).show()
+            updateWidget()
+            Toast.makeText(this, "智能层设置已保存", Toast.LENGTH_SHORT).show()
         }
-        AlertDialog.Builder(this).setTitle("智能层设置").setView(android.widget.ScrollView(this).apply { addView(panel) })
-            .setNegativeButton("关闭", null).show()
+        val dialog = AlertDialog.Builder(this)
+            .setCustomTitle(TextView(this).apply {
+                text = "智能层设置"
+                textSize = 12f
+                setTextColor(resolvePrimaryText())
+                setPadding(dp(20), dp(8), dp(20), dp(4))
+            })
+            .setView(android.widget.ScrollView(this).apply {
+                isFillViewport = false
+                addView(panel)
+            })
+            .setNegativeButton("关闭", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.textSize = 12f
+        }
+        dialog.show()
     }
 
     private fun showRowBorderSettings() {
