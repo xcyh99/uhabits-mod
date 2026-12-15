@@ -30,16 +30,28 @@ internal object SharedDigitLayout {
         letterSpacingEm: Float
     ): VariableResult {
         val widths = text.map { paint.measureText(it.toString()) }
-        val gaps = (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
+        val gaps = calculateDigitGaps(
+            paint, widths, digitSpacingDp, digitSpacingWeight, density, letterSpacingEm
+        )
+        return VariableResult(widths, gaps, widths.sum() + gaps.sum())
+    }
+
+    fun calculateDigitGaps(
+        paint: Paint,
+        glyphWidths: List<Float>,
+        digitSpacingDp: Float,
+        digitSpacingWeight: Float,
+        density: Float,
+        letterSpacingEm: Float
+    ): List<Float> =
+        (0 until (glyphWidths.size - 1).coerceAtLeast(0)).map { index ->
             val baseGap = if (digitSpacingWeight >= 0f) {
                 digitSpacingDp * digitSpacingWeight * density
             } else {
-                -((widths[index] + widths[index + 1]) / 2f) * -digitSpacingWeight
+                -((glyphWidths[index] + glyphWidths[index + 1]) / 2f) * -digitSpacingWeight
             }
             baseGap + letterSpacingEm * paint.textSize * paint.textScaleX
         }
-        return VariableResult(widths, gaps, widths.sum() + gaps.sum())
-    }
 
     /** Shared safety-fit equation for natural-width digit runs. */
     fun calculateFitScale(
