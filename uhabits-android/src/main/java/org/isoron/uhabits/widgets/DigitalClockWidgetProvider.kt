@@ -76,7 +76,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             ).map { it.coerceAtLeast(0) }
             // Smart layer treats the saved font size as a ceiling and fits the
             // rendered size inside the actual row viewport. Saved preferences are untouched.
-            fun fitSmartFontSize(requestedSp: Float, rowHeightDp: Int, verticalPaddingPercent: Int = 0): Float {
+            fun fitSmartFontSize(requestedSp: Float, rowHeightDp: Int): Float {
                 // Smart hour/minute rows deliberately expand beyond their nominal
                 // row height. No vertical safety reserve: the weighted gaps give up
                 // space first, allowing the digits to use more of the widget.
@@ -86,13 +86,11 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             }
             val hourSize = if (smartLayout) {
                 val requested = prefs.getInt("digital_clock_hour_smart_size", 48).coerceIn(1, 300).toFloat()
-                fitSmartFontSize(requested, rowHeights[0],
-                    prefs.getInt("digital_clock_hour_smart_vertical_padding", 0))
+                fitSmartFontSize(requested, rowHeights[0])
             } else prefs.getFloat("digital_clock_hour_size", 48f).coerceIn(1f, 300f)
             val minuteSize = if (smartLayout) {
                 val requested = prefs.getInt("digital_clock_minute_smart_size", 48).coerceIn(1, 300).toFloat()
-                fitSmartFontSize(requested, rowHeights[1],
-                    prefs.getInt("digital_clock_minute_smart_vertical_padding", 0))
+                fitSmartFontSize(requested, rowHeights[1])
             } else prefs.getFloat("digital_clock_minute_size", 48f).coerceIn(1f, 300f)
             val configuredDateSize = prefs.getFloat("digital_clock_date_size", 15f).coerceIn(1f, 300f)
             val dateSize = if (smartLayout) fitSmartFontSize(configuredDateSize, rowHeights[2]) else configuredDateSize
@@ -242,7 +240,19 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                             views.setInt(viewId, "setHeight", (smartRowHeight * density).roundToInt())
                         }
                     }
-                    views.setViewPadding(viewId, 0, offsetTopPadding, 0, offsetBottomPadding)
+                    // Smart hour/minute vertical padding is independently adjustable.
+                    // Positive values add inner spacing; negative values reclaim it.
+                    val smartVerticalPaddingPercent = if (smartLayout && index < 2) {
+                        val rowKey = if (index == 0) "hour" else "minute"
+                        prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0).coerceIn(-30, 30)
+                    } else 0
+                    val smartVerticalPaddingPx = (rowHeight * density * smartVerticalPaddingPercent / 100f).roundToInt()
+                    views.setViewPadding(
+                        viewId, 0,
+                        offsetTopPadding + smartVerticalPaddingPx,
+                        0,
+                        offsetBottomPadding + smartVerticalPaddingPx
+                    )
                 } else if (android.os.Build.VERSION.SDK_INT >= 31) {
                     views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
                     val extraPaddingPx = (((rowHeight - naturalHeightsDp[index]).coerceAtLeast(0f) / 2f) * density).toInt()
