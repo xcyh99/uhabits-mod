@@ -223,7 +223,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     2 -> "HH"
                     else -> if (DateFormat.is24HourFormat(context)) "HH" else "h"
                 }
-                val hourText = SimpleDateFormat(hourPattern, Locale.getDefault()).format(now)
+                val hourText = SimpleDateFormat(hourPattern, Locale.getDefault()).format(now).padStart(2, ' ')
                 val minuteText = SimpleDateFormat("mm", Locale.getDefault()).format(now)
                 val rowKeys = arrayOf("hour", "minute")
                 val texts = arrayOf(hourText, minuteText)
