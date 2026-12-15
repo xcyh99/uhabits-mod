@@ -63,18 +63,19 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
 
     private fun button(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
-        minHeight = dp(36)
-        minimumHeight = dp(36)
-        setPadding(dp(7), 0, dp(7), 0)
+        textSize = 12f
+        minHeight = dp(32)
+        minimumHeight = dp(32)
+        setPadding(dp(6), 0, dp(6), 0)
         setOnClickListener { action() }
     }
 
     private fun heading(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 16f
+        textSize = 12f
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         setTextColor(primary())
-        setPadding(0, dp(10), 0, dp(5))
+        setPadding(0, dp(3), 0, dp(3))
     }
 
     private fun label(text: String) = TextView(this).apply {
@@ -85,7 +86,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(8), dp(5), dp(8), dp(6))
+        setPadding(dp(6), dp(3), dp(6), dp(4))
         background = GradientDrawable().apply {
             setColor(panelColor())
             cornerRadius = dp(10).toFloat()
@@ -127,7 +128,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     private fun addSeek(parent: LinearLayout, title: String, pref: String, min: Int, max: Int, suffix: String = "", default: Int) {
         val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val value = TextView(this).apply { setTextColor(secondary()); textSize = 12f; gravity = Gravity.END }
-        line.addView(TextView(this).apply { text = title; textSize = 13f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, -2, 1f))
+        line.addView(TextView(this).apply { text = title; textSize = 12f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, -2, 1f))
         line.addView(value, LinearLayout.LayoutParams(dp(54), -2))
         parent.addView(line)
         val seek = SeekBar(this).apply {
@@ -203,11 +204,11 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         }
         root.addView(TextView(this).apply {
             text = "悬浮时钟管理"
-            textSize = 21f
+            textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary())
         })
-        root.addView(label("全局参数作为默认值；单个悬浮时钟可以逐项覆盖。未覆盖的项目自动跟随全局。"))
+        root.addView(label("管理悬浮时钟；全局参数统一设置。"))
         root.addView(button("＋ 添加悬浮时钟") {
             val selectedMode = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedMode(this, -1)
             val group = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
@@ -224,7 +225,8 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             })
         }
 
-        // Global settings are split into focused, independently collapsible sections.
+        // Six setting groups are nested inside one compact global-settings panel.
+        val globalContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun globalSection(number: Int, title: String, subtitle: String, build: (LinearLayout) -> Unit) {
             val section = card()
             val header = heading("$number  $title  ▾").apply {
@@ -240,10 +242,9 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 content.visibility = if (expand) View.VISIBLE else View.GONE
                 header.text = "$number  $title  " + if (expand) "▴" else "▾"
             }
-            addManagementCard(section, 5)
+            globalContent.addView(section, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
         }
 
-        root.addView(label("全局参数作为默认值；单个悬浮时钟可以逐项覆盖。点击板块展开设置。"))
         globalSection(1, "尺寸与间距", "窗口大小、内边距与圆角") { section ->
             addSeek(section, "最小宽度", "global_min_width", 0, 320, "dp", 0)
             addSeek(section, "最小高度", "global_min_height", 0, 160, "dp", 0)
@@ -268,7 +269,8 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             addSeek(section, "文字垂直对齐（0上/1中/2下）", "global_text_v_align", 0, 2, "", 1)
             addGlobalColor(section, "默认字体颜色", "global_text_color", Color.WHITE)
         }
-        globalSection(3, "背景与外观", "背景颜色、透明度、数字描边与边框") { section ->
+        globalSection(3, "颜色与外观", "颜色、透明度、数字描边与边框") { section ->
+            addSwitch(section, "跟随大字钟桌面组件对应组的颜色", "global_follow_big_clock_color", false)
             addGlobalColor(section, "默认背景颜色", "global_background", defaultBackground)
             addSeek(section, "默认背景透明度", "global_background_alpha", 0, 255, "", 220)
             addGlobalColor(section, "数字描边颜色", "global_text_stroke_color", Color.BLACK)
@@ -323,6 +325,18 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             })
         }
 
+        val globalCard = card()
+        val globalHeader = heading("全局设置  ▾")
+        globalCard.addView(globalHeader)
+        globalCard.addView(globalContent)
+        globalContent.visibility = View.GONE
+        globalHeader.setOnClickListener {
+            val expand = globalContent.visibility != View.VISIBLE
+            globalContent.visibility = if (expand) View.VISIBLE else View.GONE
+            globalHeader.text = "全局设置  " + if (expand) "▴" else "▾"
+        }
+        addManagementCard(globalCard, 5)
+
         ids.forEachIndexed { index, id ->
             val mode = multi.getString(key(id, "mode"), "down") ?: "down"
             val group = multi.getInt(key(id, "group"), 0).coerceIn(0, 2)
@@ -338,14 +352,30 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             itemHeader.addView(TextView(this).apply {
-                text = "悬浮时钟 ${index + 1}   ·   ${if (visible) "显示中" else "未显示"}"
-                textSize = 15f
+                text = "悬浮时钟 ${index + 1}"
+                textSize = 12f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary())
-            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            var visibleState = visible
+            val statusView = TextView(this).apply {
+                text = if (visibleState) "显示中" else "未显示"
+                textSize = 12f
+                setTextColor(secondary())
+                setPadding(dp(3), 0, dp(5), 0)
+            }
+            itemHeader.addView(statusView)
+            lateinit var visibilityButton: Button
+            visibilityButton = button(if (visibleState) "隐藏" else "显示") {
+                sendService(if (visibleState) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id)
+                visibleState = !visibleState
+                multi.edit().putBoolean(key(id, "visible"), visibleState).apply()
+                statusView.text = if (visibleState) "显示中" else "未显示"
+                visibilityButton.text = if (visibleState) "隐藏" else "显示"
+            }
             itemHeader.addView(TextView(this).apply {
                 text = groupTag
-                textSize = 13f
+                textSize = 12f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(primary())
                 gravity = Gravity.CENTER
@@ -358,7 +388,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             })
             val arrow = TextView(this).apply {
                 text = "▾"
-                textSize = 18f
+                textSize = 12f
                 setTextColor(secondary())
                 gravity = Gravity.CENTER
                 setPadding(dp(10), 0, dp(2), 0)
@@ -390,11 +420,6 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 renderPage()
             })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            actions.addView(button(if (visible) "隐藏" else "显示") {
-                sendService(if (visible) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id)
-                multi.edit().putBoolean(key(id, "visible"), !visible).apply()
-                renderPage()
-            }, LinearLayout.LayoutParams(0, dp(38), 1f))
             actions.addView(button("删除") {
                 androidx.appcompat.app.AlertDialog.Builder(this@FloatingTimerManagementActivity)
                     .setTitle("删除悬浮时钟")
@@ -407,7 +432,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                         edit.apply()
                         renderPage()
                     }.show()
-            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
             item.addView(actions)
             // The group tag stays visible in both folded and expanded states.
             val expandThisClock = intent.getStringExtra(FloatingTimerService.EXTRA_ID) == id
@@ -471,7 +496,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         }
         row.addView(toggle)
         parent.addView(row)
-        val value = TextView(this).apply { textSize = 11f; setTextColor(secondary()) }
+        val value = TextView(this).apply { textSize = 12f; setTextColor(secondary()) }
         val seek = SeekBar(this).apply {
             this.max = max - min
             progress = multi.getInt(valueKey, default).coerceIn(min, max) - min
