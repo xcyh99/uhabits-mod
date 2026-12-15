@@ -707,6 +707,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         fun addSmartAdaptControls(rowPrefix: String) {
             if (!state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)) return
             val verticalKey = "fullscreen_" + rowPrefix + "_smart_digit_vertical_padding_dp"
+            val verticalPercentKey = "fullscreen_" + rowPrefix + "_smart_vertical_spacing_percent"
             val spacingKey = "fullscreen_" + rowPrefix + "_smart_digit_spacing_weight"
             val verticalLabel = TextView(this).apply {
                 textSize = 12f
@@ -727,8 +728,28 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
                 })
             }
-            verticalLabel.text = String.format("上下留白：%d%%", verticalSeek.progress)
+            verticalLabel.text = String.format("数字垂直留白：%+d dp", verticalSeek.progress - 12)
             sectionContainer.addView(verticalSeek, LinearLayout.LayoutParams(-1, dp(24)))
+            val verticalPercentLabel = TextView(this).apply {
+                textSize = 12f
+                setTextColor(secondary)
+                text = String.format("上下空间留白：%+d%%", state.getInt(verticalPercentKey, 0).coerceIn(-30, 30))
+            }
+            addInlineHeading("上下空间留白", verticalPercentLabel)
+            val verticalPercentSeek = SeekBar(this).apply {
+                max = 60
+                progress = state.getInt(verticalPercentKey, 0).coerceIn(-30, 30) + 30
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        val percent = progress - 30
+                        verticalPercentLabel.text = String.format("上下空间留白：%+d%%", percent)
+                        state.edit().putInt(verticalPercentKey, percent).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            sectionContainer.addView(verticalPercentSeek, LinearLayout.LayoutParams(-1, dp(24)))
             val spacingLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
             addInlineHeading("数字间距权重", spacingLabel)
             val spacingSeek = SeekBar(this).apply {
@@ -1231,6 +1252,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove("fullscreen_first_smart_digit_vertical_padding_dp")
                     .remove("fullscreen_second_smart_digit_vertical_padding_dp")
                     .remove("fullscreen_third_smart_digit_vertical_padding_dp")
+                    .remove("fullscreen_first_smart_vertical_spacing_percent")
+                    .remove("fullscreen_second_smart_vertical_spacing_percent")
+                    .remove("fullscreen_third_smart_vertical_spacing_percent")
                     .remove("fullscreen_first_smart_digit_spacing_weight")
                     .remove("fullscreen_second_smart_digit_spacing_weight")
                     .remove("fullscreen_third_smart_digit_spacing_weight")

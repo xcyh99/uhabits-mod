@@ -36,7 +36,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
         super.onCreate(savedInstanceState)
         val openControlPage = intent.getBooleanExtra(EXTRA_OPEN_CONTROL_PAGE, false)
-        title = if (openControlPage) "时间组件设置" else "桌面组件设置"
+        title = if (openControlPage) "快捷时钟设置" else "桌面组件设置"
         if (openControlPage) render() else renderLandingPage()
     }
 
@@ -83,7 +83,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(resolvePrimaryText())
         })
         labels.addView(TextView(this).apply {
-            text = "设置数字时钟组件的显示、布局和点击区域"
+            text = "设置快捷时钟的显示、布局和点击区域"
             textSize = 12f
             setTextColor(resolveSecondaryText())
             setPadding(0, dp(3), 0, 0)
@@ -249,8 +249,8 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
 
         // ① Widget actions
-        section("组件", "添加或预览数字时钟组件")
-        actionCard("添加到桌面", "将数字时钟组件添加到手机桌面") { pinWidget() }
+        section("组件", "添加或预览快捷时钟")
+        actionCard("添加到桌面", "将快捷时钟添加到手机桌面") { pinWidget() }
         actionCard("预览效果", "查看当前设置，不会修改参数") { showWidgetPreview() }
 
         // ② Layout mode selection and the matching design entries belong together.
@@ -320,7 +320,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
 
         // ⑥ Tap targets and maintenance
-        section("点击区域与其他", "设置不同区域的点击目标，或恢复数字时钟默认值")
+        section("点击区域与其他", "设置不同区域的点击目标，或恢复快捷时钟默认值")
         slots.filter { it.key == "hour" || it.key == "minute" || it.key == "date" }.forEach { slot ->
             val legacyTimeTarget = if (slot.key == "hour" || slot.key == "minute") {
                 store.getString("digital_clock_target_time", null)
@@ -329,7 +329,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                 ?.let(::targetLabel) ?: "未设置"
             actionCard(slot.title, "当前：$current") { chooseTarget(slot) }
         }
-        actionCard("恢复数字时钟默认设置", "只重置数字时钟，不影响其他组件或参数中心") {
+        actionCard("恢复快捷时钟默认设置", "只重置快捷时钟，不影响其他组件或参数中心") {
             confirmReset()
         }
 
@@ -495,7 +495,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                 store.getInt(prefKey, 0).coerceIn(-40, 40) * resources.displayMetrics.density
         }
         AlertDialog.Builder(this)
-            .setTitle("数字时钟组件预览")
+            .setTitle("快捷时钟预览")
             .setView(preview)
             .setPositiveButton("关闭", null)
             .show()
@@ -503,7 +503,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
 
     private fun confirmReset() {
         AlertDialog.Builder(this)
-            .setTitle("恢复数字时钟默认设置")
+            .setTitle("恢复快捷时钟默认设置")
             .setMessage("将清除时间、日期星期和四个快捷入口的自定义点击目标，恢复默认行为。不会影响其他组件或参数中心。")
             .setNegativeButton("取消", null)
             .setPositiveButton("恢复默认") { _, _ ->
@@ -524,7 +524,7 @@ listOf("hour", "minute").flatMap { row ->
                 resetKeys.forEach { store.edit().remove(it).apply() }
                 updateWidget()
                 render()
-                Toast.makeText(this, "数字时钟设置已恢复默认", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "快捷时钟设置已恢复默认", Toast.LENGTH_SHORT).show()
             }
             .show()
     }
@@ -562,10 +562,10 @@ listOf("hour", "minute").flatMap { row ->
         val provider = ComponentName(this, DigitalClockWidgetProvider::class.java)
         if (android.os.Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported) {
             if (!manager.requestPinAppWidget(provider, null, null)) {
-                Toast.makeText(this, "桌面未接受添加请求，请从桌面组件列表中添加数字时钟。", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "桌面未接受添加请求，请从桌面组件列表中添加快捷时钟。", Toast.LENGTH_LONG).show()
             }
         } else {
-            Toast.makeText(this, "请长按桌面空白处，在组件列表中添加十字习惯数字时钟。", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "请长按桌面空白处，在组件列表中添加十字习惯快捷时钟。", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -965,7 +965,10 @@ listOf("hour", "minute").flatMap { row ->
             addSlider("字体大小", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize), { "$it sp" }) {
                 store.edit().putInt("digital_clock_${row}_smart_size", it).apply()
             }
-            addSlider("数字垂直留白", -12, 12, store.getInt("digital_clock_${row}_smart_digit_vertical_padding_dp", 0).coerceIn(-12, 12), { "${it}dp" }) {
+            addSlider("上下空间留白", -30, 30, store.getInt("digital_clock_${row}_smart_vertical_padding", 0).coerceIn(-30, 30), { "${it}%" }) {
+                store.edit().putInt("digital_clock_${row}_smart_vertical_padding", it.coerceIn(-30, 30)).apply()
+            }
+            addSlider("字符垂直留白", -12, 12, store.getInt("digital_clock_${row}_smart_digit_vertical_padding_dp", 0).coerceIn(-12, 12), { "${it}dp" }) {
                 store.edit().putInt("digital_clock_${row}_smart_digit_vertical_padding_dp", it.coerceIn(-12, 12)).apply()
             }
             addSlider("数字间距权重", -20, 100, store.getInt("digital_clock_${row}_smart_spacing_weight", 100), { "$it%" }) {

@@ -95,6 +95,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var digitOnlyLayoutOverride: Boolean = false
     // Positive dp reserves space above/below digits; negative dp lets the fitted glyph grow.
     var numberVerticalPaddingOverride: Float? = null
+    // Independent outer viewport spacing for digit-only layouts, expressed as a height ratio.
+    var digitOnlyVerticalPaddingPercentOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -177,7 +179,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             titleBounds: android.graphics.Rect,
             footerBounds: android.graphics.Rect
         ): Pair<Float, Float> {
-            if (digitOnlyLayoutOverride) return Pair(0f, 0f)
+            if (digitOnlyLayoutOverride) {
+                val outerInset = height * (digitOnlyVerticalPaddingPercentOverride ?: 0f).coerceIn(-0.30f, 0.30f)
+                return Pair(outerInset, outerInset)
+            }
             val freeHeight = (
                 height - titleBounds.height() - footerBounds.height() - 2f * verticalGap
             ).coerceAtLeast(1f)

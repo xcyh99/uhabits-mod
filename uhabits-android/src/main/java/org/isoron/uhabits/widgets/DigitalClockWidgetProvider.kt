@@ -258,6 +258,9 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         numberTextOverride = texts[index]
                         digitOnlyLayoutOverride = true
                         numberVerticalPaddingOverride = digitVerticalPaddingDp.toFloat()
+                        digitOnlyVerticalPaddingPercentOverride = prefs.getInt(
+                            "digital_clock_${rowKey}_smart_vertical_padding", 0
+                        ).coerceIn(-30, 30) / 100f
                         upperSpacingRatioOverride = 0f
                         lowerSpacingRatioOverride = 0f
                         numberSizeLimitOverride = sizes[index] * scaledDensity
@@ -336,17 +339,8 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                             views.setInt(viewId, "setHeight", rowHeightPx)
                         }
                     }
-                    // Smart hour/minute: expand the actual row height by 15%.
-                    // This consumes the flexible inter-row gaps instead of reserving
-                    // blank space inside the digits. No horizontal/vertical safety inset.
-                    // Smart digit bitmap already matches the configured row height.
-                    // Smart hour/minute vertical padding is independently adjustable.
-                    // Positive values add inner spacing; negative values reclaim it.
-                    val smartVerticalPaddingPercent = if (smartLayout && index < 2) {
-                        val rowKey = if (index == 0) "hour" else "minute"
-                        prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0).coerceIn(-30, 30)
-                    } else 0
-                    val smartVerticalPaddingPx = (rowHeight * density * smartVerticalPaddingPercent / 100f).roundToInt()
+                    // Smart hour/minute percentage padding is applied by the shared
+                    // digit renderer; native/date/shortcut rows keep RemoteViews padding.
                     if (!smartLayout || index >= 2) {
                         views.setViewPadding(
                             viewId, 0,

@@ -652,6 +652,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.numberVerticalPaddingOverride = state.getInt(
             "fullscreen_" + prefix + "_smart_digit_vertical_padding_dp", 0
         ).coerceIn(-12, 12).toFloat()
+        view.digitOnlyVerticalPaddingPercentOverride = state.getInt(
+            "fullscreen_" + prefix + "_smart_vertical_spacing_percent", 0
+        ).coerceIn(-30, 30) / 100f
         view.digitSpacingWeightOverride = state.getInt(
             "fullscreen_" + prefix + "_smart_digit_spacing_weight", 100
         ).coerceIn(-20, 100) / 100f
