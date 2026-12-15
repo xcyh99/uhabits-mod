@@ -497,7 +497,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                     KEY_HOUR_HEIGHT, KEY_MINUTE_HEIGHT, KEY_DATE_HEIGHT, KEY_SHORTCUT_HEIGHT, KEY_HOUR_WEIGHT, KEY_MINUTE_WEIGHT, KEY_DATE_WEIGHT, KEY_SHORTCUT_WEIGHT,
                     "digital_clock_letter_spacing", "digital_clock_transform_enabled", "digital_clock_horizontal_scale",
                     "digital_clock_hour_offset_y", "digital_clock_minute_offset_y", "digital_clock_date_offset_y", "digital_clock_shortcut_offset_y",
-                    KEY_LAYOUT_MODE, KEY_KEEP_DIGIT_RATIO, KEY_DIGITAL_FONT) +
+                    KEY_LAYOUT_MODE, KEY_KEEP_DIGIT_RATIO, KEY_DIGITAL_FONT, "digital_clock_native_font_family", "digital_clock_smart_font_family") +
                     listOf("hour", "minute", "date").flatMap { row ->
                         listOf("digital_clock_${row}_letter_spacing", "digital_clock_${row}_transform_enabled", "digital_clock_${row}_horizontal_scale")
                     } +
