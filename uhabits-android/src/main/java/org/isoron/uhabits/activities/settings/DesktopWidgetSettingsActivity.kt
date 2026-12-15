@@ -345,6 +345,23 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         })
     }
 
+    private fun createCompactFontAdapter(): android.widget.ArrayAdapter<String> =
+        object : android.widget.ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            listOf("系统默认", "Roboto Light")
+        ) {
+            override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                super.getView(position, convertView, parent).apply {
+                    (this as? TextView)?.textSize = 12f
+                }
+
+            override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
+                super.getDropDownView(position, convertView, parent).apply {
+                    (this as? TextView)?.textSize = 12f
+                }
+        }
+
     private fun showFontSettingsDialog() {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
@@ -355,8 +372,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         })
         panel.addView(TextView(this).apply { text = "日期字体"; textSize = 12f; setTextColor(resolvePrimaryText()); setPadding(0, dp(4), 0, 0) })
         val dateFont = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@DesktopWidgetSettingsActivity, android.R.layout.simple_spinner_item, listOf("系统默认", "Roboto Light"))
-                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            adapter = createCompactFontAdapter()
             setSelection(if (store.getString("digital_clock_date_font_family", "default") == "roboto_light") 1 else 0)
         }
         panel.addView(dateFont, LinearLayout.LayoutParams(-1, dp(36)))
@@ -364,7 +380,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         dateRow.addView(TextView(this).apply { text = "日期字号（sp）"; textSize = 12f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(0, -2, 1f))
         val dateSize = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setSingleLine(true); gravity = android.view.Gravity.CENTER; textSize = 13f
+            setSingleLine(true); gravity = android.view.Gravity.CENTER; textSize = 12f
             setText(store.getFloat(KEY_DATE_SIZE, 15f).let { if (it % 1f == 0f) it.toInt().toString() else it.toString() })
         }
         dateRow.addView(dateSize, LinearLayout.LayoutParams(dp(72), dp(36))); panel.addView(dateRow)
@@ -678,7 +694,7 @@ listOf("hour", "minute").flatMap { row ->
             setPadding(0, dp(12), 0, dp(3))
         })
         val preview = android.widget.TextClock(this).apply {
-            textSize = 22f
+            textSize = 12f
             setTextColor(resolvePrimaryText())
             format12Hour = current
             format24Hour = current
@@ -829,7 +845,7 @@ listOf("hour", "minute").flatMap { row ->
         )
         val inputs = rowSpecs.map { (label, prefKey, defaultValue) ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, dp(5), 0, dp(5)) }
-            line.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(0, -2, 1f))
+            line.addView(TextView(this).apply { text = label; textSize = 12f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(0, -2, 1f))
             val input = android.widget.EditText(this).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER; setSingleLine(true); setEms(5)
                 gravity = android.view.Gravity.CENTER; hint = "整数 dp"; setText(store.getInt(prefKey, defaultValue).toString())
@@ -876,8 +892,7 @@ listOf("hour", "minute").flatMap { row ->
         }
         section("字体选择（原生层小时、分钟共用）")
         val font = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@DesktopWidgetSettingsActivity, android.R.layout.simple_spinner_item, listOf("系统默认", "Roboto Light"))
-                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            adapter = createCompactFontAdapter()
             setSelection(if (store.getString("digital_clock_native_font_family", "default") == "roboto_light") 1 else 0)
         }
         panel.addView(font, LinearLayout.LayoutParams(-1, dp(34)))
@@ -940,8 +955,7 @@ listOf("hour", "minute").flatMap { row ->
         }
         section("字体选择（智能层小时、分钟共用）")
         val font = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@DesktopWidgetSettingsActivity, android.R.layout.simple_spinner_item, listOf("系统默认", "Roboto Light"))
-                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            adapter = createCompactFontAdapter()
             setSelection(if (store.getString("digital_clock_smart_font_family", "default") == "roboto_light") 1 else 0)
         }
         panel.addView(font, LinearLayout.LayoutParams(-1, dp(34)))
@@ -1076,7 +1090,7 @@ listOf("hour", "minute").flatMap { row ->
         }
         label(panel, "仅调整$rowTitle，另外两行不会受到影响。", 13f, resolveSecondaryText())
         val spacingCard = card()
-        label(spacingCard, "字符间距", 16f)
+        label(spacingCard, "字符间距", 12f)
         val spacingValue = TextView(this).apply {
             textSize = 22f
             setTextColor(resolvePrimaryText())
@@ -1090,7 +1104,7 @@ listOf("hour", "minute").flatMap { row ->
         }
         spacingCard.addView(spacingSeek)
         val transformCard = card()
-        label(transformCard, "横向变形", 16f)
+        label(transformCard, "横向变形", 12f)
         val transformSwitch = android.widget.Switch(this).apply {
             text = "只对${rowTitle}启用"
             setTextColor(resolvePrimaryText())
@@ -1102,7 +1116,7 @@ listOf("hour", "minute").flatMap { row ->
             setTextColor(resolvePrimaryText())
             setPadding(0, dp(6), 0, dp(2))
         }
-        label(transformCard, "宽度比例", 14f)
+        label(transformCard, "宽度比例", 12f)
         transformCard.addView(scaleValue)
         label(transformCard, "0.60 为压窄，1.00 为原宽，1.20 为拉宽", 12f, resolveSecondaryText())
         val scaleSeek = android.widget.SeekBar(this).apply {
