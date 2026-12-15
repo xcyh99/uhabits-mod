@@ -122,3 +122,5 @@ internal object SharedDigitLayout {
         )
     }
 }
+
+// 117.5 smart digital-clock edge-fit validation.
