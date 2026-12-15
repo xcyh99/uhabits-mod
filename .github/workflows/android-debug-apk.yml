@@ -145,6 +145,7 @@ on:
       - 116.6-original-counter
       - 116.9-floating-timer-manager-compact-follow-colors
       - 116.10-digital-clock-layout-and-manager
+      - 116.11-digital-clock-compact-cards
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
