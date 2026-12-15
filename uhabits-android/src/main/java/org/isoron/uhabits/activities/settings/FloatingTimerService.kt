@@ -400,7 +400,9 @@ class FloatingTimerService : Service() {
         val ms = if (down) (base - delta).coerceAtLeast(0L) else (base + delta).coerceAtLeast(0L)
         val total = ms / 1000L
         val mark = if (running) "" else " Ⅱ"
-        val textColor = if (multi.getBoolean(key(id, "follow_global_text_color"), false))
+        val textColor = if (multi.getBoolean("global_follow_big_clock_color", false))
+            big.getInt("widget_text_color_${mode}_${group}", Color.WHITE)
+        else if (multi.getBoolean(key(id, "follow_global_text_color"), false))
             multi.getInt("global_text_color", Color.WHITE)
         else multi.getInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
         val fontSize = resolvedInt(id, "font_size", "global_font_size", 18)
