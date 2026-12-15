@@ -78,7 +78,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(TextView(this).apply {
             text = "时间组件设置"
-            textSize = 15f
+            textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(resolvePrimaryText())
         })
@@ -115,7 +115,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         val pictureLabels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         pictureLabels.addView(TextView(this).apply {
             text = "图片组件设置"
-            textSize = 15f
+            textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(resolvePrimaryText())
         })
@@ -407,7 +407,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
         panel.addView(TextView(this).apply {
             text = "四行白边分别控制，勾选后点击保存生效。"
-            textSize = 13f
+            textSize = 10f
             setTextColor(resolveSecondaryText())
             setPadding(0, 0, 0, dp(8))
         })
@@ -421,7 +421,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         val toggles = specs.map { (label, prefKey) ->
             val toggle = android.widget.CheckBox(this).apply {
                 text = label
-                textSize = 15f
+                textSize = 12f
                 setTextColor(resolvePrimaryText())
                 isChecked = store.getBoolean(prefKey, defaults)
                 setPadding(0, dp(7), 0, dp(7))
@@ -677,11 +677,11 @@ listOf("hour", "minute").flatMap { row ->
             hint = "例如：M/d（EEE）"
             setText(current)
             setSelection(text.length)
-            textSize = 16f
+            textSize = 12f
         }
         container.addView(TextView(this).apply {
             text = "日期格式代码"
-            textSize = 13f
+            textSize = 10f
             setTextColor(resolveSecondaryText())
             setPadding(0, dp(4), 0, dp(4))
         })
@@ -694,7 +694,7 @@ listOf("hour", "minute").flatMap { row ->
             setPadding(0, dp(12), 0, dp(3))
         })
         val preview = android.widget.TextClock(this).apply {
-            textSize = 12f
+            textSize = 22f
             setTextColor(resolvePrimaryText())
             format12Hour = current
             format24Hour = current
@@ -730,7 +730,7 @@ listOf("hour", "minute").flatMap { row ->
 
         container.addView(TextView(this).apply {
             text = "原生格式代码说明"
-            textSize = 15f
+            textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(resolvePrimaryText())
             setPadding(0, dp(13), 0, dp(5))
@@ -750,7 +750,7 @@ listOf("hour", "minute").flatMap { row ->
 
         container.addView(TextView(this).apply {
             text = "常用格式（点击即可填入）"
-            textSize = 14f
+            textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(resolvePrimaryText())
             setPadding(0, dp(13), 0, dp(5))
@@ -835,7 +835,7 @@ listOf("hour", "minute").flatMap { row ->
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
         panel.addView(TextView(this).apply {
             text = "行高只决定每一行可显示的窗口高度。小时、分钟的字号和排版参数由当前选择的原生层或智能层分别管理；日期和快捷入口保持原有设置。"
-            textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(10))
+            textSize = 10f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(10))
         })
         val rowSpecs = listOf(
             Triple("第一行 · 小时", KEY_HOUR_HEIGHT, 48),
@@ -993,7 +993,7 @@ listOf("hour", "minute").flatMap { row ->
     private fun showRowBorderSettings() {
         val toggle = android.widget.CheckBox(this).apply {
             text = "四行全部显示白色边框"
-            textSize = 15f
+            textSize = 12f
             setTextColor(resolvePrimaryText())
             isChecked = store.getBoolean(KEY_ROW_BORDER_ENABLED, true)
             val pad = (20 * resources.displayMetrics.density).toInt()
@@ -1088,11 +1088,11 @@ listOf("hour", "minute").flatMap { row ->
                 setTextColor(color)
             })
         }
-        label(panel, "仅调整$rowTitle，另外两行不会受到影响。", 13f, resolveSecondaryText())
+        label(panel, "仅调整$rowTitle，另外两行不会受到影响。", 10f, resolveSecondaryText())
         val spacingCard = card()
         label(spacingCard, "字符间距", 12f)
         val spacingValue = TextView(this).apply {
-            textSize = 22f
+            textSize = 12f
             setTextColor(resolvePrimaryText())
             setPadding(0, dp(6), 0, dp(2))
         }
@@ -1112,7 +1112,7 @@ listOf("hour", "minute").flatMap { row ->
         }
         transformCard.addView(transformSwitch)
         val scaleValue = TextView(this).apply {
-            textSize = 22f
+            textSize = 12f
             setTextColor(resolvePrimaryText())
             setPadding(0, dp(6), 0, dp(2))
         }
