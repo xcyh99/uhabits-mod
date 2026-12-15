@@ -90,7 +90,30 @@ class HabitsApplication : Application() {
         setFirstWeekday(prefs.firstWeekday)
 
         val habitList = component.habitList
-        for (h in habitList) h.recompute()
+        // Habit statistics only need a full startup recomputation when the logical
+        // day or app data/model version changes. Recomputing every habit on every
+        // process recreation makes widget restoration unnecessarily slow.
+        val startupCache = getSharedPreferences("startup_optimization", Context.MODE_PRIVATE)
+        val logicalToday = getToday()
+        val lastRecomputedDay = startupCache.getString("last_habit_recompute_day", null)
+        val lastRecomputedVersion = startupCache.getInt("last_habit_recompute_version", -1)
+        val shouldRecomputeHabits =
+            lastRecomputedDay != logicalToday.toString() ||
+                lastRecomputedVersion != BuildConfig.VERSION_CODE
+        val recomputeStartedAt = android.os.SystemClock.elapsedRealtime()
+        if (shouldRecomputeHabits) {
+            for (h in habitList) h.recompute()
+            startupCache.edit()
+                .putString("last_habit_recompute_day", logicalToday.toString())
+                .putInt("last_habit_recompute_version", BuildConfig.VERSION_CODE)
+                .apply()
+        }
+        Log.i(
+            "HabitsApplication",
+            "Startup habit recompute ${if (shouldRecomputeHabits) "completed" else "skipped"} " +
+                "habits=${habitList.size()} elapsedMs=${android.os.SystemClock.elapsedRealtime() - recomputeStartedAt} " +
+                "logicalDay=$logicalToday"
+        )
 
         widgetUpdater = component.widgetUpdater.apply {
             startListening()
