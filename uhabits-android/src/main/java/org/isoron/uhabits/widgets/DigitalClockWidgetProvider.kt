@@ -62,15 +62,26 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 prefs.getInt("digital_clock_date_height", 27),
                 prefs.getInt("digital_clock_shortcut_height", 37)
             ).map { it.coerceAtLeast(0) }
-            // Row height is a clipping viewport, never a font-size ceiling.
-            // Both layout modes preserve the exact user-selected font size.
+            // Smart layer treats the saved font size as a ceiling and fits the
+            // rendered size inside the actual row viewport. Saved preferences are untouched.
+            fun fitSmartFontSize(requestedSp: Float, rowHeightDp: Int, verticalPaddingPercent: Int = 0): Float {
+                val innerHeightDp = rowHeightDp.coerceAtLeast(1) *
+                    (1f - 2f * verticalPaddingPercent.coerceIn(0, 25) / 100f)
+                val maxSp = (innerHeightDp * density / scaledDensity * 0.90f).coerceAtLeast(1f)
+                return minOf(requestedSp, maxSp)
+            }
             val hourSize = if (smartLayout) {
-                prefs.getInt("digital_clock_hour_smart_size", 48).coerceIn(1, 300).toFloat()
+                val requested = prefs.getInt("digital_clock_hour_smart_size", 48).coerceIn(1, 300).toFloat()
+                fitSmartFontSize(requested, rowHeights[0],
+                    prefs.getInt("digital_clock_hour_smart_vertical_padding", 0))
             } else prefs.getFloat("digital_clock_hour_size", 48f).coerceIn(1f, 300f)
             val minuteSize = if (smartLayout) {
-                prefs.getInt("digital_clock_minute_smart_size", 48).coerceIn(1, 300).toFloat()
+                val requested = prefs.getInt("digital_clock_minute_smart_size", 48).coerceIn(1, 300).toFloat()
+                fitSmartFontSize(requested, rowHeights[1],
+                    prefs.getInt("digital_clock_minute_smart_vertical_padding", 0))
             } else prefs.getFloat("digital_clock_minute_size", 48f).coerceIn(1f, 300f)
-            val dateSize = prefs.getFloat("digital_clock_date_size", 15f).coerceIn(1f, 300f)
+            val configuredDateSize = prefs.getFloat("digital_clock_date_size", 15f).coerceIn(1f, 300f)
+            val dateSize = if (smartLayout) fitSmartFontSize(configuredDateSize, rowHeights[2]) else configuredDateSize
             views.setTextViewTextSize(R.id.digital_clock_time, android.util.TypedValue.COMPLEX_UNIT_SP, hourSize)
             views.setTextViewTextSize(R.id.digital_clock_minute, android.util.TypedValue.COMPLEX_UNIT_SP, minuteSize)
             views.setTextViewTextSize(R.id.digital_clock_date, android.util.TypedValue.COMPLEX_UNIT_SP, dateSize)
@@ -88,9 +99,10 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 val naturalPx = paint.measureText("88").coerceAtLeast(1f)
                 // Smart fitting may shrink digits to fit, but must not stretch them wider
                 // than their natural glyph proportions (the old behavior made them look flat).
-                val fitScale = (availablePx / naturalPx).coerceIn(0.50f, 1.0f)
+                val fitScale = (availablePx / naturalPx).coerceIn(0.01f, 1.0f)
                 val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
-                return (fitScale * userScale).coerceIn(0.50f, 5.0f)
+                // User width ratio may make the text narrower, but can never defeat auto-fit.
+                return (fitScale * userScale).coerceIn(0.01f, fitScale)
             }
             // Keep manual spacing/transforms intact; auto mode applies a safe spacing floor
             // and optionally adapts digit width to the actual widget width.
