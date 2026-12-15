@@ -77,9 +77,11 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             // Smart layer treats the saved font size as a ceiling and fits the
             // rendered size inside the actual row viewport. Saved preferences are untouched.
             fun fitSmartFontSize(requestedSp: Float, rowHeightDp: Int, verticalPaddingPercent: Int = 0): Float {
-                val innerHeightDp = rowHeightDp.coerceAtLeast(1) *
-                    (1f - 2f * verticalPaddingPercent.coerceIn(0, 25) / 100f)
-                val maxSp = (innerHeightDp * density / scaledDensity * 0.98f).coerceAtLeast(1f)
+                // Smart hour/minute rows deliberately expand beyond their nominal
+                // row height. No vertical safety reserve: the weighted gaps give up
+                // space first, allowing the digits to use more of the widget.
+                val expandedHeightDp = rowHeightDp.coerceAtLeast(1) * 1.15f
+                val maxSp = (expandedHeightDp * density / scaledDensity).coerceAtLeast(1f)
                 return minOf(requestedSp, maxSp)
             }
             val hourSize = if (smartLayout) {
@@ -105,12 +107,8 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     textSize = sizeSp * scaledDensity
                     typeface = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
                 }
-                val fallbackPadding = prefs.getInt("digital_clock_smart_horizontal_padding", 0)
-                val sidePaddingDp = prefs.getInt("digital_clock_${rowKey}_smart_horizontal_padding", fallbackPadding).coerceIn(-20, 20)
-                // Reserve a small safety margin inside the measured widget width.
-                // AppWidget OPTION_APPWIDGET_MIN_WIDTH can be a little wider than the
-                // actual host viewport on some launchers, so never stretch past natural width.
-                val availablePx = (widthDp - sidePaddingDp * 2 - 4).coerceAtLeast(48) * density
+                // Use the full reported widget width. No side inset or safety margin.
+                val availablePx = widthDp.coerceAtLeast(48) * density
                 val smartWeight = prefs.getInt("digital_clock_${rowKey}_smart_spacing_weight", 100).coerceIn(-20, 100)
                 val weightSpacing = ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
                 val characterSpacing = prefs.getInt("digital_clock_${rowKey}_smart_character_spacing", 0).coerceIn(-50, 50) / 100f
@@ -232,17 +230,19 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     } else {
                         views.setInt(viewId, "setHeight", rowHeightPx)
                     }
-                    val smartVerticalPadding = if (smartLayout && index < 2) {
-                        (rowHeight * prefs.getInt(
-                            if (index == 0) "digital_clock_hour_smart_vertical_padding" else "digital_clock_minute_smart_vertical_padding",
-                            0
-                        ).coerceIn(0, 25) / 100f * density).roundToInt()
-                    } else 0
-                    val horizontalSafetyInset = if (smartLayout && index < 2) (2f * density).roundToInt() else 0
-                    views.setViewPadding(
-                        viewId, horizontalSafetyInset, offsetTopPadding + smartVerticalPadding,
-                        horizontalSafetyInset, offsetBottomPadding + smartVerticalPadding
-                    )
+                    // Smart hour/minute: expand the actual row height by 15%.
+                    // This consumes the flexible inter-row gaps instead of reserving
+                    // blank space inside the digits. No horizontal/vertical safety inset.
+                    val smartExpansionDp = if (smartLayout && index < 2) rowHeight * 0.15f else 0f
+                    val smartRowHeight = rowHeight + smartExpansionDp
+                    if (smartLayout && index < 2) {
+                        if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            views.setViewLayoutHeight(viewId, smartRowHeight, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                        } else {
+                            views.setInt(viewId, "setHeight", (smartRowHeight * density).roundToInt())
+                        }
+                    }
+                    views.setViewPadding(viewId, 0, offsetTopPadding, 0, offsetBottomPadding)
                 } else if (android.os.Build.VERSION.SDK_INT >= 31) {
                     views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
                     val extraPaddingPx = (((rowHeight - naturalHeightsDp[index]).coerceAtLeast(0f) / 2f) * density).toInt()
