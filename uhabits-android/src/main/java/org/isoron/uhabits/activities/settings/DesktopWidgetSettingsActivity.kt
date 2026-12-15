@@ -519,7 +519,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                         listOf("digital_clock_${row}_letter_spacing", "digital_clock_${row}_transform_enabled", "digital_clock_${row}_horizontal_scale")
                     } +
 listOf("hour", "minute").flatMap { row ->
-                        listOf("smart_size", "smart_vertical_padding", "smart_spacing_weight", "smart_character_spacing", "smart_width_scale").map { suffix -> "digital_clock_${row}_${suffix}" }
+                        listOf("smart_size", "smart_vertical_padding", "smart_digit_vertical_padding_dp", "smart_spacing_weight", "smart_character_spacing", "smart_width_scale").map { suffix -> "digital_clock_${row}_${suffix}" }
                     } + listOf("digital_clock_smart_horizontal_padding", "digital_clock_hour_smart_horizontal_padding")
                 resetKeys.forEach { store.edit().remove(it).apply() }
                 updateWidget()
@@ -965,8 +965,8 @@ listOf("hour", "minute").flatMap { row ->
             addSlider("字体大小", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize), { "$it sp" }) {
                 store.edit().putInt("digital_clock_${row}_smart_size", it).apply()
             }
-            addSlider("上下留白", 0, 25, store.getInt("digital_clock_${row}_smart_vertical_padding", 0), { "$it%" }) {
-                store.edit().putInt("digital_clock_${row}_smart_vertical_padding", it.coerceAtLeast(0)).apply()
+            addSlider("数字垂直留白", -12, 12, store.getInt("digital_clock_${row}_smart_digit_vertical_padding_dp", 0).coerceIn(-12, 12), { "${it}dp" }) {
+                store.edit().putInt("digital_clock_${row}_smart_digit_vertical_padding_dp", it.coerceIn(-12, 12)).apply()
             }
             addSlider("数字间距权重", -20, 100, store.getInt("digital_clock_${row}_smart_spacing_weight", 100), { "$it%" }) {
                 store.edit().putInt("digital_clock_${row}_smart_spacing_weight", it).apply()
