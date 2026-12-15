@@ -99,8 +99,12 @@ internal object SharedDigitLayout {
             letterSpacingEm * paint.textSize * paint.textScaleX
         val requestedWidth = widestDigit * count +
             requestedGap * (count - 1).coerceAtLeast(0)
-        val fit = if (requestedWidth > maxWidth && requestedWidth > 0f) {
-            maxWidth / requestedWidth
+        // Fit fixed digit slots in both directions. Previously this only shrank
+        // oversized digits; smaller digits stayed at natural width and left wide
+        // side margins in the smart digital clock. Allow a bounded horizontal
+        // expansion so the numeric run uses the available row width.
+        val fit = if (requestedWidth > 0f) {
+            min(5f, maxWidth / requestedWidth)
         } else {
             1f
         }
