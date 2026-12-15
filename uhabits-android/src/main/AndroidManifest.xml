@@ -416,6 +416,7 @@
             android:label="数字时钟（2×3）">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="org.isoron.uhabits.action.DIGITAL_CLOCK_SMART_MINUTE_TICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
