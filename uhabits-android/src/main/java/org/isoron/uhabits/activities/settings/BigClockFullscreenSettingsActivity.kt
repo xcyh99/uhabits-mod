@@ -386,7 +386,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
             fontSeekBars[sizeKey] = seek
             fontLabels[sizeKey] = sizeLabel
-            sizeLabel.text = "${seek.progress + 40} sp"
+            sizeLabel.text = "${seek.progress + minSp} sp"
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
 
@@ -665,7 +665,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             updateWeightUi(state.getInt(modeKey, 1).coerceIn(0, 1))
         }
 
-        fun addLetterSpacingControl(title: String, spacingKey: String) {
+        fun addLetterSpacingControl(title: String, spacingKey: String, valueTitle: String = "数字间距") {
             val label = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
             val seek = SeekBar(this).apply {
                 max = 100
@@ -673,14 +673,14 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val spacing = (progress - 50) / 100f
-                        label.text = String.format(java.util.Locale.getDefault(), "数字间距：%+.2f em", spacing)
+                        label.text = String.format(java.util.Locale.getDefault(), valueTitle + "：%+.2f em", spacing)
                         state.edit().putFloat(spacingKey, spacing).apply()
                     }
                     override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
                 })
             }
-            label.text = String.format(java.util.Locale.getDefault(), "数字间距：%+.2f em", (seek.progress - 50) / 100f)
+            label.text = String.format(java.util.Locale.getDefault(), valueTitle + "：%+.2f em", (seek.progress - 50) / 100f)
             addInlineHeading(title, label)
             sectionContainer.addView(seek, LinearLayout.LayoutParams(-1, dp(24)))
         }
@@ -794,7 +794,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             spacingLabel.text = "数字间距权重：${spacingSeek.progress - 20}%"
             sectionContainer.addView(spacingSeek, LinearLayout.LayoutParams(-1, dp(24)))
 
-            addLetterSpacingControl("字符间距", letterSpacingKey)
+            addLetterSpacingControl("字符间距", letterSpacingKey, "字符间距")
             addFontFamilyControl("字体选择", familyKey)
         }
 
