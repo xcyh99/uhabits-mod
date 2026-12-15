@@ -1049,6 +1049,12 @@ listOf("hour", "minute").flatMap { row ->
             }
         }
         dialog.show()
+        // Use nearly the full device width so the smart-layer sliders,
+        // especially the paired upper/lower padding controls, remain practical.
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels - dp(16)).coerceAtLeast(dp(280)),
+            android.view.WindowManager.LayoutParams.WRAP_CONTENT
+        )
     }
 
     private fun showRowBorderSettings() {
