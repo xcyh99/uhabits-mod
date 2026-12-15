@@ -706,17 +706,22 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
 
         fun addSmartAdaptControls(rowPrefix: String) {
             if (!state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)) return
-            val verticalKey = "fullscreen_" + rowPrefix + "_smart_vertical_padding"
+            val verticalKey = "fullscreen_" + rowPrefix + "_smart_digit_vertical_padding_dp"
             val spacingKey = "fullscreen_" + rowPrefix + "_smart_digit_spacing_weight"
-            val verticalLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
-            addInlineHeading("智能适配上下留白", verticalLabel)
+            val verticalLabel = TextView(this).apply {
+                textSize = 12f
+                setTextColor(secondary)
+                text = String.format("数字垂直留白：%+d dp", state.getInt(verticalKey, 0).coerceIn(-12, 12))
+            }
+            addInlineHeading("数字垂直留白", verticalLabel)
             val verticalSeek = SeekBar(this).apply {
-                max = 25
-                progress = state.getInt(verticalKey, 0).coerceIn(0, 25)
+                max = 24
+                progress = state.getInt(verticalKey, 0).coerceIn(-12, 12) + 12
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        verticalLabel.text = String.format("上下留白：%d%%", progress)
-                        state.edit().putInt(verticalKey, progress).apply()
+                        val paddingDp = progress - 12
+                        verticalLabel.text = String.format("数字垂直留白：%+d dp", paddingDp)
+                        state.edit().putInt(verticalKey, paddingDp).apply()
                     }
                     override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
@@ -1223,6 +1228,9 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove("fullscreen_first_smart_vertical_padding")
                     .remove("fullscreen_second_smart_vertical_padding")
                     .remove("fullscreen_third_smart_vertical_padding")
+                    .remove("fullscreen_first_smart_digit_vertical_padding_dp")
+                    .remove("fullscreen_second_smart_digit_vertical_padding_dp")
+                    .remove("fullscreen_third_smart_digit_vertical_padding_dp")
                     .remove("fullscreen_first_smart_digit_spacing_weight")
                     .remove("fullscreen_second_smart_digit_spacing_weight")
                     .remove("fullscreen_third_smart_digit_spacing_weight")
