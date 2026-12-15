@@ -294,32 +294,23 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         var dynamicSlotWidth = 0f
         var totalNumberWidth: Float
         if (stableDynamicLayoutOverride) {
-            val widestDigit = "0123456789".map { numberPaint.measureText(it.toString()) }.maxOrNull() ?: 0f
-            val baseGap = if (digitSpacingWeight >= 0f) {
-                digitSpacingDp * digitSpacingWeight * density
-            } else {
-                -widestDigit * -digitSpacingWeight
-            }
-            val requestedGap = baseGap +
-                (letterSpacingOverride ?: 0f) * numberPaint.textSize * numberPaint.textScaleX
-            val requestedWidth = widestDigit * number.length +
-                requestedGap * (number.length - 1).coerceAtLeast(0)
-            // Fit is calculated from the widest digit and current digit count,
-            // never from the particular values currently displayed.
-            val fit = if (requestedWidth > maxTextWidth && requestedWidth > 0f) {
-                maxTextWidth / requestedWidth
-            } else 1f
-            numberPaint.textScaleX *= fit
+            // Use the shared digit-slot engine so the day-count widgets, fullscreen
+            // clock rows, and smart digital clock use the same width/spacing model.
+            val slotLayout = SharedDigitLayout.calculateFixedSlots(
+                paint = numberPaint,
+                digitCount = number.length,
+                maxWidth = maxTextWidth,
+                digitSpacingDp = digitSpacingDp,
+                digitSpacingWeight = digitSpacingWeight,
+                density = density,
+                letterSpacingEm = letterSpacingOverride ?: 0f
+            )
+            numberPaint.textScaleX *= slotLayout.fitScale
             outlinePaint.textScaleX = numberPaint.textScaleX
-            dynamicSlotWidth = widestDigit * fit
+            dynamicSlotWidth = slotLayout.slotWidth
             glyphWidths = measureGlyphWidths()
-            val fixedGap = if (digitSpacingWeight >= 0f) {
-                digitSpacingDp * digitSpacingWeight * density
-            } else {
-                -dynamicSlotWidth * -digitSpacingWeight
-            } + (letterSpacingOverride ?: 0f) * numberPaint.textSize * numberPaint.textScaleX
-            digitGaps = List((number.length - 1).coerceAtLeast(0)) { fixedGap }
-            totalNumberWidth = dynamicSlotWidth * number.length + digitGaps.sum()
+            digitGaps = List((number.length - 1).coerceAtLeast(0)) { slotLayout.fixedGap }
+            totalNumberWidth = slotLayout.totalWidth
         } else {
             totalNumberWidth = glyphWidths.sum() + digitGaps.sum()
         }
