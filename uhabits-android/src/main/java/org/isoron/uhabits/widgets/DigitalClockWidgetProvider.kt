@@ -258,8 +258,13 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         numberTextOverride = texts[index]
                         digitOnlyLayoutOverride = true
                         numberVerticalPaddingOverride = digitVerticalPaddingDp.toFloat()
-                        digitOnlyVerticalPaddingPercentOverride = prefs.getInt(
-                            "digital_clock_${rowKey}_smart_vertical_padding", 0
+                        digitOnlyUpperPaddingPercentOverride = prefs.getInt(
+                            "digital_clock_${rowKey}_smart_vertical_padding_top",
+                            prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0)
+                        ).coerceIn(-30, 30) / 100f
+                        digitOnlyLowerPaddingPercentOverride = prefs.getInt(
+                            "digital_clock_${rowKey}_smart_vertical_padding_bottom",
+                            prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0)
                         ).coerceIn(-30, 30) / 100f
                         upperSpacingRatioOverride = 0f
                         lowerSpacingRatioOverride = 0f

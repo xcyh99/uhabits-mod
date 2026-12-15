@@ -97,6 +97,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     var numberVerticalPaddingOverride: Float? = null
     // Independent outer viewport spacing for digit-only layouts, expressed as a height ratio.
     var digitOnlyVerticalPaddingPercentOverride: Float? = null
+    var digitOnlyUpperPaddingPercentOverride: Float? = null
+    var digitOnlyLowerPaddingPercentOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -180,8 +182,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             footerBounds: android.graphics.Rect
         ): Pair<Float, Float> {
             if (digitOnlyLayoutOverride) {
-                val outerInset = height * (digitOnlyVerticalPaddingPercentOverride ?: 0f).coerceIn(-0.30f, 0.30f)
-                return Pair(outerInset, outerInset)
+                val legacyInset = (digitOnlyVerticalPaddingPercentOverride ?: 0f).coerceIn(-0.30f, 0.30f)
+                val upperInset = height * (digitOnlyUpperPaddingPercentOverride ?: legacyInset).coerceIn(-0.30f, 0.30f)
+                val lowerInset = height * (digitOnlyLowerPaddingPercentOverride ?: legacyInset).coerceIn(-0.30f, 0.30f)
+                return Pair(upperInset, lowerInset)
             }
             val freeHeight = (
                 height - titleBounds.height() - footerBounds.height() - 2f * verticalGap

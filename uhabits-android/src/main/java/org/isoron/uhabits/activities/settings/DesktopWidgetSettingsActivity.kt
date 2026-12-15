@@ -953,6 +953,63 @@ listOf("hour", "minute").flatMap { row ->
             panel.addView(seek, LinearLayout.LayoutParams(-1, dp(22)))
             saves.add { onSave(seek.progress + min) }
         }
+        fun addPairedPadding(row: String) {
+            val oldKey = "digital_clock_${row}_smart_vertical_padding"
+            val topKey = "digital_clock_${row}_smart_vertical_padding_top"
+            val bottomKey = "digital_clock_${row}_smart_vertical_padding_bottom"
+            val topSyncKey = "digital_clock_${row}_smart_vertical_padding_top_sync"
+            val bottomSyncKey = "digital_clock_${row}_smart_vertical_padding_bottom_sync"
+            val edit = store.edit()
+            val oldValue = store.getInt(oldKey, 0).coerceIn(-30, 30)
+            if (!store.contains(topKey)) edit.putInt(topKey, oldValue)
+            if (!store.contains(bottomKey)) edit.putInt(bottomKey, oldValue)
+            if (!store.contains(topSyncKey)) edit.putBoolean(topSyncKey, true)
+            if (!store.contains(bottomSyncKey)) edit.putBoolean(bottomSyncKey, true)
+            edit.apply()
+            val topSeek = android.widget.SeekBar(this).apply { max = 60; progress = store.getInt(topKey, oldValue) + 30; setPadding(0,0,0,0) }
+            val bottomSeek = android.widget.SeekBar(this).apply { max = 60; progress = store.getInt(bottomKey, oldValue) + 30; setPadding(0,0,0,0) }
+            val topValue = TextView(this).apply { textSize = 11f; setTextColor(resolvePrimaryText()); minWidth = dp(42) }
+            val bottomValue = TextView(this).apply { textSize = 11f; setTextColor(resolvePrimaryText()); minWidth = dp(42) }
+            val topSync = android.widget.CheckBox(this).apply { text = "同步"; textSize = 11f; isChecked = store.getBoolean(topSyncKey, true); setTextColor(resolvePrimaryText()); setPadding(0,0,0,0) }
+            val bottomSync = android.widget.CheckBox(this).apply { text = "同步"; textSize = 11f; isChecked = store.getBoolean(bottomSyncKey, true); setTextColor(resolvePrimaryText()); setPadding(0,0,0,0) }
+            fun line(label: String, value: TextView, seek: android.widget.SeekBar, check: android.widget.CheckBox) {
+                val rowView = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+                rowView.addView(TextView(this).apply { text = label; textSize = 11f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(dp(72), dp(24)))
+                rowView.addView(seek, LinearLayout.LayoutParams(0, dp(24), 1f))
+                rowView.addView(value, LinearLayout.LayoutParams(dp(42), dp(24)))
+                rowView.addView(check, LinearLayout.LayoutParams(dp(58), dp(28)))
+                panel.addView(rowView)
+            }
+            fun refresh() { topValue.text = "${topSeek.progress - 30}%"; bottomValue.text = "${bottomSeek.progress - 30}%" }
+            var syncing = false
+            topSeek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+                    if (fromUser && topSync.isChecked && bottomSync.isChecked && !syncing) { syncing = true; bottomSeek.progress = p; syncing = false }
+                    refresh()
+                }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+            })
+            bottomSeek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+                    if (fromUser && topSync.isChecked && bottomSync.isChecked && !syncing) { syncing = true; topSeek.progress = p; syncing = false }
+                    refresh()
+                }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+            })
+            topSync.setOnCheckedChangeListener { _, checked -> store.edit().putBoolean(topSyncKey, checked).apply() }
+            bottomSync.setOnCheckedChangeListener { _, checked -> store.edit().putBoolean(bottomSyncKey, checked).apply() }
+            refresh()
+            line("上空间留白", topValue, topSeek, topSync)
+            line("下空间留白", bottomValue, bottomSeek, bottomSync)
+            saves.add {
+                val top = topSeek.progress - 30
+                val bottom = bottomSeek.progress - 30
+                store.edit().putInt(topKey, top).putInt(bottomKey, bottom)
+                    .putBoolean(topSyncKey, topSync.isChecked).putBoolean(bottomSyncKey, bottomSync.isChecked).apply()
+            }
+        }
         // Font family is the seventh item and remains shared by the two shortcut-clock rows.
         section("字体选择")
         val font = android.widget.Spinner(this).apply {
@@ -971,9 +1028,7 @@ listOf("hour", "minute").flatMap { row ->
             addSlider("横向比例", 50, 500, store.getInt("digital_clock_${row}_smart_width_scale", 500), { "$it%" }) {
                 store.edit().putInt("digital_clock_${row}_smart_width_scale", it).apply()
             }
-            addSlider("上下空间留白", -30, 30, store.getInt("digital_clock_${row}_smart_vertical_padding", 0), { "${it}%" }) {
-                store.edit().putInt("digital_clock_${row}_smart_vertical_padding", it.coerceIn(-30, 30)).apply()
-            }
+            addPairedPadding(row)
             addSlider("字符垂直留白", -12, 12, store.getInt("digital_clock_${row}_smart_digit_vertical_padding_dp", 0), { "${it} dp" }) {
                 store.edit().putInt("digital_clock_${row}_smart_digit_vertical_padding_dp", it.coerceIn(-12, 12)).apply()
             }

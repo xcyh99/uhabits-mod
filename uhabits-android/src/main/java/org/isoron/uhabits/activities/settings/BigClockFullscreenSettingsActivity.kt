@@ -770,24 +770,62 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             widthLabel.text = "横向比例：${widthSeek.progress + 50}%"
             sectionContainer.addView(widthSeek, LinearLayout.LayoutParams(-1, dp(24)))
 
-            val verticalPercentKey = "fullscreen_" + rowPrefix + "_smart_vertical_spacing_percent"
-            val verticalPercentLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
-            addInlineHeading("上下空间留白", verticalPercentLabel)
-            val verticalPercentSeek = SeekBar(this).apply {
-                max = 60
-                progress = state.getInt(verticalPercentKey, 0).coerceIn(-30, 30) + 30
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        val value = progress - 30
-                        verticalPercentLabel.text = "上下空间留白：${value}%"
-                        state.edit().putInt(verticalPercentKey, value).apply()
-                    }
-                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-                })
+            val legacyVerticalKey = "fullscreen_" + rowPrefix + "_smart_vertical_spacing_percent"
+            val upperKey = "fullscreen_" + rowPrefix + "_smart_vertical_spacing_top_percent"
+            val lowerKey = "fullscreen_" + rowPrefix + "_smart_vertical_spacing_bottom_percent"
+            val upperSyncKey = upperKey + "_sync"
+            val lowerSyncKey = lowerKey + "_sync"
+            val legacyValue = state.getInt(legacyVerticalKey, 0).coerceIn(-30, 30)
+            if (!state.contains(upperKey) || !state.contains(lowerKey) || !state.contains(upperSyncKey) || !state.contains(lowerSyncKey)) {
+                state.edit().apply {
+                    if (!state.contains(upperKey)) putInt(upperKey, legacyValue)
+                    if (!state.contains(lowerKey)) putInt(lowerKey, legacyValue)
+                    if (!state.contains(upperSyncKey)) putBoolean(upperSyncKey, true)
+                    if (!state.contains(lowerSyncKey)) putBoolean(lowerSyncKey, true)
+                }.apply()
             }
-            verticalPercentLabel.text = "上下空间留白：${verticalPercentSeek.progress - 30}%"
-            sectionContainer.addView(verticalPercentSeek, LinearLayout.LayoutParams(-1, dp(24)))
+            val upperSeek = SeekBar(this).apply { max = 60; progress = state.getInt(upperKey, legacyValue) + 30 }
+            val lowerSeek = SeekBar(this).apply { max = 60; progress = state.getInt(lowerKey, legacyValue) + 30 }
+            val upperLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val lowerLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+            val upperSync = CheckBox(this).apply { text = "同步"; textSize = 11f; isChecked = state.getBoolean(upperSyncKey, true) }
+            val lowerSync = CheckBox(this).apply { text = "同步"; textSize = 11f; isChecked = state.getBoolean(lowerSyncKey, true) }
+            fun addPaddingLine(label: String, seek: SeekBar, value: TextView, sync: CheckBox) {
+                val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                line.addView(TextView(this).apply { text = label; textSize = 12f; setTextColor(secondary) }, LinearLayout.LayoutParams(dp(76), dp(24)))
+                line.addView(seek, LinearLayout.LayoutParams(0, dp(24), 1f))
+                line.addView(value, LinearLayout.LayoutParams(dp(42), dp(24)))
+                line.addView(sync, LinearLayout.LayoutParams(dp(60), dp(28)))
+                sectionContainer.addView(line)
+            }
+            fun refreshPaddingLabels() {
+                upperLabel.text = "${upperSeek.progress - 30}%"
+                lowerLabel.text = "${lowerSeek.progress - 30}%"
+            }
+            var syncingPadding = false
+            upperSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser && upperSync.isChecked && lowerSync.isChecked && !syncingPadding) { syncingPadding = true; lowerSeek.progress = progress; syncingPadding = false }
+                    refreshPaddingLabels()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+            lowerSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser && upperSync.isChecked && lowerSync.isChecked && !syncingPadding) { syncingPadding = true; upperSeek.progress = progress; syncingPadding = false }
+                    refreshPaddingLabels()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+            upperSync.setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(upperSyncKey, checked).apply() }
+            lowerSync.setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(lowerSyncKey, checked).apply() }
+            refreshPaddingLabels()
+            addInlineHeading("上空间留白", upperLabel)
+            addPaddingLine("上空间留白", upperSeek, upperLabel, upperSync)
+            addPaddingLine("下空间留白", lowerSeek, lowerLabel, lowerSync)
+            state.edit().putInt(upperKey, upperSeek.progress - 30).putInt(lowerKey, lowerSeek.progress - 30).apply()
 
             val verticalKey = "fullscreen_" + rowPrefix + "_smart_digit_vertical_padding_dp"
             val verticalLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
@@ -1335,8 +1373,20 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                     .remove("fullscreen_second_smart_digit_vertical_padding_dp")
                     .remove("fullscreen_third_smart_digit_vertical_padding_dp")
                     .remove("fullscreen_first_smart_vertical_spacing_percent")
+                    .remove("fullscreen_first_smart_vertical_spacing_top_percent")
+                    .remove("fullscreen_first_smart_vertical_spacing_bottom_percent")
+                    .remove("fullscreen_first_smart_vertical_spacing_top_percent_sync")
+                    .remove("fullscreen_first_smart_vertical_spacing_bottom_percent_sync")
                     .remove("fullscreen_second_smart_vertical_spacing_percent")
+                    .remove("fullscreen_second_smart_vertical_spacing_top_percent")
+                    .remove("fullscreen_second_smart_vertical_spacing_bottom_percent")
+                    .remove("fullscreen_second_smart_vertical_spacing_top_percent_sync")
+                    .remove("fullscreen_second_smart_vertical_spacing_bottom_percent_sync")
                     .remove("fullscreen_third_smart_vertical_spacing_percent")
+                    .remove("fullscreen_third_smart_vertical_spacing_top_percent")
+                    .remove("fullscreen_third_smart_vertical_spacing_bottom_percent")
+                    .remove("fullscreen_third_smart_vertical_spacing_top_percent_sync")
+                    .remove("fullscreen_third_smart_vertical_spacing_bottom_percent_sync")
                     .remove("fullscreen_first_smart_digit_spacing_weight")
                     .remove("fullscreen_second_smart_digit_spacing_weight")
                     .remove("fullscreen_third_smart_digit_spacing_weight")
