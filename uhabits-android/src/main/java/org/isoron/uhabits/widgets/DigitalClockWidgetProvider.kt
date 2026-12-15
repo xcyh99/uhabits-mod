@@ -344,9 +344,9 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     if (!smartLayout || index >= 2) {
                         views.setViewPadding(
                             viewId, 0,
-                            offsetTopPadding + smartVerticalPaddingPx,
+                            offsetTopPadding,
                             0,
-                            offsetBottomPadding + smartVerticalPaddingPx
+                            offsetBottomPadding
                         )
                     }
                 } else if (android.os.Build.VERSION.SDK_INT >= 31) {
