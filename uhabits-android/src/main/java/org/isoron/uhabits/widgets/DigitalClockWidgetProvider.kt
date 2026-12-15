@@ -82,11 +82,14 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     textSize = sizeSp * scaledDensity
                     typeface = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
                 }
-                val sidePaddingDp = prefs.getInt("digital_clock_smart_horizontal_padding", 7).coerceIn(-20, 20)
+                val fallbackPadding = prefs.getInt("digital_clock_smart_horizontal_padding", 7)
+                val sidePaddingDp = prefs.getInt("digital_clock_${rowKey}_smart_horizontal_padding", fallbackPadding).coerceIn(-20, 20)
                 val availablePx = (widthDp - sidePaddingDp * 2).coerceAtLeast(48) * density
                 val naturalPx = paint.measureText("88").coerceAtLeast(1f)
-                val fitScale = availablePx / naturalPx
-                val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 118).coerceIn(50, 500) / 118f
+                // Smart fitting may shrink digits to fit, but must not stretch them wider
+                // than their natural glyph proportions (the old behavior made them look flat).
+                val fitScale = (availablePx / naturalPx).coerceIn(0.50f, 1.0f)
+                val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
                 return (fitScale * userScale).coerceIn(0.50f, 5.0f)
             }
             // Keep manual spacing/transforms intact; auto mode applies a safe spacing floor
@@ -101,7 +104,9 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     .coerceIn(-0.20f, 0.20f)
                 val smartWeight = prefs.getInt("digital_clock_${rowKey}_smart_spacing_weight", 100).coerceIn(-20, 100)
                 val letterSpacing = if (smartLayout && index < 2) {
-                    ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
+                    val weightSpacing = ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
+                    val characterSpacingEm = prefs.getInt("digital_clock_${rowKey}_smart_character_spacing", 0).coerceIn(-50, 50) / 100f
+                    (weightSpacing + characterSpacingEm).coerceIn(-0.5f, 0.5f)
                 } else savedSpacing
                 val transformEnabled = prefs.getBoolean("digital_clock_${rowKey}_transform_enabled", false)
                 val manualScale = if (transformEnabled) prefs.getFloat("digital_clock_${rowKey}_horizontal_scale", 0.90f).coerceIn(0.60f, 1.20f) else 1f
@@ -156,8 +161,8 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 views.setInt(viewId, "setBackgroundResource", if (enabled) R.drawable.digital_clock_row_border else android.R.color.transparent)
             }
             val offsets = intArrayOf(
-                prefs.getInt("digital_clock_hour_offset_y", 0),
-                prefs.getInt("digital_clock_minute_offset_y", 0),
+                smartLayout.let { if (it) 0 else prefs.getInt("digital_clock_hour_offset_y", 0) },
+                smartLayout.let { if (it) 0 else prefs.getInt("digital_clock_minute_offset_y", 0) },
                 prefs.getInt("digital_clock_date_offset_y", 0),
                 prefs.getInt("digital_clock_shortcut_offset_y", 0)
             )
