@@ -370,6 +370,23 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
 
         val fontSeekBars = mutableMapOf<String, SeekBar>()
+        fun addDropdownGroupTitle(title: String) {
+            sectionContainer.addView(View(this).apply {
+                setBackgroundColor(controlStroke)
+            }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(5)
+                bottomMargin = dp(3)
+            })
+            sectionContainer.addView(TextView(this).apply {
+                text = title
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(secondary)
+                setPadding(0, dp(2), 0, dp(2))
+            })
+        }
+
+
         val fontLabels = mutableMapOf<String, TextView>()
         fun addFontControl(title: String, sizeKey: String, otherSizeKey: String, minSp: Int = 40, maxSp: Int = 800, defaultSp: Int = 220) {
             val sizeLabel = TextView(this).apply {
@@ -1163,35 +1180,55 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         addColorControl("水印颜色", BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR, 0xFFBDBDBD.toInt())
 
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)
+        addDropdownGroupTitle("通用设置")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
-        val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
-        if (smartMode) addSmartAdaptControls("first", BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_FIRST_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_FIRST_SMART_LETTER_SPACING) else addVerticalScaleControl("第一行纵向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第一行空间边框（白色）", BigClockFullscreenActivity.KEY_FIRST_BOUNDS_DEBUG)
-        if (!smartMode) addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE)
-        if (!smartMode) addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_NATIVE_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addOpacityControl("第一行文字透明度", BigClockFullscreenActivity.KEY_FIRST_OPACITY)
-        if (!smartMode) addFontFamilyControl("第一行字体", BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_FAMILY)
-        if (!smartMode) addFontWeightModeControl("第一行字体粗细", BigClockFullscreenActivity.KEY_FIRST_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_WEIGHT)
-        if (!smartMode) addLetterSpacingControl("第一行数字间距", BigClockFullscreenActivity.KEY_FIRST_NATIVE_LETTER_SPACING)
         addOutlineControls("启用第一行字体描边", BigClockFullscreenActivity.KEY_FIRST_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_WIDTH)
+        addDropdownGroupTitle(if (smartMode) "智能层设置" else "原生层设置")
+        if (smartMode) {
+            addSmartAdaptControls("first", BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_FIRST_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_FIRST_SMART_LETTER_SPACING)
+        } else {
+            addVerticalScaleControl("第一行纵向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
+            addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE)
+            addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_NATIVE_OFFSET)
+            addFontFamilyControl("第一行字体", BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_FAMILY)
+            addFontWeightModeControl("第一行字体粗细", BigClockFullscreenActivity.KEY_FIRST_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_WEIGHT)
+            addLetterSpacingControl("第一行数字间距", BigClockFullscreenActivity.KEY_FIRST_NATIVE_LETTER_SPACING)
+        }
+
         beginSection("第二行设置", "独立控制第二行，字号可与第一行同步", BigClockFullscreenActivity.KEY_SECOND_COLOR)
+        addDropdownGroupTitle("通用设置")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
-        if (smartMode) addSmartAdaptControls("second", BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_SECOND_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_SECOND_SMART_LETTER_SPACING) else addVerticalScaleControl("第二行纵向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第二行空间边框（白色）", BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
-        if (!smartMode) addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE)
-        if (!smartMode) addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_NATIVE_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addOpacityControl("第二行文字透明度", BigClockFullscreenActivity.KEY_SECOND_OPACITY)
-        if (!smartMode) addFontFamilyControl("第二行字体", BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_FAMILY)
-        if (!smartMode) addFontWeightModeControl("第二行字体粗细", BigClockFullscreenActivity.KEY_SECOND_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_WEIGHT)
-        if (!smartMode) addLetterSpacingControl("第二行数字间距", BigClockFullscreenActivity.KEY_SECOND_NATIVE_LETTER_SPACING)
         addOutlineControls("启用第二行字体描边", BigClockFullscreenActivity.KEY_SECOND_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_WIDTH)
+        addDropdownGroupTitle(if (smartMode) "智能层设置" else "原生层设置")
+        if (smartMode) {
+            addSmartAdaptControls("second", BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_SECOND_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_SECOND_SMART_LETTER_SPACING)
+        } else {
+            addVerticalScaleControl("第二行纵向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
+            addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE)
+            addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_NATIVE_OFFSET)
+            addFontFamilyControl("第二行字体", BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_FAMILY)
+            addFontWeightModeControl("第二行字体粗细", BigClockFullscreenActivity.KEY_SECOND_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_WEIGHT)
+            addLetterSpacingControl("第二行数字间距", BigClockFullscreenActivity.KEY_SECOND_NATIVE_LETTER_SPACING)
+        }
+
         beginSection("第三行设置", "独立控制底部第三行", BigClockFullscreenActivity.KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
+        addDropdownGroupTitle("通用设置")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
-        if (smartMode) addSmartAdaptControls("third", BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_THIRD_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_THIRD_SMART_LETTER_SPACING, 10, 100, 17) else addVerticalScaleControl("第三行纵向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第三行空间边框（白色）", BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
-        if (!smartMode) {
+        addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
+        addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
+        addOutlineControls("启用第三行字体描边", BigClockFullscreenActivity.KEY_THIRD_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_WIDTH)
+        addDropdownGroupTitle(if (smartMode) "智能层设置" else "原生层设置")
+        if (smartMode) {
+            addSmartAdaptControls("third", BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_THIRD_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_THIRD_SMART_LETTER_SPACING, 10, 100, 17)
+        } else {
+            addVerticalScaleControl("第三行纵向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
             sectionContainer.addView(TextView(this).apply {
                 text = "字体大小（10–100 sp）"
                 textSize = 12f
@@ -1202,12 +1239,12 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             val thirdSizeLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
             val thirdSizeSeek = SeekBar(this).apply {
                 max = 90
-                progress = state.getInt(if (smartMode) BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE else BigClockFullscreenActivity.KEY_THIRD_NATIVE_SIZE, 17).coerceIn(10, 100) - 10
+                progress = state.getInt(BigClockFullscreenActivity.KEY_THIRD_NATIVE_SIZE, 17).coerceIn(10, 100) - 10
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val size = progress + 10
                         thirdSizeLabel.text = "字体大小：${size} sp"
-                        state.edit().putInt(if (smartMode) BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE else BigClockFullscreenActivity.KEY_THIRD_NATIVE_SIZE, size).apply()
+                        state.edit().putInt(BigClockFullscreenActivity.KEY_THIRD_NATIVE_SIZE, size).apply()
                     }
                     override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
@@ -1216,15 +1253,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             thirdSizeLabel.text = "${thirdSizeSeek.progress + 10} sp"
             addInlineHeading("字体大小", thirdSizeLabel)
             sectionContainer.addView(thirdSizeSeek, LinearLayout.LayoutParams(-1, dp(24)))
-            }
-        if (!smartMode) addVerticalControl("第三行垂直位置", BigClockFullscreenActivity.KEY_THIRD_NATIVE_OFFSET)
-        addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
-        addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
-        if (!smartMode) addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_FAMILY)
-        if (!smartMode) addFontWeightModeControl("第三行字体粗细", BigClockFullscreenActivity.KEY_THIRD_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_WEIGHT)
-        if (!smartMode) addLetterSpacingControl("第三行数字间距", BigClockFullscreenActivity.KEY_THIRD_NATIVE_LETTER_SPACING)
-        addOutlineControls("启用第三行字体描边", BigClockFullscreenActivity.KEY_THIRD_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_WIDTH)
-
+            addVerticalControl("第三行垂直位置", BigClockFullscreenActivity.KEY_THIRD_NATIVE_OFFSET)
+            addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_FAMILY)
+            addFontWeightModeControl("第三行字体粗细", BigClockFullscreenActivity.KEY_THIRD_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_WEIGHT)
+            addLetterSpacingControl("第三行数字间距", BigClockFullscreenActivity.KEY_THIRD_NATIVE_LETTER_SPACING)
+        }
 
         root.addView(Button(this).apply {
             text = "恢复默认设置"
