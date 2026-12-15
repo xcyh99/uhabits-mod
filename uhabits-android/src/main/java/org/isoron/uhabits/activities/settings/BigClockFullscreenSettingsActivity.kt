@@ -822,7 +822,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             upperSync.setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(upperSyncKey, checked).apply() }
             lowerSync.setOnCheckedChangeListener { _, checked -> state.edit().putBoolean(lowerSyncKey, checked).apply() }
             refreshPaddingLabels()
-            addInlineHeading("上空间留白", upperLabel)
             addPaddingLine("上空间留白", upperSeek, upperLabel, upperSync)
             addPaddingLine("下空间留白", lowerSeek, lowerLabel, lowerSync)
             state.edit().putInt(upperKey, upperSeek.progress - 30).putInt(lowerKey, lowerSeek.progress - 30).apply()
