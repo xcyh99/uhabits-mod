@@ -294,7 +294,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
 
         // ③ Shared visual style
         section("显示样式", "字体、白边、日期排版和垂直位置")
-        actionCard("字体与日期字号", "数字字体家族共用；日期字号保持原设置") { showFontSettingsDialog() }
+        actionCard("字体与日期字号", "原生层、智能层和日期分别选择字体；日期字号独立设置") { showFontSettingsDialog() }
         actionCard("白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
         actionCard("日期排版设置", "日期星期字符间距与横向变形") {
             showRowSpacingSettings("date", "第三行 · 日期星期")
@@ -345,80 +345,76 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         fun dp(value: Int) = (value * density).toInt()
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
+            setPadding(dp(14), dp(4), dp(14), dp(2))
         }
-        panel.addView(TextView(this).apply {
-            text = "数字字体家族由原生层和智能层共用；小时、分钟字号分别保存在各自排版层，日期字号保持原设置。"
-            textSize = 13f
-            setTextColor(resolveSecondaryText())
-            setPadding(0, 0, 0, dp(10))
-        })
-        panel.addView(TextView(this).apply {
-            text = "数字字体（仅影响小时和分钟）"
-            textSize = 14f
-            setTextColor(resolvePrimaryText())
-            setPadding(0, dp(4), 0, dp(4))
-        })
-        val fontSelector = android.widget.Spinner(this).apply {
-            val adapter = android.widget.ArrayAdapter(
-                this@DesktopWidgetSettingsActivity,
-                android.R.layout.simple_spinner_item,
-                listOf("系统默认", "Roboto Light")
-            )
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            this.adapter = adapter
-            setSelection(if (store.getString(KEY_DIGITAL_FONT, "default") == "roboto_light") 1 else 0)
-        }
-        panel.addView(fontSelector, LinearLayout.LayoutParams(-1, dp(48)))
-        val specs = listOf(
-            Triple("日期字号", KEY_DATE_SIZE, 15f)
-        )
-        val inputs = specs.map { (label, prefKey, defaultValue) ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, dp(5), 0, dp(5))
-            }
-            row.addView(TextView(this).apply {
-                text = label
-                textSize = 14f
+        fun addFontSelector(title: String, key: String, defaultValue: String = "default"): android.widget.Spinner {
+            panel.addView(TextView(this).apply {
+                text = title
+                textSize = 12f
                 setTextColor(resolvePrimaryText())
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            val input = android.widget.EditText(this).apply {
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-                setSingleLine(true)
-                setText(store.getFloat(prefKey, defaultValue).let {
-                    if (it % 1f == 0f) it.toInt().toString() else it.toString()
-                })
-                gravity = android.view.Gravity.CENTER
-                textSize = 15f
-                setSelectAllOnFocus(true)
+                setPadding(0, dp(3), 0, 0)
+            })
+            return android.widget.Spinner(this).apply {
+                adapter = android.widget.ArrayAdapter(
+                    this@DesktopWidgetSettingsActivity,
+                    android.R.layout.simple_spinner_item,
+                    listOf("系统默认", "Roboto Light")
+                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+                setSelection(if (store.getString(key, defaultValue) == "roboto_light") 1 else 0)
+                panel.addView(this, LinearLayout.LayoutParams(-1, dp(38)))
             }
-            row.addView(input, LinearLayout.LayoutParams(dp(92), dp(46)))
-            panel.addView(row, LinearLayout.LayoutParams(-1, -2))
-            prefKey to input
         }
+        panel.addView(TextView(this).apply {
+            text = "原生层、智能层和日期分别选择字体，互不影响。日期字号仍在这里单独设置。"
+            textSize = 11f
+            setTextColor(resolveSecondaryText())
+            setPadding(0, 0, 0, dp(3))
+        })
+        val nativeFont = addFontSelector("原生层数字字体", "digital_clock_native_font_family")
+        val smartFont = addFontSelector("智能层数字字体", "digital_clock_smart_font_family")
+        val dateFont = addFontSelector("日期字体", "digital_clock_date_font_family")
+        val dateRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, dp(3), 0, 0)
+        }
+        dateRow.addView(TextView(this).apply {
+            text = "日期字号（sp）"
+            textSize = 12f
+            setTextColor(resolvePrimaryText())
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val dateSize = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true)
+            gravity = android.view.Gravity.CENTER
+            textSize = 13f
+            setText(store.getFloat(KEY_DATE_SIZE, 15f).let { if (it % 1f == 0f) it.toInt().toString() else it.toString() })
+            setSelectAllOnFocus(true)
+        }
+        dateRow.addView(dateSize, LinearLayout.LayoutParams(dp(72), dp(38)))
+        panel.addView(dateRow)
         val dialog = AlertDialog.Builder(this)
-            .setTitle("字体设置")
+            .setTitle("字体与日期字号")
             .setView(panel)
             .setNegativeButton("取消", null)
-            .setPositiveButton("应用字号", null)
+            .setPositiveButton("保存", null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val values = inputs.map { (key, input) -> key to input.text.toString().trim().toFloatOrNull() }
-                val invalid = values.firstOrNull { (_, value) -> value == null || value !in 1f..300f }
-                if (invalid != null) {
-                    inputs.firstOrNull { it.first == invalid.first }?.second?.error = "请输入 1～300"
+                val parsed = dateSize.text.toString().trim().toFloatOrNull()
+                if (parsed == null || parsed !in 1f..300f) {
+                    dateSize.error = "请输入 1～300"
                     return@setOnClickListener
                 }
-                val editor = store.edit()
-                values.forEach { (key, value) -> editor.putFloat(key, value!!) }
-                editor.putString(KEY_DIGITAL_FONT, if (fontSelector.selectedItemPosition == 1) "roboto_light" else "default")
-                editor.apply()
+                store.edit()
+                    .putString("digital_clock_native_font_family", if (nativeFont.selectedItemPosition == 1) "roboto_light" else "default")
+                    .putString("digital_clock_smart_font_family", if (smartFont.selectedItemPosition == 1) "roboto_light" else "default")
+                    .putString("digital_clock_date_font_family", if (dateFont.selectedItemPosition == 1) "roboto_light" else "default")
+                    .putFloat(KEY_DATE_SIZE, parsed)
+                    .apply()
                 updateWidget()
                 dialog.dismiss()
-                Toast.makeText(this, "数字字体与字号已保存", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "三组字体和日期字号已保存", Toast.LENGTH_SHORT).show()
             }
         }
         dialog.show()
@@ -934,7 +930,7 @@ listOf("hour", "minute").flatMap { row ->
             text = "智能层参考大字钟全屏智能模式：自动测量数字宽度并适配组件空间。小时、分钟参数独立保存。"
             textSize = 12f
             setTextColor(resolveSecondaryText())
-            setPadding(0, 0, 0, dp(3))
+            setPadding(0, 0, 0, dp(1))
         })
         val bars = mutableListOf<Triple<String, android.widget.SeekBar, Int>>()
         fun addNumber(label: String, key: String, min: Int, max: Int, default: Int, suffix: String = "", displayValue: ((Int) -> String)? = null) {
@@ -954,14 +950,14 @@ listOf("hour", "minute").flatMap { row ->
                 gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
                 minWidth = dp(58)
             }
-            row.addView(name, LinearLayout.LayoutParams(0, dp(22), 1f))
-            row.addView(value, LinearLayout.LayoutParams(dp(66), dp(22)))
+            row.addView(name, LinearLayout.LayoutParams(0, dp(19), 1f))
+            row.addView(value, LinearLayout.LayoutParams(dp(60), dp(19)))
             panel.addView(row)
             val bar = android.widget.SeekBar(this).apply {
                 this.max = max - min
                 progress = store.getInt(key, default).coerceIn(min, max) - min
                 setPadding(0, 0, 0, 0)
-                minimumHeight = dp(22)
+                minimumHeight = dp(16)
                 setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
                         val current = progress + min
@@ -973,9 +969,9 @@ listOf("hour", "minute").flatMap { row ->
             }
             val initial = bar.progress + min
             value.text = displayValue?.invoke(initial) ?: "$initial$suffix"
-            panel.addView(bar, LinearLayout.LayoutParams(-1, dp(26)).apply {
+            panel.addView(bar, LinearLayout.LayoutParams(-1, dp(20)).apply {
                 topMargin = 0
-                bottomMargin = dp(2)
+                bottomMargin = 0
             })
             bars.add(Triple(key, bar, min))
         }
@@ -984,7 +980,7 @@ listOf("hour", "minute").flatMap { row ->
                 text = "—— $title ——"
                 textSize = 12f
                 setTextColor(resolveSecondaryText())
-                setPadding(0, dp(3), 0, 0)
+                setPadding(0, dp(1), 0, 0)
             })
             addNumber("${title}智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
             addNumber("${title}上下留白", "digital_clock_${row}_smart_vertical_padding", 0, 25, 0, "%")
@@ -1000,10 +996,10 @@ listOf("hour", "minute").flatMap { row ->
             text = "保存智能层设置"
             textSize = 12f
             isAllCaps = false
-            minHeight = dp(34)
+            minHeight = dp(28)
             setPadding(dp(8), 0, dp(8), 0)
         }
-        panel.addView(save, LinearLayout.LayoutParams(-1, dp(36)).apply { topMargin = dp(3) })
+        panel.addView(save, LinearLayout.LayoutParams(-1, dp(30)).apply { topMargin = dp(1) })
         save.setOnClickListener {
             bars.forEach { (key, bar, min) -> store.edit().putInt(key, bar.progress + min).apply() }
             updateWidget()
