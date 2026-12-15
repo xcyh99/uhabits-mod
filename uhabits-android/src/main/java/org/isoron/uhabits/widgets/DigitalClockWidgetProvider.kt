@@ -41,13 +41,16 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
         }
         private fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val digitFontFamily = if (prefs.getString("digital_clock_font_family", "default") == "roboto_light") "sans-serif-light" else "sans-serif"
+            val smartLayout = prefs.getInt("digital_clock_layout_mode", 0) == 1
+            val layerFontKey = if (smartLayout) "digital_clock_smart_font_family" else "digital_clock_native_font_family"
+            // Legacy shared preference is a fallback for existing installations.
+            val savedFont = prefs.getString(layerFontKey, prefs.getString("digital_clock_font_family", "default"))
+            val digitFontFamily = if (savedFont == "roboto_light") "sans-serif-light" else "sans-serif"
             val layoutId = if (digitFontFamily == "sans-serif-light") R.layout.widget_digital_clock_roboto_light else R.layout.widget_digital_clock
             val views = RemoteViews(context.packageName, layoutId)
             val rowBorderEnabled = prefs.getBoolean("digital_clock_row_border_enabled", true)
             // 116.3: the existing layout-mode preference now selects the two independent
             // rendering layers. 0 keeps the legacy native layout; 1 uses smart fitting.
-            val smartLayout = prefs.getInt("digital_clock_layout_mode", 0) == 1
             // Smart layer explicitly keeps each time field on one horizontal line.
             // Native rendering and its legacy transforms remain untouched.
             if (smartLayout) {
