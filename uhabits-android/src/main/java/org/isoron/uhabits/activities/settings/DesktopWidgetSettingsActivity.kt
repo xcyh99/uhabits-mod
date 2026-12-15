@@ -968,7 +968,7 @@ listOf("hour", "minute").flatMap { row ->
             addSlider("字体大小", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize), { "$it sp" }) {
                 store.edit().putInt("digital_clock_${row}_smart_size", it).apply()
             }
-            addSlider("横向比例", 50, 500, store.getInt("digital_clock_${row}_smart_width_scale", 100), { "$it%" }) {
+            addSlider("横向比例", 50, 500, store.getInt("digital_clock_${row}_smart_width_scale", 500), { "$it%" }) {
                 store.edit().putInt("digital_clock_${row}_smart_width_scale", it).apply()
             }
             addSlider("上下空间留白", -30, 30, store.getInt("digital_clock_${row}_smart_vertical_padding", 0), { "${it}%" }) {
