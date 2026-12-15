@@ -158,6 +158,7 @@ on:
       - 117.3-shortcut-clock-spacing-and-smart-padding
       - 117.4-clock-font-independence-and-dropdown-sections
       - 117.5-digital-clock-smart-full-bleed-fit
+      - 117.6-digital-clock-width-scale-control
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -439,6 +440,7 @@ jobs:
             117.3-shortcut-clock-spacing-and-smart-padding) OUTPUT_NAME="ShiziHabits-117.3.apk" ;;
             117.4-clock-font-independence-and-dropdown-sections) OUTPUT_NAME="ShiziHabits-117.4.apk" ;;
             117.5-digital-clock-smart-full-bleed-fit) OUTPUT_NAME="ShiziHabits-117.5.apk" ;;
+            117.6-digital-clock-width-scale-control) OUTPUT_NAME="ShiziHabits-117.6.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
