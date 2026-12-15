@@ -91,6 +91,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
     // Full-screen negative side padding expands by its actual dp amount, not to the full viewport.
     var boundedHorizontalPaddingExpansionOverride: Boolean = false
     var letterSpacingOverride: Float? = null
+    // Dedicated clock/fullscreen mode: render only numeric ink, without title/footer layout.
+    var digitOnlyLayoutOverride: Boolean = false
+    // Positive dp reserves space above/below digits; negative dp lets the fitted glyph grow.
+    var numberVerticalPaddingOverride: Float? = null
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
@@ -159,7 +163,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
 
         titlePaint.color = activeColor
         labelPaint.color = footerColor
-        val verticalGap = 0.5f * density
+        val verticalGap = if (digitOnlyLayoutOverride) 0f else 0.5f * density
         val spacingPreferences =
             androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val upperSpacingRatio = (upperSpacingRatioOverride
@@ -173,6 +177,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             titleBounds: android.graphics.Rect,
             footerBounds: android.graphics.Rect
         ): Pair<Float, Float> {
+            if (digitOnlyLayoutOverride) return Pair(0f, 0f)
             val freeHeight = (
                 height - titleBounds.height() - footerBounds.height() - 2f * verticalGap
             ).coerceAtLeast(1f)
@@ -208,7 +213,10 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             ?: spacingPreferences.getFloat(digitSpacingWeightPreferenceKey, 1f))
             .coerceIn(-0.2f, 1f)
         fun fitNumberSize(rowHeight: Float): Float {
-            val safeInkHeight = (rowHeight - 4f * density).coerceAtLeast(1f)
+            val verticalInset = if (digitOnlyLayoutOverride) {
+                (numberVerticalPaddingOverride ?: 0f).coerceIn(-12f, 12f) * density
+            } else 2f * density
+            val safeInkHeight = (rowHeight - 2f * verticalInset).coerceAtLeast(1f)
             var low = 1f
             var high = (safeInkHeight * 3f).coerceAtLeast(2f)
             repeat(24) {
@@ -227,8 +235,8 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
             val footerBounds = android.graphics.Rect()
             titlePaint.getTextBounds(title, 0, title.length, titleBounds)
             labelPaint.getTextBounds(footerText, 0, footerText.length, footerBounds)
-            val titleBaseline = -titleBounds.top.toFloat()
-            val labelBaseline = height - footerBounds.bottom.toFloat()
+            val titleBaseline = if (digitOnlyLayoutOverride) 0f else -titleBounds.top.toFloat()
+            val labelBaseline = if (digitOnlyLayoutOverride) height.toFloat() else height - footerBounds.bottom.toFloat()
             val titleInkBottom = titleBaseline + titleBounds.bottom
             val footerInkTop = labelBaseline + footerBounds.top
             val gaps = spacingGaps(titleBounds, footerBounds)
@@ -267,7 +275,7 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         val availableNumberHeight = (numberBottomLimit - numberTopLimit).coerceAtLeast(1f)
         numberSize = fitNumberSize(availableNumberHeight)
 
-        canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
+        if (!digitOnlyLayoutOverride) canvas.drawText(title, width / 2f, titleBaseline, titlePaint)
         // Keep each digit at the same natural width regardless of digit count.
         // Only the final safety-fit below may uniformly scale the whole number if it cannot fit.
         // Preserve the user's independent glyph-width setting.
@@ -427,6 +435,6 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
                 digitGaps.getOrElse(index) { 0f }
         }
         canvas.restore()
-        canvas.drawText(footerText, width / 2f, labelBaseline, labelPaint)
+        if (!digitOnlyLayoutOverride) canvas.drawText(footerText, width / 2f, labelBaseline, labelPaint)
     }
 }
