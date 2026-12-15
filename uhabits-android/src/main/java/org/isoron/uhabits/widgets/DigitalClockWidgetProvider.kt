@@ -107,11 +107,12 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 }
                 val fallbackPadding = prefs.getInt("digital_clock_smart_horizontal_padding", 0)
                 val sidePaddingDp = prefs.getInt("digital_clock_${rowKey}_smart_horizontal_padding", fallbackPadding).coerceIn(-20, 20)
-                val availablePx = (widthDp - sidePaddingDp * 2).coerceAtLeast(48) * density
+                // Reserve a small safety margin inside the measured widget width.
+                // AppWidget OPTION_APPWIDGET_MIN_WIDTH can be a little wider than the
+                // actual host viewport on some launchers, so never stretch past natural width.
+                val availablePx = (widthDp - sidePaddingDp * 2 - 4).coerceAtLeast(48) * density
                 val naturalPx = paint.measureText("88").coerceAtLeast(1f)
-                // Smart fitting may shrink digits to fit, but must not stretch them wider
-                // than their natural glyph proportions (the old behavior made them look flat).
-                val fitScale = (availablePx / naturalPx).coerceIn(0.01f, 1.35f)
+                val fitScale = (availablePx / naturalPx).coerceIn(0.01f, 1f)
                 val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
                 // User width ratio may make the text narrower, but can never defeat auto-fit.
                 return (fitScale * userScale).coerceIn(0.01f, fitScale)
@@ -222,9 +223,10 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                             0
                         ).coerceIn(0, 25) / 100f * density).roundToInt()
                     } else 0
+                    val horizontalSafetyInset = if (smartLayout && index < 2) (2f * density).roundToInt() else 0
                     views.setViewPadding(
-                        viewId, 0, offsetTopPadding + smartVerticalPadding,
-                        0, offsetBottomPadding + smartVerticalPadding
+                        viewId, horizontalSafetyInset, offsetTopPadding + smartVerticalPadding,
+                        horizontalSafetyInset, offsetBottomPadding + smartVerticalPadding
                     )
                 } else if (android.os.Build.VERSION.SDK_INT >= 31) {
                     views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
