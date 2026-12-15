@@ -230,8 +230,12 @@ class CounterActivity : Activity() {
             canvas.drawCircle(cx, cy, r - 20f, p); p.shader = null
             p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = Color.argb(160, 255, 255, 255)
             canvas.drawCircle(cx, cy, r - 24f, p); p.style = Paint.Style.FILL
-            p.shader = LinearGradient(cx - 100f, cy - 230f, cx + 120f, cy + 100f, intArrayOf(Color.argb(if (pressed) 45 else 125, 255, 255, 255), Color.argb(0, 255, 255, 255)), null, Shader.TileMode.CLAMP)
-            canvas.drawOval(RectF(cx - 175f, cy - 230f, cx + 190f, cy + 40f), p)
+            // Use a circular specular highlight. An oval highlight made the round
+            // button look like an elliptical button even though its body was circular.
+            p.shader = RadialGradient(cx - 82f, cy - 132f, 128f,
+                intArrayOf(Color.argb(if (pressed) 42 else 92, 255, 255, 255), Color.argb(0, 255, 255, 255)),
+                null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx - 82f, cy - 132f, 128f, p)
             p.shader = null
         }
 
@@ -242,26 +246,41 @@ class CounterActivity : Activity() {
             drawSmallButton(canvas, 592f, 1350f, 45f, Color.rgb(20, 20, 20), "♧")
         }
 
+        private fun insideCircle(x: Float, y: Float, cx: Float, cy: Float, radius: Float): Boolean {
+            val dx = x - cx
+            val dy = y - cy
+            return dx * dx + dy * dy <= radius * radius
+        }
+
         override fun onTouchEvent(event: MotionEvent): Boolean {
             val scale = min(width / 740f, height / 1920f)
             val offsetX = (width - 740f * scale) / 2f
             val offsetY = (height - 1920f * scale) / 2f
             val x = (event.x - offsetX) / scale
             val y = (event.y - offsetY) / scale
+            val onMainButton = insideCircle(x, y, 370f, 930f, 250f)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    pressed = x in 80f..660f && y in 650f..1205f
+                    pressed = onMainButton
                     invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val nextPressed = onMainButton
+                    if (pressed != nextPressed) {
+                        pressed = nextPressed
+                        invalidate()
+                    }
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
                     val wasPressed = pressed
                     pressed = false
                     invalidate()
-                    if (wasPressed && x in 80f..660f && y in 650f..1205f) increment()
-                    else if (x in 65f..175f && y in 185f..300f) decrement()
-                    else if (x in 315f..425f && y in 175f..285f) reset()
-                    else if (x in 245f..345f && y in 1295f..1405f) changeTheme()
+                    if (wasPressed && onMainButton) increment()
+                    else if (insideCircle(x, y, 118f, 243f, 32f)) decrement()
+                    else if (insideCircle(x, y, 370f, 230f, 49f)) reset()
+                    else if (insideCircle(x, y, 296f, 1350f, 49f)) changeTheme()
                     else if (x in 30f..710f && y in 85f..180f) editTitle()
                     return true
                 }
