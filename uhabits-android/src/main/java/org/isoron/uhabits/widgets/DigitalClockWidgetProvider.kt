@@ -53,8 +53,6 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             if (smartLayout) {
                 views.setBoolean(R.id.digital_clock_time, "setSingleLine", true)
                 views.setBoolean(R.id.digital_clock_minute, "setSingleLine", true)
-                views.setInt(R.id.digital_clock_time, "setMaxLines", 1)
-                views.setInt(R.id.digital_clock_minute, "setMaxLines", 1)
             }
             val density = context.resources.displayMetrics.density
             val scaledDensity = context.resources.displayMetrics.scaledDensity
