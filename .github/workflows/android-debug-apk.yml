@@ -409,7 +409,7 @@ jobs:
             116.3-digital-clock-native-smart-layers) OUTPUT_NAME="ShiziHabits-116.3.apk" ;;
             116.4-combo-midnight-refresh-reliability) OUTPUT_NAME="ShiziHabits-116.4.apk" ;;
             116.5-click-counter) OUTPUT_NAME="ShiziHabits-116.5.apk" ;;
-            116.6-original-counter) OUTPUT_NAME="ShiziHabits-116.6.apk" ;;
+            116.6-original-counter) OUTPUT_NAME="ShiziHabits-116.7.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
