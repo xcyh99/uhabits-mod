@@ -250,15 +250,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         return intArrayOf(w, h, w, h)
     }
 
-    private fun getBitmapFromView(view: View): Bitmap {
-        view.invalidate()
-        val width = max(1, view.measuredWidth)
-        val height = max(1, view.measuredHeight)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        view.draw(canvas)
-        return bitmap
-    }
+    private fun getBitmapFromView(view: View): Bitmap = renderWidgetViewToBitmap(view)
 
     protected open fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val view = buildView()!!
@@ -315,4 +307,15 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
             defaultHeight
         )
     }
+}
+
+
+/** Shared RemoteViews transport used by BaseWidget and custom widget rows. */
+internal fun renderWidgetViewToBitmap(view: View): Bitmap {
+    view.invalidate()
+    val width = max(1, view.measuredWidth)
+    val height = max(1, view.measuredHeight)
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    view.draw(Canvas(bitmap))
+    return bitmap
 }
