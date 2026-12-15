@@ -712,23 +712,23 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             val verticalLabel = TextView(this).apply {
                 textSize = 12f
                 setTextColor(secondary)
-                text = String.format("数字垂直留白：%+d dp", state.getInt(verticalKey, 0).coerceIn(-12, 12))
+                text = String.format("字符垂直留白：%+d dp", state.getInt(verticalKey, 0).coerceIn(-12, 12))
             }
-            addInlineHeading("数字垂直留白", verticalLabel)
+            addInlineHeading("字符垂直留白", verticalLabel)
             val verticalSeek = SeekBar(this).apply {
                 max = 24
                 progress = state.getInt(verticalKey, 0).coerceIn(-12, 12) + 12
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val paddingDp = progress - 12
-                        verticalLabel.text = String.format("数字垂直留白：%+d dp", paddingDp)
+                        verticalLabel.text = String.format("字符垂直留白：%+d dp", paddingDp)
                         state.edit().putInt(verticalKey, paddingDp).apply()
                     }
                     override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                     override fun onStopTrackingTouch(bar: SeekBar?) = Unit
                 })
             }
-            verticalLabel.text = String.format("数字垂直留白：%+d dp", verticalSeek.progress - 12)
+            verticalLabel.text = String.format("字符垂直留白：%+d dp", verticalSeek.progress - 12)
             sectionContainer.addView(verticalSeek, LinearLayout.LayoutParams(-1, dp(24)))
             val verticalPercentLabel = TextView(this).apply {
                 textSize = 12f
