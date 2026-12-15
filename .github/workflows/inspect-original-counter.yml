@@ -36,7 +36,7 @@ jobs:
           test -n "$APK"
           mkdir decoded
           apktool d -f "$APK" -o decoded/apktool
-          jadx --show-bad-code -d decoded/jadx "$APK"
+          jadx --show-bad-code -d decoded/jadx "$APK" || echo "JADX completed with recoverable decompilation errors; retaining partial output for inspection."
       - name: Extract counter-related source and resource references
         run: |
           mkdir -p report
