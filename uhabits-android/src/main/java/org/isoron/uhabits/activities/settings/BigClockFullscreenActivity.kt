@@ -460,9 +460,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         view.setTextColor(Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
 
         val firstRow = sizeKey == KEY_FIRST_NATIVE_SIZE
-        val familyKey = if (firstRow) KEY_FIRST_FONT_FAMILY else KEY_SECOND_FONT_FAMILY
-        val weightKey = if (firstRow) KEY_FIRST_FONT_WEIGHT else KEY_SECOND_FONT_WEIGHT
-        val modeKey = if (firstRow) KEY_FIRST_WEIGHT_MODE else KEY_SECOND_WEIGHT_MODE
+        val familyKey = if (firstRow) KEY_FIRST_NATIVE_FONT_FAMILY else KEY_SECOND_NATIVE_FONT_FAMILY
+        val weightKey = if (firstRow) KEY_FIRST_NATIVE_FONT_WEIGHT else KEY_SECOND_NATIVE_FONT_WEIGHT
+        val modeKey = if (firstRow) KEY_FIRST_NATIVE_WEIGHT_MODE else KEY_SECOND_NATIVE_WEIGHT_MODE
         val spacingKey = if (firstRow) KEY_FIRST_NATIVE_LETTER_SPACING else KEY_SECOND_NATIVE_LETTER_SPACING
         applyTypeface(view, familyKey, weightKey, modeKey, 700)
         view.letterSpacing = state.getFloat(spacingKey, 0f).coerceIn(-0.5f, 0.5f)
@@ -589,7 +589,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val baseColor = state.getInt(KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         val opacity = state.getInt(KEY_THIRD_OPACITY, 100).coerceIn(0, 100)
         view.setTextColor(Color.argb(opacity * 255 / 100, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
-        applyTypeface(view, KEY_THIRD_FONT_FAMILY, KEY_THIRD_FONT_WEIGHT, KEY_THIRD_WEIGHT_MODE, 400)
+        applyTypeface(view, KEY_THIRD_NATIVE_FONT_FAMILY, KEY_THIRD_NATIVE_FONT_WEIGHT, KEY_THIRD_NATIVE_WEIGHT_MODE, 400)
         view.letterSpacing = state.getFloat(KEY_THIRD_NATIVE_LETTER_SPACING, 0f).coerceIn(-0.5f, 0.5f)
         view.outlineEnabled = state.getBoolean(KEY_THIRD_OUTLINE_ENABLED, false)
         view.outlineColor = state.getInt(KEY_THIRD_OUTLINE_COLOR, Color.WHITE)
@@ -628,19 +628,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         )
 
         val familyKey = when (rowIndex) {
-            0 -> KEY_FIRST_FONT_FAMILY
-            1 -> KEY_SECOND_FONT_FAMILY
-            else -> KEY_THIRD_FONT_FAMILY
+            0 -> KEY_FIRST_SMART_FONT_FAMILY
+            1 -> KEY_SECOND_SMART_FONT_FAMILY
+            else -> KEY_THIRD_SMART_FONT_FAMILY
         }
         val weightKey = when (rowIndex) {
-            0 -> KEY_FIRST_FONT_WEIGHT
-            1 -> KEY_SECOND_FONT_WEIGHT
-            else -> KEY_THIRD_FONT_WEIGHT
+            0 -> KEY_FIRST_SMART_FONT_WEIGHT
+            1 -> KEY_SECOND_SMART_FONT_WEIGHT
+            else -> KEY_THIRD_SMART_FONT_WEIGHT
         }
         val modeKey = when (rowIndex) {
-            0 -> KEY_FIRST_WEIGHT_MODE
-            1 -> KEY_SECOND_WEIGHT_MODE
-            else -> KEY_THIRD_WEIGHT_MODE
+            0 -> KEY_FIRST_SMART_WEIGHT_MODE
+            1 -> KEY_SECOND_SMART_WEIGHT_MODE
+            else -> KEY_THIRD_SMART_WEIGHT_MODE
         }
         view.numberTypefaceOverride = resolveTypeface(
             familyKey, weightKey, modeKey, if (rowIndex == 2) 400 else 700
