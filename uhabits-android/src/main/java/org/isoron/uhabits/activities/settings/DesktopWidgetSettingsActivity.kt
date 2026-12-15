@@ -847,32 +847,63 @@ listOf("hour", "minute").flatMap { row ->
     private fun showNativeLayerSettings() {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(2))
+        }
         panel.addView(TextView(this).apply {
-            text = "原生层完整保留旧版小时、分钟的字号、字符间距和横向变形参数。切换到智能层不会覆盖这些值。"
-            textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(10))
+            text = "原生层独立保存字号、字体、字符间距和横向变形；智能层设置不受影响。"
+            textSize = 12f
+            setTextColor(resolveSecondaryText())
+            setPadding(0, 0, 0, dp(3))
         })
+        val fontRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        fontRow.addView(TextView(this).apply {
+            text = "原生层字体"
+            textSize = 12f
+            setTextColor(resolvePrimaryText())
+        }, LinearLayout.LayoutParams(0, dp(34), 1f))
+        val fontSelector = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@DesktopWidgetSettingsActivity,
+                android.R.layout.simple_spinner_item, listOf("系统默认", "Roboto Light")).also {
+                it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            val saved = store.getString("digital_clock_native_font_family", store.getString(KEY_DIGITAL_FONT, "default"))
+            setSelection(if (saved == "roboto_light") 1 else 0)
+        }
+        fontRow.addView(fontSelector, LinearLayout.LayoutParams(dp(132), dp(34)))
+        panel.addView(fontRow)
         val specs = listOf(Triple("小时字号（sp）", KEY_HOUR_SIZE, 48f), Triple("分钟字号（sp）", KEY_MINUTE_SIZE, 48f))
         val inputs = specs.map { (label, key, defaultValue) ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(TextView(this).apply { text = label; textSize = 12f; setTextColor(resolvePrimaryText()) }, LinearLayout.LayoutParams(0, dp(34), 1f))
             val input = android.widget.EditText(this).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-                setSingleLine(true); gravity = android.view.Gravity.CENTER; setText(store.getFloat(key, defaultValue).toString())
+                setSingleLine(true); gravity = android.view.Gravity.CENTER; textSize = 13f
+                setText(store.getFloat(key, defaultValue).toString())
             }
-            row.addView(input, LinearLayout.LayoutParams(dp(90), dp(44))); panel.addView(row); key to input
+            row.addView(input, LinearLayout.LayoutParams(dp(84), dp(34)))
+            panel.addView(row)
+            key to input
         }
-        panel.addView(Button(this).apply { text = "字符间距与横向变形…"; setOnClickListener { showSpacingAndTransformSettings() } },
-            LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+        panel.addView(Button(this).apply {
+            text = "字符间距与横向变形…"
+            textSize = 12f
+            minHeight = dp(30)
+            setOnClickListener { showSpacingAndTransformSettings() }
+        }, LinearLayout.LayoutParams(-1, dp(32)).apply { topMargin = dp(2) })
         AlertDialog.Builder(this).setTitle("原生层设置").setView(panel).setNegativeButton("取消", null)
-            .setPositiveButton("保存字号") { _, _ ->
+            .setPositiveButton("保存") { _, _ ->
                 val values = inputs.map { it.first to it.second.text.toString().trim().toFloatOrNull() }
                 val invalid = values.firstOrNull { (_, value) -> value == null || value < 1f || value > 300f }
                 if (invalid != null) {
                     inputs.firstOrNull { it.first == invalid.first }?.second?.error = "请输入 1～300"
                     return@setPositiveButton
                 }
-                values.forEach { (key, value) -> store.edit().putFloat(key, value!!).apply() }
+                val editor = store.edit()
+                values.forEach { (key, value) -> editor.putFloat(key, value!!) }
+                editor.putString("digital_clock_native_font_family", if (fontSelector.selectedItemPosition == 1) "roboto_light" else "default")
+                editor.apply()
                 updateWidget()
             }.show()
     }
