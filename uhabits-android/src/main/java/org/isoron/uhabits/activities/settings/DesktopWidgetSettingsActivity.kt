@@ -382,6 +382,437 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun showBorderSettingsDialog() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(6), dp(20), dp(4))
+        }
+        panel.addView(TextView(this).apply {
+            text = "四行白边分别控制，勾选后点击保存生效。"
+            textSize = 13f
+            setTextColor(resolveSecondaryText())
+            setPadding(0, 0, 0, dp(8))
+        })
+        val defaults = store.getBoolean(KEY_ROW_BORDER_ENABLED, true)
+        val specs = listOf(
+            "小时白边" to "digital_clock_hour_border_enabled",
+            "分钟白边" to "digital_clock_minute_border_enabled",
+            "日期白边" to "digital_clock_date_border_enabled",
+            "快捷入口白边" to "digital_clock_shortcut_border_enabled"
+        )
+        val toggles = specs.map { (label, prefKey) ->
+            val toggle = android.widget.CheckBox(this).apply {
+                text = label
+                textSize = 15f
+                setTextColor(resolvePrimaryText())
+                isChecked = store.getBoolean(prefKey, defaults)
+                setPadding(0, dp(7), 0, dp(7))
+            }
+            panel.addView(toggle, LinearLayout.LayoutParams(-1, -2))
+            prefKey to toggle
+        }
+        AlertDialog.Builder(this)
+            .setTitle("白边设置")
+            .setView(panel)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存") { _, _ ->
+                val editor = store.edit()
+                toggles.forEach { (key, toggle) -> editor.putBoolean(key, toggle.isChecked) }
+                editor.apply()
+                updateWidget()
+                Toast.makeText(this, "四行白边设置已保存", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun showWidgetPreview() {
+        val previewLayout = if (store.getString(KEY_DIGITAL_FONT, "default") == "roboto_light") R.layout.widget_digital_clock_roboto_light else R.layout.widget_digital_clock
+        val preview = LayoutInflater.from(this).inflate(previewLayout, null, false)
+        preview.findViewById<TextView>(R.id.digital_clock_time).apply {
+            textSize = store.getFloat(KEY_HOUR_SIZE, 48f)
+            setTextColor(store.getInt(KEY_HOUR_COLOR, store.getInt(KEY_TIME_COLOR, Color.WHITE)))
+        }
+        preview.findViewById<TextView>(R.id.digital_clock_minute).apply {
+            textSize = store.getFloat(KEY_MINUTE_SIZE, 48f)
+            setTextColor(store.getInt(KEY_MINUTE_COLOR, store.getInt(KEY_TIME_COLOR, Color.WHITE)))
+        }
+        listOf(
+            Triple(R.id.digital_clock_time, "hour", -0.04f),
+            Triple(R.id.digital_clock_minute, "minute", -0.04f),
+            Triple(R.id.digital_clock_date, "date", -0.04f)
+        ).forEach { (id, rowKey, defaultSpacing) ->
+            val spacing = store.getFloat("digital_clock_${rowKey}_letter_spacing", defaultSpacing)
+            val enabled = store.getBoolean("digital_clock_${rowKey}_transform_enabled", false)
+            val scale = if (enabled) store.getFloat("digital_clock_${rowKey}_horizontal_scale", 0.90f) else 1f
+            preview.findViewById<TextView>(id).apply {
+                letterSpacing = spacing
+                scaleX = scale
+            }
+        }
+        val previewBorderDefaults = store.getBoolean(KEY_ROW_BORDER_ENABLED, true)
+        val previewBorderRows = listOf(
+            R.id.digital_clock_time to "digital_clock_hour_border_enabled",
+            R.id.digital_clock_minute to "digital_clock_minute_border_enabled",
+            R.id.digital_clock_date to "digital_clock_date_border_enabled",
+            R.id.digital_clock_shortcut_row to "digital_clock_shortcut_border_enabled"
+        )
+        previewBorderRows.forEach { (id, prefKey) ->
+            val enabled = store.getBoolean(prefKey, previewBorderDefaults)
+            preview.findViewById<android.view.View>(id).setBackgroundResource(if (enabled) R.drawable.digital_clock_row_border else android.R.color.transparent)
+        }
+        preview.findViewById<android.widget.TextClock>(R.id.digital_clock_date).apply {
+            textSize = store.getFloat(KEY_DATE_SIZE, 15f)
+            setTextColor(store.getInt(KEY_DATE_COLOR, Color.LTGRAY))
+            val format = store.getString(KEY_DATE_FORMAT, "M月d日  EEEE")
+            format12Hour = format
+            format24Hour = format
+        }
+        listOf(
+            R.id.digital_clock_time to "digital_clock_hour_offset_y",
+            R.id.digital_clock_minute to "digital_clock_minute_offset_y",
+            R.id.digital_clock_date to "digital_clock_date_offset_y",
+            R.id.digital_clock_shortcut_row to "digital_clock_shortcut_offset_y"
+        ).forEach { (viewId, prefKey) ->
+            preview.findViewById<android.view.View>(viewId).translationY =
+                store.getInt(prefKey, 0).coerceIn(-40, 40) * resources.displayMetrics.density
+        }
+        AlertDialog.Builder(this)
+            .setTitle("数字时钟组件预览")
+            .setView(preview)
+            .setPositiveButton("关闭", null)
+            .show()
+    }
+
+    private fun confirmReset() {
+        AlertDialog.Builder(this)
+            .setTitle("恢复数字时钟默认设置")
+            .setMessage("将清除时间、日期星期和四个快捷入口的自定义点击目标，恢复默认行为。不会影响其他组件或参数中心。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("恢复默认") { _, _ ->
+                slots.forEach { store.edit().remove(key(it.key)).apply() }
+                store.edit().remove("digital_clock_target_time").apply()
+                val resetKeys = listOf(KEY_HOUR_SIZE, KEY_MINUTE_SIZE, KEY_DATE_SIZE, KEY_TIME_COLOR, KEY_HOUR_COLOR, KEY_MINUTE_COLOR, KEY_DATE_COLOR, KEY_DATE_FORMAT,
+                    KEY_TIME_MODE, KEY_BG_COLOR, KEY_BG_ALPHA, KEY_SHORTCUT_COUNT,
+                    KEY_HOUR_HEIGHT, KEY_MINUTE_HEIGHT, KEY_DATE_HEIGHT, KEY_SHORTCUT_HEIGHT, KEY_HOUR_WEIGHT, KEY_MINUTE_WEIGHT, KEY_DATE_WEIGHT, KEY_SHORTCUT_WEIGHT,
+                    "digital_clock_letter_spacing", "digital_clock_transform_enabled", "digital_clock_horizontal_scale",
+                    "digital_clock_hour_offset_y", "digital_clock_minute_offset_y", "digital_clock_date_offset_y", "digital_clock_shortcut_offset_y",
+                    KEY_LAYOUT_MODE, KEY_KEEP_DIGIT_RATIO, KEY_DIGITAL_FONT) +
+                    listOf("hour", "minute", "date").flatMap { row ->
+                        listOf("digital_clock_${row}_letter_spacing", "digital_clock_${row}_transform_enabled", "digital_clock_${row}_horizontal_scale")
+                    } +
+listOf("hour", "minute").flatMap { row ->
+                        listOf("smart_size", "smart_vertical_padding", "smart_spacing_weight", "smart_character_spacing", "smart_width_scale").map { suffix -> "digital_clock_${row}_${suffix}" }
+                    } + listOf("digital_clock_smart_horizontal_padding", "digital_clock_hour_smart_horizontal_padding")
+                resetKeys.forEach { store.edit().remove(it).apply() }
+                updateWidget()
+                render()
+                Toast.makeText(this, "数字时钟设置已恢复默认", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun chooseTarget(slot: Slot) {
+        FeatureShortcutPicker.show(
+            context = this,
+            title = "设置" + slot.title + "的点击目标",
+            entries = FeatureShortcutCatalog.getSelectedEntries(this),
+            includeNone = true
+        ) { selectedKey ->
+            store.edit().putString(key(slot.key), selectedKey).apply()
+            updateWidget()
+            render()
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun targetLabel(value: String): String {
+        if (value == "none") return "不设置"
+        if (value.startsWith("feature:")) {
+            return FeatureShortcutCatalog.getCachedEntry(this, value.removePrefix("feature:"))?.name ?: "十字习惯功能"
+        }
+        if (value.startsWith("system:")) return "手机系统设置"
+        if (value.startsWith("app:")) {
+            val component = ComponentName.unflattenFromString(value.removePrefix("app:")) ?: return "手机应用"
+            return runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(component.packageName, 0)).toString() }.getOrDefault("手机应用")
+        }
+        return "未设置"
+    }
+
+    private fun pinWidget() {
+        val manager = AppWidgetManager.getInstance(this)
+        val provider = ComponentName(this, DigitalClockWidgetProvider::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported) {
+            if (!manager.requestPinAppWidget(provider, null, null)) {
+                Toast.makeText(this, "桌面未接受添加请求，请从桌面组件列表中添加数字时钟。", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            Toast.makeText(this, "请长按桌面空白处，在组件列表中添加十字习惯数字时钟。", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun updateWidget() {
+        val manager = AppWidgetManager.getInstance(this)
+        val ids = manager.getAppWidgetIds(ComponentName(this, DigitalClockWidgetProvider::class.java))
+        if (ids.isNotEmpty()) DigitalClockWidgetProvider.updateAll(this, manager, ids)
+    }
+
+
+
+    private fun showSizeSettings() {
+        val items = arrayOf("小时字号", "分钟字号", "日期星期字号")
+        AlertDialog.Builder(this).setTitle("字号设置")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> chooseSize("小时字号", KEY_HOUR_SIZE, 48f)
+                    1 -> chooseSize("分钟字号", KEY_MINUTE_SIZE, 48f)
+                    2 -> chooseSize("日期星期字号", KEY_DATE_SIZE, 15f)
+                }
+            }.setNegativeButton("关闭", null).show()
+    }
+
+    private fun showColorSettings() {
+        val items = arrayOf("小时数字颜色", "分钟数字颜色", "日期星期颜色")
+        AlertDialog.Builder(this).setTitle("颜色设置")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> chooseColor("小时数字颜色", KEY_HOUR_COLOR, Color.WHITE)
+                    1 -> chooseColor("分钟数字颜色", KEY_MINUTE_COLOR, Color.WHITE)
+                    2 -> chooseColor("日期星期颜色", KEY_DATE_COLOR, Color.LTGRAY)
+                }
+            }.setNegativeButton("关闭", null).show()
+    }
+
+    private fun showTimeDateSettings() {
+        val items = arrayOf("日期显示格式", "时间制式")
+        AlertDialog.Builder(this).setTitle("时间与日期")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> chooseDateFormat()
+                    1 -> chooseTimeMode()
+                }
+            }.setNegativeButton("关闭", null).show()
+    }
+
+    private fun chooseSize(title: String, key: String, defaultValue: Float) {
+        val current = store.getFloat(key, defaultValue)
+        val input = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(if (current % 1f == 0f) current.toInt().toString() else current.toString())
+            setSelection(text.length)
+            hint = "输入 1～300"
+        }
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding((24 * resources.displayMetrics.density).toInt(), 0, (24 * resources.displayMetrics.density).toInt(), 0)
+            addView(input)
+            addView(android.widget.TextView(this@DesktopWidgetSettingsActivity).apply {
+                text = "直接输入字号，单位 sp；允许范围 1～300。小时和分钟分别保存、分别生效。"
+                textSize = 12f
+                setTextColor(resolveSecondaryText())
+            })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(container)
+            .setPositiveButton("应用", null)
+            .setNegativeButton("取消", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = input.text.toString().toFloatOrNull()
+                if (value == null || value !in 1f..300f) {
+                    input.error = "请输入 1～300 之间的数字"
+                    return@setOnClickListener
+                }
+                store.edit().putFloat(key, value).apply()
+                updateWidget()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun chooseColor(title: String, key: String, defaultValue: Int) {
+        val picker = org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog().apply {
+            setInitialColor(store.getInt(key, defaultValue))
+            setDialogTitle(title)
+            setListener { color ->
+                store.edit().putInt(key, color.argb).apply()
+                updateWidget()
+            }
+        }
+        picker.show(supportFragmentManager, "digital_clock_color_picker_$key")
+    }
+
+    private fun chooseDateFormat() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val current = store.getString(KEY_DATE_FORMAT, "M月d日  EEEE") ?: "M月d日  EEEE"
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(4), dp(22), dp(4))
+        }
+        val input = android.widget.EditText(this).apply {
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            hint = "例如：M/d（EEE）"
+            setText(current)
+            setSelection(text.length)
+            textSize = 16f
+        }
+        container.addView(TextView(this).apply {
+            text = "日期格式代码"
+            textSize = 13f
+            setTextColor(resolveSecondaryText())
+            setPadding(0, dp(4), 0, dp(4))
+        })
+        container.addView(input, LinearLayout.LayoutParams(-1, -2))
+
+        container.addView(TextView(this).apply {
+            text = "实时预览（按手机当前日期和语言显示）"
+            textSize = 12f
+            setTextColor(resolveSecondaryText())
+            setPadding(0, dp(12), 0, dp(3))
+        })
+        val preview = android.widget.TextClock(this).apply {
+            textSize = 22f
+            setTextColor(resolvePrimaryText())
+            format12Hour = current
+            format24Hour = current
+            setPadding(0, dp(3), 0, dp(8))
+        }
+        val previewStatus = TextView(this).apply {
+            textSize = 11f
+            setTextColor(resolveSecondaryText())
+        }
+        container.addView(preview)
+        container.addView(previewStatus)
+
+        fun refreshPreview(pattern: String) {
+            if (pattern.isBlank()) {
+                previewStatus.text = "格式不能为空"
+                return
+            }
+            runCatching {
+                preview.format12Hour = pattern
+                preview.format24Hour = pattern
+                previewStatus.text = "预览使用 Android 原生 TextClock 格式"
+            }.onFailure {
+                previewStatus.text = "当前格式无法预览，请检查格式代码"
+            }
+        }
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                refreshPreview(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+        container.addView(TextView(this).apply {
+            text = "原生格式代码说明"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(resolvePrimaryText())
+            setPadding(0, dp(13), 0, dp(5))
+        })
+        container.addView(TextView(this).apply {
+            text = "y / yy / yyyy：年份（两位或四位）\n" +
+                "M / MM：月份（不补零 / 补零）\n" +
+                "d / dd：日期（不补零 / 补零）\n" +
+                "EEE：星期短格式，简体中文环境通常显示“周三”\n" +
+                "EEEE：星期完整名称，通常显示“星期三”\n" +
+                "EEEEE：星期窄格式，通常显示“三”\n\n" +
+                "汉字、数字、空格、斜杠和括号可以直接组合。若要把英文字母作为普通文字显示，请用单引号括起来。星期文字会受手机系统语言影响。"
+            textSize = 12f
+            setTextColor(resolveSecondaryText())
+            setLineSpacing(dp(2).toFloat(), 1f)
+        })
+
+        container.addView(TextView(this).apply {
+            text = "常用格式（点击即可填入）"
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(resolvePrimaryText())
+            setPadding(0, dp(13), 0, dp(5))
+        })
+        val examples = listOf(
+            "月/日（短星期）" to "M/d（EEE）",
+            "月/日（窄星期）" to "M/d（EEEEE）",
+            "年月日（完整星期）" to "yyyy年M月d日 EEEE",
+            "数字日期" to "yyyy-MM-dd"
+        )
+        examples.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEach { (label, pattern) ->
+                row.addView(android.widget.Button(this).apply {
+                    text = "$label\n$pattern"
+                    textSize = 11f
+                    setOnClickListener {
+                        input.setText(pattern)
+                        input.setSelection(input.text.length)
+                    }
+                }, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    if (pair.indexOfFirst { it.second == pattern } == 0) rightMargin = dp(5) else leftMargin = dp(5)
+                })
+            }
+            if (pair.size == 1) row.addView(android.view.View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            container.addView(row)
+        }
+        refreshPreview(current)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("日期显示格式")
+            .setView(android.widget.ScrollView(this).apply { addView(container) })
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存格式", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pattern = input.text.toString()
+                if (pattern.isBlank()) {
+                    input.error = "请输入日期格式"
+                    return@setOnClickListener
+                }
+                store.edit().putString(KEY_DATE_FORMAT, pattern).apply()
+                updateWidget()
+                dialog.dismiss()
+                showTimeDateSettings()
+            }
+        }
+        dialog.show()
+    }
+
+
+    private fun chooseTimeMode() {
+        val labels = arrayOf("跟随手机系统", "12 小时制", "24 小时制")
+        val selected = store.getInt(KEY_TIME_MODE, 0).coerceIn(0, 2)
+        AlertDialog.Builder(this).setTitle("时间制式")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                store.edit().putInt(KEY_TIME_MODE, which).apply()
+                updateWidget()
+                dialog.dismiss()
+                showTimeDateSettings()
+            }.setNegativeButton("取消", null).show()
+    }
+
+    private fun chooseShortcutCount() {
+        val values = (0..8).toList()
+        val current = store.getInt(KEY_SHORTCUT_COUNT, 4).coerceIn(0, 8)
+        val labels = values.map { if (it == 0) "不显示快捷入口" else "$it 个" }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("快捷入口数量")
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                store.edit().putInt(KEY_SHORTCUT_COUNT, values[which]).apply()
+                updateWidget()
+                dialog.dismiss()
+                render()
+            }.setNegativeButton("取消", null).show()
+    }
+
+
     private fun showRowSettings() {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
