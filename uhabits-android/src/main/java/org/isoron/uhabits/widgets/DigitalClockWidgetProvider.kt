@@ -38,6 +38,33 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
         )
         fun updateAll(context: Context, manager: AppWidgetManager, ids: IntArray) {
             ids.forEach { updateWidget(context, manager, it) }
+            if (ids.isNotEmpty() && PreferenceManager.getDefaultSharedPreferences(context)
+                    .getInt("digital_clock_layout_mode", 0) == 1) {
+                scheduleNextMinute(context)
+            }
+        }
+
+        internal fun scheduleNextMinute(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            val intent = Intent(context, DigitalClockMinuteReceiver::class.java)
+                .setAction("org.isoron.uhabits.action.DIGITAL_CLOCK_MINUTE")
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (android.os.Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+            val pending = PendingIntent.getBroadcast(context, 11616, intent, flags)
+            val nextMinute = (System.currentTimeMillis() / 60_000L + 1L) * 60_000L
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    alarmManager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC, nextMinute, pending)
+                } else {
+                    alarmManager.setExact(android.app.AlarmManager.RTC, nextMinute, pending)
+                }
+            } catch (_: SecurityException) {
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    alarmManager.setAndAllowWhileIdle(android.app.AlarmManager.RTC, nextMinute, pending)
+                } else {
+                    alarmManager.set(android.app.AlarmManager.RTC, nextMinute, pending)
+                }
+            }
         }
         private fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
