@@ -283,23 +283,20 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         currentSection?.addView(modeGroup, LinearLayout.LayoutParams(-1, -2))
         addDivider()
 
-        // ② Layout and sizing
-        section("排版与尺寸", "只显示当前模式对应的排版入口")
-        actionCard("四行高度", "小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
-        if (selectedLayer == 0) {
-            actionCard("原生层排版设置", "字号、字符间距和原生横向变形") { showNativeLayerSettings() }
-        } else {
-            actionCard("智能层排版设置", "智能字号、上下留白、数字间距和字形比例") { showSmartLayerSettings() }
-        }
+        // ② Layout mode entries: keep both available regardless of active mode.
+        section("排版模式", "原生层与智能层分别设置，两个入口始终显示")
+        actionCard("原生层排版设计", "字号、字符间距和原生横向变形") { showNativeLayerSettings() }
+        actionCard("智能层排版设计", "智能字号、上下留白、数字间距和字形比例") { showSmartLayerSettings() }
 
-        // ③ Shared visual style
-        section("显示样式", "字体、白边、日期排版和垂直位置")
-        actionCard("字体与日期字号", "原生层、智能层和日期分别选择字体；日期字号独立设置") { showFontSettingsDialog() }
-        actionCard("白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
+        // ③ Shared layout and display controls.
+        section("布局与显示", "四行布局及日期显示的统一设置")
+        actionCard("四行高度", "小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
+        actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
+        actionCard("四行白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
+        actionCard("日期字体与字号", "独立选择日期字体并调整日期字号") { showFontSettingsDialog() }
         actionCard("日期排版设置", "日期星期字符间距与横向变形") {
             showRowSpacingSettings("date", "第三行 · 日期星期")
         }
-        actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
 
         // ④ Color and background
         section("颜色与背景", "集中管理组件各行颜色、底色和透明度")
