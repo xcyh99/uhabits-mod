@@ -202,14 +202,15 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(-1, dp(1)))
         }
 
-        fun actionCard(title: String, summary: String, rightText: String? = null, action: () -> Unit) {
+        fun actionCard(title: String, summary: String, rightText: String? = null, enabled: Boolean = true, action: () -> Unit) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(dp(1), dp(5), dp(1), dp(5))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { action() }
+                isClickable = enabled
+                isFocusable = enabled
+                alpha = if (enabled) 1f else 0.38f
+                if (enabled) setOnClickListener { action() }
             }
             val textColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             textColumn.addView(TextView(this).apply {
@@ -285,8 +286,16 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
 
         // ② Layout mode entries: keep both available regardless of active mode.
         section("排版模式", "原生层与智能层分别设置，两个入口始终显示")
-        actionCard("原生层排版设计", "字号、字符间距和原生横向变形") { showNativeLayerSettings() }
-        actionCard("智能层排版设计", "智能字号、上下留白、数字间距和字形比例") { showSmartLayerSettings() }
+        actionCard(
+            "原生层排版设计",
+            if (selectedLayer == 0) "当前模式 · 点击进入设置" else "当前未启用 · 暂不可进入设置",
+            enabled = selectedLayer == 0
+        ) { showNativeLayerSettings() }
+        actionCard(
+            "智能层排版设计",
+            if (selectedLayer == 1) "当前模式 · 点击进入设置" else "当前未启用 · 暂不可进入设置",
+            enabled = selectedLayer == 1
+        ) { showSmartLayerSettings() }
 
         // ③ Shared layout and display controls.
         section("布局与显示", "四行布局及日期显示的统一设置")
