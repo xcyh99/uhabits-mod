@@ -178,14 +178,27 @@ class CounterActivity : Activity() {
         }
 
         private fun drawSmallButton(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, symbol: String, active: Boolean = false) {
+            // Keep every small control in the same light visual language:
+            // soft fill and a gentle highlight, without a dark outer rim or hard stroke.
             p.shader = null
-            p.setShadowLayer(3f, 0f, 2f, Color.argb(55, 0, 0, 0))
+            p.setShadowLayer(2f, 0f, 1f, Color.argb(28, 0, 0, 0))
             p.color = color
             canvas.drawCircle(cx, cy, radius, p)
             p.clearShadowLayer()
-            p.shader = RadialGradient(cx - radius * .35f, cy - radius * .48f, radius * 1.7f,
-                intArrayOf(if (active) color else Color.WHITE, color, Color.rgb(65, 35, 15)), null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, radius, p); p.shader = null
+            val edge = Color.rgb(
+                (Color.red(color) * .84f).toInt(),
+                (Color.green(color) * .84f).toInt(),
+                (Color.blue(color) * .84f).toInt()
+            )
+            val highlight = if (active) color else Color.rgb(
+                min(255, Color.red(color) + 42),
+                min(255, Color.green(color) + 42),
+                min(255, Color.blue(color) + 42)
+            )
+            p.shader = RadialGradient(cx - radius * .35f, cy - radius * .48f, radius * 1.55f,
+                intArrayOf(highlight, color, edge), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, radius, p)
+            p.shader = null
             text(canvas, symbol, cx, cy + radius * .32f, radius * 1.05f, Color.WHITE, true)
         }
 
