@@ -248,11 +248,13 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             addDivider()
         }
 
-        // ① Widget actions and layout layer
-        section("组件与模式", "添加、预览，以及选择数字排版方式")
+        // ① Widget actions
+        section("组件", "添加或预览数字时钟组件")
         actionCard("添加到桌面", "将数字时钟组件添加到手机桌面") { pinWidget() }
         actionCard("预览效果", "查看当前设置，不会修改参数") { showWidgetPreview() }
 
+        // ② Layout mode selection and the matching design entries belong together.
+        section("排版模式", "先选择当前使用的排版，再进入对应设计")
         val modeGroup = android.widget.RadioGroup(this).apply {
             orientation = android.widget.RadioGroup.HORIZONTAL
             setPadding(dp(5), dp(1), dp(5), dp(1))
@@ -283,9 +285,6 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         }
         currentSection?.addView(modeGroup, LinearLayout.LayoutParams(-1, -2))
         addDivider()
-
-        // ② Layout mode entries: keep both available regardless of active mode.
-        section("排版模式", "原生层与智能层分别设置，两个入口始终显示")
         actionCard(
             "原生层排版设计",
             if (selectedLayer == 0) "当前模式 · 点击进入设置" else "当前未启用 · 暂不可进入设置",
@@ -302,7 +301,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         actionCard("四行高度", "小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
         actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
         actionCard("四行白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
-        actionCard("日期字体与字号", "独立选择日期字体并调整日期字号") { showFontSettingsDialog() }
+        actionCard("字体与日期字号", "分别设置原生层、智能层字体和日期字号") { showFontSettingsDialog() }
         actionCard("日期排版设置", "日期星期字符间距与横向变形") {
             showRowSpacingSettings("date", "第三行 · 日期星期")
         }
@@ -989,14 +988,15 @@ listOf("hour", "minute").flatMap { row ->
                 setPadding(0, dp(1), 0, 0)
             })
             addNumber("${title}智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
+            // Keep the two viewport-padding controls adjacent: vertical then horizontal.
             addNumber("${title}上下留白", "digital_clock_${row}_smart_vertical_padding", 0, 25, 0, "%")
+            val paddingKey = if (row == "hour") "digital_clock_hour_smart_horizontal_padding" else "digital_clock_smart_horizontal_padding"
+            addNumber("${title}左右留白", paddingKey, -20, 20,
+                store.getInt(paddingKey, store.getInt("digital_clock_smart_horizontal_padding", 0)), " dp")
             addNumber("${title}数字间距权重", "digital_clock_${row}_smart_spacing_weight", -20, 100, 100, "%")
             addNumber("${title}数字间距", "digital_clock_${row}_smart_character_spacing", -50, 50, 0, "",
                 displayValue = { String.format(java.util.Locale.US, "%.2f em", it / 100f) })
             addNumber("${title}字形横向比例", "digital_clock_${row}_smart_width_scale", 50, 500, 100, "%")
-            val paddingKey = if (row == "hour") "digital_clock_hour_smart_horizontal_padding" else "digital_clock_smart_horizontal_padding"
-            addNumber("${title}左右留白", paddingKey, -20, 20,
-                store.getInt(paddingKey, store.getInt("digital_clock_smart_horizontal_padding", 0)), " dp")
         }
         val save = Button(this).apply {
             text = "保存智能层设置"
