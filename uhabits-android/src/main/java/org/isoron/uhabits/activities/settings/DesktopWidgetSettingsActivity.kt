@@ -294,7 +294,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
 
         // ③ Shared visual style
         section("显示样式", "字体、白边、日期排版和垂直位置")
-        actionCard("字体与日期字号", "数字字体家族共用；日期字号保持原设置") { showFontSettingsDialog() }
+        actionCard("日期字号", "单独调整日期和星期文字大小") { showDateSizeSettingsDialog() }
         actionCard("白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
         actionCard("日期排版设置", "日期星期字符间距与横向变形") {
             showRowSpacingSettings("date", "第三行 · 日期星期")
@@ -340,88 +340,42 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         })
     }
 
-    private fun showFontSettingsDialog() {
+    private fun showDateSizeSettingsDialog() {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
-        }
-        panel.addView(TextView(this).apply {
-            text = "数字字体家族由原生层和智能层共用；小时、分钟字号分别保存在各自排版层，日期字号保持原设置。"
-            textSize = 13f
-            setTextColor(resolveSecondaryText())
-            setPadding(0, 0, 0, dp(10))
-        })
-        panel.addView(TextView(this).apply {
-            text = "数字字体（仅影响小时和分钟）"
+        val input = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true)
+            setText(store.getFloat(KEY_DATE_SIZE, 15f).let { if (it % 1f == 0f) it.toInt().toString() else it.toString() })
+            gravity = android.view.Gravity.CENTER
             textSize = 14f
-            setTextColor(resolvePrimaryText())
-            setPadding(0, dp(4), 0, dp(4))
-        })
-        val fontSelector = android.widget.Spinner(this).apply {
-            val adapter = android.widget.ArrayAdapter(
-                this@DesktopWidgetSettingsActivity,
-                android.R.layout.simple_spinner_item,
-                listOf("系统默认", "Roboto Light")
-            )
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            this.adapter = adapter
-            setSelection(if (store.getString(KEY_DIGITAL_FONT, "default") == "roboto_light") 1 else 0)
+            setSelectAllOnFocus(true)
         }
-        panel.addView(fontSelector, LinearLayout.LayoutParams(-1, dp(48)))
-        val specs = listOf(
-            Triple("日期字号", KEY_DATE_SIZE, 15f)
-        )
-        val inputs = specs.map { (label, prefKey, defaultValue) ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, dp(5), 0, dp(5))
-            }
-            row.addView(TextView(this).apply {
-                text = label
-                textSize = 14f
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+            addView(TextView(this@DesktopWidgetSettingsActivity).apply {
+                text = "日期字号（sp）"
+                textSize = 13f
                 setTextColor(resolvePrimaryText())
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            val input = android.widget.EditText(this).apply {
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-                setSingleLine(true)
-                setText(store.getFloat(prefKey, defaultValue).let {
-                    if (it % 1f == 0f) it.toInt().toString() else it.toString()
-                })
-                gravity = android.view.Gravity.CENTER
-                textSize = 15f
-                setSelectAllOnFocus(true)
-            }
-            row.addView(input, LinearLayout.LayoutParams(dp(92), dp(46)))
-            panel.addView(row, LinearLayout.LayoutParams(-1, -2))
-            prefKey to input
+            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            addView(input, LinearLayout.LayoutParams(dp(88), dp(38)))
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("字体设置")
+        AlertDialog.Builder(this)
+            .setTitle("日期字号")
             .setView(panel)
             .setNegativeButton("取消", null)
-            .setPositiveButton("应用字号", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val values = inputs.map { (key, input) -> key to input.text.toString().trim().toFloatOrNull() }
-                val invalid = values.firstOrNull { (_, value) -> value == null || value !in 1f..300f }
-                if (invalid != null) {
-                    inputs.firstOrNull { it.first == invalid.first }?.second?.error = "请输入 1～300"
-                    return@setOnClickListener
+            .setPositiveButton("保存") { _, _ ->
+                val value = input.text.toString().trim().toFloatOrNull()
+                if (value == null || value !in 1f..300f) {
+                    input.error = "请输入 1～300"
+                    return@setPositiveButton
                 }
-                val editor = store.edit()
-                values.forEach { (key, value) -> editor.putFloat(key, value!!) }
-                editor.putString(KEY_DIGITAL_FONT, if (fontSelector.selectedItemPosition == 1) "roboto_light" else "default")
-                editor.apply()
+                store.edit().putFloat(KEY_DATE_SIZE, value).apply()
                 updateWidget()
-                dialog.dismiss()
-                Toast.makeText(this, "数字字体与字号已保存", Toast.LENGTH_SHORT).show()
             }
-        }
-        dialog.show()
+            .show()
     }
 
     private fun showBorderSettingsDialog() {
