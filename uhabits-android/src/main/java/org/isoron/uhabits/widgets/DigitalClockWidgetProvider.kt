@@ -263,7 +263,9 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         ).coerceIn(-30, 30) / 100f
                         upperSpacingRatioOverride = 0f
                         lowerSpacingRatioOverride = 0f
-                        numberSizeLimitOverride = sizes[index] * scaledDensity
+                        // Smart clock digits must use the whole row height; the old 48sp ceiling
+                        // left large unused margins even when vertical padding was negative.
+                        numberSizeLimitOverride = null
                         numberTypefaceOverride = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
                         digitSpacingWeightOverride = 0f
                         digitWidthScaleOverride = widthScale
