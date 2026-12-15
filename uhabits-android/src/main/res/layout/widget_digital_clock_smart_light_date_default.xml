@@ -14,7 +14,6 @@
         android:id="@+id/digital_clock_time"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
         android:scaleType="fitXY"
         android:contentDescription="小时" />
     <TextView
@@ -25,7 +24,6 @@
         android:id="@+id/digital_clock_minute"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
         android:scaleType="fitXY"
         android:contentDescription="分钟" />
     <TextView
