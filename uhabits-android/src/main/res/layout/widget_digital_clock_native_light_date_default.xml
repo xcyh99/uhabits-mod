@@ -36,7 +36,7 @@
         android:format24Hour="mm"
         android:textColor="#FFFFFFFF"
         android:textSize="48sp"
-        android:fontFamily="sans-serif"
+        android:fontFamily="sans-serif-light"
         android:maxLines="1" />
     <TextView
         android:id="@+id/digital_clock_gap2"
