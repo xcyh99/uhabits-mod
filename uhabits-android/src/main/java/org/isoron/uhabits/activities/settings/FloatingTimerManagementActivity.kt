@@ -361,7 +361,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             val statusView = TextView(this).apply {
                 text = if (visibleState) "显示中" else "未显示"
                 textSize = 12f
-                setTextColor(secondary())
+                setTextColor(if (visibleState) Color.rgb(76, 175, 80) else secondary())
                 setPadding(dp(3), 0, dp(5), 0)
             }
             itemHeader.addView(statusView)
@@ -371,6 +371,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 visibleState = !visibleState
                 multi.edit().putBoolean(key(id, "visible"), visibleState).apply()
                 statusView.text = if (visibleState) "显示中" else "未显示"
+                statusView.setTextColor(if (visibleState) Color.rgb(76, 175, 80) else secondary())
                 visibilityButton.text = if (visibleState) "隐藏" else "显示"
             }
             itemHeader.addView(TextView(this).apply {
