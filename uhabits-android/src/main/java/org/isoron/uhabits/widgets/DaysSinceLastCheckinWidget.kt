@@ -278,17 +278,18 @@ internal class DaysSinceLastCheckinView(context: Context) : View(context) {
         numberPaint.textScaleX = initialDigitWidthScale
         outlinePaint.textScaleX = initialDigitWidthScale
         numberPaint.textSize = numberSize
+        // All day-count variants (elapsed, countdown and unmarked) route
+        // glyph measurement and spacing through the same shared numeric core.
         fun measureGlyphWidths(): List<Float> =
-            number.map { numberPaint.measureText(it.toString()) }
+            SharedDigitLayout.calculateVariableLayout(
+                numberPaint, number, digitSpacingDp, digitSpacingWeight, density,
+                letterSpacingOverride ?: 0f
+            ).glyphWidths
         fun calculateDigitGaps(widths: List<Float>): List<Float> =
-            (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
-                val baseGap = if (digitSpacingWeight >= 0f) {
-                    digitSpacingDp * digitSpacingWeight * density
-                } else {
-                    -((widths[index] + widths[index + 1]) / 2f) * -digitSpacingWeight
-                }
-                baseGap + (letterSpacingOverride ?: 0f) * numberPaint.textSize * numberPaint.textScaleX
-            }
+            SharedDigitLayout.calculateDigitGaps(
+                numberPaint, widths, digitSpacingDp, digitSpacingWeight, density,
+                letterSpacingOverride ?: 0f
+            )
         var glyphWidths = measureGlyphWidths()
         var digitGaps = calculateDigitGaps(glyphWidths)
         var dynamicSlotWidth = 0f
