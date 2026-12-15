@@ -42,6 +42,8 @@ internal object DigitalClockSmartRenderer {
             digitWidthScaleOverride = widthScale.coerceIn(0.5f, 5f)
             horizontalPaddingOverride = 0f
             letterSpacingOverride = letterSpacingEm.coerceIn(-0.5f, 0.5f)
+            numberOutlineEnabledOverride = false
+            numberOutlineWidthOverride = 0f
             stableDigitHeightOverride = true
             stableDynamicLayoutOverride = true
         }
