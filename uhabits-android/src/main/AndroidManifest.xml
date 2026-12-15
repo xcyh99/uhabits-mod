@@ -169,7 +169,7 @@
         <activity
             android:name="org.isoron.uhabits.activities.settings.DesktopWidgetSettingsActivity"
             android:exported="false"
-            android:label="数字时钟组件设置" />
+            android:label="快捷时钟设置" />
 
         <activity
             android:name="org.isoron.uhabits.widgets.PictureWidgetRestoreActivity"
@@ -413,7 +413,7 @@
         <receiver
             android:name="org.isoron.uhabits.widgets.DigitalClockWidgetProvider"
             android:exported="true"
-            android:label="数字时钟（2×3）">
+            android:label="快捷时钟（2×3）">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="org.isoron.uhabits.action.DIGITAL_CLOCK_SMART_MINUTE_TICK" />
