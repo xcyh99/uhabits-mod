@@ -149,6 +149,7 @@ on:
       - 116.12-smart-layer-spacing-floating-clock-restore
       - 116.13-smart-layer-compact-auto-fit
       - 116.14-smart-edge-fit-independent-fonts
+      - 116.15-digital-clock-edge-fit-layout-grouping
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
