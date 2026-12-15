@@ -42,6 +42,11 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 if (!state.contains(nativeKey)) edit.putFloat(nativeKey, value)
                 if (!state.contains(smartKey)) edit.putFloat(smartKey, value)
             }
+            fun migrateString(oldKey: String, nativeKey: String, smartKey: String, defaultValue: String) {
+                val value = state.getString(oldKey, defaultValue) ?: defaultValue
+                if (!state.contains(nativeKey)) edit.putString(nativeKey, value)
+                if (!state.contains(smartKey)) edit.putString(smartKey, value)
+            }
             migrateInt(BigClockFullscreenActivity.KEY_FIRST_SIZE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, 220)
             migrateInt(BigClockFullscreenActivity.KEY_SECOND_SIZE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, 220)
             migrateInt(BigClockFullscreenActivity.KEY_THIRD_SIZE, BigClockFullscreenActivity.KEY_THIRD_NATIVE_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, 17)
@@ -51,6 +56,15 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             migrateFloat(BigClockFullscreenActivity.KEY_FIRST_LETTER_SPACING, BigClockFullscreenActivity.KEY_FIRST_NATIVE_LETTER_SPACING, BigClockFullscreenActivity.KEY_FIRST_SMART_LETTER_SPACING)
             migrateFloat(BigClockFullscreenActivity.KEY_SECOND_LETTER_SPACING, BigClockFullscreenActivity.KEY_SECOND_NATIVE_LETTER_SPACING, BigClockFullscreenActivity.KEY_SECOND_SMART_LETTER_SPACING)
             migrateFloat(BigClockFullscreenActivity.KEY_THIRD_LETTER_SPACING, BigClockFullscreenActivity.KEY_THIRD_NATIVE_LETTER_SPACING, BigClockFullscreenActivity.KEY_THIRD_SMART_LETTER_SPACING)
+            migrateString(BigClockFullscreenActivity.KEY_FIRST_FONT_FAMILY, BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_FAMILY, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_FAMILY, "sans-serif-condensed")
+            migrateInt(BigClockFullscreenActivity.KEY_FIRST_FONT_WEIGHT, BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_WEIGHT, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_WEIGHT, 700)
+            migrateInt(BigClockFullscreenActivity.KEY_FIRST_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_SMART_WEIGHT_MODE, 1)
+            migrateString(BigClockFullscreenActivity.KEY_SECOND_FONT_FAMILY, BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_FAMILY, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_FAMILY, "sans-serif-condensed")
+            migrateInt(BigClockFullscreenActivity.KEY_SECOND_FONT_WEIGHT, BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_WEIGHT, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_WEIGHT, 700)
+            migrateInt(BigClockFullscreenActivity.KEY_SECOND_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_SMART_WEIGHT_MODE, 1)
+            migrateString(BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY, BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_FAMILY, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_FAMILY, "sans-serif-condensed")
+            migrateInt(BigClockFullscreenActivity.KEY_THIRD_FONT_WEIGHT, BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_WEIGHT, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_WEIGHT, 400)
+            migrateInt(BigClockFullscreenActivity.KEY_THIRD_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_SMART_WEIGHT_MODE, 1)
             // 115.89 correction: horizontal glyph scale belongs to Smart mode.
             // Earlier builds of this branch temporarily moved it to Native mode;
             // move any such saved value back without losing the user's adjustment.
