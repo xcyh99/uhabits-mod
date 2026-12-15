@@ -427,7 +427,7 @@ jobs:
             116.14-smart-edge-fit-independent-fonts) OUTPUT_NAME="ShiziHabits-116.14.apk" ;;
             116.15-digital-clock-edge-fit-layout-grouping) OUTPUT_NAME="ShiziHabits-116.15.apk" ;;
             116.16-digital-clock-shared-font-pairs) OUTPUT_NAME="ShiziHabits-116.16.apk" ;;
-            116.17-digital-clock-shared-number-renderer) OUTPUT_NAME="ShiziHabits-116.17.apk" ;;
+            116.17-digital-clock-shared-number-renderer) OUTPUT_NAME="ShiziHabits-116.18.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
