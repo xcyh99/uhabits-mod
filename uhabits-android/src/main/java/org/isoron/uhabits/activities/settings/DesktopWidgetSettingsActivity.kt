@@ -988,8 +988,7 @@ listOf("hour", "minute").flatMap { row ->
                 setPadding(0, dp(1), 0, 0)
             })
             addNumber("${title}智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
-            // Smart hour/minute rendering uses the full available viewport;
-            // no user-facing safety-padding controls are exposed.
+            addNumber("${title}上下留白", "digital_clock_${row}_smart_vertical_padding", -30, 30, 0, "%")
             addNumber("${title}数字间距权重", "digital_clock_${row}_smart_spacing_weight", -20, 100, 100, "%")
             addNumber("${title}数字间距", "digital_clock_${row}_smart_character_spacing", -50, 50, 0, "",
                 displayValue = { String.format(java.util.Locale.US, "%.2f em", it / 100f) })
