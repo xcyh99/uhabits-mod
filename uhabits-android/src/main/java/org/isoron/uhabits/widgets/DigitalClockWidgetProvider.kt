@@ -243,18 +243,40 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     val totalHeightPx = (expandedHeightDp * density).roundToInt().coerceAtLeast(1)
                     val verticalPaddingPx = (heightsForDigits[index] * density * verticalPaddingPercent / 100f).roundToInt()
                     val bitmapHeight = (totalHeightPx - 2 * verticalPaddingPx).coerceAtLeast(1)
-                    val bitmap = DigitalClockSmartRenderer.render(
-                        context = context,
-                        text = texts[index],
-                        widthPx = (widthDp * density).roundToInt().coerceAtLeast(1),
-                        heightPx = bitmapHeight,
-                        color = colors[index],
-                        fontFamily = digitFontFamily,
-                        maxTextSizePx = sizes[index] * scaledDensity,
-                        widthScale = widthScale,
-                        letterSpacingEm = letterSpacing
+                    // Reuse the exact DaysSinceLastCheckinView renderer used by
+                    // unmarked / positive / negative day widgets. Only RemoteViews
+                    // transport is rasterized, through BaseWidget's shared bitmap path.
+                    val digitView = DaysSinceLastCheckinView(context).apply {
+                        habitName = ""
+                        footerText = ""
+                        activeColor = colors[index]
+                        footerColor = Color.TRANSPARENT
+                        cardBackgroundColor = Color.TRANSPARENT
+                        backgroundAlpha = 0
+                        defaultFootprintWidth = widthDp.toFloat()
+                        defaultFootprintHeight = bitmapHeight / density
+                        numberTextOverride = texts[index]
+                        upperSpacingRatioOverride = 0f
+                        lowerSpacingRatioOverride = 0f
+                        numberSizeLimitOverride = sizes[index] * scaledDensity
+                        numberTypefaceOverride = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
+                        digitSpacingWeightOverride = 0f
+                        digitWidthScaleOverride = widthScale
+                        horizontalPaddingOverride = 0f
+                        letterSpacingOverride = letterSpacing
+                        numberOutlineEnabledOverride = false
+                        numberOutlineWidthOverride = 0f
+                        stableDigitHeightOverride = true
+                        stableDynamicLayoutOverride = true
+                    }
+                    val bitmapWidth = (widthDp * density).roundToInt().coerceAtLeast(1)
+                    digitView.measure(
+                        android.view.View.MeasureSpec.makeMeasureSpec(bitmapWidth, android.view.View.MeasureSpec.EXACTLY),
+                        android.view.View.MeasureSpec.makeMeasureSpec(bitmapHeight, android.view.View.MeasureSpec.EXACTLY)
                     )
-                    views.setImageViewBitmap(idsForDigits[index], bitmap)
+                    digitView.layout(0, 0, bitmapWidth, bitmapHeight)
+                    digitView.refresh()
+                    views.setImageViewBitmap(idsForDigits[index], renderWidgetViewToBitmap(digitView))
                     views.setViewPadding(idsForDigits[index], 0, verticalPaddingPx, 0, verticalPaddingPx)
                 }
             }
