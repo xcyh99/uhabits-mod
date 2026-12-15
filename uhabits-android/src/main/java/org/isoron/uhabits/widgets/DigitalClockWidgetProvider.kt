@@ -237,7 +237,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     val weightSpacing = ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
                     val characterSpacing = prefs.getInt("digital_clock_${rowKey}_smart_character_spacing", 0).coerceIn(-50, 50) / 100f
                     val letterSpacing = (weightSpacing + characterSpacing).coerceIn(-0.5f, 0.5f)
-                    val widthScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
+                    val widthScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 500).coerceIn(50, 500) / 100f
                     // The bitmap is exactly the configured row height; no hidden 15% expansion.
                     val bitmapHeight = (heightsForDigits[index].coerceAtLeast(1) * density).roundToInt().coerceAtLeast(1)
                     val digitVerticalPaddingDp = prefs.getInt(
