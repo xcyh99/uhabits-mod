@@ -805,7 +805,15 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             var syncingPadding = false
             upperSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    if (fromUser && upperSync.isChecked && lowerSync.isChecked && !syncingPadding) { syncingPadding = true; lowerSeek.progress = progress; syncingPadding = false }
+                    if (fromUser) {
+                        state.edit().putInt(upperKey, progress - 30).apply()
+                        if (upperSync.isChecked && lowerSync.isChecked && !syncingPadding) {
+                            syncingPadding = true
+                            lowerSeek.progress = progress
+                            state.edit().putInt(lowerKey, progress - 30).apply()
+                            syncingPadding = false
+                        }
+                    }
                     refreshPaddingLabels()
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) = Unit
@@ -813,7 +821,15 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             })
             lowerSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    if (fromUser && upperSync.isChecked && lowerSync.isChecked && !syncingPadding) { syncingPadding = true; upperSeek.progress = progress; syncingPadding = false }
+                    if (fromUser) {
+                        state.edit().putInt(lowerKey, progress - 30).apply()
+                        if (upperSync.isChecked && lowerSync.isChecked && !syncingPadding) {
+                            syncingPadding = true
+                            upperSeek.progress = progress
+                            state.edit().putInt(upperKey, progress - 30).apply()
+                            syncingPadding = false
+                        }
+                    }
                     refreshPaddingLabels()
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) = Unit
