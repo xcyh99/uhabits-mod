@@ -411,6 +411,10 @@
         </receiver>
 
         <receiver
+            android:name="org.isoron.uhabits.widgets.DigitalClockMinuteReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="org.isoron.uhabits.widgets.DigitalClockWidgetProvider"
             android:exported="true"
             android:label="数字时钟（2×3）">
