@@ -155,64 +155,58 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         fun dp(v: Int) = (v * density).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(16))
+            setPadding(dp(10), dp(8), dp(10), dp(18))
             setBackgroundColor(resolvePageBackground())
         }
         var currentSection: LinearLayout? = null
-        var sectionCount = 0
+
+        // Compact cards keep related controls visible together; no accordion layers.
         fun section(title: String, hint: String? = null) {
-            if (sectionCount > 0) {
-                root.addView(android.view.View(this).apply {
-                    setBackgroundColor(if (isDark()) Color.rgb(75, 78, 85) else Color.rgb(218, 220, 224))
-                }, LinearLayout.LayoutParams(-1, dp(1)))
-            }
-            val content = LinearLayout(this).apply {
+            val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                visibility = android.view.View.GONE
-                setPadding(dp(2), dp(2), dp(2), dp(3))
+                setPadding(dp(10), dp(7), dp(10), dp(5))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (isDark()) Color.rgb(39, 42, 49) else Color.WHITE)
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), if (isDark()) Color.rgb(65, 69, 77) else Color.rgb(228, 230, 234))
+                }
             }
-            val header = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                isClickable = true
-                isFocusable = true
-                setPadding(dp(2), dp(8), dp(2), dp(8))
+            val heading = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(1), dp(1), dp(1), dp(4))
             }
-            header.addView(TextView(this).apply {
+            heading.addView(TextView(this).apply {
                 text = title
-                textSize = 14f
+                textSize = 13f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(resolvePrimaryText())
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            val arrow = TextView(this).apply {
-                text = "›"
-                textSize = 19f
-                setTextColor(resolveSecondaryText())
-            }
-            header.addView(arrow)
-            header.setOnClickListener {
-                val expand = content.visibility != android.view.View.VISIBLE
-                content.visibility = if (expand) android.view.View.VISIBLE else android.view.View.GONE
-                arrow.text = if (expand) "⌄" else "›"
-            }
-            root.addView(header, LinearLayout.LayoutParams(-1, -2))
+            })
             if (!hint.isNullOrBlank()) {
-                content.addView(TextView(this).apply {
+                heading.addView(TextView(this).apply {
                     text = hint
-                    textSize = 11f
+                    textSize = 10f
                     setTextColor(resolveSecondaryText())
-                    setPadding(0, 0, 0, dp(4))
+                    setPadding(0, dp(1), 0, 0)
                 })
             }
-            root.addView(content, LinearLayout.LayoutParams(-1, -2))
-            currentSection = content
-            sectionCount++
+            card.addView(heading, LinearLayout.LayoutParams(-1, -2))
+            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(7)
+            })
+            currentSection = card
         }
+
+        fun addDivider() {
+            currentSection?.addView(android.view.View(this).apply {
+                setBackgroundColor(if (isDark()) Color.rgb(62, 65, 72) else Color.rgb(237, 238, 241))
+            }, LinearLayout.LayoutParams(-1, dp(1)))
+        }
+
         fun actionCard(title: String, summary: String, rightText: String? = null, action: () -> Unit) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(dp(2), dp(7), dp(2), dp(7))
+                setPadding(dp(1), dp(5), dp(1), dp(5))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { action() }
@@ -220,21 +214,23 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             val textColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             textColumn.addView(TextView(this).apply {
                 text = title
-                textSize = 13f
+                textSize = 12f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(resolvePrimaryText())
             })
-            textColumn.addView(TextView(this).apply {
-                text = summary
-                textSize = 11f
-                setTextColor(resolveSecondaryText())
-                setPadding(0, dp(1), 0, 0)
-            })
+            if (summary.isNotBlank()) {
+                textColumn.addView(TextView(this).apply {
+                    text = summary
+                    textSize = 10f
+                    setTextColor(resolveSecondaryText())
+                    setPadding(0, 0, 0, 0)
+                })
+            }
             row.addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
             if (!rightText.isNullOrBlank()) {
                 val countView = TextView(this).apply {
                     text = rightText
-                    textSize = 11f
+                    textSize = 10f
                     setTextColor(Color.rgb(76, 175, 80))
                     setPadding(dp(4), 0, dp(5), 0)
                 }
@@ -243,32 +239,35 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             }
             row.addView(TextView(this).apply {
                 text = "›"
-                textSize = 19f
+                textSize = 18f
                 setTextColor(resolveSecondaryText())
                 gravity = android.view.Gravity.CENTER
             })
             currentSection?.addView(row, LinearLayout.LayoutParams(-1, -2))
-            currentSection?.addView(android.view.View(this).apply {
-                setBackgroundColor(if (isDark()) Color.rgb(58, 61, 68) else Color.rgb(235, 236, 239))
-            }, LinearLayout.LayoutParams(-1, dp(1)))
+            addDivider()
         }
 
-        section("数字时钟组件", "四行布局：小时、分钟、日期星期、快捷入口")
+        // ① Widget actions and layout layer
+        section("组件与模式", "添加、预览，以及选择数字排版方式")
         actionCard("添加到桌面", "将数字时钟组件添加到手机桌面") { pinWidget() }
-        actionCard("预览效果", "先查看当前设置，不会修改参数") { showWidgetPreview() }
+        actionCard("预览效果", "查看当前设置，不会修改参数") { showWidgetPreview() }
 
-        section("数字排版模式", "原生层保留原有调节方式；智能层采用大字钟全屏智能适配思路")
         val modeGroup = android.widget.RadioGroup(this).apply {
             orientation = android.widget.RadioGroup.HORIZONTAL
-            setPadding(dp(6), dp(2), dp(6), dp(2))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (isDark()) Color.rgb(45, 48, 55) else Color.WHITE)
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), if (isDark()) Color.rgb(70, 74, 82) else Color.rgb(230, 233, 238))
-            }
+            setPadding(dp(5), dp(1), dp(5), dp(1))
         }
-        val nativeMode = android.widget.RadioButton(this).apply { id = android.view.View.generateViewId(); text = "原生层"; textSize = 13f; setTextColor(resolvePrimaryText()) }
-        val smartMode = android.widget.RadioButton(this).apply { id = android.view.View.generateViewId(); text = "智能层"; textSize = 14f; setTextColor(resolvePrimaryText()) }
+        val nativeMode = android.widget.RadioButton(this).apply {
+            id = android.view.View.generateViewId()
+            text = "原生层"
+            textSize = 12f
+            setTextColor(resolvePrimaryText())
+        }
+        val smartMode = android.widget.RadioButton(this).apply {
+            id = android.view.View.generateViewId()
+            text = "智能层"
+            textSize = 12f
+            setTextColor(resolvePrimaryText())
+        }
         modeGroup.addView(nativeMode, android.widget.RadioGroup.LayoutParams(0, -2, 1f))
         modeGroup.addView(smartMode, android.widget.RadioGroup.LayoutParams(0, -2, 1f))
         val selectedLayer = store.getInt(KEY_LAYOUT_MODE, 0).coerceIn(0, 1)
@@ -282,50 +281,58 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             }
         }
         currentSection?.addView(modeGroup, LinearLayout.LayoutParams(-1, -2))
+        addDivider()
 
-        section("尺寸与裁切", "行高和四行窗口属于通用布局设置")
-        actionCard("四行高度", "独立设置小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
+        // ② Layout and sizing
+        section("排版与尺寸", "只显示当前模式对应的排版入口")
+        actionCard("四行高度", "小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
         if (selectedLayer == 0) {
-            actionCard("原生层排版设置", "小时、分钟字号、字符间距和原生横向变形") { showNativeLayerSettings() }
+            actionCard("原生层排版设置", "字号、字符间距和原生横向变形") { showNativeLayerSettings() }
         } else {
-            actionCard("智能层排版设置", "小时、分钟智能字号、上下留白、数字间距权重和字形比例") { showSmartLayerSettings() }
+            actionCard("智能层排版设置", "智能字号、上下留白、数字间距和字形比例") { showSmartLayerSettings() }
         }
-        section("显示设置", "通用外观设置，两层共用")
+
+        // ③ Shared visual style
+        section("显示样式", "字体、白边、日期排版和垂直位置")
         actionCard("字体与日期字号", "数字字体家族共用；日期字号保持原设置") { showFontSettingsDialog() }
         actionCard("白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
-        actionCard("日期排版设置", "日期星期的字符间距与横向变形保持通用，不随原生层或智能层切换") {
+        actionCard("日期排版设置", "日期星期字符间距与横向变形") {
             showRowSpacingSettings("date", "第三行 · 日期星期")
         }
         actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
 
-        section("颜色与效果")
+        // ④ Color and background
+        section("颜色与背景", "集中管理组件各行颜色、底色和透明度")
         actionCard("颜色设置", "小时、分钟、日期分别设置颜色") { showColorSettings() }
-
-        section("布局与背景")
         actionCard("背景颜色与透明度", "调整组件底色和透明程度") { showBackgroundSettings() }
 
-        section("时间与日期")
+        // ⑤ Time/date and shortcuts
+        section("时间与快捷入口", "时间格式与桌面第四行快捷方式")
         actionCard("时间制式与日期格式", "设置12/24小时制和日期星期显示格式") { showTimeDateSettings() }
-
-        section("快捷入口", "管理桌面组件第四行显示的快捷方式")
-        actionCard("快捷方式管理", "设置0～8个快捷方式，调整显示、排序、编辑和删除", rightText = visibleShortcutCount().toString() + "个快捷") {
+        actionCard("快捷方式管理", "设置0～8个快捷方式，调整显示、排序、编辑和删除",
+            rightText = visibleShortcutCount().toString() + "个快捷") {
             startActivity(Intent(this, DigitalClockShortcutManagementActivity::class.java))
         }
 
-        section("点击区域", "点击组件不同区域时，打开对应功能或手机应用")
+        // ⑥ Tap targets and maintenance
+        section("点击区域与其他", "设置不同区域的点击目标，或恢复数字时钟默认值")
         slots.filter { it.key == "hour" || it.key == "minute" || it.key == "date" }.forEach { slot ->
-            val legacyTimeTarget = if (slot.key == "hour" || slot.key == "minute") store.getString("digital_clock_target_time", null) else null
-            val current = (store.getString(key(slot.key), null) ?: legacyTimeTarget)?.let(::targetLabel) ?: "未设置"
+            val legacyTimeTarget = if (slot.key == "hour" || slot.key == "minute") {
+                store.getString("digital_clock_target_time", null)
+            } else null
+            val current = (store.getString(key(slot.key), null) ?: legacyTimeTarget)
+                ?.let(::targetLabel) ?: "未设置"
             actionCard(slot.title, "当前：$current") { chooseTarget(slot) }
         }
+        actionCard("恢复数字时钟默认设置", "只重置数字时钟，不影响其他组件或参数中心") {
+            confirmReset()
+        }
 
-        section("其他")
-        actionCard("恢复数字时钟默认设置", "只重置数字时钟，不影响其他组件或参数中心") { confirmReset() }
         root.addView(TextView(this).apply {
             text = "白字权重、白边、颜色阈值等显示参数仍由「参数中心」统一管理。"
-            textSize = 12f
+            textSize = 11f
             setTextColor(resolveSecondaryText())
-            setPadding(dp(2), dp(10), dp(2), 0)
+            setPadding(dp(2), dp(3), dp(2), 0)
         })
         setContentView(android.widget.ScrollView(this).apply {
             isFillViewport = true
