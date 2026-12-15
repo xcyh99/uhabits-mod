@@ -438,6 +438,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun smartDigitView() = DaysSinceLastCheckinView(this).apply {
         stableDigitHeightOverride = true
+        digitOnlyLayoutOverride = true
         boundedHorizontalPaddingExpansionOverride = true
         habitName = ""
         footerText = ""
@@ -645,11 +646,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             familyKey, weightKey, modeKey, if (rowIndex == 2) 400 else 700
         )
 
-        val verticalPercent = state.getInt(
-            "fullscreen_" + prefix + "_smart_vertical_padding", 0
-        ).coerceIn(0, 25)
-        view.upperSpacingRatioOverride = verticalPercent / 200f
-        view.lowerSpacingRatioOverride = verticalPercent / 200f
+        // This controls actual digit-ink padding in dp, not title/footer spacing.
+        // A separate key preserves older saved profiles without reinterpreting percent values.
+        view.digitOnlyLayoutOverride = true
+        view.numberVerticalPaddingOverride = state.getInt(
+            "fullscreen_" + prefix + "_smart_digit_vertical_padding_dp", 0
+        ).coerceIn(-12, 12).toFloat()
         view.digitSpacingWeightOverride = state.getInt(
             "fullscreen_" + prefix + "_smart_digit_spacing_weight", 100
         ).coerceIn(-20, 100) / 100f
