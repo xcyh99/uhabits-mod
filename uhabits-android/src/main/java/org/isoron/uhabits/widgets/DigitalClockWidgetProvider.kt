@@ -41,13 +41,24 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
         }
         private fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val digitFontFamily = if (prefs.getString("digital_clock_font_family", "default") == "roboto_light") "sans-serif-light" else "sans-serif"
-            val layoutId = if (digitFontFamily == "sans-serif-light") R.layout.widget_digital_clock_roboto_light else R.layout.widget_digital_clock
+            val smartLayout = prefs.getInt("digital_clock_layout_mode", 0) == 1
+            val timeFontKey = if (smartLayout) "digital_clock_smart_font_family" else "digital_clock_native_font_family"
+            val timeLight = prefs.getString(timeFontKey, prefs.getString("digital_clock_font_family", "default")) == "roboto_light"
+            val dateLight = prefs.getString("digital_clock_date_font_family", "default") == "roboto_light"
+            val layoutId = when {
+                smartLayout && timeLight && dateLight -> R.layout.widget_digital_clock_smart_light_date_light
+                smartLayout && timeLight -> R.layout.widget_digital_clock_smart_light_date_default
+                smartLayout && dateLight -> R.layout.widget_digital_clock_smart_default_date_light
+                smartLayout -> R.layout.widget_digital_clock_smart_default_date_default
+                timeLight && dateLight -> R.layout.widget_digital_clock_native_light_date_light
+                timeLight -> R.layout.widget_digital_clock_native_light_date_default
+                dateLight -> R.layout.widget_digital_clock_native_default_date_light
+                else -> R.layout.widget_digital_clock_native_default_date_default
+            }
             val views = RemoteViews(context.packageName, layoutId)
             val rowBorderEnabled = prefs.getBoolean("digital_clock_row_border_enabled", true)
             // 116.3: the existing layout-mode preference now selects the two independent
             // rendering layers. 0 keeps the legacy native layout; 1 uses smart fitting.
-            val smartLayout = prefs.getInt("digital_clock_layout_mode", 0) == 1
             // Smart layer explicitly keeps each time field on one horizontal line.
             // Native rendering and its legacy transforms remain untouched.
             if (smartLayout) {
@@ -67,7 +78,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             fun fitSmartFontSize(requestedSp: Float, rowHeightDp: Int, verticalPaddingPercent: Int = 0): Float {
                 val innerHeightDp = rowHeightDp.coerceAtLeast(1) *
                     (1f - 2f * verticalPaddingPercent.coerceIn(0, 25) / 100f)
-                val maxSp = (innerHeightDp * density / scaledDensity * 0.90f).coerceAtLeast(1f)
+                val maxSp = (innerHeightDp * density / scaledDensity * 0.98f).coerceAtLeast(1f)
                 return minOf(requestedSp, maxSp)
             }
             val hourSize = if (smartLayout) {
@@ -93,13 +104,13 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     textSize = sizeSp * scaledDensity
                     typeface = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
                 }
-                val fallbackPadding = prefs.getInt("digital_clock_smart_horizontal_padding", 7)
+                val fallbackPadding = prefs.getInt("digital_clock_smart_horizontal_padding", 0)
                 val sidePaddingDp = prefs.getInt("digital_clock_${rowKey}_smart_horizontal_padding", fallbackPadding).coerceIn(-20, 20)
                 val availablePx = (widthDp - sidePaddingDp * 2).coerceAtLeast(48) * density
                 val naturalPx = paint.measureText("88").coerceAtLeast(1f)
                 // Smart fitting may shrink digits to fit, but must not stretch them wider
                 // than their natural glyph proportions (the old behavior made them look flat).
-                val fitScale = (availablePx / naturalPx).coerceIn(0.01f, 1.0f)
+                val fitScale = (availablePx / naturalPx).coerceIn(0.01f, 1.35f)
                 val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
                 // User width ratio may make the text narrower, but can never defeat auto-fit.
                 return (fitScale * userScale).coerceIn(0.01f, fitScale)
