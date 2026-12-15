@@ -3,6 +3,7 @@ package org.isoron.uhabits.widgets
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.app.AlarmManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
@@ -11,23 +12,79 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.text.format.DateFormat
 import android.widget.RemoteViews
 import androidx.preference.PreferenceManager
 import kotlin.math.roundToInt
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.habits.list.ListHabitsActivity
 import org.isoron.uhabits.activities.settings.DesktopShortcutActivity
 import org.isoron.uhabits.activities.settings.FeatureShortcutCatalog
 
-/** Native TextClock remains host-managed; no timer or foreground service is used. */
+/** Native mode remains host-managed; smart mode renders through the shared day-count template. */
 class DigitalClockWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         updateAll(context, manager, appWidgetIds)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_SMART_MINUTE_TICK) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, DigitalClockWidgetProvider::class.java))
+            val smart = PreferenceManager.getDefaultSharedPreferences(context)
+                .getInt("digital_clock_layout_mode", 0) == 1
+            if (ids.isNotEmpty() && smart) {
+                updateAll(context, manager, ids)
+            } else {
+                cancelMinuteRefresh(context)
+            }
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
+    override fun onDisabled(context: Context) {
+        cancelMinuteRefresh(context)
+        super.onDisabled(context)
     }
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
         updateWidget(context, manager, appWidgetId)
     }
     companion object {
+        private const val ACTION_SMART_MINUTE_TICK = "org.isoron.uhabits.action.DIGITAL_CLOCK_SMART_MINUTE_TICK"
+        private const val MINUTE_MS = 60_000L
+
+        private fun minutePendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, DigitalClockWidgetProvider::class.java).setAction(ACTION_SMART_MINUTE_TICK)
+            return PendingIntent.getBroadcast(
+                context, 7317, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        private fun cancelMinuteRefresh(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarm.cancel(minutePendingIntent(context))
+        }
+
+        private fun updateMinuteRefresh(context: Context, enabled: Boolean) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val pending = minutePendingIntent(context)
+            if (!enabled) {
+                alarm.cancel(pending)
+                return
+            }
+            val nextMinute = (System.currentTimeMillis() / MINUTE_MS + 1L) * MINUTE_MS
+            try {
+                alarm.setExact(AlarmManager.RTC, nextMinute, pending)
+            } catch (_: SecurityException) {
+                alarm.set(AlarmManager.RTC, nextMinute, pending)
+            }
+        }
+
         private val containers = intArrayOf(
             R.id.digital_clock_shortcut1, R.id.digital_clock_shortcut2, R.id.digital_clock_shortcut3, R.id.digital_clock_shortcut4,
             R.id.digital_clock_shortcut5, R.id.digital_clock_shortcut6, R.id.digital_clock_shortcut7, R.id.digital_clock_shortcut8
@@ -37,6 +94,10 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             R.id.digital_clock_shortcut5_icon, R.id.digital_clock_shortcut6_icon, R.id.digital_clock_shortcut7_icon, R.id.digital_clock_shortcut8_icon
         )
         fun updateAll(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            val allIds = manager.getAppWidgetIds(ComponentName(context, DigitalClockWidgetProvider::class.java))
+            val smart = PreferenceManager.getDefaultSharedPreferences(context)
+                .getInt("digital_clock_layout_mode", 0) == 1
+            updateMinuteRefresh(context, smart && allIds.isNotEmpty())
             ids.forEach { updateWidget(context, manager, it) }
         }
         private fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
@@ -62,10 +123,8 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             // rendering layers. 0 keeps the legacy native layout; 1 uses smart fitting.
             // Smart layer explicitly keeps each time field on one horizontal line.
             // Native rendering and its legacy transforms remain untouched.
-            if (smartLayout) {
-                views.setBoolean(R.id.digital_clock_time, "setSingleLine", true)
-                views.setBoolean(R.id.digital_clock_minute, "setSingleLine", true)
-            }
+            // Smart hour/minute rows are ImageViews containing bitmaps rendered by
+            // DaysSinceLastCheckinView. Native rows remain TextClock and unchanged.
             val density = context.resources.displayMetrics.density
             val scaledDensity = context.resources.displayMetrics.scaledDensity
             val rowHeights = intArrayOf(
@@ -94,40 +153,14 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             } else prefs.getFloat("digital_clock_minute_size", 48f).coerceIn(1f, 300f)
             val configuredDateSize = prefs.getFloat("digital_clock_date_size", 15f).coerceIn(1f, 300f)
             val dateSize = if (smartLayout) fitSmartFontSize(configuredDateSize, rowHeights[2]) else configuredDateSize
-            views.setTextViewTextSize(R.id.digital_clock_time, android.util.TypedValue.COMPLEX_UNIT_SP, hourSize)
-            views.setTextViewTextSize(R.id.digital_clock_minute, android.util.TypedValue.COMPLEX_UNIT_SP, minuteSize)
+            if (!smartLayout) {
+                views.setTextViewTextSize(R.id.digital_clock_time, android.util.TypedValue.COMPLEX_UNIT_SP, hourSize)
+                views.setTextViewTextSize(R.id.digital_clock_minute, android.util.TypedValue.COMPLEX_UNIT_SP, minuteSize)
+            }
             views.setTextViewTextSize(R.id.digital_clock_date, android.util.TypedValue.COMPLEX_UNIT_SP, dateSize)
 
             val widthDp = manager.getAppWidgetOptions(widgetId)
                 .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110).coerceAtLeast(80)
-            fun smartDigitWidth(sizeSp: Float, rowKey: String): Float {
-                val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = sizeSp * scaledDensity
-                    typeface = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
-                }
-                // Use the full reported widget width. No side inset or safety margin.
-                val availablePx = widthDp.coerceAtLeast(48) * density
-                val smartWeight = prefs.getInt("digital_clock_${rowKey}_smart_spacing_weight", 100).coerceIn(-20, 100)
-                val weightSpacing = ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
-                val characterSpacing = prefs.getInt("digital_clock_${rowKey}_smart_character_spacing", 0).coerceIn(-50, 50) / 100f
-                val letterSpacing = (weightSpacing + characterSpacing).coerceIn(-0.5f, 0.5f)
-                // Reuse the exact fixed-slot width engine used by the common day-count
-                // and fullscreen numeric renderer. Two slots keep the clock width stable
-                // even when a 12-hour value changes between one and two visible digits.
-                val sharedLayout = SharedDigitLayout.calculateFixedSlots(
-                    paint = paint,
-                    digitCount = 2,
-                    maxWidth = availablePx,
-                    digitSpacingDp = 0f,
-                    digitSpacingWeight = 0f,
-                    density = density,
-                    letterSpacingEm = letterSpacing
-                )
-                val fitScale = sharedLayout.fitScale.coerceIn(0.01f, 1f)
-                val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
-                // User width ratio may make the text narrower, but can never defeat auto-fit.
-                return (fitScale * userScale).coerceIn(0.01f, fitScale)
-            }
             // Keep manual spacing/transforms intact; auto mode applies a safe spacing floor
             // and optionally adapts digit width to the actual widget width.
             val textRows = listOf(
@@ -152,28 +185,79 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     smartLayout -> 1f
                     else -> manualScale
                 }
-                views.setFloat(textId, "setLetterSpacing", letterSpacing)
-                // Horizontal adaptation never changes the fixed row height.
-                views.setFloat(textId, "setTextScaleX", horizontalScale)
+                if (!smartLayout || index == 2) {
+                    views.setFloat(textId, "setLetterSpacing", letterSpacing)
+                    // Native mode keeps its original manual transform behavior.
+                    views.setFloat(textId, "setTextScaleX", horizontalScale)
+                }
             }
-            views.setTextColor(R.id.digital_clock_time, prefs.getInt("digital_clock_hour_color", prefs.getInt("digital_clock_time_color", Color.WHITE)))
-            views.setTextColor(R.id.digital_clock_minute, prefs.getInt("digital_clock_minute_color", prefs.getInt("digital_clock_time_color", Color.WHITE)))
+            val hourColor = prefs.getInt("digital_clock_hour_color", prefs.getInt("digital_clock_time_color", Color.WHITE))
+            val minuteColor = prefs.getInt("digital_clock_minute_color", prefs.getInt("digital_clock_time_color", Color.WHITE))
+            if (!smartLayout) {
+                views.setTextColor(R.id.digital_clock_time, hourColor)
+                views.setTextColor(R.id.digital_clock_minute, minuteColor)
+            }
             views.setTextColor(R.id.digital_clock_date, prefs.getInt("digital_clock_date_color", Color.LTGRAY))
             val dateFormat = prefs.getString("digital_clock_date_format", "M月d日  EEEE")
             views.setCharSequence(R.id.digital_clock_date, "setFormat12Hour", dateFormat)
             views.setCharSequence(R.id.digital_clock_date, "setFormat24Hour", dateFormat)
-            when (prefs.getInt("digital_clock_time_mode", 0)) {
-                1 -> {
-                    views.setCharSequence(R.id.digital_clock_time, "setFormat12Hour", "h")
-                    views.setCharSequence(R.id.digital_clock_time, "setFormat24Hour", "h")
+            val timeMode = prefs.getInt("digital_clock_time_mode", 0)
+            if (!smartLayout) {
+                when (timeMode) {
+                    1 -> {
+                        views.setCharSequence(R.id.digital_clock_time, "setFormat12Hour", "h")
+                        views.setCharSequence(R.id.digital_clock_time, "setFormat24Hour", "h")
+                    }
+                    2 -> {
+                        views.setCharSequence(R.id.digital_clock_time, "setFormat12Hour", "HH")
+                        views.setCharSequence(R.id.digital_clock_time, "setFormat24Hour", "HH")
+                    }
+                    else -> {
+                        views.setCharSequence(R.id.digital_clock_time, "setFormat12Hour", "h")
+                        views.setCharSequence(R.id.digital_clock_time, "setFormat24Hour", "HH")
+                    }
                 }
-                2 -> {
-                    views.setCharSequence(R.id.digital_clock_time, "setFormat12Hour", "HH")
-                    views.setCharSequence(R.id.digital_clock_time, "setFormat24Hour", "HH")
+            }
+            if (smartLayout) {
+                val now = Date()
+                val hourPattern = when (timeMode) {
+                    1 -> "h"
+                    2 -> "HH"
+                    else -> if (DateFormat.is24HourFormat(context)) "HH" else "h"
                 }
-                else -> {
-                    views.setCharSequence(R.id.digital_clock_time, "setFormat12Hour", "h")
-                    views.setCharSequence(R.id.digital_clock_time, "setFormat24Hour", "HH")
+                val hourText = SimpleDateFormat(hourPattern, Locale.getDefault()).format(now)
+                val minuteText = SimpleDateFormat("mm", Locale.getDefault()).format(now)
+                val rowKeys = arrayOf("hour", "minute")
+                val texts = arrayOf(hourText, minuteText)
+                val colors = intArrayOf(hourColor, minuteColor)
+                val sizes = floatArrayOf(hourSize, minuteSize)
+                val heightsForDigits = intArrayOf(rowHeights[0], rowHeights[1])
+                val idsForDigits = intArrayOf(R.id.digital_clock_time, R.id.digital_clock_minute)
+                rowKeys.indices.forEach { index ->
+                    val rowKey = rowKeys[index]
+                    val smartWeight = prefs.getInt("digital_clock_${rowKey}_smart_spacing_weight", 100).coerceIn(-20, 100)
+                    val weightSpacing = ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
+                    val characterSpacing = prefs.getInt("digital_clock_${rowKey}_smart_character_spacing", 0).coerceIn(-50, 50) / 100f
+                    val letterSpacing = (weightSpacing + characterSpacing).coerceIn(-0.5f, 0.5f)
+                    val widthScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
+                    val expandedHeightDp = heightsForDigits[index].coerceAtLeast(1) * 1.15f
+                    val verticalPaddingPercent = prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0).coerceIn(-30, 30)
+                    val totalHeightPx = (expandedHeightDp * density).roundToInt().coerceAtLeast(1)
+                    val verticalPaddingPx = (heightsForDigits[index] * density * verticalPaddingPercent / 100f).roundToInt()
+                    val bitmapHeight = (totalHeightPx - 2 * verticalPaddingPx).coerceAtLeast(1)
+                    val bitmap = DigitalClockSmartRenderer.render(
+                        context = context,
+                        text = texts[index],
+                        widthPx = (widthDp * density).roundToInt().coerceAtLeast(1),
+                        heightPx = bitmapHeight,
+                        color = colors[index],
+                        fontFamily = digitFontFamily,
+                        maxTextSizePx = sizes[index] * scaledDensity,
+                        widthScale = widthScale,
+                        letterSpacingEm = letterSpacing
+                    )
+                    views.setImageViewBitmap(idsForDigits[index], bitmap)
+                    views.setViewPadding(idsForDigits[index], 0, verticalPaddingPx.coerceAtLeast(0), 0, verticalPaddingPx.coerceAtLeast(0))
                 }
             }
             val bg = prefs.getInt("digital_clock_bg_color", Color.rgb(35, 45, 60))
@@ -223,22 +307,20 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 if (index < 3) {
                     // Keep the configured font size and clamp the TextClock viewport.
                     val rowHeightPx = (rowHeight * density).toInt()
-                    if (android.os.Build.VERSION.SDK_INT >= 31) {
-                        views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
-                    } else {
-                        views.setInt(viewId, "setHeight", rowHeightPx)
+                    if (!smartLayout || index >= 2) {
+                        if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
+                        } else {
+                            views.setInt(viewId, "setHeight", rowHeightPx)
+                        }
                     }
                     // Smart hour/minute: expand the actual row height by 15%.
                     // This consumes the flexible inter-row gaps instead of reserving
                     // blank space inside the digits. No horizontal/vertical safety inset.
                     val smartExpansionDp = if (smartLayout && index < 2) rowHeight * 0.15f else 0f
                     val smartRowHeight = rowHeight + smartExpansionDp
-                    if (smartLayout && index < 2) {
-                        if (android.os.Build.VERSION.SDK_INT >= 31) {
-                            views.setViewLayoutHeight(viewId, smartRowHeight, android.util.TypedValue.COMPLEX_UNIT_DIP)
-                        } else {
-                            views.setInt(viewId, "setHeight", (smartRowHeight * density).roundToInt())
-                        }
+                    if (smartLayout && index < 2 && android.os.Build.VERSION.SDK_INT >= 31) {
+                        views.setViewLayoutHeight(viewId, smartRowHeight, android.util.TypedValue.COMPLEX_UNIT_DIP)
                     }
                     // Smart hour/minute vertical padding is independently adjustable.
                     // Positive values add inner spacing; negative values reclaim it.
@@ -247,12 +329,14 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0).coerceIn(-30, 30)
                     } else 0
                     val smartVerticalPaddingPx = (rowHeight * density * smartVerticalPaddingPercent / 100f).roundToInt()
-                    views.setViewPadding(
-                        viewId, 0,
-                        offsetTopPadding + smartVerticalPaddingPx,
-                        0,
-                        offsetBottomPadding + smartVerticalPaddingPx
-                    )
+                    if (!smartLayout || index >= 2) {
+                        views.setViewPadding(
+                            viewId, 0,
+                            offsetTopPadding + smartVerticalPaddingPx,
+                            0,
+                            offsetBottomPadding + smartVerticalPaddingPx
+                        )
+                    }
                 } else if (android.os.Build.VERSION.SDK_INT >= 31) {
                     views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
                     val extraPaddingPx = (((rowHeight - naturalHeightsDp[index]).coerceAtLeast(0f) / 2f) * density).toInt()
