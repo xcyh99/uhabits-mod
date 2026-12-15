@@ -139,8 +139,8 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 // Smart hour/minute rows deliberately expand beyond their nominal
                 // row height. No vertical safety reserve: the weighted gaps give up
                 // space first, allowing the digits to use more of the widget.
-                val expandedHeightDp = rowHeightDp.coerceAtLeast(1) * 1.15f
-                val maxSp = (expandedHeightDp * density / scaledDensity).coerceAtLeast(1f)
+                val configuredHeightDp = rowHeightDp.coerceAtLeast(1)
+                val maxSp = (configuredHeightDp * density / scaledDensity).coerceAtLeast(1f)
                 return minOf(requestedSp, maxSp)
             }
             val hourSize = if (smartLayout) {
@@ -238,11 +238,11 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     val characterSpacing = prefs.getInt("digital_clock_${rowKey}_smart_character_spacing", 0).coerceIn(-50, 50) / 100f
                     val letterSpacing = (weightSpacing + characterSpacing).coerceIn(-0.5f, 0.5f)
                     val widthScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
-                    val expandedHeightDp = heightsForDigits[index].coerceAtLeast(1) * 1.15f
-                    val verticalPaddingPercent = prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0).coerceIn(-30, 30)
-                    val totalHeightPx = (expandedHeightDp * density).roundToInt().coerceAtLeast(1)
-                    val verticalPaddingPx = (heightsForDigits[index] * density * verticalPaddingPercent / 100f).roundToInt()
-                    val bitmapHeight = (totalHeightPx - 2 * verticalPaddingPx).coerceAtLeast(1)
+                    // The bitmap is exactly the configured row height; no hidden 15% expansion.
+                    val bitmapHeight = (heightsForDigits[index].coerceAtLeast(1) * density).roundToInt().coerceAtLeast(1)
+                    val digitVerticalPaddingDp = prefs.getInt(
+                        "digital_clock_${rowKey}_smart_digit_vertical_padding_dp", 0
+                    ).coerceIn(-12, 12)
                     // Reuse the exact DaysSinceLastCheckinView renderer used by
                     // unmarked / positive / negative day widgets. Only RemoteViews
                     // transport is rasterized, through BaseWidget's shared bitmap path.
@@ -256,6 +256,8 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         defaultFootprintWidth = widthDp.toFloat()
                         defaultFootprintHeight = bitmapHeight / density
                         numberTextOverride = texts[index]
+                        digitOnlyLayoutOverride = true
+                        numberVerticalPaddingOverride = digitVerticalPaddingDp.toFloat()
                         upperSpacingRatioOverride = 0f
                         lowerSpacingRatioOverride = 0f
                         numberSizeLimitOverride = sizes[index] * scaledDensity
@@ -277,7 +279,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     digitView.layout(0, 0, bitmapWidth, bitmapHeight)
                     digitView.refresh()
                     views.setImageViewBitmap(idsForDigits[index], renderWidgetViewToBitmap(digitView))
-                    views.setViewPadding(idsForDigits[index], 0, verticalPaddingPx, 0, verticalPaddingPx)
+                    views.setViewPadding(idsForDigits[index], 0, 0, 0, 0)
                 }
             }
             val bg = prefs.getInt("digital_clock_bg_color", Color.rgb(35, 45, 60))
@@ -337,11 +339,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     // Smart hour/minute: expand the actual row height by 15%.
                     // This consumes the flexible inter-row gaps instead of reserving
                     // blank space inside the digits. No horizontal/vertical safety inset.
-                    val smartExpansionDp = if (smartLayout && index < 2) rowHeight * 0.15f else 0f
-                    val smartRowHeight = rowHeight + smartExpansionDp
-                    if (smartLayout && index < 2 && android.os.Build.VERSION.SDK_INT >= 31) {
-                        views.setViewLayoutHeight(viewId, smartRowHeight, android.util.TypedValue.COMPLEX_UNIT_DIP)
-                    }
+                    // Smart digit bitmap already matches the configured row height.
                     // Smart hour/minute vertical padding is independently adjustable.
                     // Positive values add inner spacing; negative values reclaim it.
                     val smartVerticalPaddingPercent = if (smartLayout && index < 2) {
