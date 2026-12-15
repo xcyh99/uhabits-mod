@@ -99,12 +99,11 @@ internal object SharedDigitLayout {
             letterSpacingEm * paint.textSize * paint.textScaleX
         val requestedWidth = widestDigit * count +
             requestedGap * (count - 1).coerceAtLeast(0)
-        // Fit fixed digit slots in both directions. Previously this only shrank
-        // oversized digits; smaller digits stayed at natural width and left wide
-        // side margins in the smart digital clock. Allow a bounded horizontal
-        // expansion so the numeric run uses the available row width.
-        val fit = if (requestedWidth > 0f) {
-            min(5f, maxWidth / requestedWidth)
+        // Safety-fit only: shrink oversized digit runs, but never enlarge
+        // a run beyond its requested width. The smart clock's width-scale
+        // preference controls the requested width independently.
+        val fit = if (requestedWidth > maxWidth && requestedWidth > 0f) {
+            maxWidth / requestedWidth
         } else {
             1f
         }
@@ -123,4 +122,4 @@ internal object SharedDigitLayout {
     }
 }
 
-// 117.5 smart digital-clock edge-fit validation.
+// 117.6 restores user-controlled smart horizontal scaling.
