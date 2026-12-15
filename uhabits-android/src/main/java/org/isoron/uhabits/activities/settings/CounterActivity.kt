@@ -118,11 +118,11 @@ class CounterActivity : Activity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            // Keep the original 740:1920 design canvas proportional. Independent X/Y
-            // scaling distorted every circular button into an oval on most phone screens.
-            val scale = min(width / 740f, height / 1920f)
+            // Fill the phone width with one uniform scale. The lower unused canvas
+            // area is cropped on wider phones instead of leaving black side bars.
+            val scale = maxOf(width / 740f, height / 1920f)
             val offsetX = (width - 740f * scale) / 2f
-            val offsetY = (height - 1920f * scale) / 2f
+            val offsetY = 0f
             canvas.save()
             canvas.translate(offsetX, offsetY)
             canvas.scale(scale, scale)
@@ -178,13 +178,14 @@ class CounterActivity : Activity() {
         }
 
         private fun drawSmallButton(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, symbol: String, active: Boolean = false) {
-            p.shader = null; p.setShadowLayer(5f, 0f, 4f, Color.BLACK); p.color = Color.rgb(25, 25, 25)
-            canvas.drawCircle(cx, cy, radius + 5f, p); p.clearShadowLayer()
-            p.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, intArrayOf(Color.WHITE, Color.rgb(105, 105, 105), Color.rgb(20, 20, 20)), null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, radius + 3f, p); p.shader = null
+            p.shader = null
+            p.setShadowLayer(3f, 0f, 2f, Color.argb(55, 0, 0, 0))
+            p.color = color
+            canvas.drawCircle(cx, cy, radius, p)
+            p.clearShadowLayer()
             p.shader = RadialGradient(cx - radius * .35f, cy - radius * .48f, radius * 1.7f,
                 intArrayOf(if (active) color else Color.WHITE, color, Color.rgb(65, 35, 15)), null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, radius - 2f, p); p.shader = null
+            canvas.drawCircle(cx, cy, radius, p); p.shader = null
             text(canvas, symbol, cx, cy + radius * .32f, radius * 1.05f, Color.WHITE, true)
         }
 
@@ -217,23 +218,22 @@ class CounterActivity : Activity() {
 
         private fun drawMainButton(canvas: Canvas, theme: IntArray) {
             val cx = 370f; val cy = 930f; val r = 270f
-            p.shader = null; p.setShadowLayer(15f, 0f, 14f, Color.BLACK); p.color = Color.rgb(8, 8, 12)
-            canvas.drawCircle(cx, cy, r + 9f, p); p.clearShadowLayer()
-            p.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, intArrayOf(Color.WHITE, Color.rgb(100, 110, 125), Color.rgb(15, 20, 35), Color.rgb(215, 220, 230)), null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, r, p); p.shader = null
-            canvas.drawCircle(cx, cy, r - 13f, p.apply { color = Color.rgb(10, 12, 20) })
-            val buttonColors = if (pressed) intArrayOf(Color.rgb(15, 15, 15), theme[0], theme[2]) else intArrayOf(
-                Color.rgb(min(255, Color.red(theme[1]) + 70), min(255, Color.green(theme[1]) + 70), min(255, Color.blue(theme[1]) + 70)),
+            // A clean, lightweight circular button: no black outer rim or metallic ring.
+            p.shader = null
+            p.setShadowLayer(7f, 0f, 5f, Color.argb(65, 0, 0, 0))
+            p.color = theme[0]
+            canvas.drawCircle(cx, cy, r, p)
+            p.clearShadowLayer()
+            val buttonColors = if (pressed) intArrayOf(theme[2], theme[0], theme[2]) else intArrayOf(
+                Color.rgb(min(255, Color.red(theme[1]) + 55), min(255, Color.green(theme[1]) + 55), min(255, Color.blue(theme[1]) + 55)),
                 theme[1], theme[0]
             )
             p.shader = RadialGradient(cx - 85f, cy - 115f, r * 1.5f, buttonColors, floatArrayOf(0f, .48f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, r - 20f, p); p.shader = null
-            p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = Color.argb(160, 255, 255, 255)
-            canvas.drawCircle(cx, cy, r - 24f, p); p.style = Paint.Style.FILL
-            // Use a circular specular highlight. An oval highlight made the round
-            // button look like an elliptical button even though its body was circular.
+            canvas.drawCircle(cx, cy, r, p)
+            p.shader = null
+            // Soft circular sheen only; no visible outline.
             p.shader = RadialGradient(cx - 82f, cy - 132f, 128f,
-                intArrayOf(Color.argb(if (pressed) 42 else 92, 255, 255, 255), Color.argb(0, 255, 255, 255)),
+                intArrayOf(Color.argb(if (pressed) 30 else 65, 255, 255, 255), Color.argb(0, 255, 255, 255)),
                 null, Shader.TileMode.CLAMP)
             canvas.drawCircle(cx - 82f, cy - 132f, 128f, p)
             p.shader = null
@@ -253,9 +253,9 @@ class CounterActivity : Activity() {
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            val scale = min(width / 740f, height / 1920f)
+            val scale = maxOf(width / 740f, height / 1920f)
             val offsetX = (width - 740f * scale) / 2f
-            val offsetY = (height - 1920f * scale) / 2f
+            val offsetY = 0f
             val x = (event.x - offsetX) / scale
             val y = (event.y - offsetY) / scale
             val onMainButton = insideCircle(x, y, 370f, 930f, 250f)
