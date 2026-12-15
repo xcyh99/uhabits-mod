@@ -953,6 +953,15 @@ listOf("hour", "minute").flatMap { row ->
             panel.addView(seek, LinearLayout.LayoutParams(-1, dp(22)))
             saves.add { onSave(seek.progress + min) }
         }
+        // Font family is the seventh item and remains shared by the two shortcut-clock rows.
+        section("字体选择")
+        val font = android.widget.Spinner(this).apply {
+            adapter = createCompactFontAdapter()
+            setSelection(if (store.getString("digital_clock_smart_font_family", "default") == "roboto_light") 1 else 0)
+        }
+        panel.addView(font, LinearLayout.LayoutParams(-1, dp(34)))
+        saves.add { store.edit().putString("digital_clock_smart_font_family", if (font.selectedItemPosition == 1) "roboto_light" else "default").apply() }
+
         listOf(Triple("小时", "hour", 48), Triple("分钟", "minute", 48)).forEach { (title, row, defaultSize) ->
             section("—— $title ——")
             // 六项均为独立滑动条，分别保存到小时/分钟自己的偏好键。
@@ -975,14 +984,6 @@ listOf("hour", "minute").flatMap { row ->
                 String.format(java.util.Locale.US, "%+.2f em", it / 100f)
             }) { store.edit().putInt("digital_clock_${row}_smart_character_spacing", it).apply() }
         }
-        // Font family is the seventh item and remains shared by the two shortcut-clock rows.
-        section("字体选择")
-        val font = android.widget.Spinner(this).apply {
-            adapter = createCompactFontAdapter()
-            setSelection(if (store.getString("digital_clock_smart_font_family", "default") == "roboto_light") 1 else 0)
-        }
-        panel.addView(font, LinearLayout.LayoutParams(-1, dp(34)))
-        saves.add { store.edit().putString("digital_clock_smart_font_family", if (font.selectedItemPosition == 1) "roboto_light" else "default").apply() }
         val dialog = AlertDialog.Builder(this).setTitle("智能层设置")
             .setView(android.widget.ScrollView(this).apply { addView(panel) })
             .setNegativeButton("取消", null).setPositiveButton("保存", null).create()
