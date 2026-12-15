@@ -301,7 +301,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
         actionCard("四行高度", "小时、分钟、日期和快捷入口的显示窗口") { showRowSettings() }
         actionCard("四行垂直位置", "小时、分钟、日期、快捷图标分别上下移动") { showVerticalOffsetSettings() }
         actionCard("四行白边设置", "分别开关小时、分钟、日期、快捷入口白边") { showBorderSettingsDialog() }
-        actionCard("字体与日期字号", "分别设置原生层、智能层字体和日期字号") { showFontSettingsDialog() }
+        actionCard("字体与日期字号", "原生层、智能层各自统一控制小时与分钟字体；日期字体独立设置") { showFontSettingsDialog() }
         actionCard("日期排版设置", "日期星期字符间距与横向变形") {
             showRowSpacingSettings("date", "第三行 · 日期星期")
         }
@@ -375,8 +375,8 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             setTextColor(resolveSecondaryText())
             setPadding(0, 0, 0, dp(3))
         })
-        val nativeFont = addFontSelector("原生层数字字体", "digital_clock_native_font_family")
-        val smartFont = addFontSelector("智能层数字字体", "digital_clock_smart_font_family")
+        val nativeFont = addFontSelector("原生层数字字体（小时、分钟共用）", "digital_clock_native_font_family")
+        val smartFont = addFontSelector("智能层数字字体（小时、分钟共用）", "digital_clock_smart_font_family")
         val dateFont = addFontSelector("日期字体", "digital_clock_date_font_family")
         val dateRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
