@@ -544,6 +544,9 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                     listOf("hour", "minute", "date").flatMap { row ->
                         listOf("digital_clock_${row}_letter_spacing", "digital_clock_${row}_transform_enabled", "digital_clock_${row}_horizontal_scale")
                     }
+                    + listOf("hour", "minute").flatMap { row ->
+                        listOf("smart_size", "smart_vertical_padding", "smart_spacing_weight", "smart_character_spacing", "smart_width_scale").map { suffix -> "digital_clock_${row}_${suffix}" }
+                    } + listOf("digital_clock_smart_horizontal_padding", "digital_clock_hour_smart_horizontal_padding")
                 resetKeys.forEach { store.edit().remove(it).apply() }
                 updateWidget()
                 render()
