@@ -184,7 +184,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     else -> if (android.text.format.DateFormat.is24HourFormat(context)) "HH" else "h"
                 }
                 val now = java.util.Date()
-                val locale = context.resources.configuration.locales[0] ?: java.util.Locale.getDefault()
+                val locale = java.util.Locale.getDefault()
                 val hourText = java.text.SimpleDateFormat(hourPattern, locale).format(now)
                 val minuteText = java.text.SimpleDateFormat("mm", locale).format(now)
                 val hourColor = prefs.getInt("digital_clock_hour_color", prefs.getInt("digital_clock_time_color", Color.WHITE))
@@ -196,7 +196,8 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         "digital_clock_${row}_smart_horizontal_padding",
                         prefs.getInt("digital_clock_smart_horizontal_padding", 0)
                     ).coerceIn(-20, 20).toFloat()
-                    val widthPx = (widthForDigits * density).roundToInt().coerceAtLeast(1)
+                    val safeWidthDp = (widthForDigits - 4).coerceAtLeast(48)
+                    val widthPx = (safeWidthDp * density).roundToInt().coerceAtLeast(1)
                     val heightPx = (rowHeightDp * density).roundToInt().coerceAtLeast(1)
                     val characterSpacing = prefs.getInt("digital_clock_${row}_smart_character_spacing", 0)
                         .coerceIn(-50, 50) / 100f
@@ -217,7 +218,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         footerColor = Color.TRANSPARENT
                         cardBackgroundColor = Color.TRANSPARENT
                         backgroundAlpha = 0
-                        defaultFootprintWidth = widthForDigits.toFloat()
+                        defaultFootprintWidth = safeWidthDp.toFloat()
                         defaultFootprintHeight = rowHeightDp.toFloat()
                         numberTypefaceOverride = typeface
                         numberOutlineEnabledOverride = false
