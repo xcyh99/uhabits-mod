@@ -148,6 +148,7 @@ on:
       - 116.11-digital-clock-compact-cards
       - 116.12-smart-layer-spacing-floating-clock-restore
       - 116.13-smart-layer-compact-auto-fit
+      - 116.14-smart-layer-edge-fit
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
@@ -420,6 +421,7 @@ jobs:
             116.11-digital-clock-compact-cards) OUTPUT_NAME="ShiziHabits-116.11.apk" ;;
             116.12-smart-layer-spacing-floating-clock-restore) OUTPUT_NAME="ShiziHabits-116.12.apk" ;;
             116.13-smart-layer-compact-auto-fit) OUTPUT_NAME="ShiziHabits-116.13.apk" ;;
+            116.14-smart-layer-edge-fit) OUTPUT_NAME="ShiziHabits-116.14.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
