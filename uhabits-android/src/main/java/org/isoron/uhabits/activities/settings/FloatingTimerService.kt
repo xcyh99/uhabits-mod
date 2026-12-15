@@ -172,10 +172,16 @@ class FloatingTimerService : Service() {
                 showManagement()
             }
             else -> {
-                ensureDefaultConfig()
-                val id = intent?.getStringExtra(EXTRA_ID) ?: ids().firstOrNull() ?: createConfig("down", 0)
-                showWindow(id)
-                if (intent?.action == null && legacy.getBoolean("open_management_on_start", false)) showManagement()
+                if (intent == null) {
+                    // START_STICKY restarts have no original intent. Restore only windows
+                    // whose persisted visibility flag is still true; never show a hidden one.
+                    refreshWindows()
+                } else {
+                    ensureDefaultConfig()
+                    val id = intent.getStringExtra(EXTRA_ID) ?: ids().firstOrNull() ?: createConfig("down", 0)
+                    showWindow(id)
+                    if (intent.action == null && legacy.getBoolean("open_management_on_start", false)) showManagement()
+                }
             }
         }
         scheduleTicker()
