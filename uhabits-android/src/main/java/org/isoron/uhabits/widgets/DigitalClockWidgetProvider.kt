@@ -242,9 +242,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     val verticalPaddingPercent = prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0).coerceIn(-30, 30)
                     val totalHeightPx = (expandedHeightDp * density).roundToInt().coerceAtLeast(1)
                     val verticalPaddingPx = (heightsForDigits[index] * density * verticalPaddingPercent / 100f).roundToInt()
-                    val bitmapHeight = if (verticalPaddingPx > 0) {
-                        (totalHeightPx - 2 * verticalPaddingPx).coerceAtLeast(1)
-                    } else totalHeightPx
+                    val bitmapHeight = (totalHeightPx - 2 * verticalPaddingPx).coerceAtLeast(1)
                     val bitmap = DigitalClockSmartRenderer.render(
                         context = context,
                         text = texts[index],
@@ -257,7 +255,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         letterSpacingEm = letterSpacing
                     )
                     views.setImageViewBitmap(idsForDigits[index], bitmap)
-                    views.setViewPadding(idsForDigits[index], 0, verticalPaddingPx.coerceAtLeast(0), 0, verticalPaddingPx.coerceAtLeast(0))
+                    views.setViewPadding(idsForDigits[index], 0, verticalPaddingPx, 0, verticalPaddingPx)
                 }
             }
             val bg = prefs.getInt("digital_clock_bg_color", Color.rgb(35, 45, 60))
