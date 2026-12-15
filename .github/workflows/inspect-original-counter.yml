@@ -19,7 +19,13 @@ jobs:
       - name: Install APK inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool jadx
+          sudo apt-get install -y apktool
+          JADX_VERSION="1.5.1"
+          curl -fL "https://github.com/skylot/jadx/releases/download/v${JADX_VERSION}/jadx-${JADX_VERSION}.zip" -o /tmp/jadx.zip
+          mkdir -p /opt/jadx
+          unzip -q /tmp/jadx.zip -d /opt/jadx
+          sudo ln -sf /opt/jadx/bin/jadx /usr/local/bin/jadx
+          jadx --version
       - name: Download original APK artifact
         env:
           GH_TOKEN: ${{ github.token }}
