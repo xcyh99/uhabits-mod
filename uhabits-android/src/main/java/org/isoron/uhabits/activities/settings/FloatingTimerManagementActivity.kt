@@ -386,6 +386,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     setStroke(dp(1), if (isDark()) 0xFF655B70.toInt() else 0xFFD8D0E2.toInt())
                 }
             })
+            itemHeader.addView(visibilityButton)
             val arrow = TextView(this).apply {
                 text = "▾"
                 textSize = 12f
