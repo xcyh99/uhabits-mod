@@ -111,8 +111,23 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 // AppWidget OPTION_APPWIDGET_MIN_WIDTH can be a little wider than the
                 // actual host viewport on some launchers, so never stretch past natural width.
                 val availablePx = (widthDp - sidePaddingDp * 2 - 4).coerceAtLeast(48) * density
-                val naturalPx = paint.measureText("88").coerceAtLeast(1f)
-                val fitScale = (availablePx / naturalPx).coerceIn(0.01f, 1f)
+                val smartWeight = prefs.getInt("digital_clock_${rowKey}_smart_spacing_weight", 100).coerceIn(-20, 100)
+                val weightSpacing = ((smartWeight - 100) / 100f * 0.18f).coerceIn(-0.5f, 0f)
+                val characterSpacing = prefs.getInt("digital_clock_${rowKey}_smart_character_spacing", 0).coerceIn(-50, 50) / 100f
+                val letterSpacing = (weightSpacing + characterSpacing).coerceIn(-0.5f, 0.5f)
+                // Reuse the exact fixed-slot width engine used by the common day-count
+                // and fullscreen numeric renderer. Two slots keep the clock width stable
+                // even when a 12-hour value changes between one and two visible digits.
+                val sharedLayout = SharedDigitLayout.calculateFixedSlots(
+                    paint = paint,
+                    digitCount = 2,
+                    maxWidth = availablePx,
+                    digitSpacingDp = 0f,
+                    digitSpacingWeight = 0f,
+                    density = density,
+                    letterSpacingEm = letterSpacing
+                )
+                val fitScale = sharedLayout.fitScale.coerceIn(0.01f, 1f)
                 val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
                 // User width ratio may make the text narrower, but can never defeat auto-fit.
                 return (fitScale * userScale).coerceIn(0.01f, fitScale)
