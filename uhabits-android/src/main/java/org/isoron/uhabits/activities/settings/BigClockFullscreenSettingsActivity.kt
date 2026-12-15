@@ -723,6 +723,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             sizeKey: String,
             otherSizeKey: String,
             familyKey: String,
+            weightModeKey: String,
+            weightKey: String,
             letterSpacingKey: String,
             minSp: Int = 40,
             maxSp: Int = 800,
@@ -810,6 +812,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
 
             addLetterSpacingControl("字符间距", letterSpacingKey, "字符间距")
             addFontFamilyControl("字体选择", familyKey)
+            addFontWeightModeControl("字体粗细", weightModeKey, weightKey)
         }
 
         // Global fullscreen options share the same collapsible card layout as the three digit rows.
@@ -1162,31 +1165,31 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
         val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
-        if (smartMode) addSmartAdaptControls("first", BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_FONT_FAMILY, BigClockFullscreenActivity.KEY_FIRST_SMART_LETTER_SPACING) else addVerticalScaleControl("第一行纵向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
+        if (smartMode) addSmartAdaptControls("first", BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_FIRST_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_FIRST_SMART_LETTER_SPACING) else addVerticalScaleControl("第一行纵向比例", BigClockFullscreenActivity.KEY_FIRST_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第一行空间边框（白色）", BigClockFullscreenActivity.KEY_FIRST_BOUNDS_DEBUG)
         if (!smartMode) addFontControl("第一行字体大小", BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE)
         if (!smartMode) addVerticalControl("第一行垂直位置", BigClockFullscreenActivity.KEY_FIRST_NATIVE_OFFSET)
         addColorControl("第一行字体颜色", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addOpacityControl("第一行文字透明度", BigClockFullscreenActivity.KEY_FIRST_OPACITY)
-        if (!smartMode) addFontFamilyControl("第一行字体", BigClockFullscreenActivity.KEY_FIRST_FONT_FAMILY)
-        addFontWeightModeControl("第一行字重模式", BigClockFullscreenActivity.KEY_FIRST_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_FONT_WEIGHT)
+        if (!smartMode) addFontFamilyControl("第一行字体", BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_FAMILY)
+        if (!smartMode) addFontWeightModeControl("第一行字体粗细", BigClockFullscreenActivity.KEY_FIRST_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_FONT_WEIGHT)
         if (!smartMode) addLetterSpacingControl("第一行数字间距", BigClockFullscreenActivity.KEY_FIRST_NATIVE_LETTER_SPACING)
         addOutlineControls("启用第一行字体描边", BigClockFullscreenActivity.KEY_FIRST_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_FIRST_OUTLINE_WIDTH)
         beginSection("第二行设置", "独立控制第二行，字号可与第一行同步", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_SECOND_SEGMENT, 1)
-        if (smartMode) addSmartAdaptControls("second", BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_FONT_FAMILY, BigClockFullscreenActivity.KEY_SECOND_SMART_LETTER_SPACING) else addVerticalScaleControl("第二行纵向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
+        if (smartMode) addSmartAdaptControls("second", BigClockFullscreenActivity.KEY_SECOND_SMART_SIZE, BigClockFullscreenActivity.KEY_FIRST_SMART_SIZE, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_SECOND_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_SECOND_SMART_LETTER_SPACING) else addVerticalScaleControl("第二行纵向比例", BigClockFullscreenActivity.KEY_SECOND_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第二行空间边框（白色）", BigClockFullscreenActivity.KEY_SECOND_BOUNDS_DEBUG)
         if (!smartMode) addFontControl("第二行字体大小", BigClockFullscreenActivity.KEY_SECOND_NATIVE_SIZE, BigClockFullscreenActivity.KEY_FIRST_NATIVE_SIZE)
         if (!smartMode) addVerticalControl("第二行垂直位置", BigClockFullscreenActivity.KEY_SECOND_NATIVE_OFFSET)
         addColorControl("第二行字体颜色", BigClockFullscreenActivity.KEY_SECOND_COLOR)
         addOpacityControl("第二行文字透明度", BigClockFullscreenActivity.KEY_SECOND_OPACITY)
-        if (!smartMode) addFontFamilyControl("第二行字体", BigClockFullscreenActivity.KEY_SECOND_FONT_FAMILY)
-        addFontWeightModeControl("第二行字重模式", BigClockFullscreenActivity.KEY_SECOND_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_FONT_WEIGHT)
+        if (!smartMode) addFontFamilyControl("第二行字体", BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_FAMILY)
+        if (!smartMode) addFontWeightModeControl("第二行字体粗细", BigClockFullscreenActivity.KEY_SECOND_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_SECOND_NATIVE_FONT_WEIGHT)
         if (!smartMode) addLetterSpacingControl("第二行数字间距", BigClockFullscreenActivity.KEY_SECOND_NATIVE_LETTER_SPACING)
         addOutlineControls("启用第二行字体描边", BigClockFullscreenActivity.KEY_SECOND_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_SECOND_OUTLINE_WIDTH)
         beginSection("第三行设置", "独立控制底部第三行", BigClockFullscreenActivity.KEY_THIRD_COLOR, 0xFFE0E0E0.toInt())
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_THIRD_SEGMENT, 2)
-        if (smartMode) addSmartAdaptControls("third", BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY, BigClockFullscreenActivity.KEY_THIRD_SMART_LETTER_SPACING, 10, 100, 17) else addVerticalScaleControl("第三行纵向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
+        if (smartMode) addSmartAdaptControls("third", BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_SIZE, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_FAMILY, BigClockFullscreenActivity.KEY_THIRD_SMART_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_SMART_FONT_WEIGHT, BigClockFullscreenActivity.KEY_THIRD_SMART_LETTER_SPACING, 10, 100, 17) else addVerticalScaleControl("第三行纵向比例", BigClockFullscreenActivity.KEY_THIRD_NATIVE_VERTICAL_SCALE)
         addBoundsDebugControl("显示第三行空间边框（白色）", BigClockFullscreenActivity.KEY_THIRD_BOUNDS_DEBUG)
         if (!smartMode) {
             sectionContainer.addView(TextView(this).apply {
@@ -1217,8 +1220,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         if (!smartMode) addVerticalControl("第三行垂直位置", BigClockFullscreenActivity.KEY_THIRD_NATIVE_OFFSET)
         addColorControl("第三行字体颜色", BigClockFullscreenActivity.KEY_THIRD_COLOR)
         addOpacityControl("第三行文字透明度", BigClockFullscreenActivity.KEY_THIRD_OPACITY)
-        if (!smartMode) addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_FONT_FAMILY)
-        addFontWeightModeControl("第三行字重模式", BigClockFullscreenActivity.KEY_THIRD_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_FONT_WEIGHT)
+        if (!smartMode) addFontFamilyControl("第三行字体", BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_FAMILY)
+        if (!smartMode) addFontWeightModeControl("第三行字体粗细", BigClockFullscreenActivity.KEY_THIRD_NATIVE_WEIGHT_MODE, BigClockFullscreenActivity.KEY_THIRD_NATIVE_FONT_WEIGHT)
         if (!smartMode) addLetterSpacingControl("第三行数字间距", BigClockFullscreenActivity.KEY_THIRD_NATIVE_LETTER_SPACING)
         addOutlineControls("启用第三行字体描边", BigClockFullscreenActivity.KEY_THIRD_OUTLINE_ENABLED, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_COLOR, BigClockFullscreenActivity.KEY_THIRD_OUTLINE_WIDTH)
 
