@@ -10,34 +10,24 @@
     android:paddingTop="0dp"
     android:paddingBottom="0dp"
     android:background="@drawable/time_record_widget_background">
-    <TextClock
+    <ImageView
         android:id="@+id/digital_clock_time"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:format12Hour="h"
-        android:format24Hour="HH"
-        android:textColor="#FFFFFFFF"
-        android:textSize="48sp"
-        android:fontFamily="sans-serif-light"
-        android:maxLines="1" />
+        android:scaleType="fitCenter"
+        android:adjustViewBounds="false"
+        android:contentDescription="小时" />
     <TextView
         android:id="@+id/digital_clock_gap1"
         android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" android:text="" android:includeFontPadding="false" android:minHeight="0dp" android:textSize="1sp" />
-    <TextClock
+    <ImageView
         android:id="@+id/digital_clock_minute"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:format12Hour="mm"
-        android:format24Hour="mm"
-        android:textColor="#FFFFFFFF"
-        android:textSize="48sp"
-        android:fontFamily="sans-serif"
-        android:maxLines="1" />
+        android:scaleType="fitCenter"
+        android:adjustViewBounds="false"
+        android:contentDescription="分钟" />
     <TextView
         android:id="@+id/digital_clock_gap2"
         android:layout_width="match_parent"
