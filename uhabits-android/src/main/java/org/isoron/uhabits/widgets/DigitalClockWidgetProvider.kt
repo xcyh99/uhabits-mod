@@ -67,7 +67,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             fun fitSmartFontSize(requestedSp: Float, rowHeightDp: Int, verticalPaddingPercent: Int = 0): Float {
                 val innerHeightDp = rowHeightDp.coerceAtLeast(1) *
                     (1f - 2f * verticalPaddingPercent.coerceIn(0, 25) / 100f)
-                val maxSp = (innerHeightDp * density / scaledDensity * 0.90f).coerceAtLeast(1f)
+                val maxSp = (innerHeightDp * density / scaledDensity * 0.98f).coerceAtLeast(1f)
                 return minOf(requestedSp, maxSp)
             }
             val hourSize = if (smartLayout) {
@@ -93,13 +93,13 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     textSize = sizeSp * scaledDensity
                     typeface = android.graphics.Typeface.create(digitFontFamily, android.graphics.Typeface.NORMAL)
                 }
-                val fallbackPadding = prefs.getInt("digital_clock_smart_horizontal_padding", 7)
+                val fallbackPadding = prefs.getInt("digital_clock_smart_horizontal_padding", 0)
                 val sidePaddingDp = prefs.getInt("digital_clock_${rowKey}_smart_horizontal_padding", fallbackPadding).coerceIn(-20, 20)
                 val availablePx = (widthDp - sidePaddingDp * 2).coerceAtLeast(48) * density
                 val naturalPx = paint.measureText("88").coerceAtLeast(1f)
                 // Smart fitting may shrink digits to fit, but must not stretch them wider
                 // than their natural glyph proportions (the old behavior made them look flat).
-                val fitScale = (availablePx / naturalPx).coerceIn(0.01f, 1.0f)
+                val fitScale = (availablePx / naturalPx).coerceAtLeast(0.01f)
                 val userScale = prefs.getInt("digital_clock_${rowKey}_smart_width_scale", 100).coerceIn(50, 500) / 100f
                 // User width ratio may make the text narrower, but can never defeat auto-fit.
                 return (fitScale * userScale).coerceIn(0.01f, fitScale)
