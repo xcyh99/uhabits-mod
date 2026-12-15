@@ -380,9 +380,9 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                 setPadding(0, dp(5), 0, dp(5))
             }
             row.addView(TextView(this).apply {
-                text = label
+                text = if (smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y")) "$label（智能层不可调）" else label
                 textSize = 14f
-                setTextColor(resolvePrimaryText())
+                setTextColor(if (smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y")) resolveSecondaryText() else resolvePrimaryText())
             }, LinearLayout.LayoutParams(0, -2, 1f))
             val input = android.widget.EditText(this).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -929,28 +929,37 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, 0, 0, dp(8))
         })
         val bars = mutableListOf<Triple<String, android.widget.SeekBar, Int>>()
-        fun addNumber(label: String, key: String, min: Int, max: Int, default: Int, suffix: String = "") {
+        fun addNumber(label: String, key: String, min: Int, max: Int, default: Int, suffix: String = "", displayValue: ((Int) -> String)? = null) {
             val value = TextView(this).apply { textSize = 13f; setTextColor(resolvePrimaryText()) }
             panel.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(resolvePrimaryText()) })
             panel.addView(value)
             val bar = android.widget.SeekBar(this).apply {
                 this.max = max - min; progress = store.getInt(key, default).coerceIn(min, max) - min
                 setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) { value.text = "${progress + min}$suffix" }
+                    override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                        val current = progress + min
+                        value.text = displayValue?.invoke(current) ?: "$current$suffix"
+                    }
                     override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
                     override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
                 })
             }
-            value.text = "${bar.progress + min}$suffix"; panel.addView(bar); bars.add(Triple(key, bar, min))
+            val initial = bar.progress + min
+            value.text = displayValue?.invoke(initial) ?: "$initial$suffix"
+            panel.addView(bar); bars.add(Triple(key, bar, min))
         }
         listOf(Triple("小时", "hour", 48), Triple("分钟", "minute", 48)).forEach { (title, row, defaultSize) ->
             panel.addView(TextView(this).apply { text = "—— $title ——"; textSize = 13f; setTextColor(resolveSecondaryText()); setPadding(0, dp(8), 0, dp(2)) })
             addNumber("${title}智能字号（sp）", "digital_clock_${row}_smart_size", 1, 300, store.getInt("digital_clock_${row}_smart_size", defaultSize))
             addNumber("${title}上下留白", "digital_clock_${row}_smart_vertical_padding", 0, 25, 0, "%")
             addNumber("${title}数字间距权重", "digital_clock_${row}_smart_spacing_weight", -20, 100, 100, "%")
-            addNumber("${title}字形横向比例", "digital_clock_${row}_smart_width_scale", 50, 500, 118, "%")
+            addNumber("${title}数字间距", "digital_clock_${row}_smart_character_spacing", -50, 50, 0, "",
+                displayValue = { String.format(java.util.Locale.US, "%.2f em", it / 100f) })
+            addNumber("${title}字形横向比例", "digital_clock_${row}_smart_width_scale", 50, 500, 100, "%")
+            val paddingKey = if (row == "hour") "digital_clock_hour_smart_horizontal_padding" else "digital_clock_smart_horizontal_padding"
+            addNumber("${title}左右留白", paddingKey, -20, 20,
+                store.getInt(paddingKey, store.getInt("digital_clock_smart_horizontal_padding", 7)), " dp")
         }
-        addNumber("左右留白", "digital_clock_smart_horizontal_padding", -20, 20, 7, " dp")
         val save = Button(this).apply { text = "保存智能层设置" }
         panel.addView(save, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(8) })
         save.setOnClickListener {
@@ -987,6 +996,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
     private fun showVerticalOffsetSettings() {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
+        val smartLayer = store.getInt(KEY_LAYOUT_MODE, 0) == 1
         val specs = listOf(
             Triple("第一行 · 小时", "digital_clock_hour_offset_y", 0),
             Triple("第二行 · 分钟", "digital_clock_minute_offset_y", 0),
@@ -1020,13 +1030,14 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             val value = TextView(this).apply {
                 text = "${store.getInt(key, defaultValue)} dp"
                 textSize = 14f
-                setTextColor(resolvePrimaryText())
+                setTextColor(if (smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y")) resolveSecondaryText() else resolvePrimaryText())
             }
             header.addView(value)
             row.addView(header)
             val bar = android.widget.SeekBar(this).apply {
                 max = 80
                 progress = store.getInt(key, defaultValue).coerceIn(-40, 40) + 40
+                isEnabled = !(smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y"))
             }
             bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
@@ -1045,7 +1056,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             .setNegativeButton("取消", null)
             .setPositiveButton("应用") { _, _ ->
                 val editor = store.edit()
-                bars.forEach { (key, bar) -> editor.putInt(key, bar.progress - 40) }
+                bars.forEach { (key, bar) -> if (bar.isEnabled) editor.putInt(key, bar.progress - 40) }
                 editor.apply()
                 updateWidget()
                 Toast.makeText(this, "四行垂直位置已保存", Toast.LENGTH_SHORT).show()
@@ -1054,7 +1065,7 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
             .create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                        bars.forEach { (_, bar) -> bar.progress = 40 }
+                        bars.forEach { (_, bar) -> if (bar.isEnabled) bar.progress = 40 }
                     }
                 }
             }.show()
