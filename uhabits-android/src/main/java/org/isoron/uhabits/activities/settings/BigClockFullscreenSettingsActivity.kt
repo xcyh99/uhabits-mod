@@ -371,7 +371,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
 
         val fontSeekBars = mutableMapOf<String, SeekBar>()
         fun addDropdownGroupTitle(title: String) {
-            sectionContainer.addView(View(this).apply {
+            sectionContainer.addView(android.view.View(this).apply {
                 setBackgroundColor(controlStroke)
             }, LinearLayout.LayoutParams(-1, dp(1)).apply {
                 topMargin = dp(5)
@@ -1179,6 +1179,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         )
         addColorControl("水印颜色", BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR, 0xFFBDBDBD.toInt())
 
+        val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addDropdownGroupTitle("通用设置")
         addSegmentControl("显示内容", BigClockFullscreenActivity.KEY_FIRST_SEGMENT, 0)
