@@ -45,6 +45,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             val timeFontKey = if (smartLayout) "digital_clock_smart_font_family" else "digital_clock_native_font_family"
             val timeLight = prefs.getString(timeFontKey, prefs.getString("digital_clock_font_family", "default")) == "roboto_light"
             val dateLight = prefs.getString("digital_clock_date_font_family", "default") == "roboto_light"
+            val digitFontFamily = if (timeLight) "sans-serif-light" else "sans-serif"
             val layoutId = when {
                 smartLayout && timeLight && dateLight -> R.layout.widget_digital_clock_smart_light_date_light
                 smartLayout && timeLight -> R.layout.widget_digital_clock_smart_light_date_default
