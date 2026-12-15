@@ -1,6 +1,7 @@
 package org.isoron.uhabits.widgets
 
 import android.graphics.Paint
+import kotlin.math.min
 
 /**
  * Shared fixed-slot decimal digit measurement used by the day-count canvas renderer
@@ -10,6 +11,49 @@ import android.graphics.Paint
  * digits, so a changing value does not make its digit slots jump horizontally.
  */
 internal object SharedDigitLayout {
+    data class VariableResult(
+        val glyphWidths: List<Float>,
+        val digitGaps: List<Float>,
+        val totalWidth: Float
+    )
+
+    /**
+     * Natural-width layout for widgets that retain their independent legacy
+     * glyph sizing. Measurement and spacing still come from this shared core.
+     */
+    fun calculateVariableLayout(
+        paint: Paint,
+        text: String,
+        digitSpacingDp: Float,
+        digitSpacingWeight: Float,
+        density: Float,
+        letterSpacingEm: Float
+    ): VariableResult {
+        val widths = text.map { paint.measureText(it.toString()) }
+        val gaps = (0 until (widths.size - 1).coerceAtLeast(0)).map { index ->
+            val baseGap = if (digitSpacingWeight >= 0f) {
+                digitSpacingDp * digitSpacingWeight * density
+            } else {
+                -((widths[index] + widths[index + 1]) / 2f) * -digitSpacingWeight
+            }
+            baseGap + letterSpacingEm * paint.textSize * paint.textScaleX
+        }
+        return VariableResult(widths, gaps, widths.sum() + gaps.sum())
+    }
+
+    /** Shared safety-fit equation for natural-width digit runs. */
+    fun calculateFitScale(
+        glyphWidths: List<Float>,
+        digitGaps: List<Float>,
+        maxTextWidth: Float
+    ): Float {
+        val positiveGapWidth = digitGaps.filter { it > 0f }.sum()
+        val negativeGapWidth = digitGaps.filter { it < 0f }.sum()
+        val scalableWidth = (glyphWidths.sum() + negativeGapWidth).coerceAtLeast(1f)
+        val availableScalableWidth = (maxTextWidth - positiveGapWidth).coerceAtLeast(1f)
+        return min(1f, availableScalableWidth / scalableWidth)
+    }
+
     data class Result(
         val fitScale: Float,
         val slotWidth: Float,
