@@ -380,9 +380,9 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                 setPadding(0, dp(5), 0, dp(5))
             }
             row.addView(TextView(this).apply {
-                text = if (smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y")) "$label（智能层不可调）" else label
+                text = label
                 textSize = 14f
-                setTextColor(if (smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y")) resolveSecondaryText() else resolvePrimaryText())
+                setTextColor(resolvePrimaryText())
             }, LinearLayout.LayoutParams(0, -2, 1f))
             val input = android.widget.EditText(this).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -1023,9 +1023,9 @@ class DesktopWidgetSettingsActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER_VERTICAL
             }
             header.addView(TextView(this).apply {
-                text = label
+                text = if (smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y")) "$label（智能层不可调）" else label
                 textSize = 14f
-                setTextColor(resolvePrimaryText())
+                setTextColor(if (smartLayer && (key == "digital_clock_hour_offset_y" || key == "digital_clock_minute_offset_y")) resolveSecondaryText() else resolvePrimaryText())
             }, LinearLayout.LayoutParams(0, -2, 1f))
             val value = TextView(this).apply {
                 text = "${store.getInt(key, defaultValue)} dp"
