@@ -178,27 +178,13 @@ class CounterActivity : Activity() {
         }
 
         private fun drawSmallButton(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, symbol: String, active: Boolean = false) {
-            // Keep every small control in the same light visual language:
-            // soft fill and a gentle highlight, without a dark outer rim or hard stroke.
-            p.shader = null
-            p.setShadowLayer(2f, 0f, 1f, Color.argb(28, 0, 0, 0))
-            p.color = color
-            canvas.drawCircle(cx, cy, radius, p)
-            p.clearShadowLayer()
-            val edge = Color.rgb(
-                (Color.red(color) * .84f).toInt(),
-                (Color.green(color) * .84f).toInt(),
-                (Color.blue(color) * .84f).toInt()
-            )
-            val highlight = if (active) color else Color.rgb(
-                min(255, Color.red(color) + 42),
-                min(255, Color.green(color) + 42),
-                min(255, Color.blue(color) + 42)
-            )
-            p.shader = RadialGradient(cx - radius * .35f, cy - radius * .48f, radius * 1.55f,
-                intArrayOf(highlight, color, edge), null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, radius, p)
-            p.shader = null
+            p.shader = null; p.setShadowLayer(5f, 0f, 4f, Color.BLACK); p.color = Color.rgb(25, 25, 25)
+            canvas.drawCircle(cx, cy, radius + 5f, p); p.clearShadowLayer()
+            p.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, intArrayOf(Color.WHITE, Color.rgb(105, 105, 105), Color.rgb(20, 20, 20)), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, radius + 3f, p); p.shader = null
+            p.shader = RadialGradient(cx - radius * .35f, cy - radius * .48f, radius * 1.7f,
+                intArrayOf(if (active) color else Color.WHITE, color, Color.rgb(65, 35, 15)), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, radius - 2f, p); p.shader = null
             text(canvas, symbol, cx, cy + radius * .32f, radius * 1.05f, Color.WHITE, true)
         }
 
@@ -231,24 +217,21 @@ class CounterActivity : Activity() {
 
         private fun drawMainButton(canvas: Canvas, theme: IntArray) {
             val cx = 370f; val cy = 930f; val r = 270f
-            // A clean, lightweight circular button: no black outer rim or metallic ring.
-            p.shader = null
-            p.setShadowLayer(7f, 0f, 5f, Color.argb(65, 0, 0, 0))
-            p.color = theme[0]
-            canvas.drawCircle(cx, cy, r, p)
-            p.clearShadowLayer()
-            val buttonColors = if (pressed) intArrayOf(theme[2], theme[0], theme[2]) else intArrayOf(
-                Color.rgb(min(255, Color.red(theme[1]) + 55), min(255, Color.green(theme[1]) + 55), min(255, Color.blue(theme[1]) + 55)),
+            p.shader = null; p.setShadowLayer(15f, 0f, 14f, Color.BLACK); p.color = Color.rgb(8, 8, 12)
+            canvas.drawCircle(cx, cy, r + 9f, p); p.clearShadowLayer()
+            p.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, intArrayOf(Color.WHITE, Color.rgb(100, 110, 125), Color.rgb(15, 20, 35), Color.rgb(215, 220, 230)), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, r, p); p.shader = null
+            canvas.drawCircle(cx, cy, r - 13f, p.apply { color = Color.rgb(10, 12, 20) })
+            val buttonColors = if (pressed) intArrayOf(Color.rgb(15, 15, 15), theme[0], theme[2]) else intArrayOf(
+                Color.rgb(min(255, Color.red(theme[1]) + 70), min(255, Color.green(theme[1]) + 70), min(255, Color.blue(theme[1]) + 70)),
                 theme[1], theme[0]
             )
             p.shader = RadialGradient(cx - 85f, cy - 115f, r * 1.5f, buttonColors, floatArrayOf(0f, .48f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, r, p)
-            p.shader = null
-            // Soft circular sheen only; no visible outline.
-            p.shader = RadialGradient(cx - 82f, cy - 132f, 128f,
-                intArrayOf(Color.argb(if (pressed) 30 else 65, 255, 255, 255), Color.argb(0, 255, 255, 255)),
-                null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx - 82f, cy - 132f, 128f, p)
+            canvas.drawCircle(cx, cy, r - 20f, p); p.shader = null
+            p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = Color.argb(160, 255, 255, 255)
+            canvas.drawCircle(cx, cy, r - 24f, p); p.style = Paint.Style.FILL
+            p.shader = LinearGradient(cx - 100f, cy - 230f, cx + 120f, cy + 100f, intArrayOf(Color.argb(if (pressed) 45 else 125, 255, 255, 255), Color.argb(0, 255, 255, 255)), null, Shader.TileMode.CLAMP)
+            canvas.drawOval(RectF(cx - 175f, cy - 230f, cx + 190f, cy + 40f), p)
             p.shader = null
         }
 
