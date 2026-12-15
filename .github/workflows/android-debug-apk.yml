@@ -152,6 +152,7 @@ on:
       - 116.15-digital-clock-edge-fit-layout-grouping
       - 116.16-digital-clock-shared-font-pairs
       - 116.17-digital-clock-shared-number-renderer
+      - 116.21-rebased-11617-settings-and-fonts
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
