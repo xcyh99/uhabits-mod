@@ -1,3 +1,9 @@
+## 117.3
+
+- Add independent percentage-based outer vertical spacing to smart digital clock and fullscreen big-clock digits, separate from dp-based glyph padding.
+- Tighten the shortcut clock hour-to-minute gap.
+- Rename the desktop digital clock widget UI label to Shortcut Clock (快捷时钟).
+
 # Changelog
 
 ## [Unreleased]
