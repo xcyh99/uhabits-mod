@@ -180,8 +180,6 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                 val transformEnabled = prefs.getBoolean("digital_clock_${rowKey}_transform_enabled", false)
                 val manualScale = if (transformEnabled) prefs.getFloat("digital_clock_${rowKey}_horizontal_scale", 0.90f).coerceIn(0.60f, 1.20f) else 1f
                 val horizontalScale = when {
-                    smartLayout && index == 0 -> smartDigitWidth(hourSize, "hour")
-                    smartLayout && index == 1 -> smartDigitWidth(minuteSize, "minute")
                     smartLayout -> 1f
                     else -> manualScale
                 }
@@ -244,7 +242,9 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     val verticalPaddingPercent = prefs.getInt("digital_clock_${rowKey}_smart_vertical_padding", 0).coerceIn(-30, 30)
                     val totalHeightPx = (expandedHeightDp * density).roundToInt().coerceAtLeast(1)
                     val verticalPaddingPx = (heightsForDigits[index] * density * verticalPaddingPercent / 100f).roundToInt()
-                    val bitmapHeight = (totalHeightPx - 2 * verticalPaddingPx).coerceAtLeast(1)
+                    val bitmapHeight = if (verticalPaddingPx > 0) {
+                        (totalHeightPx - 2 * verticalPaddingPx).coerceAtLeast(1)
+                    } else totalHeightPx
                     val bitmap = DigitalClockSmartRenderer.render(
                         context = context,
                         text = texts[index],
