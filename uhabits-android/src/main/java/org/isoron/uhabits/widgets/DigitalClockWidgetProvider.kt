@@ -198,7 +198,12 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     ).coerceIn(-20, 20).toFloat()
                     val safeWidthDp = (widthForDigits - 4).coerceAtLeast(48)
                     val widthPx = (safeWidthDp * density).roundToInt().coerceAtLeast(1)
-                    val heightPx = (rowHeightDp * density).roundToInt().coerceAtLeast(1)
+                    val verticalPaddingPercent = prefs.getInt(
+                        if (row == "hour") "digital_clock_hour_smart_vertical_padding" else "digital_clock_minute_smart_vertical_padding",
+                        0
+                    ).coerceIn(0, 25)
+                    val verticalPaddingPx = (rowHeightDp * verticalPaddingPercent / 100f * density).roundToInt()
+                    val heightPx = (rowHeightDp * density - 2 * verticalPaddingPx).roundToInt().coerceAtLeast(1)
                     val characterSpacing = prefs.getInt("digital_clock_${row}_smart_character_spacing", 0)
                         .coerceIn(-50, 50) / 100f
                     val spacingWeight = prefs.getInt("digital_clock_${row}_smart_spacing_weight", 100)
@@ -219,7 +224,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                         cardBackgroundColor = Color.TRANSPARENT
                         backgroundAlpha = 0
                         defaultFootprintWidth = safeWidthDp.toFloat()
-                        defaultFootprintHeight = rowHeightDp.toFloat()
+                        defaultFootprintHeight = (heightPx / density).coerceAtLeast(1f)
                         numberTypefaceOverride = typeface
                         numberOutlineEnabledOverride = false
                         digitWidthScaleOverride = widthScale
@@ -299,6 +304,10 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
                     val rowHeightPx = (rowHeight * density).toInt()
                     if (android.os.Build.VERSION.SDK_INT >= 31) {
                         views.setViewLayoutHeight(viewId, rowHeight.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
+                    } else if (smartLayout && index < 2) {
+                        // Bitmap intrinsic height plus the configured ImageView padding
+                        // gives the requested row height on older RemoteViews hosts.
+                        views.setInt(viewId, "setMinimumHeight", rowHeightPx)
                     } else {
                         views.setInt(viewId, "setHeight", rowHeightPx)
                     }
