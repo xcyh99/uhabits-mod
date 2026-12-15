@@ -990,7 +990,7 @@ listOf("hour", "minute").flatMap { row ->
             addNumber("${title}字形横向比例", "digital_clock_${row}_smart_width_scale", 50, 500, 100, "%")
             val paddingKey = if (row == "hour") "digital_clock_hour_smart_horizontal_padding" else "digital_clock_smart_horizontal_padding"
             addNumber("${title}左右留白", paddingKey, -20, 20,
-                store.getInt(paddingKey, store.getInt("digital_clock_smart_horizontal_padding", 7)), " dp")
+                store.getInt(paddingKey, store.getInt("digital_clock_smart_horizontal_padding", 0)), " dp")
         }
         val save = Button(this).apply {
             text = "保存智能层设置"
