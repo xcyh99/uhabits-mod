@@ -11,6 +11,10 @@ import kotlin.math.min
  * digits, so a changing value does not make its digit slots jump horizontally.
  */
 internal object SharedDigitLayout {
+    /** Measures a TextView-native digit run without changing its font spacing. */
+    fun measureNativeRunWidth(paint: Paint, text: String): Float =
+        paint.measureText(text)
+
     data class VariableResult(
         val glyphWidths: List<Float>,
         val digitGaps: List<Float>,
