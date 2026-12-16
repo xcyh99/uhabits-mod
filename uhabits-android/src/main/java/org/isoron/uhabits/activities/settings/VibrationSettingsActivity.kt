@@ -57,7 +57,7 @@ class VibrationSettingsActivity : Activity() {
             }
             override fun onStartTrackingTouch(bar: SeekBar) = Unit
             override fun onStopTrackingTouch(bar: SeekBar) = Unit
-        }
+        })
 
         val hint = TextView(this).apply {
             text = "拖动滑块调整强度，调节过程中不会振动。"
