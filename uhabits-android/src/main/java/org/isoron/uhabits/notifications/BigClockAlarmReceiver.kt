@@ -74,10 +74,6 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
             (0..2).forEach { cancel(context, it) }
         }
 
-        fun cancel(context: Context) {
-            for (group in 0..2) cancel(context, group)
-        }
-
         fun cancel(context: Context, group: Int) {
             val index = group.coerceIn(0, 2)
             val intent = Intent(context, BigClockAlarmReceiver::class.java)
