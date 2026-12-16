@@ -46,28 +46,35 @@ class VibrationSettingsActivity : Activity() {
         window.decorView.systemUiVisibility = if (darkMode) 0 else
             (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
 
-        val root = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(24))
+            setPadding(dp(18), dp(12), dp(18), dp(16))
             setBackgroundColor(background)
+        }
+        // Keep the current page compact while allowing future settings to scroll.
+        val root = android.widget.ScrollView(this).apply {
+            fillViewport = true
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(background)
+            addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val titleView = TextView(this).apply {
             text = "振动设置"
-            textSize = 22f
+            textSize = 20f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(primaryText)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(24))
+            setPadding(0, 0, 0, dp(10))
         }
         val heading = TextView(this).apply {
             text = "振动强度"
-            textSize = 18f
+            textSize = 16f
             setTextColor(primaryText)
         }
         valueLabel = TextView(this).apply {
-            textSize = 15f
+            textSize = 13.5f
             setTextColor(secondaryText)
-            setPadding(0, dp(16), 0, dp(6))
+            setPadding(0, dp(6), 0, dp(2))
             text = "强度：$intensity / 255"
         }
         val seekBar = SeekBar(this).apply {
@@ -91,14 +98,14 @@ class VibrationSettingsActivity : Activity() {
 
         val durationHeading = TextView(this).apply {
             text = "达到计数上限时的振动时长"
-            textSize = 18f
+            textSize = 16f
             setTextColor(primaryText)
-            setPadding(0, dp(22), 0, 0)
+            setPadding(0, dp(14), 0, 0)
         }
         durationLabel = TextView(this).apply {
-            textSize = 15f
+            textSize = 13.5f
             setTextColor(secondaryText)
-            setPadding(0, dp(12), 0, dp(4))
+            setPadding(0, dp(6), 0, dp(2))
             text = "时长：${"%.1f".format(limitDurationTenths / 10f)} 秒"
         }
         val durationBar = SeekBar(this).apply {
@@ -122,9 +129,9 @@ class VibrationSettingsActivity : Activity() {
 
         val hint = TextView(this).apply {
             text = "拖动滑块调整强度，调节过程中不会振动。"
-            textSize = 13f
+            textSize = 12f
             setTextColor(secondaryText)
-            setPadding(0, dp(8), 0, dp(28))
+            setPadding(0, dp(4), 0, dp(12))
         }
         val testButton = Button(this).apply {
             text = "测试振动"
@@ -134,22 +141,16 @@ class VibrationSettingsActivity : Activity() {
             setOnClickListener { testVibration() }
         }
 
-        root.addView(titleView, matchWidthWrap())
-        root.addView(heading, matchWidthWrap())
-        root.addView(valueLabel, matchWidthWrap())
-        root.addView(seekBar, matchWidthWrap())
-        root.addView(durationHeading, matchWidthWrap())
-        root.addView(durationLabel, matchWidthWrap())
-        root.addView(durationBar, matchWidthWrap())
-        root.addView(hint, matchWidthWrap())
-        root.addView(testButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        content.addView(titleView, matchWidthWrap())
+        content.addView(heading, matchWidthWrap())
+        content.addView(valueLabel, matchWidthWrap())
+        content.addView(seekBar, matchWidthWrap())
+        content.addView(durationHeading, matchWidthWrap())
+        content.addView(durationLabel, matchWidthWrap())
+        content.addView(durationBar, matchWidthWrap())
+        content.addView(hint, matchWidthWrap())
+        content.addView(testButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         setContentView(root)
-    }
-
-    override fun finish() {
-        super.finish()
-        @Suppress("DEPRECATION")
-        overridePendingTransition(0, 0)
     }
 
     private fun testVibration() {
