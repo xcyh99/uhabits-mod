@@ -19,6 +19,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.SeekBar
+import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.min
 
@@ -64,29 +66,76 @@ class CounterActivity : Activity() {
         window.navigationBarColor = color
     }
 
-    private fun vibrateAtLimit() {
+    @Suppress("DEPRECATION")
+    private fun counterVibrator(): Vibrator? = runCatching {
+        if (Build.VERSION.SDK_INT >= 31) getSystemService(VibratorManager::class.java).defaultVibrator
+        else getSystemService(VIBRATOR_SERVICE) as Vibrator
+    }.getOrNull()
+    private fun vibrationEnabled() = prefs.getBoolean("vibration_enabled", true)
+    private fun vibrationIntensity() = prefs.getInt("vibration_intensity", 180).coerceIn(0, 255)
+    private fun vibrate(durationMs: Long, intensity: Int = vibrationIntensity()) {
+        if (!vibrationEnabled() || intensity <= 0) return
         runCatching {
-            val vibrator = if (Build.VERSION.SDK_INT >= 31) {
-                getSystemService(VibratorManager::class.java).defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                getSystemService(VIBRATOR_SERVICE) as Vibrator
-            }
-            if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createOneShot(180, VibrationEffect.DEFAULT_AMPLITUDE))
-            else vibrator.vibrate(180)
+            val vibrator = counterVibrator() ?: return
+            if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createOneShot(durationMs, intensity.coerceIn(1, 255)))
+            else vibrator.vibrate(durationMs)
         }
     }
-
-    private fun increment() {
-        val count = prefs.getInt("count", 0).coerceIn(0, 1000)
-        if (count >= 1000) return
-        val next = count + 1
-        prefs.edit().putInt("count", next).apply()
-        counterView?.invalidate()
-        if (next == 1000) {
-            Toast.makeText(this, "已达到计数上限 1000", Toast.LENGTH_LONG).show()
-            vibrateAtLimit()
+    private fun cancelVibration() { runCatching { counterVibrator()?.cancel() } }
+    private fun editLimit() {
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true); setText(prefs.getInt("limit", 1000).toString()); selectAll()
         }
+        AlertDialog.Builder(this).setTitle("计数上限").setMessage("请输入 1–9999 之间的计数上限").setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("确定") { _, _ ->
+                val value = input.text.toString().toIntOrNull()
+                if (value == null || value !in 1..9999) Toast.makeText(this, "请输入 1–9999 之间的整数", Toast.LENGTH_SHORT).show()
+                else {
+                    prefs.edit().putInt("limit", value).apply()
+                    if (prefs.getInt("count", 0) > value) prefs.edit().putInt("count", value).apply()
+                    counterView?.invalidate()
+                }
+            }.show()
+    }
+    private fun editVibrationIntensity() {
+        val content = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(28, 12, 28, 8) }
+        val valueLabel = TextView(this).apply { textSize = 16f; text = "振动强度：${vibrationIntensity()} / 255" }
+        val seekBar = SeekBar(this).apply { max = 255; progress = vibrationIntensity() }
+        content.addView(valueLabel); content.addView(seekBar)
+        var lastPreviewAt = 0L
+        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                valueLabel.text = "振动强度：$progress / 255"
+                if (fromUser && progress > 0 && vibrationEnabled()) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastPreviewAt >= 85L) { lastPreviewAt = now; vibrate(32L, progress) }
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                prefs.edit().putInt("vibration_intensity", seekBar.progress).apply()
+                if (seekBar.progress > 0 && vibrationEnabled()) vibrate(45L, seekBar.progress)
+            }
+        })
+        AlertDialog.Builder(this).setTitle("振动强度").setView(content).setNegativeButton("关闭", null)
+            .setPositiveButton("保存") { _, _ -> prefs.edit().putInt("vibration_intensity", seekBar.progress).apply(); counterView?.invalidate() }.show()
+    }
+    private fun toggleVibration() {
+        val enabled = !vibrationEnabled()
+        prefs.edit().putBoolean("vibration_enabled", enabled).apply()
+        if (!enabled) cancelVibration()
+        Toast.makeText(this, if (enabled) "振动已开启" else "振动已关闭", Toast.LENGTH_SHORT).show()
+        counterView?.invalidate()
+    }
+    private fun increment() {
+        val limit = prefs.getInt("limit", 1000).coerceIn(1, 9999)
+        val count = prefs.getInt("count", 0).coerceIn(0, limit)
+        if (count >= limit) return
+        val next = count + 1
+        prefs.edit().putInt("count", next).apply(); counterView?.invalidate()
+        if (next == limit) { Toast.makeText(this, "已达到计数上限 $limit", Toast.LENGTH_LONG).show(); vibrate(2500L) }
     }
 
     private fun decrement() {
@@ -197,7 +246,7 @@ class CounterActivity : Activity() {
         private fun drawNumberPanel(canvas: Canvas) {
             rounded(canvas, RectF(22f, 285f, 718f, 560f), 54f, intArrayOf(Color.rgb(90, 90, 90), Color.rgb(20, 20, 20), Color.rgb(90, 90, 90)), Color.rgb(180, 180, 180), 4f)
             rounded(canvas, RectF(40f, 307f, 700f, 538f), 42f, intArrayOf(Color.rgb(255, 255, 177), Color.rgb(210, 205, 95), Color.rgb(244, 235, 145)), Color.rgb(70, 70, 45), 3f)
-            val count = prefs.getInt("count", 0).coerceIn(0, 1000)
+            val count = prefs.getInt("count", 0).coerceIn(0, prefs.getInt("limit", 1000).coerceIn(1, 9999))
             val digits = count.toString().padStart(4, '0')
             p.shader = null; p.color = Color.rgb(0, 82, 53); p.textSize = 194f
             p.typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
@@ -212,7 +261,7 @@ class CounterActivity : Activity() {
 
         private fun drawLimit(canvas: Canvas) {
             rounded(canvas, RectF(296f, 575f, 444f, 632f), 8f, intArrayOf(Color.argb(100, 40, 40, 40), Color.argb(70, 15, 15, 15)), Color.argb(90, 230, 230, 230), 2f)
-            text(canvas, "⌖  1000", 370f, 614f, 27f, Color.LTGRAY)
+            text(canvas, "⌖  ${prefs.getInt("limit", 1000).coerceIn(1, 9999)}", 370f, 614f, 27f, Color.LTGRAY)
         }
 
         private fun drawMainButton(canvas: Canvas, theme: IntArray) {
@@ -238,8 +287,9 @@ class CounterActivity : Activity() {
         private fun drawBottomControls(canvas: Canvas, theme: IntArray) {
             drawSmallButton(canvas, 148f, 1350f, 45f, Color.rgb(20, 20, 20), "")
             drawSmallButton(canvas, 296f, 1350f, 45f, theme[1], "")
-            drawSmallButton(canvas, 444f, 1350f, 45f, Color.rgb(20, 20, 20), "▯")
-            drawSmallButton(canvas, 592f, 1350f, 45f, Color.rgb(20, 20, 20), "♧")
+            val vibrationOn = vibrationEnabled()
+            drawSmallButton(canvas, 444f, 1350f, 45f, if (vibrationOn) Color.rgb(30, 170, 105) else Color.rgb(75, 75, 75), "〰", vibrationOn)
+            drawSmallButton(canvas, 592f, 1350f, 45f, Color.rgb(20, 20, 20), "⚙")
         }
 
         private fun insideCircle(x: Float, y: Float, cx: Float, cy: Float, radius: Float): Boolean {
@@ -277,6 +327,9 @@ class CounterActivity : Activity() {
                     else if (insideCircle(x, y, 118f, 243f, 32f)) decrement()
                     else if (insideCircle(x, y, 370f, 230f, 49f)) reset()
                     else if (insideCircle(x, y, 296f, 1350f, 49f)) changeTheme()
+                    else if (insideCircle(x, y, 444f, 1350f, 49f)) toggleVibration()
+                    else if (insideCircle(x, y, 592f, 1350f, 49f)) editVibrationIntensity()
+                    else if (x in 296f..444f && y in 575f..632f) editLimit()
                     else if (x in 30f..710f && y in 85f..180f) editTitle()
                     return true
                 }
