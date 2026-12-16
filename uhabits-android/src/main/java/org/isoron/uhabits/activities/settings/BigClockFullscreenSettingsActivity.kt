@@ -887,6 +887,22 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
 
         // Global fullscreen options share the same collapsible card layout as the three digit rows.
         beginSection("全局设置", "全屏通用设置", "fullscreen_global_section_color")
+        sectionContainer.addView(TextView(this).apply {
+            text = "屏幕适配比例"
+            textSize = 12f
+            setTextColor(primary)
+            setPadding(0, dp(3), 0, dp(1))
+        })
+        sectionContainer.addView(Spinner(this).apply {
+            adapter = uniformSpinnerAdapter(listOf("等比例（保持原有显示区域）", "不等比例（铺满屏幕）"))
+            setSelection(state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0).coerceIn(0, 1))
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, position).apply()
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
+        }, LinearLayout.LayoutParams(-1, dp(34)))
         sectionContainer.addView(CheckBox(this).apply {
             text = "智能模式（关闭即原生模式）"
             textSize = 12f
