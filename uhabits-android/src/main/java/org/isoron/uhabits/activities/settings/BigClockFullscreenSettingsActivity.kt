@@ -887,6 +887,20 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
 
         // Global fullscreen options share the same collapsible card layout as the three digit rows.
         beginSection("全局设置", "全屏通用设置", "fullscreen_global_section_color")
+        sectionContainer.addView(CheckBox(this).apply {
+            text = "智能模式（关闭即原生模式）"
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFF44336.toInt())
+            minHeight = dp(38)
+            minimumHeight = dp(38)
+            setPadding(0, 0, 0, 0)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, checked).apply()
+                recreate()
+            }
+        })
         sectionContainer.addView(TextView(this).apply {
             text = "屏幕适配比例"
             textSize = 12f
@@ -903,20 +917,6 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
         }, LinearLayout.LayoutParams(-1, dp(34)))
-        sectionContainer.addView(CheckBox(this).apply {
-            text = "智能模式（关闭即原生模式）"
-            textSize = 12f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(0xFFF44336.toInt())
-            minHeight = dp(38)
-            minimumHeight = dp(38)
-            setPadding(0, 0, 0, 0)
-            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
-            setOnCheckedChangeListener { _, checked ->
-                state.edit().putBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, checked).apply()
-                recreate()
-            }
-        })
         if (state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)) {
             val strategyLabel = TextView(this).apply {
                 textSize = 12f
