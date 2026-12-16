@@ -146,10 +146,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun applyImmersiveMode() {
         bottomControls.visibility = if (immersiveFullScreen) View.GONE else View.VISIBLE
+        val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                if (immersiveFullScreen) View.SYSTEM_UI_FLAG_FULLSCREEN else 0
+                if (immersiveFullScreen || fillPhysicalScreen) View.SYSTEM_UI_FLAG_FULLSCREEN else 0
     }
 
     private fun migrateLegacyModeSettings() {
@@ -1052,6 +1053,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SECOND_SEGMENT = "fullscreen_second_segment"
         const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
         const val KEY_SMART_ADAPT = "fullscreen_smart_adapt_enabled"
+        const val KEY_FULLSCREEN_SCALE_MODE = "fullscreen_scale_mode" // 0 = preserve current proportional viewport; 1 = use full physical screen
         const val KEY_SMART_ADAPT_STRATEGY = "fullscreen_smart_adapt_strategy"
         const val KEY_SMART_HORIZONTAL_PADDING = "fullscreen_smart_horizontal_padding_dp"
         const val KEY_FIRST_BOUNDS_DEBUG = "fullscreen_first_bounds_debug"
