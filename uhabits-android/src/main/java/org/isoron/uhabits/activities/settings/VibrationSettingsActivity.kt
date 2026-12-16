@@ -1,5 +1,7 @@
 package org.isoron.uhabits.activities.settings
 
+import org.isoron.uhabits.R
+
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
