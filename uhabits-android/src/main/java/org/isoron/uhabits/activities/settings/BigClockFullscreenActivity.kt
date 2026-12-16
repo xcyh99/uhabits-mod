@@ -87,7 +87,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var seconds: FullscreenDigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
-    private lateinit var root: LinearLayout
+    private lateinit var root: FrameLayout
+    private lateinit var digitArea: LinearLayout
     private lateinit var bottomControls: LinearLayout
     private var immersiveFullScreen = false
     private var bottomControlsVisibilityInitialized = false
@@ -181,6 +182,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         if (::root.isInitialized) root.fitsSystemWindows = false
     }
 
+    private fun setDigitAreaBottomInset(insetDp: Int) {
+        if (!::digitArea.isInitialized) return
+        val params = digitArea.layoutParams as? FrameLayout.LayoutParams ?: return
+        val target = dp(insetDp)
+        if (params.bottomMargin != target) {
+            params.bottomMargin = target
+            digitArea.layoutParams = params
+        }
+    }
+
     private fun applyImmersiveMode() {
         val fullBleed = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1 && immersiveFullScreen
         // Non-proportional scaling alone must not hide the status bar or extend
@@ -188,9 +199,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val hideStatusBar = immersiveFullScreen
         val hideBottomControls = immersiveFullScreen
 
-        // Keep the existing immediate system-UI behavior and the original control
-        // bar animation. Full-bleed viewport handling is limited to the explicit
-        // immersive state when non-proportional scaling is selected.
+        // In non-proportional full-bleed mode, release the digit viewport's
+        // bottom space immediately. The controls are an overlay and can finish
+        // their own slide/fade without holding the digits above the screen edge.
+        if (!immersiveFullScreen) {
+            setDigitAreaBottomInset(56)
+        } else if (fullBleed) {
+            setDigitAreaBottomInset(0)
+        }
         applyViewportWindowMode()
         val decor = window.decorView
         var systemUiFlags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -219,7 +235,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                         .translationY(distance)
                         .alpha(0f)
                         .setDuration(220L)
-                        .withEndAction { bottomControls.visibility = View.GONE }
+                        .withEndAction {
+                            bottomControls.visibility = View.GONE
+                            if (!fullBleed) setDigitAreaBottomInset(0)
+                        }
                         .start()
                 }
             }
@@ -231,10 +250,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                     .translationY(distance)
                     .alpha(0f)
                     .setDuration(220L)
-                    .withEndAction { bottomControls.visibility = View.GONE }
+                    .withEndAction {
+                        bottomControls.visibility = View.GONE
+                        if (!fullBleed) setDigitAreaBottomInset(0)
+                    }
                     .start()
             }
         } else if (bottomControls.visibility != View.VISIBLE) {
+            setDigitAreaBottomInset(56)
             bottomControls.animate().cancel()
             bottomControls.visibility = View.VISIBLE
             val distance = bottomControls.height.toFloat().coerceAtLeast(dp(48).toFloat())
@@ -273,15 +296,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     private fun buildLayout() {
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+        root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
-            setPadding(0, 0, 0, 0)
+            clipChildren = false
+            clipToPadding = false
         }
 
         // Native TextViews, each centered in its own clipped half of the display.
-        val digitArea = LinearLayout(this).apply {
+        digitArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             clipChildren = true
@@ -384,7 +406,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         digitArea.addView(firstRowContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         digitArea.addView(secondRowContainer, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(digitArea, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(digitArea, FrameLayout.LayoutParams(-1, -1).apply {
+            bottomMargin = dp(56)
+        })
 
         bottomControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -422,7 +446,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         bottomControls.addView(bottomButton("退出") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1.05f).apply {
             marginStart = dp(2); marginEnd = dp(2)
         })
-        root.addView(bottomControls, LinearLayout.LayoutParams(-1, dp(56)))
+        root.addView(bottomControls, FrameLayout.LayoutParams(-1, dp(56), Gravity.BOTTOM))
         setContentView(root)
 
         // Smart mode uses the full row container as the drawing viewport. Native mode
