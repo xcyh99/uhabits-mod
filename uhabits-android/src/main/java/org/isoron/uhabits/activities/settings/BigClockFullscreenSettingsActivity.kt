@@ -908,11 +908,15 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(3), 0, dp(1))
         })
         sectionContainer.addView(Spinner(this).apply {
-            adapter = uniformSpinnerAdapter(listOf("满屏显示", "超满屏显示"))
-            setSelection(state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0).coerceIn(0, 1))
+            // Keep the stored 0/1 meanings stable for existing users and profiles:
+            // 1 = 超满屏, 0 = 满屏, 2 = 次满屏.
+            adapter = uniformSpinnerAdapter(listOf("超满屏", "满屏", "次满屏"))
+            val savedMode = state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0).coerceIn(0, 2)
+            setSelection(when (savedMode) { 1 -> 0; 0 -> 1; else -> 2 })
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                    state.edit().putInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, position).apply()
+                    val storedMode = when (position) { 0 -> 1; 1 -> 0; else -> 2 }
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, storedMode).apply()
                 }
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
