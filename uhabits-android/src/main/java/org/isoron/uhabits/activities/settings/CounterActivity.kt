@@ -221,8 +221,8 @@ class CounterActivity : Activity() {
         }
 
         private fun drawTitle(canvas: Canvas) {
-            rounded(canvas, RectF(14f, 68f, 726f, 150f), 9f, intArrayOf(Color.rgb(35, 35, 35), Color.rgb(5, 5, 5), Color.rgb(28, 28, 28)), Color.rgb(95, 95, 95), 3f)
-            text(canvas, prefs.getString("title", "计数器") ?: "计数器", 370f, 122f, 44f, Color.LTGRAY, true)
+            rounded(canvas, RectF(14f, 82f, 726f, 180f), 9f, intArrayOf(Color.rgb(35, 35, 35), Color.rgb(5, 5, 5), Color.rgb(28, 28, 28)), Color.rgb(95, 95, 95), 3f)
+            text(canvas, prefs.getString("title", "计数器") ?: "计数器", 370f, 150f, 48f, Color.LTGRAY, true)
         }
 
         private fun drawSmallButton(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, symbol: String, active: Boolean = false) {
@@ -237,16 +237,14 @@ class CounterActivity : Activity() {
         }
 
         private fun drawTopControls(canvas: Canvas) {
-            drawSmallButton(canvas, 118f, 178f, 27f, Color.rgb(255, 164, 35), "−")
-            drawSmallButton(canvas, 370f, 178f, 43f, Color.rgb(220, 20, 25), "●")
-            rounded(canvas, RectF(558f, 153f, 682f, 203f), 12f,
-                intArrayOf(Color.rgb(255, 190, 75), Color.rgb(220, 115, 20), Color.rgb(150, 65, 8)), Color.rgb(255, 220, 160), 2f)
-            text(canvas, "设置", 620f, 186f, 27f, Color.WHITE, true)
+            drawSmallButton(canvas, 118f, 243f, 27f, Color.rgb(255, 164, 35), "−")
+            drawSmallButton(canvas, 370f, 230f, 45f, Color.rgb(220, 20, 25), "●")
+            drawSmallButton(canvas, 620f, 243f, 27f, Color.rgb(255, 145, 25), "×")
         }
 
         private fun drawNumberPanel(canvas: Canvas) {
-            rounded(canvas, RectF(22f, 230f, 718f, 490f), 48f, intArrayOf(Color.rgb(90, 90, 90), Color.rgb(20, 20, 20), Color.rgb(90, 90, 90)), Color.rgb(180, 180, 180), 4f)
-            rounded(canvas, RectF(40f, 250f, 700f, 470f), 38f, intArrayOf(Color.rgb(255, 255, 177), Color.rgb(210, 205, 95), Color.rgb(244, 235, 145)), Color.rgb(70, 70, 45), 3f)
+            rounded(canvas, RectF(22f, 285f, 718f, 560f), 48f, intArrayOf(Color.rgb(90, 90, 90), Color.rgb(20, 20, 20), Color.rgb(90, 90, 90)), Color.rgb(180, 180, 180), 4f)
+            rounded(canvas, RectF(40f, 307f, 700f, 538f), 38f, intArrayOf(Color.rgb(255, 255, 177), Color.rgb(210, 205, 95), Color.rgb(244, 235, 145)), Color.rgb(70, 70, 45), 3f)
             val count = prefs.getInt("count", 0).coerceIn(0, prefs.getInt("limit", 1000).coerceIn(1, 9999))
             val digits = count.toString().padStart(4, '0')
             p.shader = null; p.color = Color.rgb(0, 82, 53); p.textSize = 194f
@@ -255,18 +253,18 @@ class CounterActivity : Activity() {
             val widths = floatArrayOf(130f, 270f, 430f, 570f)
             digits.forEachIndexed { index, ch ->
                 p.setShadowLayer(3f, 2f, 4f, Color.rgb(0, 35, 24))
-                canvas.drawText(ch.toString(), widths[index], 430f, p)
+                canvas.drawText(ch.toString(), widths[index], 492f, p)
                 p.clearShadowLayer()
             }
         }
 
         private fun drawLimit(canvas: Canvas) {
-            rounded(canvas, RectF(296f, 505f, 444f, 560f), 8f, intArrayOf(Color.argb(100, 40, 40, 40), Color.argb(70, 15, 15, 15)), Color.argb(90, 230, 230, 230), 2f)
-            text(canvas, "⌖  ${prefs.getInt("limit", 1000).coerceIn(1, 9999)}", 370f, 542f, 25f, Color.LTGRAY)
+            rounded(canvas, RectF(296f, 575f, 444f, 632f), 8f, intArrayOf(Color.argb(100, 40, 40, 40), Color.argb(70, 15, 15, 15)), Color.argb(90, 230, 230, 230), 2f)
+            text(canvas, "⌖  ${prefs.getInt("limit", 1000).coerceIn(1, 9999)}", 370f, 614f, 27f, Color.LTGRAY)
         }
 
         private fun drawMainButton(canvas: Canvas, theme: IntArray) {
-            val cx = 370f; val cy = 1100f; val r = 260f
+            val cx = 370f; val cy = 930f; val r = 270f
             p.shader = null; p.setShadowLayer(15f, 0f, 14f, Color.BLACK); p.color = Color.rgb(8, 8, 12)
             canvas.drawCircle(cx, cy, r + 9f, p); p.clearShadowLayer()
             p.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, intArrayOf(Color.WHITE, Color.rgb(100, 110, 125), Color.rgb(15, 20, 35), Color.rgb(215, 220, 230)), null, Shader.TileMode.CLAMP)
@@ -286,11 +284,11 @@ class CounterActivity : Activity() {
         }
 
         private fun drawBottomControls(canvas: Canvas, theme: IntArray) {
-            drawSmallButton(canvas, 148f, 1680f, 45f, Color.rgb(20, 20, 20), "")
-            drawSmallButton(canvas, 296f, 1680f, 45f, theme[1], "")
+            drawSmallButton(canvas, 148f, 1350f, 45f, Color.rgb(20, 20, 20), "")
+            drawSmallButton(canvas, 296f, 1350f, 45f, theme[1], "")
             val vibrationOn = vibrationEnabled()
-            drawSmallButton(canvas, 444f, 1680f, 45f, if (vibrationOn) Color.rgb(30, 170, 105) else Color.rgb(75, 75, 75), "〰", vibrationOn)
-            drawSmallButton(canvas, 592f, 1680f, 45f, Color.rgb(20, 20, 20), "⚙")
+            drawSmallButton(canvas, 444f, 1350f, 45f, if (vibrationOn) Color.rgb(30, 170, 105) else Color.rgb(75, 75, 75), "〰", vibrationOn)
+            drawSmallButton(canvas, 592f, 1350f, 45f, Color.rgb(20, 20, 20), "⚙")
         }
 
         private fun insideCircle(x: Float, y: Float, cx: Float, cy: Float, radius: Float): Boolean {
@@ -305,7 +303,7 @@ class CounterActivity : Activity() {
             val offsetY = 0f
             val x = (event.x - offsetX) / scale
             val y = (event.y - offsetY) / scale + 60f
-            val onMainButton = insideCircle(x, y, 370f, 1100f, 240f)
+            val onMainButton = insideCircle(x, y, 370f, 930f, 250f)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     pressed = onMainButton
@@ -325,13 +323,12 @@ class CounterActivity : Activity() {
                     pressed = false
                     invalidate()
                     if (wasPressed && onMainButton) increment()
-                    else if (insideCircle(x, y, 118f, 178f, 32f)) decrement()
-                    else if (insideCircle(x, y, 370f, 178f, 49f)) reset()
-                    else if (insideCircle(x, y, 296f, 1680f, 49f)) changeTheme()
-                    else if (insideCircle(x, y, 444f, 1680f, 49f)) toggleVibration()
-                    else if (insideCircle(x, y, 592f, 1680f, 49f)) openVibrationSettings()
-                    else if (x in 558f..682f && y in 153f..203f) openVibrationSettings()
-                    else if (x in 296f..444f && y in 505f..560f) editLimit()
+                    else if (insideCircle(x, y, 118f, 243f, 32f)) decrement()
+                    else if (insideCircle(x, y, 370f, 230f, 49f)) reset()
+                    else if (insideCircle(x, y, 296f, 1350f, 49f)) changeTheme()
+                    else if (insideCircle(x, y, 444f, 1350f, 49f)) toggleVibration()
+                    else if (insideCircle(x, y, 592f, 1350f, 49f)) openVibrationSettings()
+                    else if (x in 296f..444f && y in 575f..632f) editLimit()
                     else if (x in 30f..710f && y in 68f..150f) editTitle()
                     return true
                 }
