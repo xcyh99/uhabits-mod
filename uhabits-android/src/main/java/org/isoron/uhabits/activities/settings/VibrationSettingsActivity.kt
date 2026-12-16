@@ -153,6 +153,12 @@ class VibrationSettingsActivity : Activity() {
         setContentView(root)
     }
 
+    override fun finish() {
+        super.finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(android.R.anim.grow_fade_in_center, android.R.anim.shrink_fade_out_center)
+    }
+
     private fun testVibration() {
         if (!prefs.getBoolean("vibration_enabled", true)) {
             Toast.makeText(this, "请先在计数器页面开启振动", Toast.LENGTH_SHORT).show()
