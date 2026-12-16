@@ -156,7 +156,7 @@ class VibrationSettingsActivity : Activity() {
     override fun finish() {
         super.finish()
         @Suppress("DEPRECATION")
-        overridePendingTransition(android.R.anim.grow_fade_in_center, android.R.anim.shrink_fade_out_center)
+        overridePendingTransition(R.anim.counter_close_enter, R.anim.counter_close_exit)
     }
 
     private fun testVibration() {
