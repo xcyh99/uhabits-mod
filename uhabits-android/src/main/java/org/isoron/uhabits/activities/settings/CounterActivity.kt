@@ -266,7 +266,7 @@ class CounterActivity : Activity() {
         }
 
         private fun drawMainButton(canvas: Canvas, theme: IntArray) {
-            val cx = 370f; val cy = 850f; val r = 260f
+            val cx = 370f; val cy = 1100f; val r = 260f
             p.shader = null; p.setShadowLayer(15f, 0f, 14f, Color.BLACK); p.color = Color.rgb(8, 8, 12)
             canvas.drawCircle(cx, cy, r + 9f, p); p.clearShadowLayer()
             p.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, intArrayOf(Color.WHITE, Color.rgb(100, 110, 125), Color.rgb(15, 20, 35), Color.rgb(215, 220, 230)), null, Shader.TileMode.CLAMP)
@@ -286,11 +286,11 @@ class CounterActivity : Activity() {
         }
 
         private fun drawBottomControls(canvas: Canvas, theme: IntArray) {
-            drawSmallButton(canvas, 148f, 1240f, 45f, Color.rgb(20, 20, 20), "")
-            drawSmallButton(canvas, 296f, 1240f, 45f, theme[1], "")
+            drawSmallButton(canvas, 148f, 1680f, 45f, Color.rgb(20, 20, 20), "")
+            drawSmallButton(canvas, 296f, 1680f, 45f, theme[1], "")
             val vibrationOn = vibrationEnabled()
-            drawSmallButton(canvas, 444f, 1240f, 45f, if (vibrationOn) Color.rgb(30, 170, 105) else Color.rgb(75, 75, 75), "〰", vibrationOn)
-            drawSmallButton(canvas, 592f, 1240f, 45f, Color.rgb(20, 20, 20), "⚙")
+            drawSmallButton(canvas, 444f, 1680f, 45f, if (vibrationOn) Color.rgb(30, 170, 105) else Color.rgb(75, 75, 75), "〰", vibrationOn)
+            drawSmallButton(canvas, 592f, 1680f, 45f, Color.rgb(20, 20, 20), "⚙")
         }
 
         private fun insideCircle(x: Float, y: Float, cx: Float, cy: Float, radius: Float): Boolean {
@@ -305,7 +305,7 @@ class CounterActivity : Activity() {
             val offsetY = 0f
             val x = (event.x - offsetX) / scale
             val y = (event.y - offsetY) / scale + 60f
-            val onMainButton = insideCircle(x, y, 370f, 850f, 240f)
+            val onMainButton = insideCircle(x, y, 370f, 1100f, 240f)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     pressed = onMainButton
@@ -325,11 +325,11 @@ class CounterActivity : Activity() {
                     pressed = false
                     invalidate()
                     if (wasPressed && onMainButton) increment()
-                    else if (insideCircle(x, y, 118f, 243f, 32f)) decrement()
-                    else if (insideCircle(x, y, 370f, 230f, 49f)) reset()
-                    else if (insideCircle(x, y, 296f, 1240f, 49f)) changeTheme()
-                    else if (insideCircle(x, y, 444f, 1240f, 49f)) toggleVibration()
-                    else if (insideCircle(x, y, 592f, 1240f, 49f)) openVibrationSettings()
+                    else if (insideCircle(x, y, 118f, 178f, 32f)) decrement()
+                    else if (insideCircle(x, y, 370f, 178f, 49f)) reset()
+                    else if (insideCircle(x, y, 296f, 1680f, 49f)) changeTheme()
+                    else if (insideCircle(x, y, 444f, 1680f, 49f)) toggleVibration()
+                    else if (insideCircle(x, y, 592f, 1680f, 49f)) openVibrationSettings()
                     else if (x in 558f..682f && y in 153f..203f) openVibrationSettings()
                     else if (x in 296f..444f && y in 505f..560f) editLimit()
                     else if (x in 30f..710f && y in 68f..150f) editTitle()
