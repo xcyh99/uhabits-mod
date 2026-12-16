@@ -235,6 +235,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     "desktopDoodle",
                     "statusBarDays",
                     "parameterCenter",
+                    "clickCounter",
                     "parameterEmergencyReset",
                     "whiteOutline",
                     "desktopShortcuts",
@@ -285,6 +286,10 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             }
             "timeCenter" -> {
                 startActivity(Intent(requireContext(), TimeCenterActivity::class.java))
+                return true
+            }
+            "clickCounter" -> {
+                startActivity(Intent(requireContext(), CounterActivity::class.java))
                 return true
             }
             "puzzleGames" -> {
