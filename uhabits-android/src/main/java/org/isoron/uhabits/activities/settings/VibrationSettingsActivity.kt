@@ -98,12 +98,12 @@ class VibrationSettingsActivity : Activity() {
 
         val durationHeading = TextView(this).apply {
             text = "达到计数上限时的振动时长"
-            textSize = 16f
+            textSize = 14.5f
             setTextColor(primaryText)
             setPadding(0, dp(9), 0, 0)
         }
         durationLabel = TextView(this).apply {
-            textSize = 13.5f
+            textSize = 12.5f
             setTextColor(secondaryText)
             setPadding(0, dp(6), 0, dp(2))
             text = "时长：${"%.1f".format(limitDurationTenths / 10f)} 秒"
