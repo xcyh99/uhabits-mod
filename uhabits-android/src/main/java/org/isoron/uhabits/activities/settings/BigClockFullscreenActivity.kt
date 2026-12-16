@@ -89,6 +89,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
     private lateinit var root: FrameLayout
+    private lateinit var groupTitle: TextView
     private lateinit var digitArea: LinearLayout
     private lateinit var bottomControls: LinearLayout
     private var immersiveFullScreen = false
@@ -426,6 +427,18 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             bottomMargin = dp(56)
         })
 
+        groupTitle = TextView(this).apply {
+            includeFontPadding = false
+            gravity = Gravity.TOP or Gravity.START
+            setPadding(0, 0, 0, 0)
+            isClickable = false
+            isFocusable = false
+        }
+        root.addView(groupTitle, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+            leftMargin = 0
+            topMargin = 0
+        })
+
         bottomControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -538,8 +551,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
 
     private fun watermarkLayoutParams() = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
-        marginEnd = dp(6)
-        bottomMargin = dp(3)
+        marginEnd = 0
+        bottomMargin = 0
     }
 
     private fun unitWatermarkLabel() = TextView(this).apply {
@@ -686,6 +699,22 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondDigits.post { updateNativeDigitTransform(secondDigits, false) }
     }
 
+    private fun applyGroupTitle() {
+        val enabled = state.getBoolean(KEY_GROUP_TITLE_ENABLED, true)
+        val label = when (mode) {
+            "down" -> "倒" + arrayOf("一", "二", "三")[group]
+            "up" -> "正" + arrayOf("一", "二", "三")[group]
+            else -> state.getString("clock_city_name_${group + 1}", if (group == 0) "本地时间" else "") ?: ""
+        }
+        groupTitle.text = label.toCharArray().joinToString("\n")
+        val size = state.getInt(KEY_GROUP_TITLE_SIZE, 24).coerceIn(10, 80)
+        groupTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, size.toFloat())
+        val baseColor = state.getInt(KEY_GROUP_TITLE_COLOR, Color.WHITE)
+        val opacity = state.getInt(KEY_GROUP_TITLE_OPACITY, 100).coerceIn(0, 100)
+        groupTitle.setTextColor(Color.argb(opacity * 255 / 100, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)))
+        groupTitle.visibility = if (enabled && label.isNotBlank()) View.VISIBLE else View.GONE
+        groupTitle.requestLayout()
+    }
     private fun applyUnitWatermarkStyle(units: List<String>) {
         val enabled = state.getBoolean(KEY_UNIT_WATERMARK_ENABLED, true)
         val language = state.getString(KEY_UNIT_WATERMARK_LANGUAGE, "en") ?: "en"
@@ -1016,7 +1045,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Default is M:S:H; the alternative is H:M:S.
         val displayOrder = if (state.getInt(KEY_TIME_ORDER, 0) == 1) listOf(0, 1, 2) else listOf(1, 2, 0)
         fun selectedPart(position: Int): String = parts.getOrNull(displayOrder[position]).orEmpty()
-        firstDigits.text = (if (overrun) "+" else "") + selectedPart(0)
+        firstDigits.text = selectedPart(0)
         secondDigits.text = selectedPart(1)
         smartFirstDigits.numberTextOverride = firstDigits.text?.toString().orEmpty()
         smartSecondDigits.numberTextOverride = secondDigits.text?.toString().orEmpty()
@@ -1037,6 +1066,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             smartSeconds.numberTextOverride.orEmpty(), stabilityNow, stabilityStrategy
         )
         applyUnitWatermarkStyle(units)
+        applyGroupTitle()
         val timerRunning = state.getBoolean(key("running"), false)
         val watermarkSize = state.getInt(
             KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND,
@@ -1209,6 +1239,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_BOUNDS_DEBUG = "fullscreen_first_bounds_debug"
         const val KEY_SECOND_BOUNDS_DEBUG = "fullscreen_second_bounds_debug"
         const val KEY_THIRD_BOUNDS_DEBUG = "fullscreen_third_bounds_debug"
+        const val KEY_GROUP_TITLE_ENABLED = "fullscreen_group_title_enabled"
+        const val KEY_GROUP_TITLE_SIZE = "fullscreen_group_title_size"
+        const val KEY_GROUP_TITLE_OPACITY = "fullscreen_group_title_opacity"
+        const val KEY_GROUP_TITLE_COLOR = "fullscreen_group_title_color"
         const val KEY_UNIT_WATERMARK_ENABLED = "fullscreen_unit_watermark_enabled"
         const val KEY_UNIT_WATERMARK_LANGUAGE = "fullscreen_unit_watermark_language"
         const val KEY_UNIT_WATERMARK_OPACITY = "fullscreen_unit_watermark_opacity"
