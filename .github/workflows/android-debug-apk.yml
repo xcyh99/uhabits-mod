@@ -165,6 +165,7 @@ on:
       - 117.10-counter-vibration-settings-page
       - 117.11-counter-vibration-settings
       - 117.12-restore-counter-layout
+      - 117.13-fullscreen-scale-mode
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
@@ -454,6 +455,7 @@ jobs:
             117.10-counter-vibration-settings-page) OUTPUT_NAME="ShiziHabits-117.10.apk" ;;
             117.11-counter-vibration-settings) OUTPUT_NAME="ShiziHabits-117.11.apk" ;;
             117.12-restore-counter-layout) OUTPUT_NAME="ShiziHabits-117.12.apk" ;;
+            117.13-fullscreen-scale-mode) OUTPUT_NAME="ShiziHabits-117.13.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
