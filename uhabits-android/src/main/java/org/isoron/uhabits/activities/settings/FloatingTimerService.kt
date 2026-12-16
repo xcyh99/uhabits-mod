@@ -17,6 +17,7 @@ import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.ReplacementSpan
 import androidx.preference.PreferenceManager
+import org.isoron.uhabits.notifications.BigClockAlarmReceiver
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
 import java.text.SimpleDateFormat
