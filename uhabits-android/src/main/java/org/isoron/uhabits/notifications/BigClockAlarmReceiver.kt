@@ -10,60 +10,55 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 
-/** Delivers the countdown completion reminder even when the Big Clock page is closed. */
+/** One global completion path for all three Big Clock countdown groups. */
 class BigClockAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("down_running", false)) return
-        val base = prefs.getLong("down_base", prefs.getLong("down_duration", 0L))
-        val remaining = (base - (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor", 0L))).coerceAtLeast(0L)
-        if (remaining > 1500L) { schedule(context, remaining); return }
-        prefs.edit().putLong("down_base", 0L).putBoolean("down_running", false).apply()
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "大字钟提醒", NotificationManager.IMPORTANCE_HIGH))
-        }
-        val notification = if (Build.VERSION.SDK_INT >= 26) {
-            Notification.Builder(context, CHANNEL)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("大字钟倒计时结束")
-                .setContentText("设定的倒计时时间已到")
-                .setAutoCancel(true)
-                .setCategory(Notification.CATEGORY_ALARM)
-                .build()
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("大字钟倒计时结束")
-                .setContentText("设定的倒计时时间已到")
-                .setAutoCancel(true)
-                .build()
-        }
-        runCatching { manager.notify(NOTIFICATION_ID, notification) }
-        try {
-            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
-            if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(android.os.VibrationEffect.createOneShot(700, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-            else vibrator.vibrate(700)
-        } catch (_: Exception) {}
-        BigClockWidgetProvider.updateAll(context)
+        checkCountdown(context, (intent?.getIntExtra(EXTRA_GROUP, 0) ?: 0).coerceIn(0, 2))
     }
 
     companion object {
-        private const val CHANNEL = "big_clock_countdown"
-        private const val NOTIFICATION_ID = 7320
-        private const val REQUEST_CODE = 7321
+        const val KEY_VIBRATION_ENABLED = "down_alarm_vibration_enabled"
+        const val KEY_VIBRATION_DURATION = "down_alarm_vibration_duration_ms"
+        const val KEY_VIBRATION_AMPLITUDE = "down_alarm_vibration_amplitude"
+        const val KEY_AFTER_ZERO_MODE = "down_after_zero_mode"
+        private const val CHANNEL = "big_clock_countdown_silent"
+        private const val REQUEST_BASE = 7321
+        private const val NOTIFICATION_BASE = 7320
 
-        fun schedule(context: Context, delayMs: Long) {
-            cancel(context)
-            if (delayMs <= 0L) return
+        fun vibrateNow(context: Context, durationMs: Int, amplitude: Int) {
+            if (durationMs <= 0) return
+            try {
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                if (!vibrator.hasVibrator()) return
+                if (Build.VERSION.SDK_INT >= 26) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(
+                        durationMs.coerceIn(100, 5000).toLong(), amplitude.coerceIn(1, 255)
+                    ))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(durationMs.coerceIn(100, 5000).toLong())
+                }
+            } catch (_: Exception) {}
+        }
+
+        fun schedule(context: Context, group: Int, delayMs: Long) {
+            val index = group.coerceIn(0, 2)
+            cancel(context, index)
+            if (delayMs <= 0L) {
+                checkCountdown(context, index)
+                return
+            }
             val intent = Intent(context, BigClockAlarmReceiver::class.java)
+                .putExtra(EXTRA_GROUP, index)
+                .setData(android.net.Uri.parse("bigclock://countdown/" + index))
             val pending = PendingIntent.getBroadcast(
-                context, REQUEST_CODE, intent,
+                context, REQUEST_BASE + index, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -75,12 +70,80 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
             }
         }
 
-        fun cancel(context: Context) {
+        fun cancel(context: Context, group: Int) {
+            val index = group.coerceIn(0, 2)
+            val intent = Intent(context, BigClockAlarmReceiver::class.java)
+                .putExtra(EXTRA_GROUP, index)
+                .setData(android.net.Uri.parse("bigclock://countdown/" + index))
             val pending = PendingIntent.getBroadcast(
-                context, REQUEST_CODE, Intent(context, BigClockAlarmReceiver::class.java),
+                context, REQUEST_BASE + index, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
         }
+
+        /** Shared completion handler: safe from page, full-screen, widget and alarm paths. */
+        fun checkCountdown(context: Context, group: Int) {
+            val index = group.coerceIn(0, 2)
+            val suffix = index + 1
+            val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("down_running_" + suffix, false)) return
+            val base = prefs.getLong("down_base_" + suffix, prefs.getLong("down_duration_" + suffix, 0L))
+            val anchor = prefs.getLong("down_anchor_" + suffix, 0L)
+            val elapsed = (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L)
+            val remaining = base - elapsed
+            if (remaining > 0L) {
+                schedule(context, index, remaining)
+                return
+            }
+
+            val targetAt = prefs.getLong("down_target_at_" + suffix, 0L)
+            val token = if (targetAt > 0L) targetAt else anchor
+            val alreadyAlerted = prefs.getLong("down_alert_token_" + suffix, Long.MIN_VALUE) == token
+            val afterZero = prefs.getInt(KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1)
+            if (!alreadyAlerted) {
+                prefs.edit().putLong("down_alert_token_" + suffix, token).apply()
+                if (prefs.getBoolean(KEY_VIBRATION_ENABLED, true)) {
+                    vibrateNow(context,
+                        prefs.getInt(KEY_VIBRATION_DURATION, 1000),
+                        prefs.getInt(KEY_VIBRATION_AMPLITUDE, 128))
+                }
+                postCompletionNotification(context, index)
+            }
+            if (afterZero == 0) {
+                prefs.edit().putLong("down_base_" + suffix, 0L)
+                    .putBoolean("down_running_" + suffix, false).apply()
+            }
+            if (!alreadyAlerted || afterZero == 0) BigClockWidgetProvider.updateAll(context)
+        }
+
+        private fun postCompletionNotification(context: Context, group: Int) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) {
+                val channel = NotificationChannel(CHANNEL, "大字钟倒计时提醒", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    enableVibration(false)
+                    setSound(null, null)
+                }
+                manager.createNotificationChannel(channel)
+            }
+            val notification = if (Build.VERSION.SDK_INT >= 26) {
+                Notification.Builder(context, CHANNEL)
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle("大字钟倒计时结束")
+                    .setContentText("第" + (group + 1) + "组倒计时已到")
+                    .setAutoCancel(true)
+                    .setCategory(Notification.CATEGORY_ALARM).build()
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(context)
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle("大字钟倒计时结束")
+                    .setContentText("第" + (group + 1) + "组倒计时已到")
+                    .setAutoCancel(true).build()
+            }
+            runCatching { manager.notify(NOTIFICATION_BASE + group, notification) }
+        }
+
+        private const val EXTRA_GROUP = "big_clock_countdown_group"
     }
 }
