@@ -1258,7 +1258,7 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun toggleCountdown() {
         if (state.getBoolean(key("running"), false)) {
-            state.edit().putLong(key("base"), remaining()).putBoolean(key("running"), false).apply()
+            state.edit().putLong(key("base"), remainingRaw()).putBoolean(key("running"), false).apply()
         } else {
             if (state.getLong(key("target_at"), 0L) <= 0L) {
                 val legacyBase = state.getLong(key("base"), state.getLong(key("duration"), 0L))
