@@ -3,6 +3,7 @@ package org.isoron.uhabits.activities.settings
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -55,6 +56,7 @@ class CounterActivity : Activity() {
     private fun changeTheme() {
         val next = (prefs.getInt("theme", 0) + 1) % 4
         prefs.edit().putInt("theme", next).apply()
+        vibrate(35L)
         counterView?.invalidate()
         updateSystemBars()
     }
@@ -99,34 +101,15 @@ class CounterActivity : Activity() {
                 }
             }.show()
     }
-    private fun editVibrationIntensity() {
-        val content = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(28, 12, 28, 8) }
-        val valueLabel = TextView(this).apply { textSize = 16f; text = "振动强度：${vibrationIntensity()} / 255" }
-        val seekBar = SeekBar(this).apply { max = 255; progress = vibrationIntensity() }
-        content.addView(valueLabel); content.addView(seekBar)
-        var lastPreviewAt = 0L
-        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                valueLabel.text = "振动强度：$progress / 255"
-                if (fromUser && progress > 0 && vibrationEnabled()) {
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    if (now - lastPreviewAt >= 85L) { lastPreviewAt = now; vibrate(32L, progress) }
-                }
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar) {
-                prefs.edit().putInt("vibration_intensity", seekBar.progress).apply()
-                if (seekBar.progress > 0 && vibrationEnabled()) vibrate(45L, seekBar.progress)
-            }
-        })
-        AlertDialog.Builder(this).setTitle("振动强度").setView(content).setNegativeButton("关闭", null)
-            .setPositiveButton("保存") { _, _ -> prefs.edit().putInt("vibration_intensity", seekBar.progress).apply(); counterView?.invalidate() }.show()
+    private fun openVibrationSettings() {
+        startActivity(Intent(this, VibrationSettingsActivity::class.java))
     }
     private fun toggleVibration() {
         val enabled = !vibrationEnabled()
         prefs.edit().putBoolean("vibration_enabled", enabled).apply()
         if (!enabled) cancelVibration()
         Toast.makeText(this, if (enabled) "振动已开启" else "振动已关闭", Toast.LENGTH_SHORT).show()
+        if (enabled) vibrate(40L)
         counterView?.invalidate()
     }
     private fun increment() {
@@ -135,12 +118,16 @@ class CounterActivity : Activity() {
         if (count >= limit) return
         val next = count + 1
         prefs.edit().putInt("count", next).apply(); counterView?.invalidate()
-        if (next == limit) { Toast.makeText(this, "已达到计数上限 $limit", Toast.LENGTH_LONG).show(); vibrate(2500L) }
+        vibrate(if (next == limit) 140L else 35L)
+        if (next == limit) Toast.makeText(this, "已达到计数上限 $limit", Toast.LENGTH_LONG).show()
     }
 
     private fun decrement() {
         val count = prefs.getInt("count", 0).coerceAtLeast(0)
-        if (count > 0) prefs.edit().putInt("count", count - 1).apply()
+        if (count > 0) {
+            prefs.edit().putInt("count", count - 1).apply()
+            vibrate(35L)
+        }
         counterView?.invalidate()
     }
 
@@ -151,6 +138,7 @@ class CounterActivity : Activity() {
             .setNegativeButton("取消", null)
             .setPositiveButton("清零") { _, _ ->
                 prefs.edit().putInt("count", 0).apply()
+                vibrate(35L)
                 counterView?.invalidate()
             }.show()
     }
@@ -330,7 +318,7 @@ class CounterActivity : Activity() {
                     else if (insideCircle(x, y, 370f, 230f, 49f)) reset()
                     else if (insideCircle(x, y, 296f, 1350f, 49f)) changeTheme()
                     else if (insideCircle(x, y, 444f, 1350f, 49f)) toggleVibration()
-                    else if (insideCircle(x, y, 592f, 1350f, 49f)) editVibrationIntensity()
+                    else if (insideCircle(x, y, 592f, 1350f, 49f)) openVibrationSettings()
                     else if (x in 296f..444f && y in 575f..632f) editLimit()
                     else if (x in 30f..710f && y in 85f..180f) editTitle()
                     return true
