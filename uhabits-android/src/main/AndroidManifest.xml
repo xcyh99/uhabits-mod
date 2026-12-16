@@ -58,6 +58,12 @@
         </activity>
 
         <activity
+            android:name="org.isoron.uhabits.activities.settings.VibrationSettingsActivity"
+            android:exported="false"
+            android:label="振动设置"
+            android:parentActivityName="org.isoron.uhabits.activities.settings.CounterActivity" />
+
+        <activity
             android:name="org.isoron.uhabits.activities.habits.edit.EditHabitActivity"
             android:exported="true">
             <meta-data
