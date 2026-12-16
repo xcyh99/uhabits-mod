@@ -157,6 +157,12 @@
                 android:summary="集中管理各项可调运行参数；点击后进入参数列表。"
                 app:iconSpaceReserved="false" />
 
+        <Preference
+                android:key="clickCounter"
+                android:title="计数器"
+                android:summary="打开独立的机械式计数器。"
+                app:iconSpaceReserved="false" />
+
 
 
 
