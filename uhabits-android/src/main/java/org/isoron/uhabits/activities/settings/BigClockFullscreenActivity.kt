@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 import org.isoron.uhabits.widgets.SharedDigitLayout
@@ -147,9 +148,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun applyImmersiveMode() {
         bottomControls.visibility = if (immersiveFullScreen) View.GONE else View.VISIBLE
         val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
-        // Fill mode must extend the content viewport behind the system-bar insets,
-        // not only hide the bars. This moves the root layout boundary to the
-        // physical top edge so the row bounds can reach the screen edge.
+        // In fill mode, disable decor's automatic system-window fitting. Otherwise
+        // Android can keep the content root below the status-bar inset even when
+        // the status bar itself is hidden, leaving a black strip above row one.
+        WindowCompat.setDecorFitsSystemWindows(window, !fillPhysicalScreen)
+        root.fitsSystemWindows = false
         val edgeToEdgeFlags = if (fillPhysicalScreen) {
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
