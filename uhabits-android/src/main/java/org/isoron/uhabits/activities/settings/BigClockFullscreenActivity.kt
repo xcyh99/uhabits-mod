@@ -118,6 +118,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         mode = intent.getStringExtra(EXTRA_MODE)?.takeIf { it in setOf("clock", "up", "down") } ?: "clock"
         group = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 2)
         migrateLegacyModeSettings()
+        // Configure edge-to-edge before attaching the content view. Applying
+        // decor fitting only after setContentView can leave the original status-bar
+        // inset baked into the first layout pass on some Android/OEM builds.
+        configureViewportBeforeContent()
         buildLayout()
         render()
         applyImmersiveMode()
@@ -140,6 +144,18 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 immersiveFullScreen = !immersiveFullScreen
                 applyImmersiveMode()
             }
+        }
+    }
+
+    private fun configureViewportBeforeContent() {
+        val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
+        WindowCompat.setDecorFitsSystemWindows(window, !fillPhysicalScreen)
+        window.decorView.systemUiVisibility = if (fillPhysicalScreen) {
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        } else {
+            0
         }
     }
 
