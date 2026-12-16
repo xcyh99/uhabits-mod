@@ -19,7 +19,7 @@ import org.isoron.uhabits.widgets.BigClockWidgetProvider
 /** One global completion path for all three Big Clock countdown groups. */
 class BigClockAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        checkCountdown(context, (intent?.getIntExtra(EXTRA_GROUP, 0) ?: 0).coerceIn(0, 2))
+        checkCountdown(context, (intent?.getIntExtra(EXTRA_GROUP, 0) ?: 0).coerceIn(0, 2), true)
     }
 
     companion object {
@@ -83,7 +83,7 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
         }
 
         /** Shared completion handler: safe from page, full-screen, widget and alarm paths. */
-        fun checkCountdown(context: Context, group: Int) {
+        fun checkCountdown(context: Context, group: Int, rescheduleIfPending: Boolean = false) {
             val index = group.coerceIn(0, 2)
             val suffix = index + 1
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
@@ -93,7 +93,7 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
             val elapsed = (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L)
             val remaining = base - elapsed
             if (remaining > 0L) {
-                schedule(context, index, remaining)
+                if (rescheduleIfPending) schedule(context, index, remaining)
                 return
             }
 
