@@ -199,13 +199,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val hideStatusBar = immersiveFullScreen
         val hideBottomControls = immersiveFullScreen
 
-        // In non-proportional full-bleed mode, release the digit viewport's
-        // bottom space immediately. The controls are an overlay and can finish
-        // their own slide/fade without holding the digits above the screen edge.
-        if (!immersiveFullScreen) {
-            setDigitAreaBottomInset(56)
-        } else if (fullBleed) {
+        // Entering immersive mode always releases the digit viewport's bottom
+        // space immediately. In proportional mode the top inset is deliberately
+        // retained, so only the bottom edge changes; in super-fullscreen mode
+        // both top and bottom extend to the physical display edges. The controls
+        // remain an independent overlay animation in either mode.
+        if (immersiveFullScreen) {
             setDigitAreaBottomInset(0)
+        } else {
+            setDigitAreaBottomInset(56)
         }
         applyViewportWindowMode()
         val decor = window.decorView
@@ -237,7 +239,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                         .setDuration(220L)
                         .withEndAction {
                             bottomControls.visibility = View.GONE
-                            if (!fullBleed) setDigitAreaBottomInset(0)
                         }
                         .start()
                 }
@@ -252,7 +253,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                     .setDuration(220L)
                     .withEndAction {
                         bottomControls.visibility = View.GONE
-                        if (!fullBleed) setDigitAreaBottomInset(0)
                     }
                     .start()
             }
