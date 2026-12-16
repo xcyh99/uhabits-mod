@@ -392,9 +392,25 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // used by the positive/negative day-count widget's second-row digits.
         smartFirstDigits = smartDigitView()
         smartSecondDigits = smartDigitView()
-        // Add watermark labels first so digits are drawn above them. They are
-        // independent overlay children and never participate in digit measurement.
+        // All watermark elements are inserted before digit views, so they remain
+        // on the back layer and never participate in digit measurement.
+        groupTitle = TextView(this).apply {
+            includeFontPadding = false
+            gravity = Gravity.TOP or Gravity.LEFT
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            setPadding(0, 0, 0, 0)
+            isClickable = false
+            isFocusable = false
+        }
         firstRowContainer.addView(firstUnitLabel, watermarkLayoutParams())
+        // The vertical title belongs to the same back-most watermark layer.
+        firstRowContainer.addView(
+            groupTitle,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
+                leftMargin = 0
+                topMargin = 0
+            }
+        )
         // The two orange pause markers live on the watermark layer. Their base edges
         // meet at the boundary between row one and row two; digits are drawn above them.
         firstRowContainer.addView(
@@ -427,22 +443,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             bottomMargin = dp(56)
         })
 
-        groupTitle = TextView(this).apply {
-            includeFontPadding = false
-            gravity = Gravity.TOP or Gravity.LEFT
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-            setPadding(0, 0, 0, 0)
-            isClickable = false
-            isFocusable = false
-        }
-        // Keep the vertical title on row one's exact upper-left corner.
-        firstRowContainer.addView(
-            groupTitle,
-            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
-                leftMargin = 0
-                topMargin = 0
-            }
-        )
 
         bottomControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
