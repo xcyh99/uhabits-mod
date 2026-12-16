@@ -1252,6 +1252,50 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         )
         addColorControl("水印颜色", BigClockFullscreenActivity.KEY_UNIT_WATERMARK_COLOR, 0xFFBDBDBD.toInt())
 
+        sectionContainer.addView(CheckBox(this).apply {
+            text = "显示左上角组标题"
+            textSize = 12f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_GROUP_TITLE_ENABLED, true)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_GROUP_TITLE_ENABLED, checked).apply()
+            }
+        })
+        val groupTitleSizeLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+        addInlineHeading("组标题字体大小", groupTitleSizeLabel)
+        val groupTitleSizeSeek = SeekBar(this).apply {
+            max = 70
+            progress = state.getInt(BigClockFullscreenActivity.KEY_GROUP_TITLE_SIZE, 24).coerceIn(10, 80) - 10
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val size = progress + 10
+                    groupTitleSizeLabel.text = "字体大小：${size} sp"
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_GROUP_TITLE_SIZE, size).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+        }
+        groupTitleSizeLabel.text = "字体大小：${groupTitleSizeSeek.progress + 10} sp"
+        sectionContainer.addView(groupTitleSizeSeek, LinearLayout.LayoutParams(-1, dp(24)))
+        val groupTitleOpacityLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+        addInlineHeading("组标题透明度", groupTitleOpacityLabel)
+        val groupTitleOpacitySeek = SeekBar(this).apply {
+            max = 100
+            progress = state.getInt(BigClockFullscreenActivity.KEY_GROUP_TITLE_OPACITY, 100).coerceIn(0, 100)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    groupTitleOpacityLabel.text = "透明度：${progress}%"
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_GROUP_TITLE_OPACITY, progress).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+        }
+        groupTitleOpacityLabel.text = "透明度：${groupTitleOpacitySeek.progress}%"
+        sectionContainer.addView(groupTitleOpacitySeek, LinearLayout.LayoutParams(-1, dp(24)))
+        addColorControl("组标题颜色", BigClockFullscreenActivity.KEY_GROUP_TITLE_COLOR, Color.WHITE)
+
         val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addDropdownGroupTitle("通用设置")
