@@ -112,6 +112,8 @@ class CounterActivity : Activity() {
     }
     private fun openVibrationSettings() {
         startActivity(Intent(this, VibrationSettingsActivity::class.java))
+        @Suppress("DEPRECATION")
+        overridePendingTransition(android.R.anim.activity_open_enter, android.R.anim.activity_open_exit)
     }
     private fun toggleVibration() {
         val enabled = !vibrationEnabled()
@@ -239,7 +241,7 @@ class CounterActivity : Activity() {
         private fun drawTopControls(canvas: Canvas) {
             drawSmallButton(canvas, 118f, 243f, 27f, Color.rgb(255, 164, 35), "−")
             drawSmallButton(canvas, 370f, 230f, 45f, Color.rgb(220, 20, 25), "●")
-            drawSmallButton(canvas, 620f, 243f, 27f, Color.rgb(255, 145, 25), "×")
+            drawSmallButton(canvas, 620f, 243f, 27f, Color.rgb(255, 145, 25), "⚙")
         }
 
         private fun drawNumberPanel(canvas: Canvas) {
