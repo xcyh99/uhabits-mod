@@ -397,13 +397,16 @@ class FloatingTimerService : Service() {
         val group = groupIndex + 1
         val isClock = mode == "clock"
         val down = mode == "down"
+        if (down) BigClockAlarmReceiver.checkCountdown(this, groupIndex)
         val prefix = if (down) "down" else "up"
         val running = if (isClock) false else big.getBoolean("${prefix}_running_${group}", false)
         val base = if (down) big.getLong("down_base_${group}", big.getLong("down_duration_${group}", 0L))
             else big.getLong("up_base_${group}", 0L)
         val anchor = big.getLong("${prefix}_anchor_${group}", 0L)
         val delta = if (running) (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L) else 0L
-        val ms = if (down) (base - delta).coerceAtLeast(0L) else (base + delta).coerceAtLeast(0L)
+        val raw = if (down) base - delta else base + delta
+        val overrun = down && raw < 0L
+        val ms = if (overrun) -raw else raw.coerceAtLeast(0L)
         val total = ms / 1000L
         val mark = if (running) "" else " Ⅱ"
         val textColor = if (multi.getBoolean("global_follow_big_clock_color", false))
@@ -419,7 +422,7 @@ class FloatingTimerService : Service() {
         val displayText = if (isClock) {
             val zone = big.getString("clock_city_zone_${group}", TimeZone.getDefault().id) ?: TimeZone.getDefault().id
             SimpleDateFormat("HH:mm:ss", Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(Date())
-        } else String.format(Locale.getDefault(), "%02d:%02d:%02d%s", total / 3600, (total % 3600) / 60, total % 60, mark)
+        } else (if (overrun) "+" else "") + String.format(Locale.getDefault(), "%02d:%02d:%02d%s", total / 3600, (total % 3600) / 60, total % 60, mark)
         val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
         window.view.text = SpannableString(displayText).apply {
             for (index in displayText.indices) {
@@ -493,10 +496,6 @@ class FloatingTimerService : Service() {
         )
         window.view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         applyBackground(id)
-        if (down && running && ms == 0L) {
-            big.edit().putBoolean("down_running_${group}", false).putLong("down_base_${group}", 0L).apply()
-            BigClockWidgetProvider.updateAll(this)
-        }
     }
 
     private fun scheduleAutoHide(id: String) {
