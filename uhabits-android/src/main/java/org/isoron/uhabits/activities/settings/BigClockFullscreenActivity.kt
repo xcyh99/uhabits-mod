@@ -147,9 +147,20 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun applyImmersiveMode() {
         bottomControls.visibility = if (immersiveFullScreen) View.GONE else View.VISIBLE
         val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
+        // Fill mode must extend the content viewport behind the system-bar insets,
+        // not only hide the bars. This moves the root layout boundary to the
+        // physical top edge so the row bounds can reach the screen edge.
+        val edgeToEdgeFlags = if (fillPhysicalScreen) {
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        } else {
+            0
+        }
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                edgeToEdgeFlags or
                 if (immersiveFullScreen || fillPhysicalScreen) View.SYSTEM_UI_FLAG_FULLSCREEN else 0
     }
 
