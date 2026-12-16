@@ -48,33 +48,33 @@ class VibrationSettingsActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(16))
+            setPadding(dp(16), dp(8), dp(16), dp(10))
             setBackgroundColor(background)
         }
         // Keep the current page compact while allowing future settings to scroll.
         val root = android.widget.ScrollView(this).apply {
-            fillViewport = true
+            isFillViewport = true
             isVerticalScrollBarEnabled = false
             setBackgroundColor(background)
             addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val titleView = TextView(this).apply {
             text = "振动设置"
-            textSize = 20f
+            textSize = 18f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(primaryText)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(10))
+            setPadding(0, 0, 0, dp(5))
         }
         val heading = TextView(this).apply {
             text = "振动强度"
-            textSize = 16f
+            textSize = 14.5f
             setTextColor(primaryText)
         }
         valueLabel = TextView(this).apply {
-            textSize = 13.5f
+            textSize = 12.5f
             setTextColor(secondaryText)
-            setPadding(0, dp(6), 0, dp(2))
+            setPadding(0, dp(4), 0, 0)
             text = "强度：$intensity / 255"
         }
         val seekBar = SeekBar(this).apply {
@@ -100,7 +100,7 @@ class VibrationSettingsActivity : Activity() {
             text = "达到计数上限时的振动时长"
             textSize = 16f
             setTextColor(primaryText)
-            setPadding(0, dp(14), 0, 0)
+            setPadding(0, dp(9), 0, 0)
         }
         durationLabel = TextView(this).apply {
             textSize = 13.5f
@@ -129,9 +129,9 @@ class VibrationSettingsActivity : Activity() {
 
         val hint = TextView(this).apply {
             text = "拖动滑块调整强度，调节过程中不会振动。"
-            textSize = 12f
+            textSize = 11f
             setTextColor(secondaryText)
-            setPadding(0, dp(4), 0, dp(12))
+            setPadding(0, dp(3), 0, dp(7))
         }
         val testButton = Button(this).apply {
             text = "测试振动"
@@ -149,7 +149,7 @@ class VibrationSettingsActivity : Activity() {
         content.addView(durationLabel, matchWidthWrap())
         content.addView(durationBar, matchWidthWrap())
         content.addView(hint, matchWidthWrap())
-        content.addView(testButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
+        content.addView(testButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)))
         setContentView(root)
     }
 
