@@ -932,6 +932,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::bottomControls.isInitialized) applyImmersiveMode()
         if (::firstDigits.isInitialized && ::secondDigits.isInitialized) {
             // Re-render from the active native/smart preference set when returning
             // from settings. Avoid applying the legacy shared font keys here.
