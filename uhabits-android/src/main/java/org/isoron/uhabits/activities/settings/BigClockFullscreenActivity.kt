@@ -18,6 +18,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 import org.isoron.uhabits.widgets.SharedDigitLayout
@@ -88,6 +90,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var bottomControls: LinearLayout
     private var immersiveFullScreen = false
+    private var bottomControlsVisibilityInitialized = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -112,11 +115,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         )
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        )
-
         mode = intent.getStringExtra(EXTRA_MODE)?.takeIf { it in setOf("clock", "up", "down") } ?: "clock"
         group = intent.getIntExtra(EXTRA_GROUP, 0).coerceIn(0, 2)
         migrateLegacyModeSettings()
@@ -146,25 +144,75 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     private fun applyImmersiveMode() {
-        bottomControls.visibility = if (immersiveFullScreen) View.GONE else View.VISIBLE
         val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
-        // In fill mode, disable decor's automatic system-window fitting. Otherwise
-        // Android can keep the content root below the status-bar inset even when
-        // the status bar itself is hidden, leaving a black strip above row one.
+        val hideChrome = immersiveFullScreen || fillPhysicalScreen
+
+        // Keep the full-screen viewport edge-to-edge in fill mode. The system bars
+        // are hidden through WindowInsetsControllerCompat so Android can animate
+        // their in/out transition instead of jumping straight to the hidden state.
         WindowCompat.setDecorFitsSystemWindows(window, !fillPhysicalScreen)
         root.fitsSystemWindows = false
-        val edgeToEdgeFlags = if (fillPhysicalScreen) {
+        val decor = window.decorView
+        val layoutFlags = if (fillPhysicalScreen) {
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         } else {
             0
         }
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                edgeToEdgeFlags or
-                if (immersiveFullScreen || fillPhysicalScreen) View.SYSTEM_UI_FLAG_FULLSCREEN else 0
+        decor.systemUiVisibility = layoutFlags
+
+        val insetsController = WindowInsetsControllerCompat(window, decor)
+        insetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController.hide(WindowInsetsCompat.Type.navigationBars())
+        if (hideChrome) {
+            insetsController.hide(WindowInsetsCompat.Type.statusBars())
+        } else {
+            insetsController.show(WindowInsetsCompat.Type.statusBars())
+        }
+
+        // The app-owned bottom action strip follows the same retract/restore
+        // transition as the system bars. In fill mode it retracts automatically.
+        if (!bottomControlsVisibilityInitialized) {
+            bottomControlsVisibilityInitialized = true
+            bottomControls.visibility = View.VISIBLE
+            bottomControls.alpha = 1f
+            bottomControls.translationY = 0f
+            if (hideChrome) {
+                bottomControls.post {
+                    val distance = bottomControls.height.toFloat().coerceAtLeast(dp(48).toFloat())
+                    bottomControls.animate()
+                        .translationY(distance)
+                        .alpha(0f)
+                        .setDuration(220L)
+                        .withEndAction { bottomControls.visibility = View.GONE }
+                        .start()
+                }
+            }
+        } else if (hideChrome) {
+            if (bottomControls.visibility == View.VISIBLE) {
+                val distance = bottomControls.height.toFloat().coerceAtLeast(dp(48).toFloat())
+                bottomControls.animate().cancel()
+                bottomControls.animate()
+                    .translationY(distance)
+                    .alpha(0f)
+                    .setDuration(220L)
+                    .withEndAction { bottomControls.visibility = View.GONE }
+                    .start()
+            }
+        } else if (bottomControls.visibility != View.VISIBLE) {
+            bottomControls.animate().cancel()
+            bottomControls.visibility = View.VISIBLE
+            val distance = bottomControls.height.toFloat().coerceAtLeast(dp(48).toFloat())
+            bottomControls.translationY = distance
+            bottomControls.alpha = 0f
+            bottomControls.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setDuration(220L)
+                .start()
+        }
     }
 
     private fun migrateLegacyModeSettings() {
