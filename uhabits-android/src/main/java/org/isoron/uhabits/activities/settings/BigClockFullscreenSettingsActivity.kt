@@ -1713,6 +1713,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        lateinit var timeOrderLeft: Button
+        lateinit var timeOrderRight: Button
         fun refreshTimeOrderButtons() {
             val selected = state.getInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0)
             listOf(timeOrderLeft, timeOrderRight).forEachIndexed { index, button ->
@@ -1731,7 +1733,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 } else primary)
             }
         }
-        val timeOrderLeft = Button(this).apply {
+        timeOrderLeft = Button(this).apply {
             styleProfileButton(this)
             text = "分 · 秒 · 时"
             textSize = 12f
@@ -1741,7 +1743,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 refreshTimeOrderButtons()
             }
         }
-        val timeOrderRight = Button(this).apply {
+        timeOrderRight = Button(this).apply {
             styleProfileButton(this)
             text = "时 · 分 · 秒"
             textSize = 12f
