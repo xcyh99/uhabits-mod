@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.widget.RemoteViews
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
+import org.isoron.uhabits.notifications.BigClockAlarmReceiver
 import org.isoron.uhabits.activities.settings.BigClockFullscreenActivity
 
 /** One compact desktop clock with three modes and three selectable groups per mode. */
@@ -241,13 +242,20 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
                 else -> {
+                    BigClockAlarmReceiver.checkCountdown(context, group)
                     val base = prefs.getLong("down_base_${group + 1}", prefs.getLong("down_duration_${group + 1}", 0L))
                     val running = prefs.getBoolean("down_running_${group + 1}", false)
-                    val remaining = (base - if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L).coerceAtLeast(0)
+                    val raw = base - if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
-                    views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + remaining, "%s", running && remaining > 0)
-                    views.setChronometerCountDown(R.id.big_clock_chronometer, true)
+                    if (running && raw < 0L) {
+                        views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + raw, "+%s", true)
+                        views.setChronometerCountDown(R.id.big_clock_chronometer, false)
+                    } else {
+                        val remaining = raw.coerceAtLeast(0L)
+                        views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + remaining, "%s", running && remaining > 0)
+                        views.setChronometerCountDown(R.id.big_clock_chronometer, true)
+                    }
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组倒计时")
                 }
             }
