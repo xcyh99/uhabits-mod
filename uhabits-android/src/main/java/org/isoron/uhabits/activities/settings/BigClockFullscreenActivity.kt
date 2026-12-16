@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -125,6 +126,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         buildLayout()
         render()
         applyImmersiveMode()
+        // Some OEM builds dispatch the initial system-bar insets after the first
+        // content layout. Re-assert edge-to-edge on the attached decor and request
+        // a fresh inset pass so the first status-bar inset cannot remain as a gap.
+        window.decorView.post {
+            applyViewportWindowMode()
+            ViewCompat.requestApplyInsets(window.decorView)
+        }
     }
 
     private fun touchAction(actionKey: String, legacyRowKey: String, defaultPause: Boolean): Int {
@@ -148,15 +156,18 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     private fun configureViewportBeforeContent() {
+        applyViewportWindowMode()
+    }
+
+    /**
+     * Keep viewport sizing under WindowCompat only. Mixing direct legacy
+     * systemUiVisibility writes with WindowInsetsControllerCompat can cause
+     * OEM-specific inset/layout state to be reapplied inconsistently.
+     */
+    private fun applyViewportWindowMode() {
         val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
         WindowCompat.setDecorFitsSystemWindows(window, !fillPhysicalScreen)
-        window.decorView.systemUiVisibility = if (fillPhysicalScreen) {
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        } else {
-            0
-        }
+        if (::root.isInitialized) root.fitsSystemWindows = false
     }
 
     private fun applyImmersiveMode() {
@@ -170,18 +181,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Keep the full-screen viewport edge-to-edge in fill mode. The system bars
         // are hidden through WindowInsetsControllerCompat so Android can animate
         // their in/out transition instead of jumping straight to the hidden state.
-        WindowCompat.setDecorFitsSystemWindows(window, !fillPhysicalScreen)
-        root.fitsSystemWindows = false
+        applyViewportWindowMode()
         val decor = window.decorView
-        val layoutFlags = if (fillPhysicalScreen) {
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        } else {
-            0
-        }
-        decor.systemUiVisibility = layoutFlags
-
         val insetsController = WindowInsetsControllerCompat(window, decor)
         insetsController.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
