@@ -177,6 +177,8 @@ class CounterActivity : Activity() {
             canvas.scale(scale, scale)
             val theme = themes[prefs.getInt("theme", 0).coerceIn(0, 3)]
             drawBackground(canvas, theme)
+            // Remove the unused top strip by lifting the counter UI while keeping the background fixed.
+            canvas.translate(0f, -60f)
             drawTitle(canvas)
             drawTopControls(canvas)
             drawNumberPanel(canvas)
@@ -303,7 +305,7 @@ class CounterActivity : Activity() {
             val offsetX = (width - 740f * scale) / 2f
             val offsetY = 0f
             val x = (event.x - offsetX) / scale
-            val y = (event.y - offsetY) / scale
+            val y = (event.y - offsetY) / scale + 60f
             val onMainButton = insideCircle(x, y, 370f, 930f, 250f)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
