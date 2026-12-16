@@ -165,10 +165,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
      * not cause Android/HarmonyOS to inset the whole viewport below it.
      */
     private fun applyViewportWindowMode() {
-        // The non-proportional option only permits edge-to-edge when the user
-        // explicitly enters immersive full-bleed mode. In its normal fullscreen
-        // state, keep the status bar inset just like the proportional layout.
-        val fullBleed = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1 && immersiveFullScreen
+        // Both immersive display modes use the physical viewport. Proportional
+        // fill recreates the former status-bar space inside the app content.
+        val fullBleed = immersiveFullScreen
         WindowCompat.setDecorFitsSystemWindows(window, !fullBleed)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
@@ -192,32 +191,45 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * In proportional fill mode, reserve the former status-bar height inside
+     * the app's own black viewport. The window itself remains immersive, so
+     * hiding system bars cannot trigger a second inset/layout pass.
+     */
+    private fun statusBarGapPx(): Int {
+        val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (resourceId != 0) resources.getDimensionPixelSize(resourceId) else dp(24)
+    }
+
+    private fun setDigitAreaTopGap(enabled: Boolean) {
+        if (!::digitArea.isInitialized) return
+        val params = digitArea.layoutParams as? FrameLayout.LayoutParams ?: return
+        val target = if (enabled) statusBarGapPx() else 0
+        if (params.topMargin != target) {
+            params.topMargin = target
+            digitArea.layoutParams = params
+        }
+    }
+
     private fun applyImmersiveMode() {
-        val fullBleed = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1 && immersiveFullScreen
-        // Non-proportional scaling alone must not hide the status bar or extend
-        // content behind it. Only the explicit immersive toggle enables full bleed.
-        // In proportional fill mode, keep the status bar itself visible so its
-        // original top inset never changes. On a black status bar, request dark
-        // foreground icons so they blend into the background. Only super-fullscreen
-        // hides the status bar window.
-        val hideStatusBar = immersiveFullScreen && fullBleed
+        // Both display modes share the same immersive system-bar mechanism.
+        // "Full screen" differs only by reserving the former status-bar height
+        // as an app-owned black gap; "super full screen" uses the whole viewport.
+        val immersiveViewport = immersiveFullScreen
+        val proportionalFill = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 0
+        val hideStatusBar = immersiveViewport
         val hideBottomControls = immersiveFullScreen
 
-        // Entering immersive mode always releases the digit viewport's bottom
-        // space immediately. In proportional mode the top inset is deliberately
-        // retained, so only the bottom edge changes; in super-fullscreen mode
-        // both top and bottom extend to the physical display edges. The controls
-        // remain an independent overlay animation in either mode.
-        if (immersiveFullScreen) {
-            setDigitAreaBottomInset(0)
-        } else {
-            setDigitAreaBottomInset(56)
-        }
+        // Apply the app-owned top gap before hiding system bars. This keeps the
+        // first digit row at the same vertical position instead of letting the
+        // system inset disappear and then correcting the layout afterwards.
+        setDigitAreaTopGap(immersiveViewport && proportionalFill)
+        setDigitAreaBottomInset(if (immersiveViewport) 0 else 56)
         applyViewportWindowMode()
         val decor = window.decorView
         var systemUiFlags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        if (fullBleed) {
+        if (immersiveViewport) {
             systemUiFlags = systemUiFlags or
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
@@ -225,9 +237,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         if (hideStatusBar) {
             systemUiFlags = systemUiFlags or View.SYSTEM_UI_FLAG_FULLSCREEN
-        } else if (immersiveFullScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            // Dark icons on black visually disappear without changing the status-bar inset.
-            systemUiFlags = systemUiFlags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         }
         decor.systemUiVisibility = systemUiFlags
 
