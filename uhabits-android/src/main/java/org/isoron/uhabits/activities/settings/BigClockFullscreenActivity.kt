@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -19,8 +20,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 import org.isoron.uhabits.widgets.SharedDigitLayout
@@ -160,13 +159,22 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     /**
-     * Keep viewport sizing under WindowCompat only. Mixing direct legacy
-     * systemUiVisibility writes with WindowInsetsControllerCompat can cause
-     * OEM-specific inset/layout state to be reapplied inconsistently.
+     * Fill mode deliberately lets the app use the physical display bounds,
+     * including a display cutout. The notch itself may cover content; it must
+     * not cause Android/HarmonyOS to inset the whole viewport below it.
      */
     private fun applyViewportWindowMode() {
         val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
         WindowCompat.setDecorFitsSystemWindows(window, !fillPhysicalScreen)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = if (fillPhysicalScreen) {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                } else {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                }
+            }
+        }
         if (::root.isInitialized) root.fitsSystemWindows = false
     }
 
@@ -178,20 +186,22 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val hideStatusBar = immersiveFullScreen || fillPhysicalScreen
         val hideBottomControls = immersiveFullScreen
 
-        // Keep the full-screen viewport edge-to-edge in fill mode. The system bars
-        // are hidden through WindowInsetsControllerCompat so Android can animate
-        // their in/out transition instead of jumping straight to the hidden state.
+        // Use the original immediate system-UI flag behavior here. In particular,
+        // fill mode must not add a separate animated system-bar transition.
         applyViewportWindowMode()
         val decor = window.decorView
-        val insetsController = WindowInsetsControllerCompat(window, decor)
-        insetsController.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        insetsController.hide(WindowInsetsCompat.Type.navigationBars())
-        if (hideStatusBar) {
-            insetsController.hide(WindowInsetsCompat.Type.statusBars())
-        } else {
-            insetsController.show(WindowInsetsCompat.Type.statusBars())
+        var systemUiFlags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        if (fillPhysicalScreen) {
+            systemUiFlags = systemUiFlags or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         }
+        if (hideStatusBar) {
+            systemUiFlags = systemUiFlags or View.SYSTEM_UI_FLAG_FULLSCREEN
+        }
+        decor.systemUiVisibility = systemUiFlags
 
         // Only the explicit immersive-mode toggle retracts the app-owned controls.
         // Fill/proportional viewport selection never changes this control's state.
