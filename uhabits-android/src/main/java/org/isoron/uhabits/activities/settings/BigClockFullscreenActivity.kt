@@ -429,15 +429,20 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
         groupTitle = TextView(this).apply {
             includeFontPadding = false
-            gravity = Gravity.TOP or Gravity.START
+            gravity = Gravity.TOP or Gravity.LEFT
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             setPadding(0, 0, 0, 0)
             isClickable = false
             isFocusable = false
         }
-        root.addView(groupTitle, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
-            leftMargin = 0
-            topMargin = 0
-        })
+        // Keep the vertical title on row one's exact upper-left corner.
+        firstRowContainer.addView(
+            groupTitle,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
+                leftMargin = 0
+                topMargin = 0
+            }
+        )
 
         bottomControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -550,8 +555,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
 
-    private fun watermarkLayoutParams() = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
-        marginEnd = 0
+    // Unit labels (分、秒、时) sit exactly on each row's lower-right edge.
+    private fun watermarkLayoutParams() = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.RIGHT).apply {
+        rightMargin = 0
         bottomMargin = 0
     }
 
