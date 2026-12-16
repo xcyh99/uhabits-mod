@@ -196,7 +196,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val fullBleed = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1 && immersiveFullScreen
         // Non-proportional scaling alone must not hide the status bar or extend
         // content behind it. Only the explicit immersive toggle enables full bleed.
-        val hideStatusBar = immersiveFullScreen
+        // In proportional fill mode, keep the status bar itself visible so its
+        // original top inset never changes. On a black status bar, request dark
+        // foreground icons so they blend into the background. Only super-fullscreen
+        // hides the status bar window.
+        val hideStatusBar = immersiveFullScreen && fullBleed
         val hideBottomControls = immersiveFullScreen
 
         // Entering immersive mode always releases the digit viewport's bottom
@@ -221,6 +225,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         if (hideStatusBar) {
             systemUiFlags = systemUiFlags or View.SYSTEM_UI_FLAG_FULLSCREEN
+        } else if (immersiveFullScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            // Dark icons on black visually disappear without changing the status-bar inset.
+            systemUiFlags = systemUiFlags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         }
         decor.systemUiVisibility = systemUiFlags
 
