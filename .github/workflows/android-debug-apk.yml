@@ -163,6 +163,7 @@ on:
       - 117.8-counter-feature-shortcut-clock-labels
       - 117.9-counter-limit-vibration-controls
       - 117.10-counter-vibration-settings-page
+      - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
       - fix/empty-history-import-oom
