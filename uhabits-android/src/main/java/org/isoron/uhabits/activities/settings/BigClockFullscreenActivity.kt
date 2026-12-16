@@ -164,11 +164,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
      * not cause Android/HarmonyOS to inset the whole viewport below it.
      */
     private fun applyViewportWindowMode() {
-        val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
-        WindowCompat.setDecorFitsSystemWindows(window, !fillPhysicalScreen)
+        // The non-proportional option only permits edge-to-edge when the user
+        // explicitly enters immersive full-bleed mode. In its normal fullscreen
+        // state, keep the status bar inset just like the proportional layout.
+        val fullBleed = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1 && immersiveFullScreen
+        WindowCompat.setDecorFitsSystemWindows(window, !fullBleed)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = if (fillPhysicalScreen) {
+                layoutInDisplayCutoutMode = if (fullBleed) {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 } else {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
@@ -179,20 +182,20 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     private fun applyImmersiveMode() {
-        val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
-        // System status-bar visibility and the app's immersive control are separate:
-        // fill mode hides the status bar to expose the physical viewport, but must
-        // not hide the app controls or disable the user's immersive-mode toggle.
-        val hideStatusBar = immersiveFullScreen || fillPhysicalScreen
+        val fullBleed = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1 && immersiveFullScreen
+        // Non-proportional scaling alone must not hide the status bar or extend
+        // content behind it. Only the explicit immersive toggle enables full bleed.
+        val hideStatusBar = immersiveFullScreen
         val hideBottomControls = immersiveFullScreen
 
-        // Use the original immediate system-UI flag behavior here. In particular,
-        // fill mode must not add a separate animated system-bar transition.
+        // Keep the existing immediate system-UI behavior and the original control
+        // bar animation. Full-bleed viewport handling is limited to the explicit
+        // immersive state when non-proportional scaling is selected.
         applyViewportWindowMode()
         val decor = window.decorView
         var systemUiFlags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        if (fillPhysicalScreen) {
+        if (fullBleed) {
             systemUiFlags = systemUiFlags or
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
@@ -204,7 +207,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         decor.systemUiVisibility = systemUiFlags
 
         // Only the explicit immersive-mode toggle retracts the app-owned controls.
-        // Fill/proportional viewport selection never changes this control's state.
         if (!bottomControlsVisibilityInitialized) {
             bottomControlsVisibilityInitialized = true
             bottomControls.visibility = View.VISIBLE
