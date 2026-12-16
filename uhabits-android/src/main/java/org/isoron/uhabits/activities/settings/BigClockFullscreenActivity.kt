@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import org.isoron.uhabits.notifications.BigClockAlarmReceiver
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 import org.isoron.uhabits.widgets.SharedDigitLayout
@@ -863,11 +864,22 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         return (base + extra).coerceAtLeast(0L)
     }
 
-    private fun remaining(): Long {
+    private fun remainingRaw(): Long {
         val base = state.getLong(key("base"), state.getLong(key("duration"), 0L))
         val extra = if (state.getBoolean(key("running"), false))
             (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
-        return (base - extra).coerceAtLeast(0L)
+        return base - extra
+    }
+
+    private fun remaining(): Long = remainingRaw().coerceAtLeast(0L)
+
+    private fun syncCountdownAlarm() {
+        if (mode != "down") return
+        if (state.getBoolean(key("running"), false)) {
+            BigClockAlarmReceiver.schedule(this, group, remainingRaw())
+        } else {
+            BigClockAlarmReceiver.cancel(this, group)
+        }
     }
 
     private fun startAnchorForTimePoint(field: String): Long {
@@ -887,7 +899,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun toggleRunning() {
         val running = state.getBoolean(key("running"), false)
         if (running) {
-            val current = if (mode == "up") elapsed() else remaining()
+            val current = if (mode == "up") elapsed() else remainingRaw()
             state.edit().putLong(key("base"), current).putBoolean(key("running"), false).apply()
         } else if (mode == "up") {
             var startAt = state.getLong(key("start_at"), 0L)
@@ -917,8 +929,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 }
             }
             val savedBase = state.getLong(key("base"), state.getLong(key("duration"), 0L))
-            val base = if (savedBase > 0L) savedBase else calculateFromTimePoint("target_at")
-            if (base <= 0L) {
+            val allowOvertimeResume = state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0) == 1 && savedBase < 0L
+            val base = if (savedBase > 0L || allowOvertimeResume) savedBase else calculateFromTimePoint("target_at")
+            if (base <= 0L && !allowOvertimeResume) {
                 Toast.makeText(this, "目标时间已到，请重新设置或校准", Toast.LENGTH_SHORT).show()
                 return
             }
@@ -941,12 +954,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val originalDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
             state.edit().putLong(key("base"), originalDuration)
                 .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putLong(key("alert_token"), Long.MIN_VALUE)
                 .putBoolean(key("running"), false).apply()
         }
         syncTimer()
     }
 
     private fun syncTimer() {
+        syncCountdownAlarm()
         BigClockWidgetProvider.updateAll(this)
         render()
     }
@@ -955,6 +970,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val first: String
         val second: String
         val third: String?
+        var overrun = false
         when (mode) {
             "clock" -> {
                 val zone = state.getString("clock_city_zone_${group + 1}", TimeZone.getDefault().id)
@@ -981,7 +997,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 pauseButton.text = if (state.getBoolean(key("running"), false)) "暂停" else "继续"
             }
             else -> {
-                val ms = remaining()
+                BigClockAlarmReceiver.checkCountdown(this, group)
+                val raw = remainingRaw()
+                overrun = raw < 0L
+                val ms = if (overrun) -raw else raw
                 val totalSeconds = ms / 1000L
                 first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
                 second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
@@ -989,12 +1008,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 pauseButton.visibility = View.VISIBLE
                 resetButton.visibility = View.VISIBLE
                 pauseButton.text = if (state.getBoolean(key("running"), false)) "暂停" else "继续"
-                if (state.getBoolean(key("running"), false) && ms <= 0L) {
-                    state.edit().putBoolean(key("running"), false).putLong(key("base"), 0L).apply()
-                    pauseButton.text = "继续"
-                    Toast.makeText(this, "倒计时结束", Toast.LENGTH_SHORT).show()
-                    BigClockWidgetProvider.updateAll(this)
-                }
             }
         }
         val parts = listOf(first, second, third)
@@ -1003,7 +1016,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Default is M:S:H; the alternative is H:M:S.
         val displayOrder = if (state.getInt(KEY_TIME_ORDER, 0) == 1) listOf(0, 1, 2) else listOf(1, 2, 0)
         fun selectedPart(position: Int): String = parts.getOrNull(displayOrder[position]).orEmpty()
-        firstDigits.text = selectedPart(0)
+        firstDigits.text = (if (overrun) "+" else "") + selectedPart(0)
         secondDigits.text = selectedPart(1)
         smartFirstDigits.numberTextOverride = firstDigits.text?.toString().orEmpty()
         smartSecondDigits.numberTextOverride = secondDigits.text?.toString().orEmpty()
@@ -1073,6 +1086,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             render()
             applyRowBoundsAndMargins()
         }
+        syncCountdownAlarm()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
