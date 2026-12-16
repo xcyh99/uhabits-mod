@@ -164,14 +164,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
      * including a display cutout. The notch itself may cover content; it must
      * not cause Android/HarmonyOS to inset the whole viewport below it.
      */
-    private fun applyViewportWindowMode() {
-        // Both immersive display modes use the physical viewport. Proportional
-        // fill recreates the former status-bar space inside the app content.
-        val fullBleed = immersiveFullScreen
-        WindowCompat.setDecorFitsSystemWindows(window, !fullBleed)
+    private fun applyViewportWindowMode(immersiveViewport: Boolean = immersiveFullScreen) {
+        // Immersive modes use the physical viewport. Secondary full screen keeps
+        // the status bar and lets Android reserve its normal top inset.
+        WindowCompat.setDecorFitsSystemWindows(window, !immersiveViewport)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = if (fullBleed) {
+                layoutInDisplayCutoutMode = if (immersiveViewport) {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 } else {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
@@ -212,20 +211,20 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     private fun applyImmersiveMode() {
-        // Both display modes share the same immersive system-bar mechanism.
-        // "Full screen" differs only by reserving the former status-bar height
-        // as an app-owned black gap; "super full screen" uses the whole viewport.
-        val immersiveViewport = immersiveFullScreen
-        val proportionalFill = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 0
+        // Stored values remain backward-compatible: 0 = full, 1 = super full,
+        // 2 = secondary full (status bar visible, bottom edge filled).
+        val displayMode = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0).coerceIn(0, 2)
+        val immersiveViewport = immersiveFullScreen && displayMode != 2
+        val proportionalFill = displayMode == 0
         val hideStatusBar = immersiveViewport
         val hideBottomControls = immersiveFullScreen
 
-        // Apply the app-owned top gap before hiding system bars. This keeps the
-        // first digit row at the same vertical position instead of letting the
-        // system inset disappear and then correcting the layout afterwards.
+        // Full mode reserves the former status-bar height inside the app.
+        // Super full uses the entire viewport. Secondary full keeps the real
+        // status bar and only removes the bottom content inset.
         setDigitAreaTopGap(immersiveViewport && proportionalFill)
-        setDigitAreaBottomInset(if (immersiveViewport) 0 else 56)
-        applyViewportWindowMode()
+        setDigitAreaBottomInset(if (immersiveFullScreen) 0 else 56)
+        applyViewportWindowMode(immersiveViewport)
         val decor = window.decorView
         var systemUiFlags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
