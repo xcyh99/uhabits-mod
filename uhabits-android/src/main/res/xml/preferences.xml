@@ -123,7 +123,7 @@
         <Preference
                 android:key="desktopWidgetSettings"
                 android:title="组件中心"
-                android:summary="组件添加、批量添加，以及数字时钟和图片组件设置。"
+                android:summary="组件添加、批量添加，以及快捷时钟和图片组件设置。"
                 app:iconSpaceReserved="false" />
 
         <Preference

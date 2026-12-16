@@ -82,19 +82,19 @@ object FeatureShortcutCatalog {
         BuiltIn("dayCountWidgetSettings", "天数组件参数", "设置"),
         BuiltIn("weatherWidgetSettings", "天气组件设置", "设置"),
         BuiltIn("weatherPageSettings", "天气页面设置", "设置"),
-        BuiltIn("desktopWidgetTimeSettings", "时间组件设置", "设置"),
+        BuiltIn("desktopWidgetTimeSettings", "快捷时钟组件设置", "设置"),
         BuiltIn("autoBackup", "自动备份设置", "设置"),
         BuiltIn("webDavSync", "WebDAV 云端管理", "设置"),
         BuiltIn("reminderCustomize", "提醒设置", "设置"),
         BuiltIn("shortcutManagement", "快捷中心", "设置"),
         BuiltIn("desktopShortcuts", "桌面快捷管理", "设置"),
-        BuiltIn("digitalClockShortcutManagement", "数字时钟快捷方式管理", "设置"),
+        BuiltIn("digitalClockShortcutManagement", "快捷时钟快捷方式管理", "设置"),
         BuiltIn("featureShortcuts", "快捷菜单设置", "设置")
     )
 
     private val recommended = builtIns.filterNot { it.key == "widgetRestore" }.map { it.key }.toSet() + setOf("pictureShortcutWidgetSettings")
     private const val KEY_ALLOWED_MIGRATION_VERSION = "shortcut_candidate_migration_version"
-    private const val ALLOWED_MIGRATION_VERSION = 17
+    private const val ALLOWED_MIGRATION_VERSION = 18
 
     fun getEntries(context: Context, onProgress: ((String) -> Unit)? = null): List<Entry> {
         val result = mutableListOf<Entry>()
@@ -291,6 +291,7 @@ object FeatureShortcutCatalog {
                 else store.getStringSet(KEY_ALLOWED_ENTRIES, recommended)?.toMutableSet()
                     ?: recommended.toMutableSet()
             current.add("desktopWidgetTimeSettings")
+            current.add("clickCounter")
             current.add("weatherForecast")
             current.add("dayCountWidgetSettings")
             current.add("weatherWidgetSettings")
