@@ -702,10 +702,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             .coerceIn(10, 100).toFloat()
         val labels = listOf(firstUnitLabel, secondUnitLabel, thirdUnitLabel)
         val sizes = listOf(firstSecondSize, firstSecondSize, thirdSize)
-        val segmentKeys = listOf(KEY_FIRST_SEGMENT, KEY_SECOND_SEGMENT, KEY_THIRD_SEGMENT)
+        val displayOrder = if (state.getInt(KEY_TIME_ORDER, 0) == 1) listOf(0, 1, 2) else listOf(1, 2, 0)
         labels.forEachIndexed { index, label ->
-            val selected = state.getInt(segmentKeys[index], index).coerceIn(0, 2)
-            val unit = units.getOrNull(selected).orEmpty()
+            val unit = units.getOrNull(displayOrder[index]).orEmpty()
             label.text = if (language == "zh") when (unit) {
                 "H" -> "时"
                 "M" -> "分"
@@ -999,15 +998,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         }
         val parts = listOf(first, second, third)
-        // All full-screen modes use stable H:M:S segment positions.
-        val units = listOf("H", "M", "S")
-        fun selectedPart(segmentKey: String, defaultIndex: Int): String =
-            parts.getOrNull(state.getInt(segmentKey, defaultIndex).coerceIn(0, 2)).orEmpty()
-        firstDigits.text = selectedPart(KEY_FIRST_SEGMENT, 0)
-        secondDigits.text = selectedPart(KEY_SECOND_SEGMENT, 1)
+        // The two supported layouts keep the H:M:S order intact and rotate its starting point.
+        // Default is M:S:H; the alternative is H:M:S.
+        val displayOrder = if (state.getInt(KEY_TIME_ORDER, 0) == 1) listOf(0, 1, 2) else listOf(1, 2, 0)
+        fun selectedPart(position: Int): String = parts.getOrNull(displayOrder[position]).orEmpty()
+        firstDigits.text = selectedPart(0)
+        secondDigits.text = selectedPart(1)
         smartFirstDigits.numberTextOverride = firstDigits.text?.toString().orEmpty()
         smartSecondDigits.numberTextOverride = secondDigits.text?.toString().orEmpty()
-        seconds.text = selectedPart(KEY_THIRD_SEGMENT, 2)
+        seconds.text = selectedPart(2)
         smartSeconds.numberTextOverride = seconds.text?.toString().orEmpty()
 
         // Smart adaptation is evaluated independently for each displayed segment.
@@ -1187,6 +1186,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_FIRST_SEGMENT = "fullscreen_first_segment"
         const val KEY_SECOND_SEGMENT = "fullscreen_second_segment"
         const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
+        const val KEY_TIME_ORDER = "fullscreen_time_order" // 0 = M:S:H (default), 1 = H:M:S
         const val KEY_SMART_ADAPT = "fullscreen_smart_adapt_enabled"
         const val KEY_FULLSCREEN_SCALE_MODE = "fullscreen_scale_mode" // 0 = preserve current proportional viewport; 1 = use full physical screen
         const val KEY_SMART_ADAPT_STRATEGY = "fullscreen_smart_adapt_strategy"
