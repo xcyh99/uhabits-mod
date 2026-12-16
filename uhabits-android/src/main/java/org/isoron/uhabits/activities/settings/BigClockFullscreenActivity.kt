@@ -145,7 +145,11 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun applyImmersiveMode() {
         val fillPhysicalScreen = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 1
-        val hideChrome = immersiveFullScreen || fillPhysicalScreen
+        // System status-bar visibility and the app's immersive control are separate:
+        // fill mode hides the status bar to expose the physical viewport, but must
+        // not hide the app controls or disable the user's immersive-mode toggle.
+        val hideStatusBar = immersiveFullScreen || fillPhysicalScreen
+        val hideBottomControls = immersiveFullScreen
 
         // Keep the full-screen viewport edge-to-edge in fill mode. The system bars
         // are hidden through WindowInsetsControllerCompat so Android can animate
@@ -166,20 +170,20 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         insetsController.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insetsController.hide(WindowInsetsCompat.Type.navigationBars())
-        if (hideChrome) {
+        if (hideStatusBar) {
             insetsController.hide(WindowInsetsCompat.Type.statusBars())
         } else {
             insetsController.show(WindowInsetsCompat.Type.statusBars())
         }
 
-        // The app-owned bottom action strip follows the same retract/restore
-        // transition as the system bars. In fill mode it retracts automatically.
+        // Only the explicit immersive-mode toggle retracts the app-owned controls.
+        // Fill/proportional viewport selection never changes this control's state.
         if (!bottomControlsVisibilityInitialized) {
             bottomControlsVisibilityInitialized = true
             bottomControls.visibility = View.VISIBLE
             bottomControls.alpha = 1f
             bottomControls.translationY = 0f
-            if (hideChrome) {
+            if (hideBottomControls) {
                 bottomControls.post {
                     val distance = bottomControls.height.toFloat().coerceAtLeast(dp(48).toFloat())
                     bottomControls.animate()
@@ -190,7 +194,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                         .start()
                 }
             }
-        } else if (hideChrome) {
+        } else if (hideBottomControls) {
             if (bottomControls.visibility == View.VISIBLE) {
                 val distance = bottomControls.height.toFloat().coerceAtLeast(dp(48).toFloat())
                 bottomControls.animate().cancel()
