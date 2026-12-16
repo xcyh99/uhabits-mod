@@ -113,7 +113,7 @@ class CounterActivity : Activity() {
     private fun openVibrationSettings() {
         startActivity(Intent(this, VibrationSettingsActivity::class.java))
         @Suppress("DEPRECATION")
-        overridePendingTransition(android.R.anim.grow_fade_in_center, android.R.anim.shrink_fade_out_center)
+        overridePendingTransition(R.anim.counter_open_enter, R.anim.counter_open_exit)
     }
     private fun toggleVibration() {
         val enabled = !vibrationEnabled()
