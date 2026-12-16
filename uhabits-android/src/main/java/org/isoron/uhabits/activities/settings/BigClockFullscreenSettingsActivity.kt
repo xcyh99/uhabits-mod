@@ -902,13 +902,13 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
         })
         sectionContainer.addView(TextView(this).apply {
-            text = "屏幕适配比例"
+            text = "满屏范围"
             textSize = 12f
             setTextColor(primary)
             setPadding(0, dp(3), 0, dp(1))
         })
         sectionContainer.addView(Spinner(this).apply {
-            adapter = uniformSpinnerAdapter(listOf("等比例（保持原有显示区域）", "不等比例（铺满屏幕）"))
+            adapter = uniformSpinnerAdapter(listOf("满屏显示", "超满屏显示"))
             setSelection(state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0).coerceIn(0, 1))
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
