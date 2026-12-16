@@ -163,6 +163,7 @@ on:
       - 117.8-counter-feature-shortcut-clock-labels
       - 117.9-counter-limit-vibration-controls
       - 117.10-counter-vibration-settings-page
+      - 117.11-counter-vibration-settings
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
@@ -450,6 +451,7 @@ jobs:
             117.8-counter-feature-shortcut-clock-labels) OUTPUT_NAME="ShiziHabits-117.8.apk" ;;
             117.9-counter-limit-vibration-controls) OUTPUT_NAME="ShiziHabits-117.9.apk" ;;
             117.10-counter-vibration-settings-page) OUTPUT_NAME="ShiziHabits-117.10.apk" ;;
+            117.11-counter-vibration-settings) OUTPUT_NAME="ShiziHabits-117.11.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
