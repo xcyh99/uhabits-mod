@@ -25,6 +25,7 @@ import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.core.ui.callbacks.OnColorPickedCallback
+import org.isoron.uhabits.notifications.BigClockAlarmReceiver
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
 import java.util.TimeZone
@@ -613,6 +614,7 @@ class BigClockActivity : AppCompatActivity() {
                             .putLong(key("duration"), duration)
                             .putLong(key("base"), duration)
                             .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                            .putLong(key("alert_token"), Long.MIN_VALUE)
                             .putBoolean(key("running"), false).apply()
                         addTargetHistory("down", group, target)
                         sync()
@@ -1118,6 +1120,7 @@ class BigClockActivity : AppCompatActivity() {
             )
             .putBoolean("${resolvedMode}_running_${suffix}", false)
         if (resolvedMode == "down") edit.putLong("${resolvedMode}_duration_${suffix}", base)
+        if (resolvedMode == "down") edit.putLong("down_alert_token_" + suffix, Long.MIN_VALUE)
         edit.apply()
 
         mode = resolvedMode
@@ -1167,6 +1170,7 @@ class BigClockActivity : AppCompatActivity() {
         val base = calculateFromTimePoint(field, timestamp)
         state.edit().putLong(key("base"), base).putLong(key("anchor"), if (down) SystemClock.elapsedRealtime() else startAnchorForTimePoint(field))
             .putBoolean(key("running"), running && (!down || base > 0L))
+            .putLong(key("alert_token"), Long.MIN_VALUE)
             .putBoolean(key("reset_zero"), false)
             .apply()
         // Calibration changes the live remaining/elapsed base, but must not
@@ -1201,9 +1205,24 @@ class BigClockActivity : AppCompatActivity() {
         return (base + if (state.getBoolean(key("running"), false)) (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0).coerceAtLeast(0)
     }
 
-    private fun remaining(): Long {
+    private fun remainingRaw(): Long {
         val base = state.getLong(key("base"), state.getLong(key("duration"), 0L))
-        return (base - if (state.getBoolean(key("running"), false)) (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0).coerceAtLeast(0)
+        return base - if (state.getBoolean(key("running"), false)) (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0L
+    }
+
+    private fun remaining(): Long = remainingRaw().coerceAtLeast(0L)
+
+    private fun syncCountdownAlarms() {
+        for (index in 0..2) {
+            val suffix = index + 1
+            if (state.getBoolean("down_running_" + suffix, false)) {
+                val base = state.getLong("down_base_" + suffix, state.getLong("down_duration_" + suffix, 0L))
+                val elapsed = (SystemClock.elapsedRealtime() - state.getLong("down_anchor_" + suffix, 0L)).coerceAtLeast(0L)
+                BigClockAlarmReceiver.schedule(this, index, base - elapsed)
+            } else {
+                BigClockAlarmReceiver.cancel(this, index)
+            }
+        }
     }
 
     private fun toggleStopwatch() {
@@ -1252,7 +1271,8 @@ class BigClockActivity : AppCompatActivity() {
                 }
             }
             val start = state.getLong(key("base"), 0L)
-            if (start <= 0L) {
+            val allowOvertimeResume = state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0) == 1 && start < 0L
+            if (start <= 0L && !allowOvertimeResume) {
                 Toast.makeText(this, "目标时间已到或已过，请重新选择或校准", Toast.LENGTH_SHORT).show()
                 return
             }
@@ -1267,6 +1287,7 @@ class BigClockActivity : AppCompatActivity() {
         val originalDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
         state.edit().putLong(key("base"), originalDuration)
             .putLong(key("anchor"), SystemClock.elapsedRealtime())
+            .putLong(key("alert_token"), Long.MIN_VALUE)
             .putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
@@ -1308,27 +1329,30 @@ class BigClockActivity : AppCompatActivity() {
                 details.text = if (state.getBoolean(key("running"), false)) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
-                val ms = remaining()
-                value.text = format(ms)
-                details.text = if (state.getBoolean(key("running"), false)) "第${group + 1}组 · 倒计时中" else if (ms == 0L) "第${group + 1}组 · 已结束" else "第${group + 1}组 · 已暂停"
-                val finishKey = "down_${group + 1}"
-                if (state.getBoolean(key("running"), false) && ms == 0L && lastFinishedKey != finishKey) {
-                    lastFinishedKey = finishKey
-                    state.edit().putBoolean(key("running"), false).putLong(key("base"), 0L).apply()
-                    Toast.makeText(this, "第${group + 1}组倒计时结束", Toast.LENGTH_LONG).show()
-                    BigClockWidgetProvider.updateAll(this)
+                BigClockAlarmReceiver.checkCountdown(this, group)
+                val raw = remainingRaw()
+                val overrun = raw < 0L
+                val ms = if (overrun) -raw else raw
+                value.text = (if (overrun) "+" else "") + format(ms)
+                details.text = when {
+                    overrun -> "第${group + 1}组 · 已超时"
+                    state.getBoolean(key("running"), false) -> "第${group + 1}组 · 倒计时中"
+                    ms == 0L -> "第${group + 1}组 · 已结束"
+                    else -> "第${group + 1}组 · 已暂停"
                 }
             }
         }
     }
 
     private fun sync() {
+        syncCountdownAlarms()
         render()
         BigClockWidgetProvider.updateAll(this)
     }
 
     override fun onResume() {
         super.onResume()
+        syncCountdownAlarms()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
