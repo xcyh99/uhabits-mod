@@ -79,8 +79,17 @@ class CounterActivity : Activity() {
         if (!vibrationEnabled() || intensity <= 0) return
         runCatching {
             val vibrator = counterVibrator() ?: return
-            if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createOneShot(durationMs, intensity.coerceIn(1, 255)))
-            else vibrator.vibrate(durationMs)
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (vibrator.hasAmplitudeControl()) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(durationMs, intensity.coerceIn(1, 255)))
+                } else if (durationMs <= 200L) {
+                    // Some phone motors ignore amplitude; use pulse length as a tactile fallback.
+                    val fallbackDuration = (12L + intensity * 100L / 255L).coerceAtLeast(12L)
+                    vibrator.vibrate(fallbackDuration)
+                } else {
+                    vibrator.vibrate(durationMs)
+                }
+            } else vibrator.vibrate(durationMs)
         }
     }
     private fun cancelVibration() { runCatching { counterVibrator()?.cancel() } }
@@ -120,7 +129,7 @@ class CounterActivity : Activity() {
         if (count >= limit) return
         val next = count + 1
         prefs.edit().putInt("count", next).apply(); counterView?.invalidate()
-        vibrate(if (next == limit) 140L else 35L)
+        vibrate(if (next == limit) prefs.getInt("vibration_limit_duration_ms", 1000).coerceIn(100, 5000).toLong() else 35L)
         if (next == limit) Toast.makeText(this, "已达到计数上限 $limit", Toast.LENGTH_LONG).show()
     }
 
