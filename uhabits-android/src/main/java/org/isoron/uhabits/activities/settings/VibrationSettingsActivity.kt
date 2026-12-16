@@ -23,7 +23,9 @@ import android.widget.Toast
 class VibrationSettingsActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("click_counter_v1", Context.MODE_PRIVATE) }
     private var intensity = 180
+    private var limitDurationTenths = 10
     private lateinit var valueLabel: TextView
+    private lateinit var durationLabel: TextView
     private var darkMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,6 +33,7 @@ class VibrationSettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         title = "振动设置"
         intensity = prefs.getInt("vibration_intensity", 180).coerceIn(0, 255)
+        limitDurationTenths = (prefs.getInt("vibration_limit_duration_ms", 1000) / 100).coerceIn(1, 50)
 
         val background = if (darkMode) Color.rgb(18, 18, 18) else Color.rgb(250, 250, 250)
         val primaryText = if (darkMode) Color.rgb(245, 245, 245) else Color.rgb(30, 30, 30)
@@ -86,6 +89,37 @@ class VibrationSettingsActivity : Activity() {
             override fun onStopTrackingTouch(bar: SeekBar) = Unit
         })
 
+        val durationHeading = TextView(this).apply {
+            text = "达到计数上限时的振动时长"
+            textSize = 18f
+            setTextColor(primaryText)
+            setPadding(0, dp(22), 0, 0)
+        }
+        durationLabel = TextView(this).apply {
+            textSize = 15f
+            setTextColor(secondaryText)
+            setPadding(0, dp(12), 0, dp(4))
+            text = "时长：${"%.1f".format(limitDurationTenths / 10f)} 秒"
+        }
+        val durationBar = SeekBar(this).apply {
+            max = 49
+            progress = limitDurationTenths - 1
+            contentDescription = "达到计数上限时的振动时长"
+            progressTintList = ColorStateList.valueOf(accent)
+            progressBackgroundTintList = ColorStateList.valueOf(if (darkMode) Color.rgb(75, 75, 75) else Color.rgb(210, 210, 210))
+            thumbTintList = ColorStateList.valueOf(accent)
+        }
+        durationBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                limitDurationTenths = progress + 1
+                val seconds = limitDurationTenths / 10f
+                durationLabel.text = "时长：${"%.1f".format(seconds)} 秒"
+                if (fromUser) prefs.edit().putInt("vibration_limit_duration_ms", limitDurationTenths * 100).apply()
+            }
+            override fun onStartTrackingTouch(bar: SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar) = Unit
+        })
+
         val hint = TextView(this).apply {
             text = "拖动滑块调整强度，调节过程中不会振动。"
             textSize = 13f
@@ -104,6 +138,9 @@ class VibrationSettingsActivity : Activity() {
         root.addView(heading, matchWidthWrap())
         root.addView(valueLabel, matchWidthWrap())
         root.addView(seekBar, matchWidthWrap())
+        root.addView(durationHeading, matchWidthWrap())
+        root.addView(durationLabel, matchWidthWrap())
+        root.addView(durationBar, matchWidthWrap())
         root.addView(hint, matchWidthWrap())
         root.addView(testButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         setContentView(root)
@@ -132,7 +169,12 @@ class VibrationSettingsActivity : Activity() {
                 getSystemService(VIBRATOR_SERVICE) as Vibrator
             }
             if (Build.VERSION.SDK_INT >= 26) {
-                vibrator.vibrate(VibrationEffect.createOneShot(45L, intensity.coerceIn(1, 255)))
+                if (vibrator.hasAmplitudeControl()) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(45L, intensity.coerceIn(1, 255)))
+                } else {
+                    // Fallback for devices that ignore amplitude: vary the test pulse length.
+                    vibrator.vibrate((12L + intensity * 100L / 255L).coerceAtLeast(12L))
+                }
             } else {
                 vibrator.vibrate(45L)
             }
