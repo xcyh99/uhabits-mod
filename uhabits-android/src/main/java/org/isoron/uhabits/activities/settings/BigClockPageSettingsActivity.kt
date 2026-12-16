@@ -2,16 +2,19 @@ package org.isoron.uhabits.activities.settings
 
 import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.Spinner
+import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.notifications.BigClockAlarmReceiver
 
-/** Settings reserved for the big clock detail page, separate from widget appearance. */
+/** Settings for the Big Clock detail page and its shared countdown behavior. */
 class BigClockPageSettingsActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE) }
 
@@ -26,6 +29,19 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val primary = if (dark) Color.WHITE else Color.BLACK
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(24))
+            setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
+        }
+        fun label(text: String, size: Float = 15f, top: Int = 10) {
+            root.addView(TextView(this).apply {
+                this.text = text
+                textSize = size
+                setTextColor(primary)
+                setPadding(0, dp(top), 0, dp(4))
+            })
+        }
         fun themedSpinnerAdapter(items: List<String>) = object : ArrayAdapter<String>(
             this, android.R.layout.simple_spinner_item, items
         ) {
@@ -36,34 +52,18 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 setBackgroundColor(if (dark) Color.rgb(48, 50, 56) else Color.WHITE)
             }
-            override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
-                row(position)
-            override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
-                row(position)
+            override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View = row(position)
+            override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View = row(position)
         }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(24))
-            setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
-        }
+
+        label("大字钟页面参数", 20f, 8)
         root.addView(TextView(this).apply {
-            text = "大字钟页面参数"
-            textSize = 20f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(primary)
-            setPadding(0, dp(8), 0, dp(6))
-        })
-        root.addView(TextView(this).apply {
-            text = "这里管理打开大字钟详细页面时的默认显示方式。后续页面专属参数也统一放在这里，与桌面组件外观设置分开。"
+            text = "这里管理页面默认显示方式，以及所有倒计时共用的到点行为。"
             textSize = 13f
             setTextColor(secondary)
-            setPadding(0, 0, 0, dp(18))
+            setPadding(0, 0, 0, dp(12))
         })
-        root.addView(TextView(this).apply {
-            text = "默认打开功能"
-            textSize = 15f
-            setTextColor(primary)
-        })
+        label("默认打开功能", 15f, 4)
         val modes = listOf("当前时间", "正计时", "倒计时")
         val modeKeys = listOf("clock", "up", "down")
         val modeSpinner = Spinner(this).apply {
@@ -71,15 +71,10 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setSelection(modeKeys.indexOf(state.getString("page_default_mode", "clock")).coerceAtLeast(0), false)
         }
         root.addView(modeSpinner, LinearLayout.LayoutParams(-1, dp(48)))
-        root.addView(TextView(this).apply {
-            text = "默认组"
-            textSize = 15f
-            setTextColor(primary)
-            setPadding(0, dp(14), 0, 0)
-        })
+        label("默认组")
         val groupSpinner = Spinner(this).apply {
-            adapter = themedSpinnerAdapter((1..3).map { "第${it}组" })
-            setSelection((state.getInt("page_default_group", 0)).coerceIn(0, 2), false)
+            adapter = themedSpinnerAdapter((1..3).map { "第" + it + "组" })
+            setSelection(state.getInt("page_default_group", 0).coerceIn(0, 2), false)
         }
         root.addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(48)))
         modeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -94,11 +89,95 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
+
+        label("倒计时到点设置", 18f, 22)
         root.addView(TextView(this).apply {
-            text = "以上为页面级默认参数，不会改变桌面组件的背景颜色和透明度。"
+            text = "以下设置对三组倒计时统一生效，桌面组件、全屏钟和悬浮钟共用。"
             textSize = 12f
             setTextColor(secondary)
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, 0, 0, dp(8))
+        })
+        val vibrationSwitch = Switch(this).apply {
+            text = "到点震动提醒"
+            textSize = 15f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, true)
+        }
+        root.addView(vibrationSwitch, LinearLayout.LayoutParams(-1, dp(48)))
+        vibrationSwitch.setOnCheckedChangeListener { _, checked ->
+            state.edit().putBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, checked).apply()
+        }
+
+        val durationLabel = TextView(this).apply { setTextColor(primary); textSize = 14f }
+        label("震动时长", 14f, 8)
+        root.addView(durationLabel)
+        val duration = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000).coerceIn(200, 5000)
+        val durationBar = SeekBar(this).apply { max = 48; progress = ((duration - 200) / 100).coerceIn(0, 48) }
+        root.addView(durationBar, LinearLayout.LayoutParams(-1, dp(40)))
+        fun updateDurationLabel(value: Int) { durationLabel.text = value.toString() + " 毫秒" }
+        updateDurationLabel(200 + durationBar.progress * 100)
+        durationBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = 200 + progress * 100
+                updateDurationLabel(value)
+                state.edit().putInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, value).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        val strengthLabel = TextView(this).apply { setTextColor(primary); textSize = 14f }
+        label("震动强度", 14f, 8)
+        root.addView(strengthLabel)
+        val strength = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128).coerceIn(1, 255)
+        val strengthBar = SeekBar(this).apply { max = 254; progress = strength - 1 }
+        root.addView(strengthBar, LinearLayout.LayoutParams(-1, dp(40)))
+        fun updateStrengthLabel(value: Int) { strengthLabel.text = value.toString() + " / 255" }
+        updateStrengthLabel(strengthBar.progress + 1)
+        strengthBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = progress + 1
+                updateStrengthLabel(value)
+                state.edit().putInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, value).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        root.addView(Button(this).apply {
+            text = "测试震动"
+            setOnClickListener {
+                BigClockAlarmReceiver.vibrateNow(
+                    this@BigClockPageSettingsActivity,
+                    state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000),
+                    state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128)
+                )
+            }
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(4) })
+
+        label("倒计时到零后的行为", 15f, 18)
+        val afterZeroSpinner = Spinner(this).apply {
+            adapter = themedSpinnerAdapter(listOf("归零停止", "继续计时（显示 + 超时）"))
+            setSelection(state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1), false)
+        }
+        root.addView(afterZeroSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        afterZeroSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                state.edit().putInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, position.coerceIn(0, 1)).apply()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        root.addView(TextView(this).apply {
+            text = "继续计时会在归零后显示 +00:00:01，表示已经超时 1 秒。震动时长和强度受设备振动能力限制。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(8), 0, 0)
+        })
+        root.addView(TextView(this).apply {
+            text = "以上为全局倒计时参数，不会改变桌面组件的外观设置。"
+            textSize = 12f
+            setTextColor(secondary)
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(16), 0, 0)
         })
         setContentView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
