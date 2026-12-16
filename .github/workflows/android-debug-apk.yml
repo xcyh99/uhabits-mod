@@ -173,6 +173,7 @@ on:
       - 117.17-mate20x-cutout-edge-to-edge
       - 117.18-fullscreen-statusbar-normal-mode
       - 117.19-fullscreen-decoupled-controls
+      - 117.20-proportional-bottom-fill-and-mode-names
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
@@ -468,6 +469,8 @@ jobs:
             117.16-separate-fullscreen-and-fill) OUTPUT_NAME="ShiziHabits-117.16.apk" ;;
             117.17-mate20x-cutout-edge-to-edge) OUTPUT_NAME="ShiziHabits-117.17.apk" ;;
             117.18-fullscreen-statusbar-normal-mode) OUTPUT_NAME="ShiziHabits-117.18.apk" ;;
+            117.19-fullscreen-decoupled-controls) OUTPUT_NAME="ShiziHabits-117.19.apk" ;;
+            117.20-proportional-bottom-fill-and-mode-names) OUTPUT_NAME="ShiziHabits-117.20.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
