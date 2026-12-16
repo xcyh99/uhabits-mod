@@ -103,6 +103,8 @@ class CounterActivity : Activity() {
     }
     private fun openVibrationSettings() {
         startActivity(Intent(this, VibrationSettingsActivity::class.java))
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
     private fun toggleVibration() {
         val enabled = !vibrationEnabled()
@@ -230,7 +232,7 @@ class CounterActivity : Activity() {
         private fun drawTopControls(canvas: Canvas) {
             drawSmallButton(canvas, 118f, 243f, 27f, Color.rgb(255, 164, 35), "−")
             drawSmallButton(canvas, 370f, 230f, 45f, Color.rgb(220, 20, 25), "●")
-            drawSmallButton(canvas, 620f, 243f, 27f, Color.rgb(255, 145, 25), "×")
+            drawSmallButton(canvas, 620f, 243f, 27f, Color.rgb(255, 145, 25), "⚙")
         }
 
         private fun drawNumberPanel(canvas: Canvas) {
@@ -279,7 +281,7 @@ class CounterActivity : Activity() {
             drawSmallButton(canvas, 296f, 1350f, 45f, theme[1], "")
             val vibrationOn = vibrationEnabled()
             drawSmallButton(canvas, 444f, 1350f, 45f, if (vibrationOn) Color.rgb(30, 170, 105) else Color.rgb(75, 75, 75), "〰", vibrationOn)
-            drawSmallButton(canvas, 592f, 1350f, 45f, Color.rgb(20, 20, 20), "⚙")
+            // Settings moved to the rightmost button in the upper control row.
         }
 
         private fun insideCircle(x: Float, y: Float, cx: Float, cy: Float, radius: Float): Boolean {
@@ -318,7 +320,7 @@ class CounterActivity : Activity() {
                     else if (insideCircle(x, y, 370f, 230f, 49f)) reset()
                     else if (insideCircle(x, y, 296f, 1350f, 49f)) changeTheme()
                     else if (insideCircle(x, y, 444f, 1350f, 49f)) toggleVibration()
-                    else if (insideCircle(x, y, 592f, 1350f, 49f)) openVibrationSettings()
+                    else if (insideCircle(x, y, 620f, 243f, 32f)) openVibrationSettings()
                     else if (x in 296f..444f && y in 575f..632f) editLimit()
                     else if (x in 30f..710f && y in 85f..180f) editTitle()
                     return true
