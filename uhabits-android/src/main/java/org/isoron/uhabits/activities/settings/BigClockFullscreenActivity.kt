@@ -998,6 +998,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         }
         val parts = listOf(first, second, third)
+        val units = listOf("H", "M", "S")
         // The two supported layouts keep the H:M:S order intact and rotate its starting point.
         // Default is M:S:H; the alternative is H:M:S.
         val displayOrder = if (state.getInt(KEY_TIME_ORDER, 0) == 1) listOf(0, 1, 2) else listOf(1, 2, 0)
