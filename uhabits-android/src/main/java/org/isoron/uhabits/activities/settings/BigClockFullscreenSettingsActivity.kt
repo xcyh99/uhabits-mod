@@ -1708,6 +1708,54 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
 
+        // Compact two-choice time order selector, placed directly below the fullscreen entry button.
+        val timeOrderRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun refreshTimeOrderButtons() {
+            val selected = state.getInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0)
+            listOf(timeOrderLeft, timeOrderRight).forEachIndexed { index, button ->
+                val active = selected == index
+                button.background = GradientDrawable().apply {
+                    setColor(if (active) {
+                        if (dark) Color.rgb(65, 75, 91) else Color.rgb(225, 237, 250)
+                    } else controlSurface)
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(dp(if (active) 2 else 1), if (active) {
+                        if (dark) 0xFF80CBC4.toInt() else 0xFF287A62.toInt()
+                    } else controlStroke)
+                }
+                button.setTextColor(if (active) {
+                    if (dark) Color.WHITE else Color.rgb(25, 75, 115)
+                } else primary)
+            }
+        }
+        val timeOrderLeft = Button(this).apply {
+            styleProfileButton(this)
+            text = "分 · 秒 · 时"
+            textSize = 12f
+            isAllCaps = false
+            setOnClickListener {
+                state.edit().putInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0).apply()
+                refreshTimeOrderButtons()
+            }
+        }
+        val timeOrderRight = Button(this).apply {
+            styleProfileButton(this)
+            text = "时 · 分 · 秒"
+            textSize = 12f
+            isAllCaps = false
+            setOnClickListener {
+                state.edit().putInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 1).apply()
+                refreshTimeOrderButtons()
+            }
+        }
+        timeOrderRow.addView(timeOrderLeft, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(5) })
+        timeOrderRow.addView(timeOrderRight, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(5) })
+        refreshTimeOrderButtons()
+        root.addView(timeOrderRow, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(5) })
+
         setContentView(android.widget.ScrollView(this).apply {
             isFillViewport = true
             addView(root)
