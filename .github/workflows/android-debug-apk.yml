@@ -179,6 +179,7 @@ on:
       - 117.23-add-secondary-fullscreen
       - 117.24-fullscreen-time-order-choice
       - 117.25-countdown-alert-and-overrun
+      - 117.26-fullscreen-vertical-title
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
@@ -481,6 +482,7 @@ jobs:
             117.23-add-secondary-fullscreen) OUTPUT_NAME="ShiziHabits-117.23.apk" ;;
             117.24-fullscreen-time-order-choice) OUTPUT_NAME="ShiziHabits-117.24.apk" ;;
             117.25-countdown-alert-and-overrun) OUTPUT_NAME="ShiziHabits-117.25.apk" ;;
+            117.26-fullscreen-vertical-title) OUTPUT_NAME="ShiziHabits-117.26.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
