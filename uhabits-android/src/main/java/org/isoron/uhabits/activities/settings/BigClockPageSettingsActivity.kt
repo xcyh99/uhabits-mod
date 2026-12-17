@@ -248,7 +248,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                 setTextColor(primary)
                 setPadding(dp(6), 0, dp(6), 0)
                 minHeight = dp(32)
-                setText(state.getString(target.second, "×") ?: "×")
+                setText(state.getString(target.second, "") ?: "")
                 hint = "输入符号"
             }
             row.addView(input, LinearLayout.LayoutParams(0, dp(32), 1f))
