@@ -217,7 +217,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val safeMillis = millis.coerceAtLeast(0L)
             val seconds = if (suffix == "+") (safeMillis + 999L) / 1000L else safeMillis / 1000L
             val elapsedText = android.text.format.DateUtils.formatElapsedTime(seconds)
-            val displayText = if (seconds < 3600L) "0:$elapsedText" else elapsedText
+            val displayText = elapsedText
             val text = android.text.SpannableString(displayText + suffix)
             if (shrinkSuffix && suffix != "×") {
                 text.setSpan(
@@ -332,7 +332,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         System.currentTimeMillis() + (HOUR_MILLIS - elapsed)
                     } else null
                     scheduleFormatRefresh(context, id, nextFormatRefresh)
-                    val chronometerFormat = if (showHourPrefix) "0:%s" else "%s"
+                    val chronometerFormat = "%s"
                     views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, chronometerFormat, running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     setPausedWidgetText(views, elapsed, !running)
@@ -366,7 +366,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
                         if (running) {
-                            val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + "+"
+                            val chronometerFormat = "%s+"
                             views.setChronometer(R.id.big_clock_chronometer, elapsedNow - displayedOverrun, chronometerFormat, true)
                             views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                             views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
@@ -382,7 +382,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
                         val timerRunning = running && remaining > 0L
-                        val chronometerFormat = if (showHourPrefix) "0:%s" else "%s"
+                        val chronometerFormat = "%s"
                         views.setChronometer(
                             R.id.big_clock_chronometer,
                             elapsedNow + remaining,
