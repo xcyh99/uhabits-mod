@@ -443,13 +443,13 @@ class FloatingTimerService : Service() {
             digits + mark
         }
         val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
-        window.view.text = SpannableString(displayText).apply {
+        window.view.text = withPauseGlyph(SpannableString(displayText).apply {
             for (index in displayText.indices) {
                 if (displayText[index] == ':') {
                     setSpan(ColonSpacingSpan(colonSpacing), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
-        }
+        })
         window.view.textSize = fontSize.toFloat()
         window.view.letterSpacing = spacing / 100f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
