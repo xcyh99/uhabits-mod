@@ -32,6 +32,7 @@ on:
     branches:
       - dev
       - 117.37-bigclock-ui-overrun
+      - 117.38-bigclock-layout-and-overtime
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
@@ -505,6 +506,7 @@ jobs:
             117.34-bigclock-status-symbols) OUTPUT_NAME="ShiziHabits-117.34.apk" ;;
             117.35-bigclock-display-controls) OUTPUT_NAME="ShiziHabits-117.35.apk" ;;
             117.36-bigclock-pause-and-watermark-layout) OUTPUT_NAME="ShiziHabits-117.36.apk" ;;
+            117.38-bigclock-layout-and-overtime) OUTPUT_NAME="ShiziHabits-117.38.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
