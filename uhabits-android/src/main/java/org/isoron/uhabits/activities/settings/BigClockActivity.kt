@@ -282,12 +282,25 @@ class BigClockActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            firstButtonRow.addView(compactButton(if (afterZero == 0) "归零停止" else "继续运行") {
+            val afterZeroButton = compactButton("归零停止   继续运行") {
                 state.edit().putInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, if (afterZero == 0) 1 else 0).apply()
                 rebuildEditor()
                 render()
                 BigClockWidgetProvider.updateAll(this@BigClockActivity)
-            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
+            }
+            val afterZeroLabels = android.text.SpannableString("归零停止   继续运行")
+            val activeModeColor = 0xFF35C759.toInt()
+            val inactiveModeColor = 0xFF888888.toInt()
+            afterZeroLabels.setSpan(
+                android.text.style.ForegroundColorSpan(if (afterZero == 0) activeModeColor else inactiveModeColor),
+                0, 4, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            afterZeroLabels.setSpan(
+                android.text.style.ForegroundColorSpan(if (afterZero == 1) activeModeColor else inactiveModeColor),
+                7, 11, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            afterZeroButton.text = afterZeroLabels
+            firstButtonRow.addView(afterZeroButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(3) })
             lateinit var visibilityButton: Button
             visibilityButton = compactButton(
                 if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
@@ -300,25 +313,25 @@ class BigClockActivity : AppCompatActivity() {
                 visible = !visible
                 visibilityButton.text = if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
             }
-            firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginStart = dp(3)
             })
-            buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(48)))
+            buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(40)))
 
             val secondButtonRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
             // Reserved lower-left cell for a future control.
-            secondButtonRow.addView(View(this), LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            secondButtonRow.addView(View(this), LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginEnd = dp(3)
             })
             secondButtonRow.addView(compactButton("设置本组\n悬浮时钟") {
                 startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
-            buttonRows.addView(secondButtonRow, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(3) })
+            buttonRows.addView(secondButtonRow, LinearLayout.LayoutParams(-1, dp(40)).apply {
                 topMargin = dp(3)
             })
             editor.addView(buttonRows, LinearLayout.LayoutParams(-1, -2).apply {
@@ -1376,7 +1389,7 @@ class BigClockActivity : AppCompatActivity() {
             }
             "up" -> {
                 val running = state.getBoolean(key("running"), false)
-                value.text = format(elapsed()) + if (running) "" else "‖"
+                value.text = if (running) format(elapsed()) else withPauseGlyph(format(elapsed()) + "‖")
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
@@ -1391,7 +1404,7 @@ class BigClockActivity : AppCompatActivity() {
                     !running -> "‖"
                     else -> ""
                 }
-                value.text = format(ms) + symbol
+                value.text = if (symbol == "‖") withPauseGlyph(format(ms) + symbol) else format(ms) + symbol
                 details.text = when {
                     overrun -> "第${group + 1}组 · 已超时"
                     state.getBoolean(key("running"), false) -> "第${group + 1}组 · 倒计时中"
