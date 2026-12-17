@@ -1057,7 +1057,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 val raw = remainingRaw()
                 overrun = raw < 0L
                 val ms = if (overrun) -raw else raw
-                val totalSeconds = ms / 1000L
+                // Start overtime at 1+ immediately after zero; do not hold at 0+ for a second.
+                val totalSeconds = if (overrun) (ms + 999L) / 1000L else ms / 1000L
                 first = String.format(Locale.getDefault(), "%02d", totalSeconds / 3600L)
                 second = String.format(Locale.getDefault(), "%02d", (totalSeconds % 3600L) / 60L)
                 third = String.format(Locale.getDefault(), "%02d", totalSeconds % 60L)
@@ -1120,7 +1121,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val targetAt = state.getLong("down_target_at_${group + 1}", 0L)
         val completionToken = if (targetAt > 0L) targetAt
             else state.getLong("down_anchor_${group + 1}", 0L)
-        val statusSymbol = if (mode == "down" && overrun && afterZeroMode == 1) "+" else ""
+        // Reuse the user's full-screen custom pause symbol in the overrun marker slot
+        // at the second row's top-left corner.
+        val statusSymbol = if (mode == "down" && overrun && afterZeroMode == 1) pauseSymbol else ""
         statusIndicator.text = statusSymbol
         statusIndicator.setTextSize(
             android.util.TypedValue.COMPLEX_UNIT_SP,
