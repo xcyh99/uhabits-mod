@@ -33,12 +33,20 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(24))
+            setPadding(dp(12), dp(6), dp(12), dp(12))
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
+        }
+        fun sectionDivider() {
+            root.addView(View(this).apply {
+                setBackgroundColor(if (dark) 0x55444444 else 0x22333333)
+            }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(5)
+                bottomMargin = dp(3)
+            })
         }
         root.addView(TextView(this).apply {
             text = "大字钟组件参数"
-            textSize = 20f
+            textSize = 18f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(8), 0, dp(6))
@@ -47,11 +55,11 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             text = "这里只调整桌面大字钟组件的外观，不影响大字钟详细页面。修改后自动应用到已添加的组件。"
             textSize = 13f
             setTextColor(secondary)
-            setPadding(0, 0, 0, dp(16))
+            setPadding(0, 0, 0, dp(8))
         })
         root.addView(TextView(this).apply {
             text = "点击区域动作"
-            textSize = 16f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(2), 0, dp(4))
@@ -69,7 +77,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             row.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(primary) }, LinearLayout.LayoutParams(0, dp(42), 1f))
             val actionButton = Button(this).apply {
                 text = displayActionLabel(state.getInt(key, defaultAction))
-                textSize = 12f; isAllCaps = false; minHeight = dp(38)
+                textSize = 12f; isAllCaps = false; minHeight = dp(32)
                 setOnClickListener {
                     val selected = state.getInt(key, defaultAction).coerceIn(0, 2)
                     AlertDialog.Builder(this@BigClockWidgetSettingsActivity)
@@ -93,6 +101,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             topMargin = dp(8)
             bottomMargin = dp(10)
         })
+        sectionDivider()
         root.addView(TextView(this).apply {
             text = "显示联动"
             textSize = 16f
@@ -131,6 +140,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         root.addView(linkModeGroup, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
+        sectionDivider()
         root.addView(TextView(this).apply {
             text = "选中边框颜色"
             textSize = 16f
@@ -165,11 +175,11 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                     theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
                     getDrawable(it.resourceId)
                 }
-                setPadding(dp(12), dp(7), dp(12), dp(7))
+                setPadding(dp(8), dp(3), dp(8), dp(3))
             }
             val nameView = TextView(this).apply {
                 text = name
-                textSize = 15f
+                textSize = 13f
                 setTextColor(primary)
             }
             val codeView = TextView(this).apply {
@@ -223,12 +233,13 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             }
             root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         }
+        sectionDivider()
         root.addView(TextView(this).apply {
             text = "选中边框宽度"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(10), 0, dp(2))
+            setPadding(0, dp(6), 0, dp(2))
         })
         val borderWidthLabel = TextView(this).apply {
             textSize = 13f
@@ -278,12 +289,13 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(10) })
 
         // Nine independent text-color templates for the desktop widget only.
+        sectionDivider()
         root.addView(TextView(this).apply {
             text = "九组时间文字颜色"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(14), 0, dp(4))
+            setPadding(0, dp(8), 0, dp(2))
         })
         root.addView(TextView(this).apply {
             text = "分别设置时钟、正计时、倒计时的三组数字颜色。每组在所有桌面大字钟组件中统一生效；默认均为白色，不影响大字钟详情页。"
@@ -383,6 +395,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5); bottomMargin = dp(8) })
 
+        sectionDivider()
         root.addView(TextView(this).apply {
             text = "背景颜色"
             textSize = 16f
@@ -403,12 +416,13 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
+        sectionDivider()
         root.addView(TextView(this).apply {
             text = "背景透明度"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(22), 0, dp(4))
+            setPadding(0, dp(10), 0, dp(2))
         })
         val label = TextView(this).apply {
             textSize = 13f
