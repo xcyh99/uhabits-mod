@@ -11,6 +11,25 @@ import android.os.SystemClock
  * the countdown continuous across process death and device restart.
  */
 object BigClockCountdownTime {
+    internal fun migratedWallAnchor(
+        oldElapsedAnchor: Long,
+        nowElapsedRealtime: Long,
+        nowWallTime: Long
+    ): Long {
+        val elapsedBeforeMigration = if (oldElapsedAnchor in 1L..nowElapsedRealtime) {
+            nowElapsedRealtime - oldElapsedAnchor
+        } else {
+            0L
+        }
+        return nowWallTime - elapsedBeforeMigration
+    }
+
+    internal fun remainingFromWallAnchor(
+        baseMillis: Long,
+        wallAnchor: Long,
+        nowWallTime: Long
+    ): Long = baseMillis - (nowWallTime - wallAnchor).coerceAtLeast(0L)
+
     fun markStarted(
         preferences: SharedPreferences,
         group: Int,
@@ -43,18 +62,12 @@ object BigClockCountdownTime {
             // from the last persisted remaining value rather than expiring it
             // immediately based on an invalid monotonic timestamp.
             val oldAnchor = preferences.getLong("down_anchor_${suffix}", 0L)
-            val elapsed = if (oldAnchor in 1L..nowElapsedRealtime) {
-                nowElapsedRealtime - oldAnchor
-            } else {
-                0L
-            }
-            wallAnchor = nowWallTime - elapsed
+            wallAnchor = migratedWallAnchor(oldAnchor, nowElapsedRealtime, nowWallTime)
             preferences.edit()
                 .putLong("down_wall_anchor_${suffix}", wallAnchor)
                 .apply()
         }
 
-        val elapsedWallTime = (nowWallTime - wallAnchor).coerceAtLeast(0L)
-        return base - elapsedWallTime
+        return remainingFromWallAnchor(base, wallAnchor, nowWallTime)
     }
 }
