@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import org.isoron.uhabits.notifications.BigClockAlarmReceiver
+import org.isoron.uhabits.notifications.BigClockCountdownTime
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinView
 import org.isoron.uhabits.widgets.SharedDigitLayout
@@ -900,6 +901,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     }
 
     private fun remainingRaw(): Long {
+        if (mode == "down") return BigClockCountdownTime.remainingMillis(state, group)
         val base = state.getLong(key("base"), state.getLong(key("duration"), 0L))
         val extra = if (state.getBoolean(key("running"), false))
             (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
@@ -972,6 +974,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
             state.edit().putLong(key("base"), base)
                 .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putLong(key("wall_anchor"), System.currentTimeMillis())
                 .putBoolean(key("running"), true).apply()
         }
         syncTimer()
