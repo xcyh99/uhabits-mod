@@ -31,6 +31,7 @@ on:
   push:
     branches:
       - dev
+      - 117.37-bigclock-ui-overrun
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
