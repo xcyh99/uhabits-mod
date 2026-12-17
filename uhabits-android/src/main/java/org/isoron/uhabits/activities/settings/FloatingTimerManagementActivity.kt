@@ -22,6 +22,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
     private val ids: List<String> get() = multi.getStringSet("ids", emptySet())?.toList()?.sorted() ?: emptyList()
     private fun key(id: String, field: String) = "clock_${id}_${field}"
     private val defaultBackground = 0xFF59417D.toInt()
+    private var sourceClockId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val component = (application as HabitsApplication).component
@@ -34,15 +35,17 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             val selectedGroup = org.isoron.uhabits.widgets.BigClockWidgetProvider.getSelectedGroup(this, -1, selectedMode)
             createConfig(selectedMode.takeIf { it == "clock" || it == "up" || it == "down" } ?: "up", selectedGroup)
         }
+        val requestedId = intent.getStringExtra(FloatingTimerService.EXTRA_ID)?.takeIf { ids.contains(it) }
         val requestedMode = intent.getStringExtra(FloatingTimerService.EXTRA_MODE)
         val requestedGroup = intent.getIntExtra(FloatingTimerService.EXTRA_GROUP, -1)
-        if ((requestedMode == "clock" || requestedMode == "up" || requestedMode == "down") && requestedGroup in 0..2) {
-            val targetId = ids.firstOrNull {
+        sourceClockId = requestedId ?: if (
+            (requestedMode == "clock" || requestedMode == "up" || requestedMode == "down") && requestedGroup in 0..2
+        ) {
+            ids.firstOrNull {
                 multi.getString(key(it, "mode"), "down") == requestedMode &&
                     multi.getInt(key(it, "group"), 0) == requestedGroup
             } ?: createConfig(requestedMode, requestedGroup)
-            intent.putExtra(FloatingTimerService.EXTRA_ID, targetId)
-        }
+        } else null
         renderPage()
     }
 
@@ -366,6 +369,23 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             }
             itemHeader.addView(statusView)
             lateinit var visibilityButton: Button
+            val sourceSelected = sourceClockId == id
+            val applyItemState = {
+                val green = 0xFF2E7D32.toInt()
+                val rowFill = if (visibleState) {
+                    if (isDark()) 0xFF203A2A.toInt() else 0xFFE5F3E8.toInt()
+                } else panelColor()
+                val neutralStroke = if (isDark()) 0xFF555963.toInt() else 0xFFE0E0E0.toInt()
+                item.background = GradientDrawable().apply {
+                    setColor(rowFill)
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(if (sourceSelected) 2 else 1),
+                        if (sourceSelected) 0xFF2878D0.toInt() else if (visibleState) green else neutralStroke)
+                }
+                visibilityButton.backgroundTintList = if (visibleState)
+                    android.content.res.ColorStateList.valueOf(green) else null
+                visibilityButton.setTextColor(if (visibleState) Color.WHITE else primary())
+            }
             visibilityButton = button(if (visibleState) "隐藏" else "显示") {
                 sendService(if (visibleState) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id)
                 visibleState = !visibleState
@@ -373,7 +393,9 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 statusView.text = if (visibleState) "显示中" else "未显示"
                 statusView.setTextColor(if (visibleState) Color.rgb(76, 175, 80) else secondary())
                 visibilityButton.text = if (visibleState) "隐藏" else "显示"
+                applyItemState()
             }
+            applyItemState()
             itemHeader.addView(TextView(this).apply {
                 text = groupTag
                 textSize = 12f
@@ -436,10 +458,10 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     }.show()
             }, LinearLayout.LayoutParams(0, dp(32), 1f))
             item.addView(actions)
-            // The group tag stays visible in both folded and expanded states.
-            val expandThisClock = intent.getStringExtra(FloatingTimerService.EXTRA_ID) == id
-            for (i in 1 until item.childCount) item.getChildAt(i).visibility = if (expandThisClock) View.VISIBLE else View.GONE
-            arrow.text = if (expandThisClock) "▴" else "▾"
+            // Entry highlighting is independent from expansion: all five cards
+            // keep their original order and remain folded until the user taps a header.
+            for (i in 1 until item.childCount) item.getChildAt(i).visibility = View.GONE
+            arrow.text = "▾"
             itemHeader.setOnClickListener {
                 val expand = item.getChildAt(1).visibility != View.VISIBLE
                 for (i in 1 until item.childCount) item.getChildAt(i).visibility = if (expand) View.VISIBLE else View.GONE
