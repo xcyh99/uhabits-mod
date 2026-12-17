@@ -14,7 +14,6 @@ object WeatherIconRenderer {
     const val PREF_LIBRARY = "weather_icon_library"
     const val LIB_EMOJI = "emoji"
     const val LIB_HILL_AND_GLEN = "hill_and_glen"
-    const val LIB_CHINA_CODES = "china_codes"
 
     private val cache = linkedMapOf<String, Bitmap>()
 
@@ -24,7 +23,6 @@ object WeatherIconRenderer {
         val saved = prefs.getString(PREF_LIBRARY, LIB_EMOJI)
         val normalized = when (saved) {
             LIB_HILL_AND_GLEN -> LIB_HILL_AND_GLEN
-            LIB_CHINA_CODES -> LIB_CHINA_CODES
             else -> LIB_EMOJI
         }
         if (saved != normalized) prefs.edit().putString(PREF_LIBRARY, normalized).apply()
@@ -41,7 +39,6 @@ object WeatherIconRenderer {
         val size = sizePx.coerceAtLeast(1)
         val library = when (libraryOverride) {
             LIB_HILL_AND_GLEN -> LIB_HILL_AND_GLEN
-            LIB_CHINA_CODES -> LIB_CHINA_CODES
             LIB_EMOJI, null -> if (libraryOverride == null) selectedLibrary(context) else LIB_EMOJI
             else -> LIB_EMOJI
         }
@@ -58,10 +55,6 @@ object WeatherIconRenderer {
                 LIB_HILL_AND_GLEN -> {
                     assetLibrary = "hill_and_glen"
                     fileName = hillAndGlenFile(code, night) + ".png"
-                }
-                else -> {
-                    assetLibrary = "china_codes"
-                    fileName = chinaWeatherFile(code) + if (darkTheme) "_dark.png" else ".png"
                 }
             }
             val relativePath = "weather_icons/$assetLibrary/$fileName"
@@ -129,25 +122,4 @@ object WeatherIconRenderer {
         else -> "overcast"
     }
 
-    /** Maps Open-Meteo WMO codes to the closest matching China weather-code artwork. */
-    fun chinaWeatherFile(code: Int): String = when (code) {
-        0 -> "00"                 // 晴
-        1, 2 -> "01"              // 多云
-        3 -> "02"                 // 阴
-        45 -> "18"                // 雾
-        48 -> "32"                // 浓雾
-        51, 61 -> "07"            // 小雨
-        53, 63, 81 -> "08"        // 中雨
-        55, 65, 82 -> "09"        // 大雨
-        56, 57, 66, 67 -> "19"    // 冻雨
-        71 -> "14"                // 小雪
-        73 -> "15"                // 中雪
-        75 -> "16"                // 大雪
-        77, 85 -> "13"            // 阵雪
-        80 -> "03"                // 阵雨
-        86 -> "17"                // 暴雪
-        95 -> "04"                // 雷阵雨
-        96, 99 -> "05"            // 雷暴伴冰雹
-        else -> "99"
-    }
 }
