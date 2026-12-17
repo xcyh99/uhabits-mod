@@ -43,6 +43,16 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                 setPadding(0, dp(top), 0, dp(2))
             })
         }
+
+        // Subtle full-width separators between independent settings sections.
+        fun sectionDivider() {
+            root.addView(android.view.View(this).apply {
+                setBackgroundColor(if (dark) Color.rgb(76, 79, 86) else Color.rgb(214, 218, 224))
+            }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(3)
+            })
+        }
         fun themedSpinnerAdapter(items: List<String>) = object : ArrayAdapter<String>(
             this, android.R.layout.simple_spinner_item, items
         ) {
@@ -91,6 +101,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
 
+        sectionDivider()
         label("小时为零时的显示方式", 13f, 8)
         root.addView(TextView(this).apply {
             text = "以下三项分别独立设置，互不影响。"
@@ -120,6 +131,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         addHourDisplaySetting("大字详情页", "hour_display_detail", 1)
         addHourDisplaySetting("大字悬浮菜单", "hour_display_floating", 1)
 
+        sectionDivider()
         label("倒计时到点设置", 13f, 8)
         root.addView(TextView(this).apply {
             text = "以下设置对三组倒计时统一生效，桌面组件、全屏钟和悬浮钟共用。"
@@ -217,6 +229,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         })
 
         // Compact pause-symbol editor at the bottom of Big Clock page settings.
+        sectionDivider()
         label("暂停符号", 13f, 8)
         root.addView(TextView(this).apply {
             text = "可自行输入；勾选的项目同步使用同一符号。"
