@@ -433,12 +433,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
-        // Pin the overrun plus to the first row's lower-left corner in both fullscreen modes.
-        firstRowContainer.addView(
+        // Keep the overrun plus on the watermark layer at the second row's top-left edge.
+        secondRowContainer.addView(
             statusIndicator,
-            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply {
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
                 leftMargin = 0
-                bottomMargin = 0
+                topMargin = 0
             }
         )
         secondRowContainer.addView(
