@@ -202,7 +202,13 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
-        private fun setPausedWidgetText(views: RemoteViews, millis: Long, paused: Boolean) {
+        private fun setPausedWidgetText(
+            views: RemoteViews,
+            millis: Long,
+            paused: Boolean,
+            suffix: String = "‖",
+            shrinkSuffix: Boolean = true
+        ) {
             if (!paused) {
                 views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
                 views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
@@ -211,13 +217,15 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val seconds = millis.coerceAtLeast(0L) / 1000L
             val elapsedText = android.text.format.DateUtils.formatElapsedTime(seconds)
             val displayText = if (seconds < 3600L) "0:$elapsedText" else elapsedText
-            val text = android.text.SpannableString(displayText + "‖")
-            text.setSpan(
-                android.text.style.RelativeSizeSpan(0.55f),
-                displayText.length,
-                text.length,
-                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
+            val text = android.text.SpannableString(displayText + suffix)
+            if (shrinkSuffix) {
+                text.setSpan(
+                    android.text.style.RelativeSizeSpan(0.55f),
+                    displayText.length,
+                    text.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
             views.setTextViewText(R.id.big_clock_paused, text)
             views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.GONE)
             views.setViewVisibility(R.id.big_clock_paused, android.view.View.VISIBLE)
@@ -330,18 +338,24 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     val continueAfterZero = prefs.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0) == 1
-                    if (running && raw < 0L && continueAfterZero) {
+                    if (raw < 0L && continueAfterZero) {
+                        // A paused overtime countdown stores its negative remaining value in base.
+                        // Keep showing the overtime duration instead of clamping it back to 00:00.
                         val overrun = (-raw).coerceAtLeast(1000L)
                         val showHourPrefix = overrun < HOUR_MILLIS
-                        val nextFormatRefresh = if (showHourPrefix) {
+                        val nextFormatRefresh = if (running && showHourPrefix) {
                             System.currentTimeMillis() + (HOUR_MILLIS - overrun)
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
-                        val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + "+"
-                        views.setChronometer(R.id.big_clock_chronometer, elapsedNow - overrun, chronometerFormat, true)
-                        views.setChronometerCountDown(R.id.big_clock_chronometer, false)
-                        views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
-                        views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
+                        if (running) {
+                            val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + "+"
+                            views.setChronometer(R.id.big_clock_chronometer, elapsedNow - overrun, chronometerFormat, true)
+                            views.setChronometerCountDown(R.id.big_clock_chronometer, false)
+                            views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
+                            views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
+                        } else {
+                            setPausedWidgetText(views, overrun, true, suffix = "+", shrinkSuffix = false)
+                        }
                     } else {
                         val remaining = raw.coerceAtLeast(0L)
                         val showHourPrefix = remaining < HOUR_MILLIS
