@@ -1076,7 +1076,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondDigits.text = selectedPart(1)
         smartFirstDigits.numberTextOverride = firstDigits.text?.toString().orEmpty()
         smartSecondDigits.numberTextOverride = secondDigits.text?.toString().orEmpty()
-        seconds.text = selectedPart(2)
+        val fullscreenPaused = mode != "clock" && !state.getBoolean(key("running"), false) && !overrun
+        val pauseSymbol = state.getString("pause_symbol_fullscreen", "") ?: ""
+        seconds.text = withPauseGlyph(selectedPart(2) + if (fullscreenPaused) pauseSymbol else "")
         smartSeconds.numberTextOverride = seconds.text?.toString().orEmpty()
 
         // Smart adaptation is evaluated independently for each displayed segment.
