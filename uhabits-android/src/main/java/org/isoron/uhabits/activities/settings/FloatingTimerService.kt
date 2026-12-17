@@ -456,6 +456,15 @@ class FloatingTimerService : Service() {
                     setSpan(ColonSpacingSpan(colonSpacing), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
+            // Pause glyphs retain the timer's configured size but never inherit bold weight.
+            if (mark.isNotEmpty() && mark != "+") {
+                setSpan(
+                    android.text.style.StyleSpan(android.graphics.Typeface.NORMAL),
+                    displayText.length - mark.length,
+                    displayText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
         }
         window.view.textSize = fontSize.toFloat()
         window.view.letterSpacing = spacing / 100f
