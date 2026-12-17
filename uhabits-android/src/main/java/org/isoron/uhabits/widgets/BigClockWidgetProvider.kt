@@ -235,11 +235,14 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 "up" -> {
                     val base = prefs.getLong("up_base_${group + 1}", 0L)
                     val running = prefs.getBoolean("up_running_${group + 1}", false)
-                    val elapsed = base + if (running) (System.currentTimeMillis() - prefs.getLong("up_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
+                    // Sample both clocks together, then preserve the exact millisecond
+                    // phase when mapping the wall-clock timer onto Chronometer's monotonic clock.
+                    val wallNow = System.currentTimeMillis()
+                    val elapsedNow = SystemClock.elapsedRealtime()
+                    val elapsed = base + if (running) (wallNow - prefs.getLong("up_anchor_${group + 1}", 0L)).coerceAtLeast(0L) else 0L
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
-                    val shownElapsed = (elapsed / 1000L) * 1000L
-                    views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - shownElapsed, "%s", running)
+                    views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, "%s", running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
@@ -249,18 +252,20 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     BigClockAlarmReceiver.checkCountdown(context, group)
                     val base = prefs.getLong("down_base_${group + 1}", prefs.getLong("down_duration_${group + 1}", 0L))
                     val running = prefs.getBoolean("down_running_${group + 1}", false)
-                    val elapsed = if (running) (System.currentTimeMillis() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
+                    // Keep the full remaining duration: truncating it moves the target
+                    // earlier and makes the desktop countdown run ahead of the other views.
+                    val wallNow = System.currentTimeMillis()
+                    val elapsedNow = SystemClock.elapsedRealtime()
+                    val elapsed = if (running) (wallNow - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0L) else 0L
                     val raw = base - elapsed
                     if (running && raw > 0L) BigClockAlarmReceiver.schedule(context, group, raw)
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     if (running && raw < 0L) {
-                        val shownOverrun = ((-raw).coerceAtLeast(0L) / 1000L) * 1000L
-                        views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - shownOverrun, "+%s", true)
+                        views.setChronometer(R.id.big_clock_chronometer, elapsedNow - (-raw), "+%s", true)
                         views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     } else {
-                        val remaining = (raw.coerceAtLeast(0L) / 1000L) * 1000L
-                        views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + remaining, "%s", running && remaining > 0)
+                        views.setChronometer(R.id.big_clock_chronometer, elapsedNow + raw.coerceAtLeast(0L), "%s", running && raw > 0L)
                         views.setChronometerCountDown(R.id.big_clock_chronometer, true)
                     }
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组倒计时")
