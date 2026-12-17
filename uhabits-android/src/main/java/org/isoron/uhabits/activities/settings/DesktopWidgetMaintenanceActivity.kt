@@ -180,7 +180,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         return buildString {
             appendLine("十字习惯桌面组件诊断记录")
             appendLine("生成时间：$date")
-            appendLine("功能版本：117.28")
+            appendLine("功能版本：117.29")
             appendLine("设备：${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
             appendLine("系统：Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
             appendLine("记录条数：${trace.lineSequence().count { it.isNotBlank() }} / 300")
