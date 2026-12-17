@@ -413,7 +413,7 @@ class FloatingTimerService : Service() {
         val total = ms / 1000L
         val mark = when {
             overrun -> "+"
-            !running -> "❚❚"
+            !running -> "Ⅱ"
             else -> ""
         }
         val textColor = if (multi.getBoolean("global_follow_big_clock_color", false))
