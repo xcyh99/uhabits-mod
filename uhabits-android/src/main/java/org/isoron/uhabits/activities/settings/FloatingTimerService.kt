@@ -385,7 +385,9 @@ class FloatingTimerService : Service() {
         }
         val borderEnabled = multi.getBoolean("global_border_enabled", false)
         val borderColor = multi.getInt("global_border_color", Color.WHITE)
-        val borderWidth = (multi.getInt("global_border_width", 1) * resources.displayMetrics.density).toInt()
+        // Read both legacy Int and current Float values without SharedPreferences type-cast failures.
+        val borderWidthDp = ((multi.all["global_border_width"] as? Number)?.toFloat() ?: 1f).coerceIn(0f, 5f)
+        val borderWidth = if (borderWidthDp <= 0f) 0 else (borderWidthDp * resources.displayMetrics.density + 0.5f).toInt().coerceAtLeast(1)
         val radius = multi.getInt("global_corner_radius", 10)
         drawable.cornerRadius = radius.coerceIn(0, 30) * resources.displayMetrics.density
         if (borderEnabled && borderWidth > 0) drawable.setStroke(borderWidth, borderColor)
