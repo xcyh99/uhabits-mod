@@ -1416,7 +1416,18 @@ class BigClockActivity : AppCompatActivity() {
             "up" -> {
                 val running = state.getBoolean(key("running"), false)
                 val pauseSymbol = state.getString("pause_symbol_detail", "") ?: ""
-                value.text = format(elapsed()) + if (running) "" else pauseSymbol
+                val display = android.text.SpannableStringBuilder(format(elapsed()))
+                if (!running && pauseSymbol.isNotEmpty()) {
+                    val start = display.length
+                    display.append(pauseSymbol)
+                    display.setSpan(
+                        android.text.style.StyleSpan(android.graphics.Typeface.NORMAL),
+                        start,
+                        display.length,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+                value.text = display
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
@@ -1433,7 +1444,20 @@ class BigClockActivity : AppCompatActivity() {
                 }
                 // Round overtime upward so the first second after zero reads 1+.
                 val displayMs = if (overrun) ((ms + 999L) / 1000L) * 1000L else ms
-                value.text = format(displayMs) + symbol
+                val display = android.text.SpannableStringBuilder(format(displayMs))
+                if (symbol.isNotEmpty()) {
+                    val start = display.length
+                    display.append(symbol)
+                    if (!overrun) {
+                        display.setSpan(
+                            android.text.style.StyleSpan(android.graphics.Typeface.NORMAL),
+                            start,
+                            display.length,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                    }
+                }
+                value.text = display
                 details.text = when {
                     overrun -> "第${group + 1}组 · 已超时"
                     state.getBoolean(key("running"), false) -> "第${group + 1}组 · 倒计时中"
