@@ -214,7 +214,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                 return
             }
-            val seconds = millis.coerceAtLeast(0L) / 1000L
+            val safeMillis = millis.coerceAtLeast(0L)
+            val seconds = if (suffix == "+") (safeMillis + 999L) / 1000L else safeMillis / 1000L
             val elapsedText = android.text.format.DateUtils.formatElapsedTime(seconds)
             val displayText = if (seconds < 3600L) "0:$elapsedText" else elapsedText
             val text = android.text.SpannableString(displayText + suffix)
@@ -356,7 +357,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     if (raw < 0L && continueAfterZero) {
                         // A paused overtime countdown stores its negative remaining value in base.
                         // Keep showing the overtime duration instead of clamping it back to 00:00.
-                        val overrun = (-raw).coerceAtLeast(1000L)
+                        val overrun = (-raw).coerceAtLeast(1L)
+                        // Chronometer formats whole seconds by flooring; round overtime up.
+                        val displayedOverrun = ((overrun + 999L) / 1000L) * 1000L
                         val showHourPrefix = overrun < HOUR_MILLIS
                         val nextFormatRefresh = if (running && showHourPrefix) {
                             System.currentTimeMillis() + (HOUR_MILLIS - overrun)
@@ -364,7 +367,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
                         if (running) {
                             val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + "+"
-                            views.setChronometer(R.id.big_clock_chronometer, elapsedNow - overrun, chronometerFormat, true)
+                            views.setChronometer(R.id.big_clock_chronometer, elapsedNow - displayedOverrun, chronometerFormat, true)
                             views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                             views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
                             views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
