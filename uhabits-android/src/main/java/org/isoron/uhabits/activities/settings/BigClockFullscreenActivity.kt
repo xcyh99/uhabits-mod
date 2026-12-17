@@ -398,8 +398,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             visibility = View.GONE
-            // Compensate for the font's visible top bearing; keep the watermark anchored to row origin.
-            translationY = -dp(8).toFloat()
         }
         firstDigits = digitRow()
         secondDigits = digitRow()
@@ -435,13 +433,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
-        // The overrun plus is a watermark: keep it behind the digits and flush to row 2's top-left.
-        // Match the first-row title watermark: same top/start gravity and zero offsets.
-        secondRowContainer.addView(
+        // Pin the overrun plus to the first row's lower-left corner in both fullscreen modes.
+        firstRowContainer.addView(
             statusIndicator,
-            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
+            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply {
                 leftMargin = 0
-                topMargin = 0
+                bottomMargin = 0
             }
         )
         secondRowContainer.addView(
