@@ -124,13 +124,14 @@ class FloatingTimerService : Service() {
     private val ticker = object : Runnable {
         override fun run() {
             windows.values.toList().forEach { updateWindow(it) }
-            if (windows.isNotEmpty()) handler.postDelayed(this, 1000L)
+            if (windows.isNotEmpty()) handler.postDelayed(this, 1000L - (System.currentTimeMillis() % 1000L))
         }
     }
 
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        org.isoron.uhabits.notifications.BigClockTimebase.migrateLegacyAnchors(this)
         migrateLegacyStrokeSettings()
         if (intent?.action == ACTION_STOP) {
             windows.keys.toList().forEach { removeWindow(it) }
@@ -404,7 +405,7 @@ class FloatingTimerService : Service() {
         val base = if (down) big.getLong("down_base_${group}", big.getLong("down_duration_${group}", 0L))
             else big.getLong("up_base_${group}", 0L)
         val anchor = big.getLong("${prefix}_anchor_${group}", 0L)
-        val delta = if (running) (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L) else 0L
+        val delta = if (running) (System.currentTimeMillis() - anchor).coerceAtLeast(0L) else 0L
         val raw = if (down) base - delta else base + delta
         val overrun = down && raw < 0L
         val ms = if (overrun) -raw else raw.coerceAtLeast(0L)
