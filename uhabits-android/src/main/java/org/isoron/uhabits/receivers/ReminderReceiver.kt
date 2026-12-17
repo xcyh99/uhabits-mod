@@ -29,6 +29,7 @@ import org.isoron.platform.time.LocalDate
 import org.isoron.platform.time.getToday
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.core.models.Habit
+import org.isoron.uhabits.notifications.BigClockAlarmReceiver
 
 /**
  * The Android BroadcastReceiver for Loop Habit Tracker.
@@ -97,6 +98,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 Intent.ACTION_BOOT_COMPLETED -> {
                     Log.d("ReminderReceiver", "onBootCompleted")
                     reminderController.onBootCompleted()
+                    BigClockAlarmReceiver.restoreAfterBoot(context)
                 }
             }
         } catch (e: RuntimeException) {
