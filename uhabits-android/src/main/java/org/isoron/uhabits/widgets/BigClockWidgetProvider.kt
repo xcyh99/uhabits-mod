@@ -238,7 +238,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     val elapsed = base + if (running) (System.currentTimeMillis() - prefs.getLong("up_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
-                    views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - elapsed, "%s", running)
+                    val shownElapsed = (elapsed / 1000L) * 1000L
+                    views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - shownElapsed, "%s", running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
@@ -254,10 +255,11 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     if (running && raw < 0L) {
-                        views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + raw, "+%s", true)
+                        val shownOverrun = ((-raw).coerceAtLeast(0L) / 1000L) * 1000L
+                        views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - shownOverrun, "+%s", true)
                         views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     } else {
-                        val remaining = raw.coerceAtLeast(0L)
+                        val remaining = (raw.coerceAtLeast(0L) / 1000L) * 1000L
                         views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() + remaining, "%s", running && remaining > 0)
                         views.setChronometerCountDown(R.id.big_clock_chronometer, true)
                     }
