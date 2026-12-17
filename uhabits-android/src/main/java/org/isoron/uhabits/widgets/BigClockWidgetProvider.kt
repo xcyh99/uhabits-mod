@@ -242,10 +242,14 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
                 else -> {
+                    // The widget can be the only visible Big Clock surface. Re-arm the
+                    // independent alarm from persisted timer state whenever it is refreshed.
                     BigClockAlarmReceiver.checkCountdown(context, group)
                     val base = prefs.getLong("down_base_${group + 1}", prefs.getLong("down_duration_${group + 1}", 0L))
                     val running = prefs.getBoolean("down_running_${group + 1}", false)
-                    val raw = base - if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
+                    val elapsed = if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
+                    val raw = base - elapsed
+                    if (running && raw > 0L) BigClockAlarmReceiver.schedule(context, group, raw)
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     if (running && raw < 0L) {
