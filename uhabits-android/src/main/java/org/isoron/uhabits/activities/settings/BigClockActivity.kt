@@ -57,7 +57,7 @@ class BigClockActivity : AppCompatActivity() {
         override fun run() {
             refreshSelectionFromSharedState()
             render()
-            handler.postDelayed(this, 1000L)
+            handler.postDelayed(this, 1000L - (System.currentTimeMillis() % 1000L))
         }
     }
 
@@ -77,6 +77,7 @@ class BigClockActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         title = "大字钟"
         migrateLegacyState()
+        org.isoron.uhabits.notifications.BigClockTimebase.migrateLegacyAnchors(this)
         applyWidgetSelection(intent)
         buildPage()
         rebuildEditor()
@@ -613,7 +614,7 @@ class BigClockActivity : AppCompatActivity() {
                         state.edit().putLong(key("target_at"), target)
                             .putLong(key("duration"), duration)
                             .putLong(key("base"), duration)
-                            .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                            .putLong(key("anchor"), System.currentTimeMillis())
                             .putLong(key("alert_token"), Long.MIN_VALUE)
                             .putBoolean(key("running"), false).apply()
                         addTargetHistory("down", group, target)
@@ -658,7 +659,7 @@ class BigClockActivity : AppCompatActivity() {
         fun timeText() = java.text.SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(selected.time)
         fun persistSelection() {
             val timestamp = selected.timeInMillis
-            val anchor = SystemClock.elapsedRealtime() +
+            val anchor = System.currentTimeMillis() +
                 if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
             val previous = state.getLong(key(field), 0L)
             if (previous > 0L && previous != timestamp) addTargetHistory(mode, group, previous)
@@ -1114,9 +1115,9 @@ class BigClockActivity : AppCompatActivity() {
             .putLong("${resolvedMode}_base_${suffix}", base)
             .putLong(
                 "${resolvedMode}_anchor_${suffix}",
-                if (resolvedMode == "up") SystemClock.elapsedRealtime() +
+                if (resolvedMode == "up") System.currentTimeMillis() +
                     (timestamp - System.currentTimeMillis()).coerceAtLeast(0L)
-                else SystemClock.elapsedRealtime()
+                else System.currentTimeMillis()
             )
             .putBoolean("${resolvedMode}_running_${suffix}", false)
         if (resolvedMode == "down") edit.putLong("${resolvedMode}_duration_${suffix}", base)
@@ -1157,7 +1158,7 @@ class BigClockActivity : AppCompatActivity() {
     private fun startAnchorForTimePoint(field: String): Long {
         val timestamp = state.getLong(key(field), 0L)
         val delay = if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
-        return SystemClock.elapsedRealtime() + delay
+        return System.currentTimeMillis() + delay
     }
 
     private fun calibrateTimePoint(field: String, down: Boolean) {
@@ -1168,7 +1169,7 @@ class BigClockActivity : AppCompatActivity() {
         }
         val running = state.getBoolean(key("running"), false)
         val base = calculateFromTimePoint(field, timestamp)
-        state.edit().putLong(key("base"), base).putLong(key("anchor"), if (down) SystemClock.elapsedRealtime() else startAnchorForTimePoint(field))
+        state.edit().putLong(key("base"), base).putLong(key("anchor"), if (down) System.currentTimeMillis() else startAnchorForTimePoint(field))
             .putBoolean(key("running"), running && (!down || base > 0L))
             .putLong(key("alert_token"), Long.MIN_VALUE)
             .putBoolean(key("reset_zero"), false)
@@ -1202,12 +1203,12 @@ class BigClockActivity : AppCompatActivity() {
     private fun key(field: String) = "${mode}_${field}_${group + 1}"
     private fun elapsed(): Long {
         val base = state.getLong(key("base"), 0L)
-        return (base + if (state.getBoolean(key("running"), false)) (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0).coerceAtLeast(0)
+        return (base + if (state.getBoolean(key("running"), false)) (System.currentTimeMillis() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0).coerceAtLeast(0)
     }
 
     private fun remainingRaw(): Long {
         val base = state.getLong(key("base"), state.getLong(key("duration"), 0L))
-        return base - if (state.getBoolean(key("running"), false)) (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0L
+        return base - if (state.getBoolean(key("running"), false)) (System.currentTimeMillis() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0L
     }
 
     private fun remaining(): Long = remainingRaw().coerceAtLeast(0L)
@@ -1217,7 +1218,7 @@ class BigClockActivity : AppCompatActivity() {
             val suffix = index + 1
             if (state.getBoolean("down_running_" + suffix, false)) {
                 val base = state.getLong("down_base_" + suffix, state.getLong("down_duration_" + suffix, 0L))
-                val elapsed = (SystemClock.elapsedRealtime() - state.getLong("down_anchor_" + suffix, 0L)).coerceAtLeast(0L)
+                val elapsed = (System.currentTimeMillis() - state.getLong("down_anchor_" + suffix, 0L)).coerceAtLeast(0L)
                 BigClockAlarmReceiver.schedule(this, index, base - elapsed)
             } else {
                 BigClockAlarmReceiver.cancel(this, index)
@@ -1238,7 +1239,7 @@ class BigClockActivity : AppCompatActivity() {
             val resetZero = state.getBoolean(key("reset_zero"), false)
             val resumedBase = if (resetZero) 0L else if (base == 0L && startAt > 0L) calculateFromTimePoint("start_at", startAt) else base
             state.edit().putLong(key("base"), resumedBase)
-                .putLong(key("anchor"), if (resetZero) SystemClock.elapsedRealtime() else startAnchorForTimePoint("start_at"))
+                .putLong(key("anchor"), if (resetZero) System.currentTimeMillis() else startAnchorForTimePoint("start_at"))
                 .putBoolean(key("reset_zero"), false)
                 .putBoolean(key("running"), true).apply()
         }
@@ -1249,7 +1250,7 @@ class BigClockActivity : AppCompatActivity() {
     private fun resetStopwatch() {
         // Reset means clear the elapsed display, not recalibrate from start_at.
         // Keep start_at intact so the user can still use Calibrate later.
-        state.edit().putLong(key("base"), 0L).putLong(key("anchor"), SystemClock.elapsedRealtime())
+        state.edit().putLong(key("base"), 0L).putLong(key("anchor"), System.currentTimeMillis())
             .putBoolean(key("reset_zero"), true)
             .putBoolean(key("running"), false).apply()
         sync()
@@ -1276,7 +1277,7 @@ class BigClockActivity : AppCompatActivity() {
                 Toast.makeText(this, "目标时间已到或已过，请重新选择或校准", Toast.LENGTH_SHORT).show()
                 return
             }
-            state.edit().putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), true).apply()
+            state.edit().putLong(key("anchor"), System.currentTimeMillis()).putBoolean(key("running"), true).apply()
         }
         sync()
         rebuildEditor()
@@ -1286,7 +1287,7 @@ class BigClockActivity : AppCompatActivity() {
         // Restore the originally configured duration. Calibration must not replace it.
         val originalDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
         state.edit().putLong(key("base"), originalDuration)
-            .putLong(key("anchor"), SystemClock.elapsedRealtime())
+            .putLong(key("anchor"), System.currentTimeMillis())
             .putLong(key("alert_token"), Long.MIN_VALUE)
             .putBoolean(key("running"), false).apply()
         sync()
