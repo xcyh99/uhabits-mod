@@ -239,7 +239,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             paused: Boolean,
             suffix: String = "×",
             shrinkSuffix: Boolean = true,
-            hourStyle: Int = 2
+            hourStyle: Int = 2,
+            symbolSizeSp: Int = 0,
+            baseSizeSp: Int = 88
         ) {
             if (!paused) {
                 views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
@@ -260,6 +262,14 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     text.length,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
+                if (symbolSizeSp > 0) {
+                    text.setSpan(
+                        android.text.style.RelativeSizeSpan(symbolSizeSp.toFloat() / baseSizeSp.coerceAtLeast(1).toFloat()),
+                        displayText.length,
+                        text.length,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
             }
 
             views.setTextViewText(R.id.big_clock_paused, text)
@@ -356,7 +366,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     val chronometerFormat = hourPrefix(elapsed, hourStyle) + "%s"
                     views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, chronometerFormat, running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
-                    setPausedWidgetText(views, elapsed, !running, suffix = prefs.getString("pause_symbol_widget", "") ?: "", hourStyle = prefs.getInt("hour_display_widget", 2))
+                    setPausedWidgetText(views, elapsed, !running, suffix = prefs.getString("pause_symbol_widget", "") ?: "", hourStyle = prefs.getInt("hour_display_widget", 2),
+                        symbolSizeSp = if (prefs.getBoolean("pause_symbol_follow_widget", true)) 0 else prefs.getInt("pause_symbol_size_widget", 0),
+                        baseSizeSp = if (layoutId == R.layout.widget_big_clock_horizontal) 80 else 88)
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
                 else -> {
@@ -413,7 +425,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                             timerRunning
                         )
                         views.setChronometerCountDown(R.id.big_clock_chronometer, true)
-                        setPausedWidgetText(views, remaining, !timerRunning, suffix = prefs.getString("pause_symbol_widget", "") ?: "", hourStyle = prefs.getInt("hour_display_widget", 2))
+                        setPausedWidgetText(views, remaining, !timerRunning, suffix = prefs.getString("pause_symbol_widget", "") ?: "", hourStyle = prefs.getInt("hour_display_widget", 2),
+                        symbolSizeSp = if (prefs.getBoolean("pause_symbol_follow_widget", true)) 0 else prefs.getInt("pause_symbol_size_widget", 0),
+                        baseSizeSp = if (layoutId == R.layout.widget_big_clock_horizontal) 80 else 88)
                     }
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组倒计时")
                 }
