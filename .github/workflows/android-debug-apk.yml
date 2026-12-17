@@ -183,6 +183,7 @@ on:
       - 117.27-vibration-floating-manager
       - 117.28-desktop-widget-maintenance
       - 117.29-counter-settings-trace-center
+      - 117.30-remove-china-weather-icons
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
