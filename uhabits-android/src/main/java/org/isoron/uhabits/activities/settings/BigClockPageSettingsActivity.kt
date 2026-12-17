@@ -76,7 +76,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             adapter = themedSpinnerAdapter((1..3).map { "第" + it + "组" })
             setSelection(state.getInt("page_default_group", 0).coerceIn(0, 2), false)
         }
-        root.addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        root.addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(38)))
         modeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 state.edit().putString("page_default_mode", modeKeys[position]).apply()
@@ -98,11 +98,11 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(3))
         })
         val hourModes = listOf("显示 00（两位）", "显示 0（一位）", "隐藏小时")
-        fun addHourDisplaySetting(title: String, key: String) {
+        fun addHourDisplaySetting(title: String, key: String, defaultValue: Int) {
             label(title, 12f, 4)
             val spinner = Spinner(this).apply {
                 adapter = themedSpinnerAdapter(hourModes)
-                setSelection(state.getInt(key, 0).coerceIn(0, 2), false)
+                setSelection(state.getInt(key, defaultValue).coerceIn(0, 2), false)
             }
             root.addView(spinner, LinearLayout.LayoutParams(-1, dp(36)))
             spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -112,14 +112,14 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
         }
-        addHourDisplaySetting("大字桌面组件", "hour_display_widget")
-        addHourDisplaySetting("大字详情页", "hour_display_detail")
-        addHourDisplaySetting("大字悬浮菜单", "hour_display_floating")
+        addHourDisplaySetting("大字桌面组件", "hour_display_widget", 2)
+        addHourDisplaySetting("大字详情页", "hour_display_detail", 1)
+        addHourDisplaySetting("大字悬浮菜单", "hour_display_floating", 1)
 
         label("倒计时到点设置", 15f, 10)
         root.addView(TextView(this).apply {
             text = "以下设置对三组倒计时统一生效，桌面组件、全屏钟和悬浮钟共用。"
-            textSize = 12f
+            textSize = 11f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(4))
         })
@@ -134,7 +134,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             state.edit().putBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, checked).apply()
         }
 
-        val durationLabel = TextView(this).apply { setTextColor(primary); textSize = 14f }
+        val durationLabel = TextView(this).apply { setTextColor(primary); textSize = 12f }
         label("震动时长", 13f, 4)
         root.addView(durationLabel)
         val duration = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000).coerceIn(200, 5000)
@@ -157,7 +157,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         root.addView(strengthLabel)
         val strength = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128).coerceIn(1, 255)
         val strengthBar = SeekBar(this).apply { max = 254; progress = strength - 1 }
-        root.addView(strengthBar, LinearLayout.LayoutParams(-1, dp(40)))
+        root.addView(strengthBar, LinearLayout.LayoutParams(-1, dp(32)))
         fun updateStrengthLabel(value: Int) { strengthLabel.text = value.toString() + " / 255" }
         updateStrengthLabel(strengthBar.progress + 1)
         strengthBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
