@@ -35,6 +35,7 @@ on:
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
       - 117.40-bigclock-overtime-pause-fix
+      - 117.41-widget-hour-watermark-plus
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
