@@ -318,17 +318,31 @@ class BigClockActivity : AppCompatActivity() {
                 marginEnd = dp(3)
             })
             lateinit var visibilityButton: Button
-            visibilityButton = compactButton(
-                if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
-            ) {
+            fun updateVisibilityButtonText() {
+                val labels = android.text.SpannableString("显示隐藏本组\\n显示   隐藏")
+                val secondLine = labels.indexOf("\\n") + 1
+                val displayStart = labels.indexOf("显示", secondLine)
+                val hideStart = labels.indexOf("隐藏", secondLine)
+                labels.setSpan(
+                    android.text.style.ForegroundColorSpan(if (visible) activeModeColor else inactiveModeColor),
+                    displayStart, displayStart + 2, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                labels.setSpan(
+                    android.text.style.ForegroundColorSpan(if (visible) inactiveModeColor else activeModeColor),
+                    hideStart, hideStart + 2, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                visibilityButton.text = labels
+            }
+            visibilityButton = compactButton("显示隐藏本组\\n显示   隐藏") {
                 val intent = android.content.Intent(this, FloatingTimerService::class.java)
                     .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group)
                 if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                 visible = !visible
-                visibilityButton.text = if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
+                updateVisibilityButtonText()
             }
+            updateVisibilityButtonText()
             secondButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginStart = dp(3)
             })
