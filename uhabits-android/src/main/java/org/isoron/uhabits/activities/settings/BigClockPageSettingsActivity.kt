@@ -129,7 +129,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
             isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, true)
         }
-        root.addView(vibrationSwitch, LinearLayout.LayoutParams(-1, dp(48)))
+        root.addView(vibrationSwitch, LinearLayout.LayoutParams(-1, dp(36)))
         vibrationSwitch.setOnCheckedChangeListener { _, checked ->
             state.edit().putBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, checked).apply()
         }
@@ -152,7 +152,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
 
-        val strengthLabel = TextView(this).apply { setTextColor(primary); textSize = 14f }
+        val strengthLabel = TextView(this).apply { setTextColor(primary); textSize = 12f }
         label("震动强度", 13f, 4)
         root.addView(strengthLabel)
         val strength = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128).coerceIn(1, 255)
@@ -184,14 +184,14 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                     state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128)
                 )
             }
-        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(4) })
+        }, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(2) })
 
         label("倒计时到零后的行为", 13f, 8)
         val afterZeroSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter(listOf("归零停止", "继续计时（显示 + 超时）"))
             setSelection(state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1), false)
         }
-        root.addView(afterZeroSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        root.addView(afterZeroSpinner, LinearLayout.LayoutParams(-1, dp(36)))
         afterZeroSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 state.edit().putInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, position.coerceIn(0, 1)).apply()
@@ -200,13 +200,13 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }
         root.addView(TextView(this).apply {
             text = "继续计时会在归零后显示 +00:00:01，表示已经超时 1 秒。震动时长和强度受设备振动能力限制。"
-            textSize = 12f
+            textSize = 11f
             setTextColor(secondary)
             setPadding(0, dp(4), 0, 0)
         })
         root.addView(TextView(this).apply {
             text = "以上为全局倒计时参数，不会改变桌面组件的外观设置。"
-            textSize = 12f
+            textSize = 11f
             setTextColor(secondary)
             gravity = android.view.Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(8), 0, 0)
