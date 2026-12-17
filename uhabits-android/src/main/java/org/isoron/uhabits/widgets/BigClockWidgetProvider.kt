@@ -369,6 +369,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val widgetTextColor = prefs.getInt("widget_text_color_${mode}_${group + 1}", Color.WHITE)
             views.setTextColor(R.id.big_clock_wall_time, widgetTextColor)
             views.setTextColor(R.id.big_clock_chronometer, widgetTextColor)
+            views.setTextColor(R.id.big_clock_paused, widgetTextColor)
 
             val bg = prefs.getInt("background_color", 0xFF33343A.toInt())
             val alpha = prefs.getInt("background_alpha", 190).coerceIn(0, 255)
