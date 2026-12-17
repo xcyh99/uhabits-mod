@@ -215,6 +215,83 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(8), 0, 0)
         })
+
+        // Compact pause-symbol editor at the bottom of Big Clock page settings.
+        label("暂停符号", 13f, 8)
+        root.addView(TextView(this).apply {
+            text = "可自行输入；勾选的项目同步使用同一符号。"
+            textSize = 10f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(2))
+        })
+        val pauseTargets = listOf(
+            Triple("桌面", "pause_symbol_widget", "pause_symbol_sync_widget"),
+            Triple("详情", "pause_symbol_detail", "pause_symbol_sync_detail"),
+            Triple("全屏", "pause_symbol_fullscreen", "pause_symbol_sync_fullscreen"),
+            Triple("悬浮", "pause_symbol_floating", "pause_symbol_sync_floating")
+        )
+        val pauseInputs = mutableListOf<android.widget.EditText>()
+        val pauseChecks = mutableListOf<android.widget.CheckBox>()
+        pauseTargets.forEachIndexed { index, target ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            row.addView(TextView(this).apply {
+                text = target.first
+                textSize = 11f
+                setTextColor(primary)
+            }, LinearLayout.LayoutParams(dp(42), dp(32)))
+            val input = android.widget.EditText(this).apply {
+                setSingleLine(true)
+                textSize = 13f
+                setTextColor(primary)
+                setPadding(dp(6), 0, dp(6), 0)
+                minHeight = dp(32)
+                setText(state.getString(target.second, "×") ?: "×")
+                hint = "输入符号"
+            }
+            row.addView(input, LinearLayout.LayoutParams(0, dp(32), 1f))
+            val check = android.widget.CheckBox(this).apply {
+                text = "同步"
+                textSize = 10f
+                setTextColor(primary)
+                minHeight = dp(32)
+                isChecked = state.getBoolean(target.third, false)
+                setPadding(0, 0, 0, 0)
+            }
+            row.addView(check, LinearLayout.LayoutParams(dp(58), dp(32)))
+            root.addView(row, LinearLayout.LayoutParams(-1, dp(34)))
+            pauseInputs.add(input)
+            pauseChecks.add(check)
+        }
+        pauseTargets.forEachIndexed { index, target ->
+            pauseInputs[index].addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    val value = s?.toString() ?: ""
+                    state.edit().putString(target.second, value).apply()
+                    if (pauseChecks[index].isChecked) {
+                        pauseTargets.indices.filter { it != index && pauseChecks[it].isChecked }.forEach { peer ->
+                            if (pauseInputs[peer].text.toString() != value) pauseInputs[peer].setText(value)
+                        }
+                    }
+                    BigClockWidgetProvider.updateAll(this@BigClockPageSettingsActivity)
+                    try {
+                        startService(android.content.Intent(this@BigClockPageSettingsActivity, FloatingTimerService::class.java)
+                            .setAction(FloatingTimerService.ACTION_REFRESH))
+                    } catch (_: Exception) {}
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+            pauseChecks[index].setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(target.third, checked).apply()
+                if (checked) {
+                    val peer = pauseTargets.indices.firstOrNull { it != index && pauseChecks[it].isChecked }
+                    if (peer != null) pauseInputs[index].setText(pauseInputs[peer].text.toString())
+                }
+            }
+        }
         setContentView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 }
