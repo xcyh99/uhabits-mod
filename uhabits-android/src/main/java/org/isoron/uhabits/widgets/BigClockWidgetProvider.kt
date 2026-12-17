@@ -251,7 +251,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val elapsedText = android.text.format.DateUtils.formatElapsedTime(seconds)
             val displayText = hourPrefix(seconds * 1000L, hourStyle) + elapsedText
             val text = android.text.SpannableString(displayText + suffix)
-            if (shrinkSuffix && suffix != "×") {
+            if (shrinkSuffix && suffix.isNotEmpty() && suffix != "×") {
                 text.setSpan(
                     android.text.style.RelativeSizeSpan(0.55f),
                     displayText.length,
