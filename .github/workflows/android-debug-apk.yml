@@ -7,8 +7,7 @@
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
-# 117.31 unified timer validation build
-# Desktop Chronometer now snaps to the shared second boundary
+# 117.32 desktop Chronometer keeps millisecond phase for count-up and countdown
 # 115.86: fixed native TextView vertical scale; no per-tick auto-fit
 # 115.72 offline QWeather + Meteocons PNG assets; SVG rasterization is build-time only
 # Trigger 115.69 validation after default-branch filter update
@@ -187,6 +186,7 @@ on:
       - 117.29-counter-settings-trace-center
       - 117.30-remove-china-weather-icons
       - 117.31-unified-bigclock-timebase
+      - 117.32-bigclock-widget-millisecond-sync
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
@@ -494,6 +494,7 @@ jobs:
             117.28-desktop-widget-maintenance) OUTPUT_NAME="ShiziHabits-117.28.apk" ;;
             117.29-counter-settings-trace-center) OUTPUT_NAME="ShiziHabits-117.29.apk" ;;
             117.31-unified-bigclock-timebase) OUTPUT_NAME="ShiziHabits-117.31.apk" ;;
+            117.32-bigclock-widget-millisecond-sync) OUTPUT_NAME="ShiziHabits-117.32.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
