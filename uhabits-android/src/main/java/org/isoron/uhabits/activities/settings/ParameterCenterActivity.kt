@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -28,23 +27,6 @@ class ParameterCenterActivity : AppCompatActivity() {
         val dark = androidx.core.graphics.ColorUtils.calculateLuminance(background) < 0.5
         val primary = if (dark) Color.WHITE else Color.BLACK
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
-        val dialogBackground = if (dark) Color.rgb(38, 40, 46) else Color.WHITE
-        fun styleTraceDialog(dialog: androidx.appcompat.app.AlertDialog) {
-            dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
-                setColor(dialogBackground)
-                cornerRadius = dp(16).toFloat()
-            })
-            dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.setTextColor(primary)
-            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(primary)
-            dialog.listView?.setBackgroundColor(dialogBackground)
-            listOf(
-                androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE,
-                androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE,
-                androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL
-            ).forEach { which ->
-                dialog.getButton(which)?.setTextColor(if (dark) Color.rgb(190, 170, 255) else Color.rgb(88, 55, 150))
-            }
-        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(24))
@@ -82,80 +64,7 @@ class ParameterCenterActivity : AppCompatActivity() {
                     } else if (key == "desktopWidgetMaintenance") {
                         startActivity(Intent(this@ParameterCenterActivity, DesktopWidgetMaintenanceActivity::class.java))
                     } else if (key == "comboWidgetTrace") {
-                        val traceTool = org.isoron.uhabits.widgets.ComboWidgetTrace
-                        val recordingEnabled = traceTool.isEnabled(this@ParameterCenterActivity)
-                        val traceOptions = arrayOf(
-                            if (recordingEnabled) "停止记录" else "开始记录",
-                            "导出诊断日志",
-                            "清空日志并重新开始"
-                        )
-                        val traceOptionsAdapter = object : ArrayAdapter<String>(
-                            this@ParameterCenterActivity,
-                            android.R.layout.simple_list_item_1,
-                            traceOptions
-                        ) {
-                            override fun getView(
-                                position: Int,
-                                convertView: android.view.View?,
-                                parent: android.view.ViewGroup
-                            ): android.view.View {
-                                val optionView = super.getView(position, convertView, parent) as TextView
-                                optionView.setTextColor(primary)
-                                optionView.textSize = 16f
-                                optionView.setPadding(dp(24), dp(14), dp(24), dp(14))
-                                optionView.minHeight = dp(48)
-                                return optionView
-                            }
-                        }
-                        val optionsDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
-                            .setTitle("诊断日志")
-                            .setAdapter(traceOptionsAdapter) { _, which ->
-                                if (which == 0) {
-                                    traceTool.setEnabled(this@ParameterCenterActivity, !recordingEnabled)
-                                    android.widget.Toast.makeText(
-                                        this@ParameterCenterActivity,
-                                        if (recordingEnabled) "已停止记录，现有日志保留" else "已开始记录",
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
-                                } else if (which == 1) {
-                                    val trace = traceTool.read(this@ParameterCenterActivity)
-                                    if (trace.isBlank()) {
-                                        val emptyDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
-                                            .setMessage("还没有诊断记录。请先复现需要排查的问题，再回来导出日志。")
-                                            .setPositiveButton("知道了", null)
-                                            .create()
-                                        emptyDialog.show()
-                                        styleTraceDialog(emptyDialog)
-                                    } else {
-                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, "十字习惯诊断日志")
-                                            putExtra(Intent.EXTRA_TEXT, trace)
-                                        }
-                                        startActivity(Intent.createChooser(shareIntent, "导出十字习惯诊断日志"))
-                                    }
-                                } else {
-                                    val clearDialog = androidx.appcompat.app.AlertDialog.Builder(this@ParameterCenterActivity)
-                                        .setMessage("确定清空以前的全部诊断日志吗？清空后将从零开始记录。")
-                                        .setNegativeButton("取消", null)
-                                        .setPositiveButton("清空") { _, _ ->
-                                            try {
-                                                traceTool.clear(this@ParameterCenterActivity)
-                                                traceTool.setEnabled(this@ParameterCenterActivity, true)
-                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "旧日志已清空，已重新开始记录", android.widget.Toast.LENGTH_LONG).show()
-                                            } catch (_: Exception) {
-                                                android.widget.Toast.makeText(this@ParameterCenterActivity, "清空失败，请重试", android.widget.Toast.LENGTH_LONG).show()
-                                            }
-                                        }
-                                        .create()
-                                    clearDialog.show()
-                                    styleTraceDialog(clearDialog)
-                                }
-                            }
-                            .setNegativeButton("取消", null)
-                            .create()
-                        optionsDialog.show()
-                        styleTraceDialog(optionsDialog)
+                        startActivity(Intent(this@ParameterCenterActivity, ComboWidgetTraceActivity::class.java))
                     } else {
                         startActivity(Intent(this@ParameterCenterActivity, SettingsActivity::class.java)
                             .putExtra("open_preference_key", key))
