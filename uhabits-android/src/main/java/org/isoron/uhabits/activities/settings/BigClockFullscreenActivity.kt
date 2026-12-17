@@ -98,7 +98,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private val ticker = object : Runnable {
         override fun run() {
             render()
-            handler.postDelayed(this, 200L)
+            handler.postDelayed(this, 1000L - (System.currentTimeMillis() % 1000L))
         }
     }
 
