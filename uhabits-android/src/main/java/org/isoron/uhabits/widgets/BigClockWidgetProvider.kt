@@ -368,7 +368,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     val chronometerFormat = hourPrefix(elapsed, hourStyle) + "%s"
                     views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, chronometerFormat, running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
-                    setPausedWidgetText(views, elapsed, !running, hourStyle = prefs.getInt("hour_display_widget", 2))
+                    setPausedWidgetText(views, elapsed, !running, suffix = prefs.getString("pause_symbol_widget", "") ?: "", hourStyle = prefs.getInt("hour_display_widget", 2))
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
                 else -> {
@@ -425,7 +425,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                             timerRunning
                         )
                         views.setChronometerCountDown(R.id.big_clock_chronometer, true)
-                        setPausedWidgetText(views, remaining, !timerRunning, hourStyle = prefs.getInt("hour_display_widget", 2))
+                        setPausedWidgetText(views, remaining, !timerRunning, suffix = prefs.getString("pause_symbol_widget", "") ?: "", hourStyle = prefs.getInt("hour_display_widget", 2))
                     }
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组倒计时")
                 }
