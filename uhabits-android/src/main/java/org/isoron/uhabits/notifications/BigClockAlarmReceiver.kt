@@ -117,16 +117,32 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
         }
 
+        /** Recreate countdown alarms after Android clears them during a device reboot. */
+        fun restoreAfterBoot(context: Context) {
+            val preferences = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
+            for (group in 0..2) {
+                if (preferences.getBoolean("down_running_${group + 1}", false)) {
+                    val remaining = BigClockCountdownTime.remainingMillis(preferences, group)
+                    if (remaining > 0L) {
+                        schedule(context, group, remaining)
+                    } else {
+                        checkCountdown(context, group)
+                    }
+                } else {
+                    cancel(context, group)
+                }
+            }
+            BigClockWidgetProvider.updateAll(context)
+        }
+
         /** Shared completion handler: safe from page, full-screen, widget and alarm paths. */
         fun checkCountdown(context: Context, group: Int, rescheduleIfPending: Boolean = false) {
             val index = group.coerceIn(0, 2)
             val suffix = index + 1
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             if (!prefs.getBoolean("down_running_" + suffix, false)) return
-            val base = prefs.getLong("down_base_" + suffix, prefs.getLong("down_duration_" + suffix, 0L))
             val anchor = prefs.getLong("down_anchor_" + suffix, 0L)
-            val elapsed = (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L)
-            val remaining = base - elapsed
+            val remaining = BigClockCountdownTime.remainingMillis(prefs, index)
             if (remaining > 0L) {
                 if (rescheduleIfPending) schedule(context, index, remaining)
                 return
