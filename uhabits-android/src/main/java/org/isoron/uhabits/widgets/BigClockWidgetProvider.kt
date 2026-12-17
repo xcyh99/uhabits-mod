@@ -251,10 +251,11 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val elapsedText = android.text.format.DateUtils.formatElapsedTime(seconds)
             val displayText = hourPrefix(seconds * 1000L, hourStyle) + elapsedText
             val text = android.text.SpannableString(displayText + suffix)
-            // The overtime marker must stay at the same text size as the timer digits.
-            if (shrinkSuffix && suffix.isNotEmpty() && suffix != "×" && suffix != "+") {
+            // Pause glyphs use the same size as the timer digits, but always normal weight.
+            // The overtime plus is not a pause glyph and keeps its existing styling.
+            if (suffix.isNotEmpty() && suffix != "+") {
                 text.setSpan(
-                    android.text.style.RelativeSizeSpan(0.55f),
+                    android.text.style.StyleSpan(android.graphics.Typeface.NORMAL),
                     displayText.length,
                     text.length,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
