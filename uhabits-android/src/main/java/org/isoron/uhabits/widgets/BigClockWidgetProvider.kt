@@ -262,7 +262,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     if (running && raw < 0L) {
-                        views.setChronometer(R.id.big_clock_chronometer, elapsedNow - (-raw), "+%s", true)
+                        views.setChronometer(R.id.big_clock_chronometer, elapsedNow - (-raw), "%s+", true)
                         views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     } else {
                         views.setChronometer(R.id.big_clock_chronometer, elapsedNow + raw.coerceAtLeast(0L), "%s", running && raw > 0L)
