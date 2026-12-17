@@ -19,7 +19,10 @@ import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.utils.StyledResources
+import org.isoron.uhabits.widgets.BatchAddWidgetProvider
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
+import org.isoron.uhabits.widgets.PictureShortcutWidgetProvider
+import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
 import org.isoron.uhabits.widgets.ComboWidgetTrace
 import org.isoron.uhabits.widgets.DigitalClockWidgetProvider
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
@@ -141,6 +144,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             counts.add("时间记录 ${ids.size}")
             ComboWidgetTrace.log(this, "MANUAL_REFRESH TimeRecord ids=${ids.contentToString()} submitted")
         }.onFailure { ComboWidgetTrace.logError(this, "manual TimeRecord refresh", it) }
+        runCatching { refreshProvider(BatchAddWidgetProvider::class.java, "批量添加") }
+            .onFailure { ComboWidgetTrace.logError(this, "manual BatchAdd refresh", it) }
+        runCatching { refreshProvider(PictureShortcutWidgetProvider::class.java, "图片快捷") }
+            .onFailure { ComboWidgetTrace.logError(this, "manual PictureShortcut refresh", it) }
+        runCatching { refreshProvider(UnmarkedStreakWidgetProvider::class.java, "未打卡最长") }
+            .onFailure { ComboWidgetTrace.logError(this, "manual UnmarkedStreak refresh", it) }
         runCatching {
             val ids = manager.getAppWidgetIds(android.content.ComponentName(this, WeatherWidgetProvider::class.java))
             sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
@@ -151,6 +160,18 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         Toast.makeText(this,
             "已发出刷新请求。组件最终显示仍取决于桌面启动器。\n" + counts.joinToString(" · "),
             Toast.LENGTH_LONG).show()
+    }
+
+    private fun refreshProvider(provider: Class<*>, label: String) {
+        val manager = AppWidgetManager.getInstance(this)
+        val ids = manager.getAppWidgetIds(android.content.ComponentName(this, provider))
+        if (ids.isNotEmpty()) {
+            sendBroadcast(Intent(this, provider).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            })
+        }
+        ComboWidgetTrace.log(this, "MANUAL_REFRESH $label provider=${provider.simpleName} ids=${ids.contentToString()} update_broadcast_sent")
     }
 
     private fun diagnosticReport(): String {
