@@ -561,7 +561,7 @@ class FloatingTimerService : Service() {
 
     private fun scheduleTicker() {
         handler.removeCallbacks(ticker)
-        if (windows.isNotEmpty()) handler.postDelayed(ticker, 1000L)
+        if (windows.isNotEmpty()) handler.postDelayed(ticker, 1000L - (System.currentTimeMillis() % 1000L))
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
