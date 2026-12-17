@@ -261,15 +261,38 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 )
             }
             if (suffix == "×") {
-                // Scale the pause marker to the same advance width as the overtime '+'.
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = 88f
-                    typeface = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL)
+                // Pause glyphs such as × have a naturally shorter glyph box than digits.
+                // Enlarge only their drawn height so the visible pause mark matches the
+                // timer digits, while keeping the same text size and natural width.
+                val pauseGlyphSpan = object : android.text.style.ReplacementSpan() {
+                    override fun getSize(
+                        paint: Paint,
+                        text: CharSequence,
+                        start: Int,
+                        end: Int,
+                        fm: android.graphics.Paint.FontMetricsInt?
+                    ): Int = paint.measureText(text, start, end).toInt()
+
+                    override fun draw(
+                        canvas: Canvas,
+                        text: CharSequence,
+                        start: Int,
+                        end: Int,
+                        x: Float,
+                        top: Int,
+                        y: Int,
+                        bottom: Int,
+                        paint: Paint
+                    ) {
+                        val centerY = y + (paint.fontMetrics.ascent + paint.fontMetrics.descent) / 2f
+                        canvas.save()
+                        canvas.scale(1f, 1.4f, x, centerY)
+                        canvas.drawText(text, start, end, x, y, paint)
+                        canvas.restore()
+                    }
                 }
-                val pauseWidth = paint.measureText("×").coerceAtLeast(1f)
-                val plusWidth = paint.measureText("+")
                 text.setSpan(
-                    android.text.style.ScaleXSpan(plusWidth / pauseWidth),
+                    pauseGlyphSpan,
                     displayText.length,
                     text.length,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
