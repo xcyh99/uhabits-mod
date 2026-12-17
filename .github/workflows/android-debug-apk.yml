@@ -38,6 +38,7 @@ on:
       - 117.41-widget-hour-watermark-plus
       - 117.42-bigclock-hour-display-settings
       - 117.43-pause-symbol-settings
+      - 117.44-pause-symbol-size-and-visibility
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
