@@ -279,20 +279,15 @@ class BigClockActivity : AppCompatActivity() {
             val inactiveModeColor = 0xFF888888.toInt()
             val buttonRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-            // Row 1: settings on the left, visibility on the right.
+            // Row 1: visibility on the left, floating-clock settings on the right.
+            // Both controls use a four-character title and a four-character action line.
             val firstButtonRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            firstButtonRow.addView(compactButton("设置本组\n悬浮时钟") {
-                startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
-                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                    .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
-
             lateinit var visibilityButton: Button
             fun updateVisibilityButtonText() {
-                val labels = android.text.SpannableString("显示隐藏本组\n显示   隐藏")
+                val labels = android.text.SpannableString("显隐本组\n显示隐藏")
                 val secondLine = labels.indexOf('\n') + 1
                 val displayStart = labels.indexOf("显示", secondLine)
                 val hideStart = labels.indexOf("隐藏", secondLine)
@@ -306,7 +301,7 @@ class BigClockActivity : AppCompatActivity() {
                 )
                 visibilityButton.text = labels
             }
-            visibilityButton = compactButton("显示隐藏本组\n显示   隐藏") {
+            visibilityButton = compactButton("显隐本组\n显示隐藏") {
                 val intent = android.content.Intent(this, FloatingTimerService::class.java)
                     .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
@@ -317,8 +312,13 @@ class BigClockActivity : AppCompatActivity() {
             }
             updateVisibilityButtonText()
             firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                marginStart = dp(4)
+                marginEnd = dp(4)
             })
+            firstButtonRow.addView(compactButton("设置本组\n悬浮时钟") {
+                startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
+                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                    .putExtra(FloatingTimerService.EXTRA_GROUP, group))
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
             buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(40)))
 
             // Row 2: after-zero behavior stays left-aligned; the right cell is reserved.
@@ -1407,7 +1407,7 @@ class BigClockActivity : AppCompatActivity() {
             }
             "up" -> {
                 val running = state.getBoolean(key("running"), false)
-                value.text = if (running) format(elapsed()) else withPauseGlyph(format(elapsed()) + "‖")
+                value.text = if (running) format(elapsed()) else format(elapsed()) + "×"
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
@@ -1419,10 +1419,12 @@ class BigClockActivity : AppCompatActivity() {
                 val running = state.getBoolean(key("running"), false)
                 val symbol = when {
                     overrun -> "+"
-                    !running -> "‖"
+                    !running -> "×"
                     else -> ""
                 }
-                value.text = if (symbol == "‖") withPauseGlyph(format(ms) + symbol) else format(ms) + symbol
+                // Round overtime upward so the first second after zero reads 1+.
+                val displayMs = if (overrun) ((ms + 999L) / 1000L) * 1000L else ms
+                value.text = format(displayMs) + symbol
                 details.text = when {
                     overrun -> "第${group + 1}组 · 已超时"
                     state.getBoolean(key("running"), false) -> "第${group + 1}组 · 倒计时中"
