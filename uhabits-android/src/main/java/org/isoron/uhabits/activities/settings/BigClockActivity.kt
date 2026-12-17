@@ -1445,6 +1445,11 @@ class BigClockActivity : AppCompatActivity() {
                         display.length,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                     )
+                    if (!state.getBoolean("pause_symbol_follow_detail", true)) {
+                        val symbolSize = state.getInt("pause_symbol_size_detail", 58).coerceIn(1, 200)
+                        display.setSpan(android.text.style.RelativeSizeSpan(symbolSize / 58f), start, display.length,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
                 value.text = display
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
@@ -1474,6 +1479,11 @@ class BigClockActivity : AppCompatActivity() {
                             display.length,
                             android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
+                        if (!state.getBoolean("pause_symbol_follow_detail", true)) {
+                            val symbolSize = state.getInt("pause_symbol_size_detail", 58).coerceIn(1, 200)
+                            display.setSpan(android.text.style.RelativeSizeSpan(symbolSize / 58f), start, display.length,
+                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
                     }
                 }
                 value.text = display
