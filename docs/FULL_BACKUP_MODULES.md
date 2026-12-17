@@ -35,6 +35,8 @@ Archives declare the `portable_app_data` scope. `module_manifest_version: 1` arc
 
 The portable scope includes app-owned records and settings, including the main habit database and registered configuration modules. It deliberately excludes photos and other media files, image thumbnails, weather forecast cache, temporary files, logs, and device-local permissions/secrets. A picture-widget source URI may be retained as a configuration reference, but the referenced image bytes and external URI grants are not portable.
 
+- Diagnostic traces are strictly device-local and are not backed up. Both the operation-center log screen and the desktop-widget maintenance screen use the same `ComboWidgetTrace` file (`filesDir/combo_widget_trace.log`); this file is not a registered backup module and is never copied into the archive. Its independent `diagnostic_trace_settings` SharedPreferences file (including the recording-enabled switch state) is also excluded; only AndroidX default shared preferences are exported by `app_preferences`.
+
 ## Compatibility rules
 
 - A newly added module is optional by default: leave `requiredEntries` empty unless a deliberate format migration makes it mandatory.
