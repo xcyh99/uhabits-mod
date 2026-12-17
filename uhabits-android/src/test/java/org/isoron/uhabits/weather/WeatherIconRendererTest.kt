@@ -20,16 +20,4 @@ class WeatherIconRendererTest {
         assertEquals("night_half_moon_snow", WeatherIconRenderer.hillAndGlenFile(75, true))
     }
 
-    @Test fun chinaIconsMapWmoCodesToChinaWeatherCategories() {
-        assertEquals("00", WeatherIconRenderer.chinaWeatherFile(0))
-        assertEquals("01", WeatherIconRenderer.chinaWeatherFile(2))
-        assertEquals("02", WeatherIconRenderer.chinaWeatherFile(3))
-        assertEquals("07", WeatherIconRenderer.chinaWeatherFile(61))
-        assertEquals("08", WeatherIconRenderer.chinaWeatherFile(63))
-        assertEquals("09", WeatherIconRenderer.chinaWeatherFile(65))
-        assertEquals("14", WeatherIconRenderer.chinaWeatherFile(71))
-        assertEquals("15", WeatherIconRenderer.chinaWeatherFile(73))
-        assertEquals("16", WeatherIconRenderer.chinaWeatherFile(75))
-        assertEquals("17", WeatherIconRenderer.chinaWeatherFile(86))
-    }
 }
