@@ -178,6 +178,8 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             textSize = 13f
             isAllCaps = false
             minHeight = dp(34)
+            setTextColor(Color.DKGRAY)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(232, 236, 242))
             setPadding(dp(8), 0, dp(8), 0)
             setOnClickListener {
                 BigClockAlarmReceiver.vibrateNow(
