@@ -477,6 +477,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } else Toast.makeText(this@FloatingTimerManagementActivity, "悬浮窗权限已开启", Toast.LENGTH_SHORT).show()
         })
+        addSwitch(root, "悬浮时钟隐藏秒", "global_hide_seconds", false)
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
@@ -502,7 +503,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             "global_snap_enabled" to false, "global_allow_overlap" to true,
             "global_auto_hide_enabled" to false, "global_keep_inside_screen" to true,
             "global_rotation_adjust" to true, "global_fixed_width_enabled" to false,
-            "global_fixed_height_enabled" to false
+            "global_fixed_height_enabled" to false, "global_hide_seconds" to false
         )
         val edit = multi.edit()
         defaults.forEach { (k, v) -> edit.putInt(k, v) }

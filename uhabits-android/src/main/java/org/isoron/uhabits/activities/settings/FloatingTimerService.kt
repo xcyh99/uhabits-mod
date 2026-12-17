@@ -411,6 +411,7 @@ class FloatingTimerService : Service() {
         val overrun = down && raw < 0L && afterZeroMode == 1
         val ms = if (overrun) -raw else raw.coerceAtLeast(0L)
         val total = ms / 1000L
+        val hideSeconds = multi.getBoolean("global_hide_seconds", false)
         val mark = when {
             overrun -> "+"
             !running -> "‖"
@@ -430,12 +431,13 @@ class FloatingTimerService : Service() {
             val zone = big.getString("clock_city_zone_${group}", TimeZone.getDefault().id) ?: TimeZone.getDefault().id
             val date = Date()
             val calendar = java.util.Calendar.getInstance(TimeZone.getTimeZone(zone)).apply { time = date }
-            val pattern = if (calendar.get(java.util.Calendar.HOUR_OF_DAY) == 0) "mm:ss" else "HH:mm:ss"
+            val pattern = if (hideSeconds) "HH:mm" else "HH:mm:ss"
             SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(date)
         } else {
             val hours = total / 3600L
-            val digits = if (hours == 0L) {
-                String.format(Locale.getDefault(), "%02d:%02d", (total % 3600L) / 60L, total % 60L)
+            val minutes = total / 60L
+            val digits = if (hideSeconds) {
+                String.format(Locale.getDefault(), "%02d:%02d", hours, minutes)
             } else {
                 String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
             }

@@ -1356,11 +1356,10 @@ class BigClockActivity : AppCompatActivity() {
     private fun format(ms: Long): String {
         val total = ms / 1000L
         val hours = total / 3600L
-        return if (hours == 0L) {
-            String.format(Locale.getDefault(), "%02d:%02d", (total % 3600L) / 60L, total % 60L)
-        } else {
-            String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
-        }
+        return String.format(
+            Locale.getDefault(), "%02d:%02d:%02d",
+            hours, (total % 3600L) / 60L, total % 60L
+        )
     }
 
     private fun render() {
@@ -1371,10 +1370,8 @@ class BigClockActivity : AppCompatActivity() {
             "clock" -> {
                 val zone = state.getString(key("city_zone"), TimeZone.getDefault().id) ?: TimeZone.getDefault().id
                 clock.timeZone = zone
-                val calendar = java.util.Calendar.getInstance(TimeZone.getTimeZone(zone))
-                val hideHour = calendar.get(java.util.Calendar.HOUR_OF_DAY) == 0
-                clock.format12Hour = if (hideHour) "mm:ss" else "h:mm:ss a"
-                clock.format24Hour = if (hideHour) "mm:ss" else "HH:mm:ss"
+                clock.format12Hour = "hh:mm:ss a"
+                clock.format24Hour = "HH:mm:ss"
                 details.text = state.getString(key("city_name"), "本地时间") ?: "本地时间"
             }
             "up" -> {
