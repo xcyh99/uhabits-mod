@@ -165,6 +165,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         }
 
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
+            org.isoron.uhabits.notifications.BigClockTimebase.migrateLegacyAnchors(context)
             val prefs = preferences(context)
             val mode = getSelectedMode(context, id)
             val group = getSelectedGroup(context, id, mode)
@@ -234,7 +235,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 "up" -> {
                     val base = prefs.getLong("up_base_${group + 1}", 0L)
                     val running = prefs.getBoolean("up_running_${group + 1}", false)
-                    val elapsed = base + if (running) (SystemClock.elapsedRealtime() - prefs.getLong("up_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
+                    val elapsed = base + if (running) (System.currentTimeMillis() - prefs.getLong("up_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     views.setChronometer(R.id.big_clock_chronometer, SystemClock.elapsedRealtime() - elapsed, "%s", running)
@@ -247,7 +248,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     BigClockAlarmReceiver.checkCountdown(context, group)
                     val base = prefs.getLong("down_base_${group + 1}", prefs.getLong("down_duration_${group + 1}", 0L))
                     val running = prefs.getBoolean("down_running_${group + 1}", false)
-                    val elapsed = if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
+                    val elapsed = if (running) (System.currentTimeMillis() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
                     val raw = base - elapsed
                     if (running && raw > 0L) BigClockAlarmReceiver.schedule(context, group, raw)
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
