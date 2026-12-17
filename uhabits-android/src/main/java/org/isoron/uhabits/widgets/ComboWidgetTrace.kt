@@ -36,7 +36,7 @@ object ComboWidgetTrace {
                 val safeMessage = message.replace('\n', ' ').replace('\r', ' ').take(MAX_ENTRY_CHARS)
                 val entry = "${System.currentTimeMillis()} ${Thread.currentThread().name} $safeMessage"
                 val previous = if (file.exists()) file.readLines().takeLast(MAX_ENTRIES - 1) else emptyList()
-                file.writeText((previous + entry).joinToString(separator = "\n", postfix = "\n")
+                file.writeText((previous + entry).joinToString(separator = "\n", postfix = "\n"))
             }
         } catch (e: Exception) {
             Log.w(TAG, "Unable to persist diagnostic trace", e)
