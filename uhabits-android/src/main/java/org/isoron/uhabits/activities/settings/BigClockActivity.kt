@@ -287,7 +287,7 @@ class BigClockActivity : AppCompatActivity() {
             }
             lateinit var visibilityButton: Button
             fun updateVisibilityButtonText() {
-                val labels = android.text.SpannableString("显隐本组\n显示隐藏")
+                val labels = android.text.SpannableString("显隐本组显示隐藏")
                 val secondLine = labels.indexOf('\n') + 1
                 val displayStart = labels.indexOf("显示", secondLine)
                 val hideStart = labels.indexOf("隐藏", secondLine)
@@ -314,19 +314,22 @@ class BigClockActivity : AppCompatActivity() {
             firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginEnd = dp(4)
             })
-            firstButtonRow.addView(compactButton("设置本组\n悬浮时钟") {
+            firstButtonRow.addView(compactButton("设置本组悬浮时钟") {
                 startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group))
             }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
-            buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(40)))
+            buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(40)).apply {
+                topMargin = dp(3)
+                bottomMargin = dp(3)
+            })
 
             // Row 2: after-zero behavior stays left-aligned; the right cell is reserved.
             val secondButtonRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            val afterZeroButton = compactButton("归零停止   继续运行") {
+            val afterZeroButton = compactButton("归零停止继续运行") {
                 state.edit().putInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, if (afterZero == 0) 1 else 0).apply()
                 rebuildEditor()
                 render()
@@ -339,7 +342,7 @@ class BigClockActivity : AppCompatActivity() {
             )
             afterZeroLabels.setSpan(
                 android.text.style.ForegroundColorSpan(if (afterZero == 1) activeModeColor else inactiveModeColor),
-                7, 11, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                4, 8, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
             afterZeroButton.text = afterZeroLabels
             secondButtonRow.addView(afterZeroButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
@@ -350,11 +353,9 @@ class BigClockActivity : AppCompatActivity() {
             })
             buttonRows.addView(secondButtonRow, LinearLayout.LayoutParams(-1, dp(40)).apply {
                 topMargin = dp(3)
-            })
-            editor.addView(buttonRows, LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(3)
                 bottomMargin = dp(3)
             })
+            editor.addView(buttonRows, LinearLayout.LayoutParams(-1, -2))
         }
     }
 
