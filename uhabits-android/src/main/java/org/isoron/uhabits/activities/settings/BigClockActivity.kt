@@ -302,7 +302,7 @@ class BigClockActivity : AppCompatActivity() {
             afterZeroButton.text = afterZeroLabels
             firstButtonRow.addView(afterZeroButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(3) })
             // The settings and visibility controls exchange their previous positions.
-            firstButtonRow.addView(compactButton("设置本组\\n悬浮时钟") {
+            firstButtonRow.addView(compactButton("设置本组\n悬浮时钟") {
                 startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group))
@@ -319,7 +319,7 @@ class BigClockActivity : AppCompatActivity() {
             })
             lateinit var visibilityButton: Button
             visibilityButton = compactButton(
-                if (visible) "隐藏本组\\n悬浮时钟" else "显示本组\\n悬浮时钟"
+                if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
             ) {
                 val intent = android.content.Intent(this, FloatingTimerService::class.java)
                     .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
@@ -327,7 +327,7 @@ class BigClockActivity : AppCompatActivity() {
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group)
                 if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                 visible = !visible
-                visibilityButton.text = if (visible) "隐藏本组\\n悬浮时钟" else "显示本组\\n悬浮时钟"
+                visibilityButton.text = if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
             }
             secondButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginStart = dp(3)
