@@ -296,39 +296,18 @@ class BigClockActivity : AppCompatActivity() {
                     android.text.style.ForegroundColorSpan(if (visible) inactiveModeColor else activeModeColor),
                     4, 8, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
-                labels.setSpan(object : android.text.style.ClickableSpan() {
-                    override fun onClick(widget: View) {
-                        if (!visible) {
-                            val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
-                                .setAction(FloatingTimerService.ACTION_SHOW)
-                                .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                                .putExtra(FloatingTimerService.EXTRA_GROUP, group)
-                            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-                            visible = true
-                            updateVisibilityButtonText()
-                        }
-                    }
-                    override fun updateDrawState(ds: android.text.TextPaint) { ds.isUnderlineText = false }
-                }, 0, 4, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                labels.setSpan(object : android.text.style.ClickableSpan() {
-                    override fun onClick(widget: View) {
-                        if (visible) {
-                            val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
-                                .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
-                                .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                                .putExtra(FloatingTimerService.EXTRA_GROUP, group)
-                            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-                            visible = false
-                            updateVisibilityButtonText()
-                        }
-                    }
-                    override fun updateDrawState(ds: android.text.TextPaint) { ds.isUnderlineText = false }
-                }, 4, 8, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 visibilityButton.text = labels
-                visibilityButton.movementMethod = android.text.method.LinkMovementMethod.getInstance()
                 visibilityButton.highlightColor = Color.TRANSPARENT
             }
-            visibilityButton = compactButton("显示本组隐藏本组") { }
+            visibilityButton = compactButton("显示本组隐藏本组") {
+                val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
+                    .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
+                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                    .putExtra(FloatingTimerService.EXTRA_GROUP, group)
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                visible = !visible
+                updateVisibilityButtonText()
+            }
             updateVisibilityButtonText()
             firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginEnd = dp(4)
