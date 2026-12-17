@@ -31,15 +31,15 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(24))
+            setPadding(dp(12), dp(8), dp(12), dp(12))
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
         }
-        fun label(text: String, size: Float = 15f, top: Int = 10) {
+        fun label(text: String, size: Float = 13f, top: Int = 5) {
             root.addView(TextView(this).apply {
                 this.text = text
                 textSize = size
                 setTextColor(primary)
-                setPadding(0, dp(top), 0, dp(4))
+                setPadding(0, dp(top), 0, dp(2))
             })
         }
         fun themedSpinnerAdapter(items: List<String>) = object : ArrayAdapter<String>(
@@ -47,30 +47,30 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         ) {
             private fun row(position: Int): TextView = TextView(this@BigClockPageSettingsActivity).apply {
                 text = getItem(position)
-                textSize = 15f
+                textSize = 13f
                 setTextColor(primary)
-                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setPadding(dp(9), dp(5), dp(9), dp(5))
                 setBackgroundColor(if (dark) Color.rgb(48, 50, 56) else Color.WHITE)
             }
             override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View = row(position)
             override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View = row(position)
         }
 
-        label("大字钟页面参数", 20f, 8)
+        label("大字钟页面参数", 17f, 3)
         root.addView(TextView(this).apply {
             text = "这里管理页面默认显示方式，以及所有倒计时共用的到点行为。"
             textSize = 13f
             setTextColor(secondary)
-            setPadding(0, 0, 0, dp(12))
+            setPadding(0, 0, 0, dp(5))
         })
-        label("默认打开功能", 15f, 4)
+        label("默认打开功能", 13f, 2)
         val modes = listOf("当前时间", "正计时", "倒计时")
         val modeKeys = listOf("clock", "up", "down")
         val modeSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter(modes)
             setSelection(modeKeys.indexOf(state.getString("page_default_mode", "clock")).coerceAtLeast(0), false)
         }
-        root.addView(modeSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        root.addView(modeSpinner, LinearLayout.LayoutParams(-1, dp(38)))
         label("默认组")
         val groupSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter((1..3).map { "第" + it + "组" })
@@ -90,16 +90,42 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
 
-        label("倒计时到点设置", 18f, 22)
+        label("小时为零时的显示方式", 14f, 10)
+        root.addView(TextView(this).apply {
+            text = "以下三项分别独立设置，互不影响。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(3))
+        })
+        val hourModes = listOf("显示 00（两位）", "显示 0（一位）", "隐藏小时")
+        fun addHourDisplaySetting(title: String, key: String) {
+            label(title, 12f, 4)
+            val spinner = Spinner(this).apply {
+                adapter = themedSpinnerAdapter(hourModes)
+                setSelection(state.getInt(key, 0).coerceIn(0, 2), false)
+            }
+            root.addView(spinner, LinearLayout.LayoutParams(-1, dp(36)))
+            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                    state.edit().putInt(key, position.coerceIn(0, 2)).apply()
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
+        }
+        addHourDisplaySetting("大字桌面组件", "hour_display_widget")
+        addHourDisplaySetting("大字详情页", "hour_display_detail")
+        addHourDisplaySetting("大字悬浮菜单", "hour_display_floating")
+
+        label("倒计时到点设置", 15f, 10)
         root.addView(TextView(this).apply {
             text = "以下设置对三组倒计时统一生效，桌面组件、全屏钟和悬浮钟共用。"
             textSize = 12f
             setTextColor(secondary)
-            setPadding(0, 0, 0, dp(8))
+            setPadding(0, 0, 0, dp(4))
         })
         val vibrationSwitch = Switch(this).apply {
             text = "到点震动提醒"
-            textSize = 15f
+            textSize = 13f
             setTextColor(primary)
             isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, true)
         }
@@ -109,11 +135,11 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }
 
         val durationLabel = TextView(this).apply { setTextColor(primary); textSize = 14f }
-        label("震动时长", 14f, 8)
+        label("震动时长", 13f, 4)
         root.addView(durationLabel)
         val duration = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000).coerceIn(200, 5000)
         val durationBar = SeekBar(this).apply { max = 48; progress = ((duration - 200) / 100).coerceIn(0, 48) }
-        root.addView(durationBar, LinearLayout.LayoutParams(-1, dp(40)))
+        root.addView(durationBar, LinearLayout.LayoutParams(-1, dp(32)))
         fun updateDurationLabel(value: Int) { durationLabel.text = value.toString() + " 毫秒" }
         updateDurationLabel(200 + durationBar.progress * 100)
         durationBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -127,7 +153,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         })
 
         val strengthLabel = TextView(this).apply { setTextColor(primary); textSize = 14f }
-        label("震动强度", 14f, 8)
+        label("震动强度", 13f, 4)
         root.addView(strengthLabel)
         val strength = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128).coerceIn(1, 255)
         val strengthBar = SeekBar(this).apply { max = 254; progress = strength - 1 }
@@ -145,6 +171,12 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         })
         root.addView(Button(this).apply {
             text = "测试震动"
+            textSize = 13f
+            isAllCaps = false
+            minHeight = dp(34)
+            setTextColor(Color.DKGRAY)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(232, 236, 242))
+            setPadding(dp(8), 0, dp(8), 0)
             setOnClickListener {
                 BigClockAlarmReceiver.vibrateNow(
                     this@BigClockPageSettingsActivity,
@@ -154,7 +186,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(4) })
 
-        label("倒计时到零后的行为", 15f, 18)
+        label("倒计时到零后的行为", 13f, 8)
         val afterZeroSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter(listOf("归零停止", "继续计时（显示 + 超时）"))
             setSelection(state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1), false)
@@ -170,14 +202,14 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             text = "继续计时会在归零后显示 +00:00:01，表示已经超时 1 秒。震动时长和强度受设备振动能力限制。"
             textSize = 12f
             setTextColor(secondary)
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, dp(4), 0, 0)
         })
         root.addView(TextView(this).apply {
             text = "以上为全局倒计时参数，不会改变桌面组件的外观设置。"
             textSize = 12f
             setTextColor(secondary)
             gravity = android.view.Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(16), 0, 0)
+            setPadding(0, dp(8), 0, 0)
         })
         setContentView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
