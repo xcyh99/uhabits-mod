@@ -3,6 +3,7 @@ package org.isoron.uhabits.notifications
 import android.content.Context
 import android.os.SystemClock
 import org.isoron.uhabits.activities.settings.BigClockActivity
+import java.util.TimeZone
 
 /**
  * Big Clock stores anchors in the wall-clock domain so running timers survive
@@ -19,7 +20,23 @@ object BigClockTimebase {
 
         val wallNow = System.currentTimeMillis()
         val elapsedNow = SystemClock.elapsedRealtime()
-        val edit = prefs.edit()
+        var edit = prefs.edit()
+        // Preserve the pre-three-group timer when the widget/receiver is the
+        // first component opened after upgrading, before BigClockActivity runs.
+        if (!prefs.getBoolean("five_groups_migrated", false)) {
+            edit.putLong("up_base_1", prefs.getLong("up_base", 0L))
+                .putBoolean("up_running_1", prefs.getBoolean("up_running", false))
+                .putLong("up_anchor_1", prefs.getLong("up_anchor", 0L))
+                .putLong("down_duration_1", prefs.getLong("down_duration", 0L))
+                .putLong("down_base_1", prefs.getLong("down_base", prefs.getLong("down_duration", 0L)))
+                .putBoolean("down_running_1", prefs.getBoolean("down_running", false))
+                .putLong("down_anchor_1", prefs.getLong("down_anchor", 0L))
+                .putString("city_name_1", "本地时间")
+                .putString("city_zone_1", TimeZone.getDefault().id)
+                .putBoolean("five_groups_migrated", true)
+            edit.commit()
+            edit = prefs.edit()
+        }
 
         for (group in 1..3) {
             val upAnchorKey = "up_anchor_$group"
