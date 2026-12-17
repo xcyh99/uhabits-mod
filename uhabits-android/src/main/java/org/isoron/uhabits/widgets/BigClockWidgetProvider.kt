@@ -306,7 +306,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     if (running && raw > 0L) BigClockAlarmReceiver.schedule(context, group, raw)
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
-                    if (running && raw < 0L) {
+                    val continueAfterZero = prefs.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0) == 1
+                    if (running && raw < 0L && continueAfterZero) {
                         val overrun = -raw
                         val showHourPrefix = overrun < HOUR_MILLIS
                         val nextFormatRefresh = if (showHourPrefix) {
