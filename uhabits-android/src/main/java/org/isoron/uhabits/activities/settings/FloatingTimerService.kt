@@ -415,7 +415,7 @@ class FloatingTimerService : Service() {
         val hideSeconds = multi.getBoolean("global_hide_seconds", false)
         val mark = when {
             overrun -> "+"
-            !running -> "×"
+            !running -> (big.getString("pause_symbol_floating", "") ?: "")
             else -> ""
         }
         val textColor = if (multi.getBoolean("global_follow_big_clock_color", false))
