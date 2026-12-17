@@ -184,6 +184,7 @@ on:
       - 117.28-desktop-widget-maintenance
       - 117.29-counter-settings-trace-center
       - 117.30-remove-china-weather-icons
+      - 117.31-unified-bigclock-timebase
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
@@ -490,6 +491,7 @@ jobs:
             117.27-vibration-floating-manager) OUTPUT_NAME="ShiziHabits-117.27.apk" ;;
             117.28-desktop-widget-maintenance) OUTPUT_NAME="ShiziHabits-117.28.apk" ;;
             117.29-counter-settings-trace-center) OUTPUT_NAME="ShiziHabits-117.29.apk" ;;
+            117.31-unified-bigclock-timebase) OUTPUT_NAME="ShiziHabits-117.31.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
