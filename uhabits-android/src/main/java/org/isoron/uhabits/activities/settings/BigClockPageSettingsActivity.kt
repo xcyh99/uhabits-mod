@@ -19,6 +19,14 @@ import org.isoron.uhabits.widgets.BigClockWidgetProvider
 class BigClockPageSettingsActivity : AppCompatActivity() {
     private val state by lazy { getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE) }
 
+    private fun refreshPauseSymbolTargets() {
+        BigClockWidgetProvider.updateAll(this)
+        try {
+            startService(android.content.Intent(this, FloatingTimerService::class.java)
+                .setAction(FloatingTimerService.ACTION_REFRESH))
+        } catch (_: Exception) {}
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val preferences = (application as HabitsApplication).component.preferences
         AndroidThemeSwitcher(this, preferences).apply()
@@ -244,6 +252,13 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         )
         val pauseInputs = mutableListOf<android.widget.EditText>()
         val pauseChecks = mutableListOf<android.widget.CheckBox>()
+        val pauseSizeInputs = mutableListOf<android.widget.EditText>()
+        val pauseFollowChecks = mutableListOf<android.widget.CheckBox>()
+        val defaultPauseSizes = listOf(
+            if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 80 else 88,
+            58,
+            getSharedPreferences("floating_timer_multi", MODE_PRIVATE).getInt("global_font_size", 18).coerceIn(10, 80)
+        )
         pauseTargets.forEachIndexed { index, target ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -253,15 +268,15 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                 text = target.first
                 textSize = 11f
                 setTextColor(primary)
-            }, LinearLayout.LayoutParams(dp(42), dp(32)))
+            }, LinearLayout.LayoutParams(dp(36), dp(32)))
             val input = android.widget.EditText(this).apply {
                 setSingleLine(true)
                 textSize = 13f
                 setTextColor(primary)
-                setPadding(dp(6), 0, dp(6), 0)
+                setPadding(dp(4), 0, dp(4), 0)
                 minHeight = dp(32)
                 setText(state.getString(target.second, "") ?: "")
-                hint = "输入符号"
+                hint = "符号"
             }
             row.addView(input, LinearLayout.LayoutParams(0, dp(32), 1f))
             val check = android.widget.CheckBox(this).apply {
@@ -272,10 +287,35 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                 isChecked = state.getBoolean(target.third, false)
                 setPadding(0, 0, 0, 0)
             }
-            row.addView(check, LinearLayout.LayoutParams(dp(58), dp(32)))
+            row.addView(check, LinearLayout.LayoutParams(dp(48), dp(32)))
+            val sizeInput = android.widget.EditText(this).apply {
+                setSingleLine(true)
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                textSize = 12f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(primary)
+                setPadding(dp(2), 0, dp(2), 0)
+                minHeight = dp(32)
+                val stored = state.getInt("pause_symbol_size_" + listOf("widget", "detail", "floating")[index], 0)
+                setText((if (stored > 0) stored else defaultPauseSizes[index]).toString())
+            }
+            row.addView(sizeInput, LinearLayout.LayoutParams(dp(42), dp(32)))
+            val follow = android.widget.CheckBox(this).apply {
+                text = "跟随"
+                textSize = 10f
+                setTextColor(primary)
+                minHeight = dp(32)
+                isChecked = state.getBoolean("pause_symbol_follow_" + listOf("widget", "detail", "floating")[index], true)
+                setPadding(0, 0, 0, 0)
+                sizeInput.isEnabled = !isChecked
+                sizeInput.alpha = if (isChecked) 0.55f else 1f
+            }
+            row.addView(follow, LinearLayout.LayoutParams(dp(56), dp(32)))
             root.addView(row, LinearLayout.LayoutParams(-1, dp(34)))
             pauseInputs.add(input)
             pauseChecks.add(check)
+            pauseSizeInputs.add(sizeInput)
+            pauseFollowChecks.add(follow)
         }
         pauseTargets.forEachIndexed { index, target ->
             pauseInputs[index].addTextChangedListener(object : android.text.TextWatcher {
@@ -302,6 +342,22 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                     val peer = pauseTargets.indices.firstOrNull { it != index && pauseChecks[it].isChecked }
                     if (peer != null) pauseInputs[index].setText(pauseInputs[peer].text.toString())
                 }
+            }
+            val sizeKey = "pause_symbol_size_" + listOf("widget", "detail", "floating")[index]
+            pauseSizeInputs[index].addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    val size = s?.toString()?.toIntOrNull()?.coerceIn(1, 200) ?: 0
+                    if (size > 0) state.edit().putInt(sizeKey, size).apply()
+                    refreshPauseSymbolTargets()
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+            pauseFollowChecks[index].setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean("pause_symbol_follow_" + listOf("widget", "detail", "floating")[index], checked).apply()
+                pauseSizeInputs[index].isEnabled = !checked
+                pauseSizeInputs[index].alpha = if (checked) 0.55f else 1f
+                refreshPauseSymbolTargets()
             }
         }
         setContentView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(root) })
