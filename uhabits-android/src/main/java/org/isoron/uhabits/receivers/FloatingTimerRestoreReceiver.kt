@@ -13,7 +13,7 @@ import org.isoron.uhabits.activities.settings.FloatingTimerService
  */
 class FloatingTimerRestoreReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (intent?.action != Intent.ACTION_MY_PACKAGE_REPLACED && intent?.action != Intent.ACTION_BOOT_COMPLETED) return
         if (!Settings.canDrawOverlays(context)) return
 
         val prefs = context.getSharedPreferences("floating_timer_multi", Context.MODE_PRIVATE)
