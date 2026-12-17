@@ -249,7 +249,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val safeMillis = millis.coerceAtLeast(0L)
             val seconds = if (suffix == "+") (safeMillis + 999L) / 1000L else safeMillis / 1000L
             val elapsedText = android.text.format.DateUtils.formatElapsedTime(seconds)
-            val displayText = hourPrefix(safeMillis, hourStyle) + elapsedText
+            val displayText = hourPrefix(seconds * 1000L, hourStyle) + elapsedText
             val text = android.text.SpannableString(displayText + suffix)
             if (shrinkSuffix && suffix != "×") {
                 text.setSpan(
@@ -394,13 +394,13 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         // Chronometer formats whole seconds by flooring; round overtime up.
                         val displayedOverrun = ((overrun + 999L) / 1000L) * 1000L
                         val hourStyle = prefs.getInt("hour_display_widget", 2).coerceIn(0, 2)
-                        val nextBoundary = nextHourFormatBoundary(overrun, hourStyle, increasing = true)
+                        val nextBoundary = nextHourFormatBoundary(displayedOverrun, hourStyle, increasing = true)
                         val nextFormatRefresh = if (running && nextBoundary != null) {
-                            System.currentTimeMillis() + (nextBoundary - overrun)
+                            System.currentTimeMillis() + (nextBoundary - displayedOverrun)
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
                         if (running) {
-                            val chronometerFormat = hourPrefix(overrun, hourStyle) + "%s+"
+                            val chronometerFormat = hourPrefix(displayedOverrun, hourStyle) + "%s+"
                             views.setChronometer(R.id.big_clock_chronometer, elapsedNow - displayedOverrun, chronometerFormat, true)
                             views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                             views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
