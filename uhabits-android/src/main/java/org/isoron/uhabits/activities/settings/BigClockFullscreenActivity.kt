@@ -390,7 +390,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         pauseIndicatorBottom = pauseTriangle("▼")
         statusIndicator = TextView(this).apply {
             includeFontPadding = false
-            gravity = Gravity.CENTER
+            gravity = Gravity.TOP or Gravity.LEFT
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             maxLines = 1
             setPadding(0, 0, 0, 0)
             isClickable = false
@@ -433,6 +434,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
         // The overrun plus is a watermark: keep it behind the digits and flush to row 2's top-left.
+        // Match the first-row title watermark: same top/start gravity and zero offsets.
         secondRowContainer.addView(
             statusIndicator,
             FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
@@ -1126,7 +1128,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val plusColor = state.getInt(KEY_OVERRUN_PLUS_COLOR, 0xFFBDBDBD.toInt())
         val plusAlpha = state.getInt(KEY_OVERRUN_PLUS_OPACITY, 100).coerceIn(0, 100) * 255 / 100
         statusIndicator.setTextColor(Color.argb(plusAlpha, Color.red(plusColor), Color.green(plusColor), Color.blue(plusColor)))
-        statusIndicator.visibility = if (statusSymbol.isNotEmpty()) View.VISIBLE else View.GONE
+        val plusEnabled = state.getBoolean(KEY_OVERRUN_PLUS_VISIBLE, true)
+        statusIndicator.visibility = if (statusSymbol.isNotEmpty() && plusEnabled) View.VISIBLE else View.GONE
 
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
@@ -1277,6 +1280,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_TIME_ORDER = "fullscreen_time_order" // 0 = M:S:H (default), 1 = H:M:S
         const val KEY_SMART_ADAPT = "fullscreen_smart_adapt_enabled"
         const val KEY_FULLSCREEN_SCALE_MODE = "fullscreen_scale_mode" // 0 = 满屏, 1 = 超满屏, 2 = 次满屏
+        const val KEY_OVERRUN_PLUS_VISIBLE = "fullscreen_overrun_plus_visible"
         const val KEY_OVERRUN_PLUS_COLOR = "fullscreen_overrun_plus_color"
         const val KEY_OVERRUN_PLUS_SIZE = "fullscreen_overrun_plus_size"
         const val KEY_OVERRUN_PLUS_OPACITY = "fullscreen_overrun_plus_opacity"

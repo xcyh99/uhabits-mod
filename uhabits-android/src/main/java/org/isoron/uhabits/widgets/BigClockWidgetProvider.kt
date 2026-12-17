@@ -242,7 +242,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     val elapsed = base + if (running) (wallNow - prefs.getLong("up_anchor_${group + 1}", 0L)).coerceAtLeast(0L) else 0L
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
-                    views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, if (running) "%s" else "%sⅡ", running)
+                    views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, if (running) "%s" else "%s‖", running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
@@ -268,7 +268,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         views.setChronometer(
                             R.id.big_clock_chronometer,
                             elapsedNow + raw.coerceAtLeast(0L),
-                            if (running && raw > 0L) "%s" else "%sⅡ",
+                            if (running && raw > 0L) "%s" else "%s‖",
                             running && raw > 0L
                         )
                         views.setChronometerCountDown(R.id.big_clock_chronometer, true)

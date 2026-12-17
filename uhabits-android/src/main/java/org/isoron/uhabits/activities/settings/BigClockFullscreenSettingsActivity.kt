@@ -1305,7 +1305,18 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
             setPadding(0, dp(4), 0, 0)
         })
-        addColorControl("加号颜色", BigClockFullscreenActivity.KEY_OVERRUN_PLUS_COLOR, 0xFFBDBDBD.toInt())
+        sectionContainer.addView(CheckBox(this).apply {
+            text = "显示超时加号"
+            textSize = 12f
+            setTextColor(primary)
+            minHeight = dp(30)
+            minimumHeight = dp(30)
+            setPadding(0, 0, 0, 0)
+            isChecked = state.getBoolean(BigClockFullscreenActivity.KEY_OVERRUN_PLUS_VISIBLE, true)
+            setOnCheckedChangeListener { _, checked ->
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_OVERRUN_PLUS_VISIBLE, checked).apply()
+            }
+        })
         val plusSizeLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
         addInlineHeading("加号大小", plusSizeLabel)
         val plusSizeSeek = SeekBar(this).apply {
@@ -1339,6 +1350,8 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         }
         plusOpacityLabel.text = "透明度：${plusOpacitySeek.progress}%"
         sectionContainer.addView(plusOpacitySeek, LinearLayout.LayoutParams(-1, dp(24)))
+        // Keep the color picker at the bottom of the overrun-plus controls, after its size slider.
+        addColorControl("加号颜色", BigClockFullscreenActivity.KEY_OVERRUN_PLUS_COLOR, 0xFFBDBDBD.toInt())
 
         val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)

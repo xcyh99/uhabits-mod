@@ -275,16 +275,19 @@ class BigClockActivity : AppCompatActivity() {
             }
             var visible = matchingId?.let { floatingPrefs.getBoolean("clock_" + it + "_visible", false) } ?: false
             val afterZero = state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1)
-            val row = LinearLayout(this).apply {
+            val buttonRows = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            val firstButtonRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            row.addView(compactButton(if (afterZero == 0) "归零停止" else "继续运行") {
+            firstButtonRow.addView(compactButton(if (afterZero == 0) "归零停止" else "继续运行") {
                 state.edit().putInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, if (afterZero == 0) 1 else 0).apply()
                 rebuildEditor()
                 render()
                 BigClockWidgetProvider.updateAll(this@BigClockActivity)
-            }, LinearLayout.LayoutParams(0, dp(48), 0.9f).apply { marginEnd = dp(3) })
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
             lateinit var visibilityButton: Button
             visibilityButton = compactButton(
                 if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
@@ -297,15 +300,28 @@ class BigClockActivity : AppCompatActivity() {
                 visible = !visible
                 visibilityButton.text = if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
             }
-            row.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(48), 1.1f).apply {
-                marginStart = dp(3); marginEnd = dp(3)
+            firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginStart = dp(3)
             })
-            row.addView(compactButton("设置本组\n悬浮钟") {
+            buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(48)))
+
+            val secondButtonRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            // Reserved lower-left cell for a future control.
+            secondButtonRow.addView(View(this), LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginEnd = dp(3)
+            })
+            secondButtonRow.addView(compactButton("设置本组\n悬浮时钟") {
                 startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-            }, LinearLayout.LayoutParams(0, dp(48), 1.0f).apply { marginStart = dp(3) })
-            editor.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
+            buttonRows.addView(secondButtonRow, LinearLayout.LayoutParams(-1, dp(48)).apply {
+                topMargin = dp(3)
+            })
+            editor.addView(buttonRows, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(3); bottomMargin = dp(3)
             })
         }
@@ -1363,7 +1379,7 @@ class BigClockActivity : AppCompatActivity() {
             }
             "up" -> {
                 val running = state.getBoolean(key("running"), false)
-                value.text = format(elapsed()) + if (running) "" else "Ⅱ"
+                value.text = format(elapsed()) + if (running) "" else "‖"
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
@@ -1375,7 +1391,7 @@ class BigClockActivity : AppCompatActivity() {
                 val running = state.getBoolean(key("running"), false)
                 val symbol = when {
                     overrun -> "+"
-                    !running -> "Ⅱ"
+                    !running -> "‖"
                     else -> ""
                 }
                 value.text = format(ms) + symbol
