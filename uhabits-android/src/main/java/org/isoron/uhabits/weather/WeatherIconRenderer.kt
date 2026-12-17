@@ -49,14 +49,9 @@ object WeatherIconRenderer {
         val rendered = if (library == LIB_EMOJI) {
             emojiBitmap(code, size)
         } else {
-            val assetLibrary: String
-            val fileName: String
-            when (library) {
-                LIB_HILL_AND_GLEN -> {
-                    assetLibrary = "hill_and_glen"
-                    fileName = hillAndGlenFile(code, night) + ".png"
-                }
-            }
+            // Only the Hill and Glen library remains after removing China Weather assets.
+            val assetLibrary = "hill_and_glen"
+            val fileName = hillAndGlenFile(code, night) + ".png"
             val relativePath = "weather_icons/$assetLibrary/$fileName"
             try {
                 val decoded = context.assets.open(relativePath).use { BitmapFactory.decodeStream(it) }
