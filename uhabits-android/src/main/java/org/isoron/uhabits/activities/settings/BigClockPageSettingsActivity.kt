@@ -91,7 +91,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
 
-        label("小时为零时的显示方式", 14f, 10)
+        label("小时为零时的显示方式", 13f, 8)
         root.addView(TextView(this).apply {
             text = "以下三项分别独立设置，互不影响。"
             textSize = 11f
@@ -120,7 +120,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         addHourDisplaySetting("大字详情页", "hour_display_detail", 1)
         addHourDisplaySetting("大字悬浮菜单", "hour_display_floating", 1)
 
-        label("倒计时到点设置", 15f, 10)
+        label("倒计时到点设置", 13f, 8)
         root.addView(TextView(this).apply {
             text = "以下设置对三组倒计时统一生效，桌面组件、全屏钟和悬浮钟共用。"
             textSize = 11f
