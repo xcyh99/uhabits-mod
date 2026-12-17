@@ -68,33 +68,7 @@ val generateWeatherIconPngs = tasks.register("generateWeatherIconPngs") {
             check(png.isFile && png.length() > 0L) { "Failed to rasterize Hill and Glen icon " + svg.name }
         }
 
-        // China weather-code artwork is pinned to a fixed upstream commit for reproducible builds.
-        val chinaSha = "94ba7ba099ae84126c89c68c0c655db135a8c68d"
-        val chinaZip = downloadRoot.resolve("china-weather-icons.zip")
-        runCommand("curl", "-fL", "https://github.com/breakstring/WeatherIcons/archive/" + chinaSha + ".zip", "-o", chinaZip.absolutePath)
-        runCommand("unzip", "-q", chinaZip.absolutePath, "-d", downloadRoot.absolutePath)
-        val chinaSvgSource = downloadRoot.walkTopDown()
-            .firstOrNull { it.isFile && it.name == "07.svg" }?.parentFile
-            ?: error("China weather-code SVG source archive is incomplete")
-        val chinaOutput = outputRoot.resolve("weather_icons/china_codes").apply { mkdirs() }
-        val chinaDarkSource = downloadRoot.resolve("china-weather-icons-dark-svg").apply { mkdirs() }
-        val chinaSvgFiles = chinaSvgSource.listFiles()
-            ?.filter { it.isFile && it.extension.equals("svg", ignoreCase = true) }
-            ?.sortedBy { it.name }
-            .orEmpty()
-        check(chinaSvgFiles.isNotEmpty()) { "No China weather-code SVG source assets found" }
-        chinaSvgFiles.forEach { svg ->
-            val lightPng = chinaOutput.resolve(svg.nameWithoutExtension + ".png")
-            runCommand("rsvg-convert", "-w", "128", "-h", "128", "-o", lightPng.absolutePath, svg.absolutePath)
-            check(lightPng.isFile && lightPng.length() > 0L) { "Failed to rasterize China icon " + svg.name }
 
-            // The source artwork uses black strokes; provide a pale-stroke variant for dark UI.
-            val darkSvg = chinaDarkSource.resolve(svg.name)
-            darkSvg.writeText(svg.readText().replace("#000000", "#EAF1F8").replace("#000", "#EAF1F8"))
-            val darkPng = chinaOutput.resolve(svg.nameWithoutExtension + "_dark.png")
-            runCommand("rsvg-convert", "-w", "128", "-h", "128", "-o", darkPng.absolutePath, darkSvg.absolutePath)
-            check(darkPng.isFile && darkPng.length() > 0L) { "Failed to rasterize dark China icon " + svg.name }
-        }
     }
 }
 /*
