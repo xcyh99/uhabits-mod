@@ -202,6 +202,27 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
+        private fun setPausedWidgetText(views: RemoteViews, millis: Long, paused: Boolean) {
+            if (!paused) {
+                views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
+                views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
+                return
+            }
+            val seconds = millis.coerceAtLeast(0L) / 1000L
+            val elapsedText = android.text.format.DateUtils.formatElapsedTime(seconds)
+            val displayText = if (seconds < 3600L) "0:$elapsedText" else elapsedText
+            val text = android.text.SpannableString(displayText + "‖")
+            text.setSpan(
+                android.text.style.RelativeSizeSpan(0.55f),
+                displayText.length,
+                text.length,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            views.setTextViewText(R.id.big_clock_paused, text)
+            views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.GONE)
+            views.setViewVisibility(R.id.big_clock_paused, android.view.View.VISIBLE)
+        }
+
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             org.isoron.uhabits.notifications.BigClockTimebase.migrateLegacyAnchors(context)
             val prefs = preferences(context)
@@ -265,6 +286,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     scheduleFormatRefresh(context, id, null)
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.VISIBLE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.GONE)
+                    views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
                     views.setCharSequence(R.id.big_clock_wall_time, "setFormat12Hour", "hh:mm:ss a")
                     views.setCharSequence(R.id.big_clock_wall_time, "setFormat24Hour", "HH:mm:ss")
                     val zone = prefs.getString("clock_city_zone_${group + 1}", java.util.TimeZone.getDefault().id)
@@ -286,9 +308,10 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         System.currentTimeMillis() + (HOUR_MILLIS - elapsed)
                     } else null
                     scheduleFormatRefresh(context, id, nextFormatRefresh)
-                    val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + if (running) "" else "‖"
+                    val chronometerFormat = if (showHourPrefix) "0:%s" else "%s"
                     views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, chronometerFormat, running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
+                    setPausedWidgetText(views, elapsed, !running)
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
                 }
                 else -> {
@@ -308,7 +331,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     val continueAfterZero = prefs.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0) == 1
                     if (running && raw < 0L && continueAfterZero) {
-                        val overrun = -raw
+                        val overrun = (-raw).coerceAtLeast(1000L)
                         val showHourPrefix = overrun < HOUR_MILLIS
                         val nextFormatRefresh = if (showHourPrefix) {
                             System.currentTimeMillis() + (HOUR_MILLIS - overrun)
@@ -317,6 +340,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + "+"
                         views.setChronometer(R.id.big_clock_chronometer, elapsedNow - overrun, chronometerFormat, true)
                         views.setChronometerCountDown(R.id.big_clock_chronometer, false)
+                        views.setViewVisibility(R.id.big_clock_paused, android.view.View.GONE)
+                        views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
                     } else {
                         val remaining = raw.coerceAtLeast(0L)
                         val showHourPrefix = remaining < HOUR_MILLIS
@@ -324,15 +349,16 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                             System.currentTimeMillis() + (remaining - HOUR_MILLIS)
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
-                        val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") +
-                            if (running && remaining > 0L) "" else "‖"
+                        val timerRunning = running && remaining > 0L
+                        val chronometerFormat = if (showHourPrefix) "0:%s" else "%s"
                         views.setChronometer(
                             R.id.big_clock_chronometer,
                             elapsedNow + remaining,
                             chronometerFormat,
-                            running && remaining > 0L
+                            timerRunning
                         )
                         views.setChronometerCountDown(R.id.big_clock_chronometer, true)
+                        setPausedWidgetText(views, remaining, !timerRunning)
                     }
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组倒计时")
                 }
