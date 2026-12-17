@@ -436,9 +436,9 @@ class FloatingTimerService : Service() {
             val hours = total / 3600L
             val minutes = total / 60L
             val digits = if (hideSeconds) {
-                String.format(Locale.getDefault(), "%02d:%02d", hours, (total % 3600L) / 60L)
+                String.format(Locale.getDefault(), "%d:%02d", hours, (total % 3600L) / 60L)
             } else {
-                String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
+                String.format(Locale.getDefault(), "%d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
             }
             digits + mark
         }

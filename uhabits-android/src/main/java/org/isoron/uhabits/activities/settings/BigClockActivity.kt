@@ -1357,7 +1357,7 @@ class BigClockActivity : AppCompatActivity() {
         val total = ms / 1000L
         val hours = total / 3600L
         return String.format(
-            Locale.getDefault(), "%02d:%02d:%02d",
+            Locale.getDefault(), "%d:%02d:%02d",
             hours, (total % 3600L) / 60L, total % 60L
         )
     }

@@ -286,7 +286,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         System.currentTimeMillis() + (HOUR_MILLIS - elapsed)
                     } else null
                     scheduleFormatRefresh(context, id, nextFormatRefresh)
-                    val chronometerFormat = (if (showHourPrefix) "00:%s" else "%s") + if (running) "" else "‖"
+                    val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + if (running) "" else "‖"
                     views.setChronometer(R.id.big_clock_chronometer, elapsedNow - elapsed, chronometerFormat, running)
                     views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     views.setTextViewText(R.id.big_clock_city, "第${group + 1}组正计时")
@@ -313,7 +313,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                             System.currentTimeMillis() + (HOUR_MILLIS - overrun)
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
-                        val chronometerFormat = (if (showHourPrefix) "00:%s" else "%s") + "+"
+                        val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") + "+"
                         views.setChronometer(R.id.big_clock_chronometer, elapsedNow - overrun, chronometerFormat, true)
                         views.setChronometerCountDown(R.id.big_clock_chronometer, false)
                     } else {
@@ -323,7 +323,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                             System.currentTimeMillis() + (remaining - HOUR_MILLIS)
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
-                        val chronometerFormat = (if (showHourPrefix) "00:%s" else "%s") +
+                        val chronometerFormat = (if (showHourPrefix) "0:%s" else "%s") +
                             if (running && remaining > 0L) "" else "‖"
                         views.setChronometer(
                             R.id.big_clock_chronometer,
