@@ -432,6 +432,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
+        // The overrun plus is a watermark: keep it behind the digits and flush to row 2's top-left.
+        secondRowContainer.addView(
+            statusIndicator,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
+                leftMargin = 0
+                topMargin = 0
+            }
+        )
         secondRowContainer.addView(
             pauseIndicatorBottom,
             FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
@@ -443,14 +451,6 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondRowContainer.addView(secondDigits, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         firstRowContainer.addView(smartFirstDigits, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         secondRowContainer.addView(smartSecondDigits, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
-        // Draw the overrun plus above the digits, pinned to the second row's top-left edge.
-        secondRowContainer.addView(
-            statusIndicator,
-            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
-                leftMargin = 0
-                topMargin = 0
-            }
-        )
         firstDigits.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateNativeDigitTransform(firstDigits, true)
         }
