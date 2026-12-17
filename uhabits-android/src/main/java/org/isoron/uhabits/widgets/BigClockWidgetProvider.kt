@@ -16,6 +16,7 @@ import android.widget.RemoteViews
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
 import org.isoron.uhabits.notifications.BigClockAlarmReceiver
+import org.isoron.uhabits.notifications.BigClockCountdownTime
 import org.isoron.uhabits.activities.settings.BigClockFullscreenActivity
 
 /** One compact desktop clock with three modes and three selectable groups per mode. */
@@ -245,10 +246,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     // The widget can be the only visible Big Clock surface. Re-arm the
                     // independent alarm from persisted timer state whenever it is refreshed.
                     BigClockAlarmReceiver.checkCountdown(context, group)
-                    val base = prefs.getLong("down_base_${group + 1}", prefs.getLong("down_duration_${group + 1}", 0L))
                     val running = prefs.getBoolean("down_running_${group + 1}", false)
-                    val elapsed = if (running) (SystemClock.elapsedRealtime() - prefs.getLong("down_anchor_${group + 1}", 0L)).coerceAtLeast(0) else 0L
-                    val raw = base - elapsed
+                    val raw = BigClockCountdownTime.remainingMillis(prefs, group)
                     if (running && raw > 0L) BigClockAlarmReceiver.schedule(context, group, raw)
                     views.setViewVisibility(R.id.big_clock_wall_time, android.view.View.GONE)
                     views.setViewVisibility(R.id.big_clock_chronometer, android.view.View.VISIBLE)
