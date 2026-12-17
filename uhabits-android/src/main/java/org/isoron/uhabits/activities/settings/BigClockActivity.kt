@@ -287,29 +287,48 @@ class BigClockActivity : AppCompatActivity() {
             }
             lateinit var visibilityButton: Button
             fun updateVisibilityButtonText() {
-                val labels = android.text.SpannableString("显隐本组显示隐藏")
-                val secondLine = labels.indexOf('\n') + 1
-                val displayStart = labels.indexOf("显示", secondLine)
-                val hideStart = labels.indexOf("隐藏", secondLine)
+                val labels = android.text.SpannableString("显示本组隐藏本组")
                 labels.setSpan(
                     android.text.style.ForegroundColorSpan(if (visible) activeModeColor else inactiveModeColor),
-                    displayStart, displayStart + 2, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    0, 4, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
                 labels.setSpan(
                     android.text.style.ForegroundColorSpan(if (visible) inactiveModeColor else activeModeColor),
-                    hideStart, hideStart + 2, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    4, 8, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
+                labels.setSpan(object : android.text.style.ClickableSpan() {
+                    override fun onClick(widget: View) {
+                        if (!visible) {
+                            val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
+                                .setAction(FloatingTimerService.ACTION_SHOW)
+                                .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                                .putExtra(FloatingTimerService.EXTRA_GROUP, group)
+                            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                            visible = true
+                            updateVisibilityButtonText()
+                        }
+                    }
+                    override fun updateDrawState(ds: android.text.TextPaint) { ds.isUnderlineText = false }
+                }, 0, 4, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                labels.setSpan(object : android.text.style.ClickableSpan() {
+                    override fun onClick(widget: View) {
+                        if (visible) {
+                            val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
+                                .setAction(FloatingTimerService.ACTION_HIDE)
+                                .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                                .putExtra(FloatingTimerService.EXTRA_GROUP, group)
+                            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                            visible = false
+                            updateVisibilityButtonText()
+                        }
+                    }
+                    override fun updateDrawState(ds: android.text.TextPaint) { ds.isUnderlineText = false }
+                }, 4, 8, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 visibilityButton.text = labels
+                visibilityButton.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+                visibilityButton.highlightColor = Color.TRANSPARENT
             }
-            visibilityButton = compactButton("显隐本组\n显示隐藏") {
-                val intent = android.content.Intent(this, FloatingTimerService::class.java)
-                    .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
-                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                    .putExtra(FloatingTimerService.EXTRA_GROUP, group)
-                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-                visible = !visible
-                updateVisibilityButtonText()
-            }
+            visibilityButton = compactButton("显示本组隐藏本组") { }
             updateVisibilityButtonText()
             firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginEnd = dp(4)
