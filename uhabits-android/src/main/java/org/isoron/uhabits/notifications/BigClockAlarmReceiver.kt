@@ -119,13 +119,14 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
 
         /** Shared completion handler: safe from page, full-screen, widget and alarm paths. */
         fun checkCountdown(context: Context, group: Int, rescheduleIfPending: Boolean = false) {
+            org.isoron.uhabits.notifications.BigClockTimebase.migrateLegacyAnchors(context)
             val index = group.coerceIn(0, 2)
             val suffix = index + 1
             val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
             if (!prefs.getBoolean("down_running_" + suffix, false)) return
             val base = prefs.getLong("down_base_" + suffix, prefs.getLong("down_duration_" + suffix, 0L))
             val anchor = prefs.getLong("down_anchor_" + suffix, 0L)
-            val elapsed = (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L)
+            val elapsed = (System.currentTimeMillis() - anchor).coerceAtLeast(0L)
             val remaining = base - elapsed
             if (remaining > 0L) {
                 if (rescheduleIfPending) schedule(context, index, remaining)
