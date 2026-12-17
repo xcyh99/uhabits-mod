@@ -382,9 +382,11 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     setStroke(dp(if (sourceSelected) 2 else 1),
                         if (sourceSelected) 0xFF2878D0.toInt() else if (visibleState) green else neutralStroke)
                 }
-                visibilityButton.backgroundTintList = if (visibleState)
-                    android.content.res.ColorStateList.valueOf(green) else null
-                visibilityButton.setTextColor(if (visibleState) Color.WHITE else primary())
+                val defaultButtonTint = StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent)
+                visibilityButton.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    if (visibleState) green else defaultButtonTint
+                )
+                visibilityButton.setTextColor(Color.WHITE)
             }
             visibilityButton = button(if (visibleState) "隐藏" else "显示") {
                 sendService(if (visibleState) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW, id)

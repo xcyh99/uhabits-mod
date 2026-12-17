@@ -12,8 +12,8 @@ import java.io.File
 object ComboWidgetTrace {
     private const val TAG = "ComboWidgetTrace"
     private const val FILE_NAME = "combo_widget_trace.log"
-    private const val MAX_BYTES = 128 * 1024
-    private const val KEEP_BYTES = 64 * 1024
+    private const val MAX_ENTRIES = 300
+    private const val MAX_ENTRY_CHARS = 3500
     private const val PREFS_NAME = "diagnostic_trace_settings"
     private const val KEY_ENABLED = "recording_enabled"
     private val lock = Any()
@@ -33,15 +33,18 @@ object ComboWidgetTrace {
         try {
             synchronized(lock) {
                 val file = File(context.applicationContext.filesDir, FILE_NAME)
-                if (file.exists() && file.length() > MAX_BYTES) {
-                    val tail = file.readBytes().takeLast(KEEP_BYTES).toByteArray()
-                    file.writeBytes(tail)
-                }
-                file.appendText("${System.currentTimeMillis()} ${Thread.currentThread().name} $message\n")
+                val safeMessage = message.replace('\\n', ' ').replace('\\r', ' ').take(MAX_ENTRY_CHARS)
+                val entry = "${System.currentTimeMillis()} ${Thread.currentThread().name} $safeMessage"
+                val previous = if (file.exists()) file.readLines().takeLast(MAX_ENTRIES - 1) else emptyList()
+                file.writeText((previous + entry).joinToString(separator = "\\n", postfix = "\\n"))
             }
         } catch (e: Exception) {
             Log.w(TAG, "Unable to persist diagnostic trace", e)
         }
+    }
+
+    fun logError(context: Context, source: String, error: Throwable) {
+        log(context, "ERROR source=$source exception=${error.stackTraceToString()}")
     }
 
     fun read(context: Context): String {

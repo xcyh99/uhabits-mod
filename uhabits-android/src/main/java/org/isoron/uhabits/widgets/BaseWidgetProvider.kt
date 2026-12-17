@@ -133,6 +133,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
 
             updateAppWidget(manager, widget)
         } catch (e: RuntimeException) {
+            ComboWidgetTrace.logError(context, "${javaClass.simpleName} widgetId=$widgetId", e)
             drawErrorWidget(context, manager, widgetId, e)
             e.printStackTrace()
         }

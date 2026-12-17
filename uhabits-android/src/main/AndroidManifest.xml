@@ -655,6 +655,10 @@
                 android:value="用户主动开启的屏幕涂鸦悬浮层" />
         </service>
 
+        <activity
+            android:name="org.isoron.uhabits.activities.settings.DesktopWidgetMaintenanceActivity"
+            android:exported="false"
+            android:label="桌面组件维护" />
     </application>
 
 </manifest>
