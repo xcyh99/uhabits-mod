@@ -112,6 +112,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        org.isoron.uhabits.notifications.BigClockTimebase.migrateLegacyAnchors(this)
         window.setFlags(
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -895,14 +896,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun elapsed(): Long {
         val base = state.getLong(key("base"), 0L)
         val extra = if (state.getBoolean(key("running"), false))
-            (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
+            (System.currentTimeMillis() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
         return (base + extra).coerceAtLeast(0L)
     }
 
     private fun remainingRaw(): Long {
         val base = state.getLong(key("base"), state.getLong(key("duration"), 0L))
         val extra = if (state.getBoolean(key("running"), false))
-            (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
+            (System.currentTimeMillis() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0L) else 0L
         return base - extra
     }
 
@@ -920,7 +921,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun startAnchorForTimePoint(field: String): Long {
         val timestamp = state.getLong(key(field), 0L)
         val delay = if (field == "start_at") (timestamp - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
-        return SystemClock.elapsedRealtime() + delay
+        return System.currentTimeMillis() + delay
     }
 
     private fun calculateFromTimePoint(field: String): Long {
@@ -946,7 +947,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val resetZero = state.getBoolean(key("reset_zero"), false)
             val resumedBase = if (resetZero) 0L else if (base == 0L) calculateFromTimePoint("start_at") else base
             state.edit().putLong(key("base"), resumedBase)
-                .putLong(key("anchor"), if (resetZero) SystemClock.elapsedRealtime() else startAnchorForTimePoint("start_at"))
+                .putLong(key("anchor"), if (resetZero) System.currentTimeMillis() else startAnchorForTimePoint("start_at"))
                 .putBoolean(key("reset_zero"), false)
                 .putBoolean(key("running"), true).apply()
         } else {
@@ -971,7 +972,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
                 return
             }
             state.edit().putLong(key("base"), base)
-                .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putLong(key("anchor"), System.currentTimeMillis())
                 .putBoolean(key("running"), true).apply()
         }
         syncTimer()
@@ -981,14 +982,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         if (mode == "up") {
             // Reset elapsed display to zero while preserving the original start_at.
             state.edit().putLong(key("base"), 0L)
-                .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putLong(key("anchor"), System.currentTimeMillis())
                 .putBoolean(key("reset_zero"), true)
                 .putBoolean(key("running"), false).apply()
         } else if (mode == "down") {
             // Restore the original configured duration; keep target_at for Calibrate.
             val originalDuration = state.getLong(key("duration"), state.getLong(key("base"), 0L))
             state.edit().putLong(key("base"), originalDuration)
-                .putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putLong(key("anchor"), System.currentTimeMillis())
                 .putLong(key("alert_token"), Long.MIN_VALUE)
                 .putBoolean(key("running"), false).apply()
         }
@@ -1061,7 +1062,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Smart adaptation is evaluated independently for each displayed segment.
         // Auto mode uses observed cadence; manual modes override all three trackers.
         val stabilityStrategy = state.getInt(KEY_SMART_ADAPT_STRATEGY, 0)
-        val stabilityNow = SystemClock.elapsedRealtime()
+        val stabilityNow = System.currentTimeMillis()
         smartFirstDigits.stableDynamicLayoutOverride = digitStabilityTrackers[0].update(
             smartFirstDigits.numberTextOverride.orEmpty(), stabilityNow, stabilityStrategy
         )
