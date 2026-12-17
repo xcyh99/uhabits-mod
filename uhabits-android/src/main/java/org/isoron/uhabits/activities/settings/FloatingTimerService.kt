@@ -438,9 +438,10 @@ class FloatingTimerService : Service() {
             val minutePart = (total % 3600L) / 60L
             val secondPart = total % 60L
             val hourStyle = big.getInt("hour_display_floating", 1).coerceIn(0, 2)
+            val hourText = if (hourStyle == 0) String.format(Locale.getDefault(), "%02d", hours) else hours.toString()
             val digits = if (hours > 0L) {
-                if (hideSeconds) String.format(Locale.getDefault(), "%d:%02d", hours, minutePart)
-                else String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutePart, secondPart)
+                if (hideSeconds) String.format(Locale.getDefault(), "%s:%02d", hourText, minutePart)
+                else String.format(Locale.getDefault(), "%s:%02d:%02d", hourText, minutePart, secondPart)
             } else {
                 val prefix = when (hourStyle) { 0 -> "00:"; 1 -> "0:"; else -> "" }
                 prefix + if (hideSeconds) String.format(Locale.getDefault(), "%02d", minutePart)
