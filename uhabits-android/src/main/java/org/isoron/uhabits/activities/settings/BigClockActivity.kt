@@ -1390,7 +1390,7 @@ class BigClockActivity : AppCompatActivity() {
         val minutes = (total % 3600L) / 60L
         val seconds = total % 60L
         val style = state.getInt("hour_display_detail", 1).coerceIn(0, 2)
-        val pattern = if (hours > 0L) "%d:%02d:%02d" else when (style) {
+        val pattern = if (hours > 0L) { if (style == 0) "%02d:%02d:%02d" else "%d:%02d:%02d" } else when (style) {
             0 -> "00:%02d:%02d"
             1 -> "0:%02d:%02d"
             else -> "%02d:%02d"
