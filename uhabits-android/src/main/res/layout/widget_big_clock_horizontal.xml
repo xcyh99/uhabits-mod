@@ -211,6 +211,10 @@
             android:includeFontPadding="false"
             android:textColor="#FFFFFFFF"
             android:textSize="80sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="80sp"
+            android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
             android:maxLines="1"
             android:visibility="gone" />
