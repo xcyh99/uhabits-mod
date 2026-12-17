@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibratorManager
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
@@ -34,15 +35,45 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
         fun vibrateNow(context: Context, durationMs: Int, amplitude: Int) {
             if (durationMs <= 0) return
             try {
-                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                if (!vibrator.hasVibrator()) return
-                if (Build.VERSION.SDK_INT >= 26) {
-                    vibrator.vibrate(VibrationEffect.createOneShot(
-                        durationMs.coerceIn(100, 5000).toLong(), amplitude.coerceIn(1, 255)
-                    ))
+                val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+                    context.getSystemService(android.os.VibratorManager::class.java).defaultVibrator
                 } else {
                     @Suppress("DEPRECATION")
-                    vibrator.vibrate(durationMs.coerceIn(100, 5000).toLong())
+                    context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                }
+                if (!vibrator.hasVibrator()) return
+                val duration = durationMs.coerceIn(100, 5000).toLong()
+                val strength = amplitude.coerceIn(1, 255)
+                if (Build.VERSION.SDK_INT >= 26) {
+                    if (vibrator.hasAmplitudeControl()) {
+                        vibrator.vibrate(VibrationEffect.createOneShot(duration, strength))
+                    } else {
+                        // Devices without amplitude control still get real intensity steps:
+                        // vary the on/off duty cycle while keeping the selected total duration.
+                        val onDuration = (8L + strength * 72L / 255L).coerceIn(8L, 80L)
+                        val offDuration = 100L - onDuration
+                        val timings = mutableListOf<Long>()
+                        val amplitudes = mutableListOf<Int>()
+                        var remaining = duration
+                        while (remaining > 0L) {
+                            val pulse = minOf(onDuration, remaining)
+                            timings.add(pulse)
+                            amplitudes.add(VibrationEffect.DEFAULT_AMPLITUDE)
+                            remaining -= pulse
+                            if (remaining > 0L) {
+                                val gap = minOf(offDuration, remaining)
+                                timings.add(gap)
+                                amplitudes.add(0)
+                                remaining -= gap
+                            }
+                        }
+                        vibrator.vibrate(VibrationEffect.createWaveform(
+                            timings.toLongArray(), amplitudes.toIntArray(), -1
+                        ))
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(duration)
                 }
             } catch (_: Exception) {}
         }
