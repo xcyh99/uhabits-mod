@@ -1077,9 +1077,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondDigits.text = selectedPart(1)
         smartFirstDigits.numberTextOverride = firstDigits.text?.toString().orEmpty()
         smartSecondDigits.numberTextOverride = secondDigits.text?.toString().orEmpty()
-        val fullscreenPaused = mode != "clock" && !state.getBoolean(key("running"), false) && !overrun
-        val pauseSymbol = state.getString("pause_symbol_fullscreen", "") ?: ""
-        seconds.text = withPauseGlyph(selectedPart(2) + if (fullscreenPaused) pauseSymbol else "")
+        // Full-screen pause/resume is represented by its existing center control; do not append a pause glyph.
+        seconds.text = selectedPart(2)
         smartSeconds.numberTextOverride = seconds.text?.toString().orEmpty()
 
         // Smart adaptation is evaluated independently for each displayed segment.
@@ -1121,9 +1120,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val targetAt = state.getLong("down_target_at_${group + 1}", 0L)
         val completionToken = if (targetAt > 0L) targetAt
             else state.getLong("down_anchor_${group + 1}", 0L)
-        // Reuse the user's full-screen custom pause symbol in the overrun marker slot
-        // at the second row's top-left corner.
-        val statusSymbol = if (mode == "down" && overrun && afterZeroMode == 1) pauseSymbol else ""
+        // Keep the original overtime plus marker; it is independent of pause-symbol settings.
+        val statusSymbol = if (mode == "down" && overrun && afterZeroMode == 1) "+" else ""
         statusIndicator.text = statusSymbol
         statusIndicator.setTextSize(
             android.util.TypedValue.COMPLEX_UNIT_SP,
