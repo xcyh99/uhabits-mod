@@ -26,6 +26,7 @@ import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.core.ui.callbacks.OnColorPickedCallback
 import org.isoron.uhabits.notifications.BigClockAlarmReceiver
+import org.isoron.uhabits.notifications.BigClockCountdownTime
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import java.util.Locale
 import java.util.TimeZone
@@ -1169,6 +1170,7 @@ class BigClockActivity : AppCompatActivity() {
         val running = state.getBoolean(key("running"), false)
         val base = calculateFromTimePoint(field, timestamp)
         state.edit().putLong(key("base"), base).putLong(key("anchor"), if (down) SystemClock.elapsedRealtime() else startAnchorForTimePoint(field))
+            .putLong(key("wall_anchor"), if (down) System.currentTimeMillis() else 0L)
             .putBoolean(key("running"), running && (!down || base > 0L))
             .putLong(key("alert_token"), Long.MIN_VALUE)
             .putBoolean(key("reset_zero"), false)
@@ -1206,6 +1208,7 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun remainingRaw(): Long {
+        if (mode == "down") return BigClockCountdownTime.remainingMillis(state, group)
         val base = state.getLong(key("base"), state.getLong(key("duration"), 0L))
         return base - if (state.getBoolean(key("running"), false)) (SystemClock.elapsedRealtime() - state.getLong(key("anchor"), 0L)).coerceAtLeast(0) else 0L
     }
@@ -1216,9 +1219,8 @@ class BigClockActivity : AppCompatActivity() {
         for (index in 0..2) {
             val suffix = index + 1
             if (state.getBoolean("down_running_" + suffix, false)) {
-                val base = state.getLong("down_base_" + suffix, state.getLong("down_duration_" + suffix, 0L))
-                val elapsed = (SystemClock.elapsedRealtime() - state.getLong("down_anchor_" + suffix, 0L)).coerceAtLeast(0L)
-                BigClockAlarmReceiver.schedule(this, index, base - elapsed)
+                val remaining = BigClockCountdownTime.remainingMillis(state, index)
+                BigClockAlarmReceiver.schedule(this, index, remaining)
             } else {
                 BigClockAlarmReceiver.cancel(this, index)
             }
@@ -1276,7 +1278,9 @@ class BigClockActivity : AppCompatActivity() {
                 Toast.makeText(this, "目标时间已到或已过，请重新选择或校准", Toast.LENGTH_SHORT).show()
                 return
             }
-            state.edit().putLong(key("anchor"), SystemClock.elapsedRealtime()).putBoolean(key("running"), true).apply()
+            state.edit().putLong(key("anchor"), SystemClock.elapsedRealtime())
+                .putLong(key("wall_anchor"), System.currentTimeMillis())
+                .putBoolean(key("running"), true).apply()
         }
         sync()
         rebuildEditor()
