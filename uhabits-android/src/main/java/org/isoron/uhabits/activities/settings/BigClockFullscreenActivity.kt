@@ -85,6 +85,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var thirdUnitLabel: TextView
     private lateinit var pauseIndicatorTop: TextView
     private lateinit var pauseIndicatorBottom: TextView
+    private lateinit var statusIndicator: TextView
     private lateinit var seconds: FullscreenDigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
@@ -387,6 +388,16 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         pauseIndicatorTop = pauseTriangle("▲")
         pauseIndicatorBottom = pauseTriangle("▼")
+        statusIndicator = TextView(this).apply {
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            maxLines = 1
+            setPadding(0, 0, 0, 0)
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            visibility = View.GONE
+        }
         firstDigits = digitRow()
         secondDigits = digitRow()
         // Smart rows directly reuse the same DaysSinceLastCheckinView renderer
@@ -421,6 +432,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
+        // Status glyph shares the unit-watermark layer and is pinned to the second row's
+        // lower-left corner without affecting digit measurement or row layout.
+        secondRowContainer.addView(
+            statusIndicator,
+            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply {
+                leftMargin = 0
+                bottomMargin = 0
+            }
+        )
         secondRowContainer.addView(
             pauseIndicatorBottom,
             FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
@@ -1092,6 +1112,30 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         stylePauseMarker(pauseIndicatorTop, KEY_PAUSE_TOP_VISIBLE, KEY_PAUSE_TOP_SYMBOL, KEY_PAUSE_TOP_SIZE, KEY_PAUSE_TOP_COLOR, KEY_PAUSE_TOP_OPACITY, KEY_PAUSE_TOP_OFFSET, "▲", 0xFFF59E0B.toInt(), 0)
         stylePauseMarker(pauseIndicatorBottom, KEY_PAUSE_BOTTOM_VISIBLE, KEY_PAUSE_BOTTOM_SYMBOL, KEY_PAUSE_BOTTOM_SIZE, KEY_PAUSE_BOTTOM_COLOR, KEY_PAUSE_BOTTOM_OPACITY, KEY_PAUSE_BOTTOM_OFFSET, "▼", 0xFFF59E0B.toInt(), 0)
+
+        val displayMode = state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0).coerceIn(0, 2)
+        val afterZeroMode = state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0)
+        val targetAt = state.getLong("down_target_at_${group + 1}", 0L)
+        val completionToken = if (targetAt > 0L) targetAt
+            else state.getLong("down_anchor_${group + 1}", 0L)
+        val completed = mode == "down" && !timerRunning && afterZeroMode == 0 &&
+            state.getLong("down_base_${group + 1}", 0L) <= 0L &&
+            completionToken > 0L &&
+            state.getLong("down_alert_token_${group + 1}", Long.MIN_VALUE) == completionToken
+        val statusSymbol = when {
+            mode != "down" -> ""
+            overrun && afterZeroMode == 1 -> "+"
+            displayMode != 0 && completed -> "✓"
+            else -> ""
+        }
+        statusIndicator.text = statusSymbol
+        statusIndicator.setTextSize(
+            android.util.TypedValue.COMPLEX_UNIT_PX,
+            secondUnitLabel.textSize
+        )
+        statusIndicator.setTextColor(secondUnitLabel.currentTextColor)
+        statusIndicator.visibility = if (statusSymbol.isNotEmpty()) View.VISIBLE else View.GONE
+
         // "00" is a valid displayed value; hide only a genuinely absent segment.
         val hasThird = !seconds.text.isNullOrEmpty()
         val smartMode = state.getBoolean(KEY_SMART_ADAPT, true)
