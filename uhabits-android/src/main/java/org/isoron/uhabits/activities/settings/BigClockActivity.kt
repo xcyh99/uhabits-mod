@@ -335,7 +335,8 @@ class BigClockActivity : AppCompatActivity() {
                 render()
                 BigClockWidgetProvider.updateAll(this@BigClockActivity)
             }
-            val afterZeroLabels = android.text.SpannableString("归零停止   继续运行")
+            // Keep the two four-character actions adjacent and color each complete label.
+            val afterZeroLabels = android.text.SpannableString("归零停止继续运行")
             afterZeroLabels.setSpan(
                 android.text.style.ForegroundColorSpan(if (afterZero == 0) activeModeColor else inactiveModeColor),
                 0, 4, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
