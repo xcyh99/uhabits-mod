@@ -240,7 +240,6 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         val pauseTargets = listOf(
             Triple("桌面", "pause_symbol_widget", "pause_symbol_sync_widget"),
             Triple("详情", "pause_symbol_detail", "pause_symbol_sync_detail"),
-            Triple("全屏", "pause_symbol_fullscreen", "pause_symbol_sync_fullscreen"),
             Triple("悬浮", "pause_symbol_floating", "pause_symbol_sync_floating")
         )
         val pauseInputs = mutableListOf<android.widget.EditText>()
