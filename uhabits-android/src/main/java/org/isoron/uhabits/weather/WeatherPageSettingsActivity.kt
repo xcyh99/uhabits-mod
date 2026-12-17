@@ -796,7 +796,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
 
 
 
-        // Three offline weather icon sets: original, Open-Meteo, and Material Weather.
+        // Two offline weather icon sets: original Emoji and Hill and Glen.
         val weatherIconLibraryCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -813,7 +813,7 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
         })
         weatherIconLibraryCard.addView(TextView(this).apply {
-            text = "三套图标任选其一。桌面组件、天气详情、七天与24小时预报共用同一选择。"
+            text = "两套图标任选其一。桌面组件、天气详情、七天与24小时预报共用同一选择。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(4), 0, dp(8))
@@ -879,8 +879,6 @@ class WeatherPageSettingsActivity : AppCompatActivity() {
             "保持增加新图标库之前的原始表情符号显示，可随时切回。")
         addIconLibraryOption(WeatherIconRenderer.LIB_HILL_AND_GLEN, "Hill and Glen",
             "48 个统一风格图标，含昼夜、轻中强雨雪；透明背景，CC BY 4.0。")
-        addIconLibraryOption(WeatherIconRenderer.LIB_CHINA_CODES, "中国天气代码图标",
-            "对应中国天气分类，含雨雪强度等级；深色主题自动使用浅色线条，MIT。")
         root.addView(weatherIconLibraryCard, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         })
