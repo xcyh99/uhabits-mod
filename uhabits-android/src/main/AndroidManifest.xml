@@ -229,6 +229,10 @@
             android:exported="false"
             android:label="参数中心" />
         <activity
+            android:name="org.isoron.uhabits.activities.settings.ComboWidgetTraceActivity"
+            android:exported="false"
+            android:label="整段日志" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.DayCountWidgetSettingsActivity"
             android:exported="false"
             android:label="天数组件设置" />
