@@ -49,7 +49,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             textSize = 18f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(8), 0, dp(6))
+            setPadding(0, dp(4), 0, dp(3))
         })
         root.addView(TextView(this).apply {
             text = "这里只调整桌面大字钟组件的外观，不影响大字钟详细页面。修改后自动应用到已添加的组件。"
@@ -74,7 +74,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         fun displayActionLabel(action: Int) = displayActions[action.coerceIn(0, 2)]
         fun addDisplayActionRow(label: String, key: String, defaultAction: Int) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(2), 0, dp(2)) }
-            row.addView(TextView(this).apply { text = label; textSize = 14f; setTextColor(primary) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            row.addView(TextView(this).apply { text = label; textSize = 13f; setTextColor(primary) }, LinearLayout.LayoutParams(0, dp(36), 1f))
             val actionButton = Button(this).apply {
                 text = displayActionLabel(state.getInt(key, defaultAction))
                 textSize = 12f; isAllCaps = false; minHeight = dp(32)
@@ -90,7 +90,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                         }.setNegativeButton("取消", null).show()
                 }
             }
-            row.addView(actionButton, LinearLayout.LayoutParams(dp(150), dp(42)))
+            row.addView(actionButton, LinearLayout.LayoutParams(dp(150), dp(36)))
             root.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
         addDisplayActionRow("数字显示区域", BigClockWidgetProvider.KEY_DISPLAY_NUMBER_ACTION, BigClockWidgetProvider.DISPLAY_ACTION_DETAIL)
@@ -104,7 +104,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         sectionDivider()
         root.addView(TextView(this).apply {
             text = "显示联动"
-            textSize = 16f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(4), 0, dp(4))
@@ -143,7 +143,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         sectionDivider()
         root.addView(TextView(this).apply {
             text = "选中边框颜色"
-            textSize = 16f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(8), 0, dp(4))
@@ -195,8 +195,8 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                     setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
                 }
             }
-            row.addView(nameView, LinearLayout.LayoutParams(0, dp(38), 1f))
-            row.addView(codeView, LinearLayout.LayoutParams(-2, dp(38)).apply {
+            row.addView(nameView, LinearLayout.LayoutParams(0, dp(32), 1f))
+            row.addView(codeView, LinearLayout.LayoutParams(-2, dp(32)).apply {
                 marginEnd = dp(10)
             })
             row.addView(swatch, LinearLayout.LayoutParams(dp(26), dp(26)))
@@ -236,7 +236,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         sectionDivider()
         root.addView(TextView(this).apply {
             text = "选中边框宽度"
-            textSize = 16f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(6), 0, dp(2))
@@ -292,7 +292,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         sectionDivider()
         root.addView(TextView(this).apply {
             text = "九组时间文字颜色"
-            textSize = 16f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(0, dp(8), 0, dp(2))
@@ -323,7 +323,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 isClickable = true
                 isFocusable = true
-                setPadding(dp(12), dp(5), dp(12), dp(5))
+                setPadding(dp(8), dp(3), dp(8), dp(3))
                 background = android.util.TypedValue().let {
                     theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
                     getDrawable(it.resourceId)
@@ -331,7 +331,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
             }
             val nameView = TextView(this).apply {
                 text = name
-                textSize = 14f
+                textSize = 13f
                 setTextColor(primary)
             }
             val codeView = TextView(this).apply {
@@ -347,8 +347,8 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
                     setStroke(dp(1), if (dark) Color.LTGRAY else Color.GRAY)
                 }
             }
-            row.addView(nameView, LinearLayout.LayoutParams(0, dp(38), 1f))
-            row.addView(codeView, LinearLayout.LayoutParams(-2, dp(38)).apply {
+            row.addView(nameView, LinearLayout.LayoutParams(0, dp(32), 1f))
+            row.addView(codeView, LinearLayout.LayoutParams(-2, dp(32)).apply {
                 marginEnd = dp(10)
             })
             row.addView(swatch, LinearLayout.LayoutParams(dp(26), dp(26)))
@@ -398,7 +398,7 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         sectionDivider()
         root.addView(TextView(this).apply {
             text = "背景颜色"
-            textSize = 16f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
         })
@@ -419,10 +419,10 @@ class BigClockWidgetSettingsActivity : AppCompatActivity() {
         sectionDivider()
         root.addView(TextView(this).apply {
             text = "背景透明度"
-            textSize = 16f
+            textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
-            setPadding(0, dp(10), 0, dp(2))
+            setPadding(0, dp(6), 0, dp(2))
         })
         val label = TextView(this).apply {
             textSize = 13f
