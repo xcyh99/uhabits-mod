@@ -36,6 +36,7 @@ on:
       - 117.39-bigclock-widget-fixes
       - 117.40-bigclock-overtime-pause-fix
       - 117.41-widget-hour-watermark-plus
+      - 117.42-bigclock-hour-display-settings
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
@@ -512,6 +513,7 @@ jobs:
             117.38-bigclock-layout-and-overtime) OUTPUT_NAME="ShiziHabits-117.38.apk" ;;
             117.40-bigclock-overtime-pause-fix) OUTPUT_NAME="ShiziHabits-117.40.apk" ;;
             117.41-widget-hour-watermark-plus) OUTPUT_NAME="ShiziHabits-117.41.apk" ;;
+            117.42-bigclock-hour-display-settings) OUTPUT_NAME="ShiziHabits-117.42.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
