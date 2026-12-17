@@ -410,11 +410,12 @@ class FloatingTimerService : Service() {
         val afterZeroMode = big.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0)
         val overrun = down && raw < 0L && afterZeroMode == 1
         val ms = if (overrun) -raw else raw.coerceAtLeast(0L)
-        val total = ms / 1000L
+        // Round overtime upward so the first second after zero reads 1+.
+        val total = if (overrun) (ms + 999L) / 1000L else ms / 1000L
         val hideSeconds = multi.getBoolean("global_hide_seconds", false)
         val mark = when {
             overrun -> "+"
-            !running -> "‖"
+            !running -> "×"
             else -> ""
         }
         val textColor = if (multi.getBoolean("global_follow_big_clock_color", false))
@@ -443,13 +444,13 @@ class FloatingTimerService : Service() {
             digits + mark
         }
         val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
-        window.view.text = withPauseGlyph(SpannableString(displayText).apply {
+        window.view.text = SpannableString(displayText).apply {
             for (index in displayText.indices) {
                 if (displayText[index] == ':') {
                     setSpan(ColonSpacingSpan(colonSpacing), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
-        })
+        }
         window.view.textSize = fontSize.toFloat()
         window.view.letterSpacing = spacing / 100f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
