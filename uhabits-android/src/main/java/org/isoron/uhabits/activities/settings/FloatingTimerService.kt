@@ -464,6 +464,11 @@ class FloatingTimerService : Service() {
                     displayText.length,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
+                if (!big.getBoolean("pause_symbol_follow_floating", true)) {
+                    val symbolSize = big.getInt("pause_symbol_size_floating", fontSize).coerceIn(1, 200)
+                    setSpan(RelativeSizeSpan(symbolSize.toFloat() / fontSize.coerceAtLeast(1).toFloat()),
+                        displayText.length - mark.length, displayText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
         }
         window.view.textSize = fontSize.toFloat()
