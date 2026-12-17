@@ -411,15 +411,9 @@ class FloatingTimerService : Service() {
         val overrun = down && raw < 0L && afterZeroMode == 1
         val ms = if (overrun) -raw else raw.coerceAtLeast(0L)
         val total = ms / 1000L
-        val targetAt = big.getLong("down_target_at_" + group, 0L)
-        val completionToken = if (targetAt > 0L) targetAt else anchor
-        val completed = down && !running && afterZeroMode == 0 && base <= 0L &&
-            completionToken > 0L &&
-            big.getLong("down_alert_token_" + group, Long.MIN_VALUE) == completionToken
         val mark = when {
             overrun -> "+"
-            completed -> "✓"
-            !running -> "▷"
+            !running -> "Ⅱ"
             else -> ""
         }
         val textColor = if (multi.getBoolean("global_follow_big_clock_color", false))
