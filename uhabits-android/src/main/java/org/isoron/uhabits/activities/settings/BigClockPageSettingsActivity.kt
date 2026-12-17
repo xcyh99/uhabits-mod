@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.notifications.BigClockAlarmReceiver
+import org.isoron.uhabits.widgets.BigClockWidgetProvider
 
 /** Settings for the Big Clock detail page and its shared countdown behavior. */
 class BigClockPageSettingsActivity : AppCompatActivity() {
@@ -108,6 +109,9 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                     state.edit().putInt(key, position.coerceIn(0, 2)).apply()
+                    if (key == "hour_display_widget") {
+                        BigClockWidgetProvider.updateAll(this@BigClockPageSettingsActivity)
+                    }
                 }
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
