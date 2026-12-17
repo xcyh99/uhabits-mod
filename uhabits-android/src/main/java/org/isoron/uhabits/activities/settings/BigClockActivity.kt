@@ -314,7 +314,7 @@ class BigClockActivity : AppCompatActivity() {
                     override fun onClick(widget: View) {
                         if (visible) {
                             val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
-                                .setAction(FloatingTimerService.ACTION_HIDE)
+                                .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
                                 .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                                 .putExtra(FloatingTimerService.EXTRA_GROUP, group)
                             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
