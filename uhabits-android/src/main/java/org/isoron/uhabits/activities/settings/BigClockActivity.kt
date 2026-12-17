@@ -1213,6 +1213,18 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun remaining(): Long = remainingRaw().coerceAtLeast(0L)
 
+    private fun countdownCompleted(): Boolean {
+        val suffix = group + 1
+        val targetAt = state.getLong("down_target_at_" + suffix, 0L)
+        val anchor = state.getLong("down_anchor_" + suffix, 0L)
+        val token = if (targetAt > 0L) targetAt else anchor
+        return state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0) == 0 &&
+            !state.getBoolean("down_running_" + suffix, false) &&
+            state.getLong("down_base_" + suffix, 0L) <= 0L &&
+            token > 0L &&
+            state.getLong("down_alert_token_" + suffix, Long.MIN_VALUE) == token
+    }
+
     private fun syncCountdownAlarms() {
         for (index in 0..2) {
             val suffix = index + 1
@@ -1326,15 +1338,24 @@ class BigClockActivity : AppCompatActivity() {
                 details.text = state.getString(key("city_name"), "本地时间") ?: "本地时间"
             }
             "up" -> {
-                value.text = format(elapsed())
-                details.text = if (state.getBoolean(key("running"), false)) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
+                val running = state.getBoolean(key("running"), false)
+                value.text = format(elapsed()) + if (running) "" else "▷"
+                details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
                 BigClockAlarmReceiver.checkCountdown(this, group)
                 val raw = remainingRaw()
-                val overrun = raw < 0L
-                val ms = if (overrun) -raw else raw
-                value.text = (if (overrun) "+" else "") + format(ms)
+                val overrun = raw < 0L &&
+                    state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0) == 1
+                val ms = if (overrun) -raw else raw.coerceAtLeast(0L)
+                val running = state.getBoolean(key("running"), false)
+                val symbol = when {
+                    overrun -> "+"
+                    countdownCompleted() -> "✓"
+                    !running -> "▷"
+                    else -> ""
+                }
+                value.text = format(ms) + symbol
                 details.text = when {
                     overrun -> "第${group + 1}组 · 已超时"
                     state.getBoolean(key("running"), false) -> "第${group + 1}组 · 倒计时中"
