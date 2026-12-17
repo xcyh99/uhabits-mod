@@ -58,6 +58,11 @@ class BigClockWidgetProvider : AppWidgetProvider() {
         updateWidget(context, manager, appWidgetId)
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        appWidgetIds.forEach { scheduleFormatRefresh(context, it, null) }
+        super.onDeleted(context, appWidgetIds)
+    }
+
     companion object {
         private const val ACTION_MODE = "org.isoron.uhabits.BIG_CLOCK_WIDGET_MODE"
         private const val ACTION_GROUP = "org.isoron.uhabits.BIG_CLOCK_WIDGET_GROUP"
@@ -116,7 +121,12 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             if (triggerAtMillis == null) {
                 alarm.cancel(pending)
             } else {
-                alarm.set(AlarmManager.RTC, triggerAtMillis.coerceAtLeast(System.currentTimeMillis() + 1000L), pending)
+                val trigger = triggerAtMillis.coerceAtLeast(System.currentTimeMillis() + 1000L)
+                try {
+                    alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+                } catch (_: SecurityException) {
+                    alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+                }
             }
         }
 

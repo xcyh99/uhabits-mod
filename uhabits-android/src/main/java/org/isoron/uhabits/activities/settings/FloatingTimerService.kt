@@ -430,14 +430,13 @@ class FloatingTimerService : Service() {
         val displayText = if (isClock) {
             val zone = big.getString("clock_city_zone_${group}", TimeZone.getDefault().id) ?: TimeZone.getDefault().id
             val date = Date()
-            val calendar = java.util.Calendar.getInstance(TimeZone.getTimeZone(zone)).apply { time = date }
             val pattern = if (hideSeconds) "HH:mm" else "HH:mm:ss"
             SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(date)
         } else {
             val hours = total / 3600L
             val minutes = total / 60L
             val digits = if (hideSeconds) {
-                String.format(Locale.getDefault(), "%02d:%02d", hours, minutes)
+                String.format(Locale.getDefault(), "%02d:%02d", hours, (total % 3600L) / 60L)
             } else {
                 String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
             }
