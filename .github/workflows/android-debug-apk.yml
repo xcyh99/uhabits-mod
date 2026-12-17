@@ -189,6 +189,7 @@ on:
       - 117.32-bigclock-widget-millisecond-sync
       - 117.33-bigclock-status-symbols
       - 117.34-bigclock-status-symbols
+      - 117.35-bigclock-display-controls
       - 117.10.1-counter-vibration-ui-fixes
       - feature/custom-colors
       - fix/import-redundant-resort
@@ -499,6 +500,7 @@ jobs:
             117.32-bigclock-widget-millisecond-sync) OUTPUT_NAME="ShiziHabits-117.32.apk" ;;
             117.33-bigclock-status-symbols) OUTPUT_NAME="ShiziHabits-117.33.apk" ;;
             117.34-bigclock-status-symbols) OUTPUT_NAME="ShiziHabits-117.34.apk" ;;
+            117.35-bigclock-display-controls) OUTPUT_NAME="ShiziHabits-117.35.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
