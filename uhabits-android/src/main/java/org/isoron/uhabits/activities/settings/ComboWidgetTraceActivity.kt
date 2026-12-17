@@ -27,7 +27,7 @@ import java.util.Locale
 /** Device-local diagnostic trace viewer and controls. */
 class ComboWidgetTraceActivity : AppCompatActivity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
-    private fun primary() = StyledResources(this).getColor(R.attr.contrast200)
+    private fun primary() = StyledResources(this).getColor(R.attr.contrast100)
     private fun secondary() = StyledResources(this).getColor(R.attr.contrast80)
 
     private lateinit var countLabel: TextView
@@ -41,7 +41,7 @@ class ComboWidgetTraceActivity : AppCompatActivity() {
         title = "整段日志"
 
         val background = StyledResources(this).getColor(R.attr.contrast0)
-        val cardBackground = StyledResources(this).getColor(R.attr.contrast10)
+        val cardBackground = StyledResources(this).getColor(R.attr.contrast20)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(24))
