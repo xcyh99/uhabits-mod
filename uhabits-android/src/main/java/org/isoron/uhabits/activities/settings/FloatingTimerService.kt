@@ -413,7 +413,7 @@ class FloatingTimerService : Service() {
         val total = ms / 1000L
         val mark = when {
             overrun -> "+"
-            !running -> "Ⅱ"
+            !running -> "❚❚"
             else -> ""
         }
         val textColor = if (multi.getBoolean("global_follow_big_clock_color", false))
@@ -428,8 +428,19 @@ class FloatingTimerService : Service() {
         val spacing = multi.getInt("global_letter_spacing", 0)
         val displayText = if (isClock) {
             val zone = big.getString("clock_city_zone_${group}", TimeZone.getDefault().id) ?: TimeZone.getDefault().id
-            SimpleDateFormat("HH:mm:ss", Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(Date())
-        } else String.format(Locale.getDefault(), "%02d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60) + mark
+            val date = Date()
+            val calendar = java.util.Calendar.getInstance(TimeZone.getTimeZone(zone)).apply { time = date }
+            val pattern = if (calendar.get(java.util.Calendar.HOUR_OF_DAY) == 0) "mm:ss" else "HH:mm:ss"
+            SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(date)
+        } else {
+            val hours = total / 3600L
+            val digits = if (hours == 0L) {
+                String.format(Locale.getDefault(), "%02d:%02d", (total % 3600L) / 60L, total % 60L)
+            } else {
+                String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
+            }
+            digits + mark
+        }
         val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
         window.view.text = SpannableString(displayText).apply {
             for (index in displayText.indices) {
