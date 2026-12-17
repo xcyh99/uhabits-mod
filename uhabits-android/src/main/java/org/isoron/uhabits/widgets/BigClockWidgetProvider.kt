@@ -206,7 +206,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             views: RemoteViews,
             millis: Long,
             paused: Boolean,
-            suffix: String = "‖",
+            suffix: String = "×",
             shrinkSuffix: Boolean = true
         ) {
             if (!paused) {
@@ -221,6 +221,21 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             if (shrinkSuffix) {
                 text.setSpan(
                     android.text.style.RelativeSizeSpan(0.55f),
+                    displayText.length,
+                    text.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            if (suffix == "×") {
+                // Scale the pause marker to the same advance width as the overtime '+'.
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = 88f
+                    typeface = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL)
+                }
+                val pauseWidth = paint.measureText("×").coerceAtLeast(1f)
+                val plusWidth = paint.measureText("+")
+                text.setSpan(
+                    android.text.style.ScaleXSpan(plusWidth / pauseWidth),
                     displayText.length,
                     text.length,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -395,6 +410,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             displayActionPendingIntent(context, id, mode, group, numberAction, false)?.let {
                 views.setOnClickPendingIntent(R.id.big_clock_wall_time, it)
                 views.setOnClickPendingIntent(R.id.big_clock_chronometer, it)
+                // Paused timers use a separate TextView; keep its number tap action identical.
+                views.setOnClickPendingIntent(R.id.big_clock_paused, it)
             }
             displayActionPendingIntent(context, id, mode, group, labelAction, true)?.let {
                 views.setOnClickPendingIntent(R.id.big_clock_city, it)
