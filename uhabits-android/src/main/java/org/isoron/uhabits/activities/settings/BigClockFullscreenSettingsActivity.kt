@@ -1296,6 +1296,50 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         sectionContainer.addView(groupTitleOpacitySeek, LinearLayout.LayoutParams(-1, dp(24)))
         addColorControl("组标题颜色", BigClockFullscreenActivity.KEY_GROUP_TITLE_COLOR, Color.WHITE)
 
+        // The overrun plus is a watermark-layer glyph shared by 满屏 / 超满屏 / 次满屏.
+        // Its color, size and opacity are one shared set of global settings.
+        sectionContainer.addView(TextView(this).apply {
+            text = "超时加号（水印层第二行左上角）"
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, dp(4), 0, 0)
+        })
+        addColorControl("加号颜色", BigClockFullscreenActivity.KEY_OVERRUN_PLUS_COLOR, 0xFFBDBDBD.toInt())
+        val plusSizeLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+        addInlineHeading("加号大小", plusSizeLabel)
+        val plusSizeSeek = SeekBar(this).apply {
+            max = 152
+            progress = state.getInt(BigClockFullscreenActivity.KEY_OVERRUN_PLUS_SIZE, 24).coerceIn(8, 160) - 8
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val size = progress + 8
+                    plusSizeLabel.text = "大小：${size} sp"
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_OVERRUN_PLUS_SIZE, size).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+        }
+        plusSizeLabel.text = "大小：${plusSizeSeek.progress + 8} sp"
+        sectionContainer.addView(plusSizeSeek, LinearLayout.LayoutParams(-1, dp(24)))
+        val plusOpacityLabel = TextView(this).apply { textSize = 12f; setTextColor(secondary) }
+        addInlineHeading("加号透明度", plusOpacityLabel)
+        val plusOpacitySeek = SeekBar(this).apply {
+            max = 100
+            progress = state.getInt(BigClockFullscreenActivity.KEY_OVERRUN_PLUS_OPACITY, 100).coerceIn(0, 100)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    plusOpacityLabel.text = "透明度：${progress}%"
+                    state.edit().putInt(BigClockFullscreenActivity.KEY_OVERRUN_PLUS_OPACITY, progress).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+        }
+        plusOpacityLabel.text = "透明度：${plusOpacitySeek.progress}%"
+        sectionContainer.addView(plusOpacitySeek, LinearLayout.LayoutParams(-1, dp(24)))
+
         val smartMode = state.getBoolean(BigClockFullscreenActivity.KEY_SMART_ADAPT, true)
         beginSection("第一行设置", "独立控制第一行", BigClockFullscreenActivity.KEY_FIRST_COLOR)
         addDropdownGroupTitle("通用设置")
