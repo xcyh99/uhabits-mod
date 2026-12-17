@@ -36,7 +36,7 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
             if (durationMs <= 0) return
             try {
                 val vibrator = if (Build.VERSION.SDK_INT >= 31) {
-                    context.getSystemService(android.os.VibratorManager::class.java).defaultVibrator
+                    context.getSystemService(VibratorManager::class.java).defaultVibrator
                 } else {
                     @Suppress("DEPRECATION")
                     context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
