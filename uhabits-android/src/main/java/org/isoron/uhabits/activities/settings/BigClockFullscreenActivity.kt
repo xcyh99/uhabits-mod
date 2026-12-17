@@ -436,9 +436,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // lower-left corner without affecting digit measurement or row layout.
         secondRowContainer.addView(
             statusIndicator,
-            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply {
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
                 leftMargin = 0
-                bottomMargin = 0
+                topMargin = 0
             }
         )
         secondRowContainer.addView(
@@ -1118,22 +1118,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val targetAt = state.getLong("down_target_at_${group + 1}", 0L)
         val completionToken = if (targetAt > 0L) targetAt
             else state.getLong("down_anchor_${group + 1}", 0L)
-        val completed = mode == "down" && !timerRunning && afterZeroMode == 0 &&
-            state.getLong("down_base_${group + 1}", 0L) <= 0L &&
-            completionToken > 0L &&
-            state.getLong("down_alert_token_${group + 1}", Long.MIN_VALUE) == completionToken
-        val statusSymbol = when {
-            mode != "down" -> ""
-            overrun && afterZeroMode == 1 -> "+"
-            displayMode != 0 && completed -> "✓"
-            else -> ""
-        }
+        val statusSymbol = if (mode == "down" && overrun && afterZeroMode == 1) "+" else ""
         statusIndicator.text = statusSymbol
         statusIndicator.setTextSize(
-            android.util.TypedValue.COMPLEX_UNIT_PX,
-            secondUnitLabel.textSize
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            state.getInt(KEY_OVERRUN_PLUS_SIZE, 24).coerceIn(8, 160).toFloat()
         )
-        statusIndicator.setTextColor(secondUnitLabel.currentTextColor)
+        val plusColor = state.getInt(KEY_OVERRUN_PLUS_COLOR, 0xFFBDBDBD.toInt())
+        val plusAlpha = state.getInt(KEY_OVERRUN_PLUS_OPACITY, 100).coerceIn(0, 100) * 255 / 100
+        statusIndicator.setTextColor(Color.argb(plusAlpha, Color.red(plusColor), Color.green(plusColor), Color.blue(plusColor)))
         statusIndicator.visibility = if (statusSymbol.isNotEmpty()) View.VISIBLE else View.GONE
 
         // "00" is a valid displayed value; hide only a genuinely absent segment.
@@ -1284,7 +1277,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
         const val KEY_TIME_ORDER = "fullscreen_time_order" // 0 = M:S:H (default), 1 = H:M:S
         const val KEY_SMART_ADAPT = "fullscreen_smart_adapt_enabled"
-        const val KEY_FULLSCREEN_SCALE_MODE = "fullscreen_scale_mode" // 0 = preserve current proportional viewport; 1 = use full physical screen
+        const val KEY_FULLSCREEN_SCALE_MODE = "fullscreen_scale_mode" // 0 = 满屏, 1 = 超满屏, 2 = 次满屏
+        const val KEY_OVERRUN_PLUS_COLOR = "fullscreen_overrun_plus_color"
+        const val KEY_OVERRUN_PLUS_SIZE = "fullscreen_overrun_plus_size"
+        const val KEY_OVERRUN_PLUS_OPACITY = "fullscreen_overrun_plus_opacity"
         const val KEY_SMART_ADAPT_STRATEGY = "fullscreen_smart_adapt_strategy"
         const val KEY_SMART_HORIZONTAL_PADDING = "fullscreen_smart_horizontal_padding_dp"
         const val KEY_FIRST_BOUNDS_DEBUG = "fullscreen_first_bounds_debug"
