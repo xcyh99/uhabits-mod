@@ -435,11 +435,16 @@ class FloatingTimerService : Service() {
             SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }.format(date)
         } else {
             val hours = total / 3600L
-            val minutes = total / 60L
-            val digits = if (hideSeconds) {
-                String.format(Locale.getDefault(), "%d:%02d", hours, (total % 3600L) / 60L)
+            val minutePart = (total % 3600L) / 60L
+            val secondPart = total % 60L
+            val hourStyle = big.getInt("hour_display_floating", 1).coerceIn(0, 2)
+            val digits = if (hours > 0L) {
+                if (hideSeconds) String.format(Locale.getDefault(), "%d:%02d", hours, minutePart)
+                else String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutePart, secondPart)
             } else {
-                String.format(Locale.getDefault(), "%d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
+                val prefix = when (hourStyle) { 0 -> "00:"; 1 -> "0:"; else -> "" }
+                prefix + if (hideSeconds) String.format(Locale.getDefault(), "%02d", minutePart)
+                else String.format(Locale.getDefault(), "%02d:%02d", minutePart, secondPart)
             }
             digits + mark
         }
