@@ -511,6 +511,7 @@ jobs:
             117.36-bigclock-pause-and-watermark-layout) OUTPUT_NAME="ShiziHabits-117.36.apk" ;;
             117.38-bigclock-layout-and-overtime) OUTPUT_NAME="ShiziHabits-117.38.apk" ;;
             117.40-bigclock-overtime-pause-fix) OUTPUT_NAME="ShiziHabits-117.40.apk" ;;
+            117.41-widget-hour-watermark-plus) OUTPUT_NAME="ShiziHabits-117.41.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
