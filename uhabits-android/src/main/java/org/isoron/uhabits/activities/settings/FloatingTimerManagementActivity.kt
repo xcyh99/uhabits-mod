@@ -154,6 +154,34 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
         parent.addView(seek, LinearLayout.LayoutParams(-1, dp(26)))
     }
 
+    private fun addDecimalSeek(parent: LinearLayout, title: String, pref: String, min: Float, max: Float, step: Float, suffix: String, default: Float) {
+        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val value = TextView(this).apply { setTextColor(secondary()); textSize = 12f; gravity = Gravity.END }
+        line.addView(TextView(this).apply { text = title; textSize = 12f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, -2, 1f))
+        line.addView(value, LinearLayout.LayoutParams(dp(54), -2))
+        parent.addView(line)
+        val steps = ((max - min) / step + 0.5f).toInt()
+        val stored = (multi.all[pref] as? Number)?.toFloat() ?: default
+        val seek = SeekBar(this).apply {
+            this.max = steps
+            progress = (((stored.coerceIn(min, max) - min) / step) + 0.5f).toInt().coerceIn(0, steps)
+            minimumHeight = dp(20)
+            setPadding(0, 0, 0, 0)
+        }
+        fun show(v: Float) { value.text = String.format(java.util.Locale.US, "%.1f%s", v, suffix) }
+        show(min + seek.progress * step)
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, progress: Int, fromUser: Boolean) {
+                val v = min + progress * step
+                show(v)
+                if (fromUser) multi.edit().putFloat(pref, v).apply()
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) { refreshOverlay() }
+        })
+        parent.addView(seek, LinearLayout.LayoutParams(-1, dp(26)))
+    }
+
     private fun addSwitch(parent: LinearLayout, title: String, pref: String, default: Boolean = false) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         row.addView(TextView(this).apply { text = title; textSize = 12f; setTextColor(primary()) }, LinearLayout.LayoutParams(0, dp(34), 1f))
@@ -280,7 +308,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
             addSeek(section, "数字描边宽度", "global_text_stroke_width", 0, 5, "dp", 0)
             addSwitch(section, "显示边框", "global_border_enabled", false)
             addGlobalColor(section, "边框颜色", "global_border_color", Color.WHITE)
-            addSeek(section, "边框宽度", "global_border_width", 0, 6, "dp", 1)
+            addDecimalSeek(section, "边框宽度", "global_border_width", 0f, 5f, 0.1f, "dp", 1f)
         }
         globalSection(4, "触控与操作", "触摸区域、拖动与长按") { section ->
             addSeek(section, "透明触摸区域", "global_touch_area", 24, 64, "dp", 44)
