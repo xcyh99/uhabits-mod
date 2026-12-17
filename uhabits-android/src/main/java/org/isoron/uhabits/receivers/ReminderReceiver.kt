@@ -96,7 +96,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 Intent.ACTION_BOOT_COMPLETED -> {
                     Log.d("ReminderReceiver", "onBootCompleted")
+                    org.isoron.uhabits.notifications.BigClockTimebase.migrateLegacyAnchors(context)
                     reminderController.onBootCompleted()
+                    for (group in 0..2) org.isoron.uhabits.notifications.BigClockAlarmReceiver.checkCountdown(context, group, true)
                 }
             }
         } catch (e: RuntimeException) {
