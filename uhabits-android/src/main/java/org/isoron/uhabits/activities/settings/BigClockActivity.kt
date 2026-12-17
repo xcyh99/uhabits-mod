@@ -274,25 +274,40 @@ class BigClockActivity : AppCompatActivity() {
                     floatingPrefs.getInt("clock_" + it + "_group", 0) == group
             }
             var visible = matchingId?.let { floatingPrefs.getBoolean("clock_" + it + "_visible", false) } ?: false
+            val afterZero = state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            row.addView(compactButton(if (afterZero == 0) "归零停止" else "继续运行") {
+                state.edit().putInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, if (afterZero == 0) 1 else 0).apply()
+                rebuildEditor()
+                render()
+                BigClockWidgetProvider.updateAll(this@BigClockActivity)
+            }, LinearLayout.LayoutParams(0, dp(48), 0.9f).apply { marginEnd = dp(3) })
             lateinit var visibilityButton: Button
-            visibilityButton = addCompactButtonRow(
-                if (visible) "隐藏本组全部悬浮时钟" else "显示本组全部悬浮时钟",
-                {
-                    val intent = android.content.Intent(this, FloatingTimerService::class.java)
-                        .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
-                        .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                        .putExtra(FloatingTimerService.EXTRA_GROUP, group)
-                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-                    visible = !visible
-                    visibilityButton.text = if (visible) "隐藏本组全部悬浮时钟" else "显示本组全部悬浮时钟"
-                },
-                "设置本组悬浮时钟",
-                {
-                    startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
-                        .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                        .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-                }
-            )
+            visibilityButton = compactButton(
+                if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
+            ) {
+                val intent = android.content.Intent(this, FloatingTimerService::class.java)
+                    .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
+                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                    .putExtra(FloatingTimerService.EXTRA_GROUP, group)
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                visible = !visible
+                visibilityButton.text = if (visible) "隐藏本组\n悬浮时钟" else "显示本组\n悬浮时钟"
+            }
+            row.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(48), 1.1f).apply {
+                marginStart = dp(3); marginEnd = dp(3)
+            })
+            row.addView(compactButton("设置本组\n悬浮钟") {
+                startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
+                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                    .putExtra(FloatingTimerService.EXTRA_GROUP, group))
+            }, LinearLayout.LayoutParams(0, dp(48), 1.0f).apply { marginStart = dp(3) })
+            editor.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply {
+                topMargin = dp(3); bottomMargin = dp(3)
+            })
         }
     }
 
@@ -1324,7 +1339,12 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun format(ms: Long): String {
         val total = ms / 1000L
-        return String.format(Locale.getDefault(), "%02d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
+        val hours = total / 3600L
+        return if (hours == 0L) {
+            String.format(Locale.getDefault(), "%02d:%02d", (total % 3600L) / 60L, total % 60L)
+        } else {
+            String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, (total % 3600L) / 60L, total % 60L)
+        }
     }
 
     private fun render() {
@@ -1335,11 +1355,15 @@ class BigClockActivity : AppCompatActivity() {
             "clock" -> {
                 val zone = state.getString(key("city_zone"), TimeZone.getDefault().id) ?: TimeZone.getDefault().id
                 clock.timeZone = zone
+                val calendar = java.util.Calendar.getInstance(TimeZone.getTimeZone(zone))
+                val hideHour = calendar.get(java.util.Calendar.HOUR_OF_DAY) == 0
+                clock.format12Hour = if (hideHour) "mm:ss" else "h:mm:ss a"
+                clock.format24Hour = if (hideHour) "mm:ss" else "HH:mm:ss"
                 details.text = state.getString(key("city_name"), "本地时间") ?: "本地时间"
             }
             "up" -> {
                 val running = state.getBoolean(key("running"), false)
-                value.text = format(elapsed()) + if (running) "" else "Ⅱ"
+                value.text = format(elapsed()) + if (running) "" else "❚❚"
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
@@ -1351,7 +1375,7 @@ class BigClockActivity : AppCompatActivity() {
                 val running = state.getBoolean(key("running"), false)
                 val symbol = when {
                     overrun -> "+"
-                    !running -> "Ⅱ"
+                    !running -> "❚❚"
                     else -> ""
                 }
                 value.text = format(ms) + symbol
