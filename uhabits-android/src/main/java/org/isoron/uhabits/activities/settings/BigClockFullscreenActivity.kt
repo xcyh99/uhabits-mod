@@ -345,7 +345,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         }
         secondRowContainer = FrameLayout(this).apply {
-            clipChildren = true; clipToPadding = true
+            clipChildren = false; clipToPadding = false
             isClickable = true
             setOnTouchListener { view, event ->
                 when (event.action) {
@@ -398,6 +398,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             visibility = View.GONE
+            // Compensate for the font's visible top bearing; keep the watermark anchored to row origin.
+            translationY = -dp(8).toFloat()
         }
         firstDigits = digitRow()
         secondDigits = digitRow()
