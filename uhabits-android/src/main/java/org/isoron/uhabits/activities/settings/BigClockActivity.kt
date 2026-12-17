@@ -1363,7 +1363,7 @@ class BigClockActivity : AppCompatActivity() {
             }
             "up" -> {
                 val running = state.getBoolean(key("running"), false)
-                value.text = format(elapsed()) + if (running) "" else "❚❚"
+                value.text = format(elapsed()) + if (running) "" else "Ⅱ"
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
             else -> {
@@ -1375,7 +1375,7 @@ class BigClockActivity : AppCompatActivity() {
                 val running = state.getBoolean(key("running"), false)
                 val symbol = when {
                     overrun -> "+"
-                    !running -> "❚❚"
+                    !running -> "Ⅱ"
                     else -> ""
                 }
                 value.text = format(ms) + symbol
