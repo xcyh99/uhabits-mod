@@ -1387,10 +1387,16 @@ class BigClockActivity : AppCompatActivity() {
     private fun format(ms: Long): String {
         val total = ms / 1000L
         val hours = total / 3600L
-        return String.format(
-            Locale.getDefault(), "%d:%02d:%02d",
-            hours, (total % 3600L) / 60L, total % 60L
-        )
+        val minutes = (total % 3600L) / 60L
+        val seconds = total % 60L
+        val style = state.getInt("hour_display_detail", 1).coerceIn(0, 2)
+        val pattern = if (hours > 0L) "%d:%02d:%02d" else when (style) {
+            0 -> "00:%02d:%02d"
+            1 -> "0:%02d:%02d"
+            else -> "%02d:%02d"
+        }
+        return if (hours > 0L) String.format(Locale.getDefault(), pattern, hours, minutes, seconds)
+        else String.format(Locale.getDefault(), pattern, minutes, seconds)
     }
 
     private fun render() {
