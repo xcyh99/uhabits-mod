@@ -1414,7 +1414,7 @@ class BigClockActivity : AppCompatActivity() {
             }
             "up" -> {
                 val running = state.getBoolean(key("running"), false)
-                val pauseSymbol = state.getString("pause_symbol_detail", "×") ?: "×"
+                val pauseSymbol = state.getString("pause_symbol_detail", "") ?: ""
                 value.text = format(elapsed()) + if (running) "" else pauseSymbol
                 details.text = if (running) "第${group + 1}组 · 正在计时" else "第${group + 1}组 · 已暂停"
             }
@@ -1427,7 +1427,7 @@ class BigClockActivity : AppCompatActivity() {
                 val running = state.getBoolean(key("running"), false)
                 val symbol = when {
                     overrun -> "+"
-                    !running -> (state.getString("pause_symbol_detail", "×") ?: "×")
+                    !running -> (state.getString("pause_symbol_detail", "") ?: "")
                     else -> ""
                 }
                 // Round overtime upward so the first second after zero reads 1+.
