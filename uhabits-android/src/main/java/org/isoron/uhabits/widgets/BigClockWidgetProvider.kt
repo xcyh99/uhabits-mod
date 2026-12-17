@@ -394,8 +394,8 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                     } else {
                         val remaining = raw.coerceAtLeast(0L)
                         val showHourPrefix = remaining < HOUR_MILLIS
-                        val nextFormatRefresh = if (running && showHourPrefix) {
-                            System.currentTimeMillis() + (HOUR_MILLIS - remaining)
+                        val nextFormatRefresh = if (running && remaining >= HOUR_MILLIS) {
+                            System.currentTimeMillis() + (remaining - HOUR_MILLIS)
                         } else null
                         scheduleFormatRefresh(context, id, nextFormatRefresh)
                         val timerRunning = running && remaining > 0L
