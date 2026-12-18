@@ -153,7 +153,8 @@ class WidgetUpdater(
         modifiedHabitId: Long?,
         providerClass: Class<*>,
         skipMultiHabitCollections: Boolean = false,
-        reason: String = "unspecified"
+        reason: String = "unspecified",
+        forceRebindCollections: Boolean = false
     ) {
         val widgetIds = AppWidgetManager.getInstance(context).getAppWidgetIds(
             ComponentName(context, providerClass)
@@ -181,7 +182,7 @@ class WidgetUpdater(
             // RemoteViews and call setRemoteAdapter() again, making launchers
             // briefly show a loading/partial stack while the adapter is rebound.
             val refreshedCollectionData =
-                matchesModifiedHabit && isMultiHabitCollection &&
+                !forceRebindCollections && matchesModifiedHabit && isMultiHabitCollection &&
                     !skipMultiHabitCollections && stackWidgetType != null
             if (refreshedCollectionData) {
                 val mode = MultiWidgetDisplayMode.fromValue(widgetPrefs.getWidgetDisplayMode(widgetId))
@@ -202,6 +203,7 @@ class WidgetUpdater(
             context,
             "WidgetUpdater SEND_APPWIDGET_UPDATE reason=${reason} provider=${providerClass.simpleName} " +
                 "modifiedHabitId=${modifiedHabitId ?: "all"} skipMultiHabitCollections=${skipMultiHabitCollections} " +
+                "forceRebindCollections=${forceRebindCollections} " +
                 "installedIds=${widgetIds.contentToString()} broadcastIds=${modifiedWidgetIds.toIntArray().contentToString()}"
         )
         context.sendBroadcast(
@@ -210,6 +212,29 @@ class WidgetUpdater(
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, modifiedWidgetIds.toIntArray())
             }
         )
+    }
+
+    /**
+     * Rebuild every core widget after an APK replacement. Unlike ordinary refreshes,
+     * this deliberately rebinds multi-habit collection RemoteViews and adapters because
+     * the launcher may still hold references created by the previous app process.
+     */
+    fun updateWidgetsAfterPackageReplacement(onComplete: () -> Unit) {
+        val reason = "package_replaced_delayed_restore"
+        ComboWidgetTrace.log(context, "WidgetUpdater full restore refresh scheduled")
+        taskRunner.execute {
+            try {
+                updateWidgets(null, CheckmarkWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
+                updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
+                updateWidgets(null, HistoryWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
+                updateWidgets(null, ScoreWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
+                updateWidgets(null, StreakWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
+                updateWidgets(null, FrequencyWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
+                updateWidgets(null, TargetWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
+            } finally {
+                onComplete()
+            }
+        }
     }
 
     /** Refresh every widget and invoke the callback after all provider refresh requests are sent. */
