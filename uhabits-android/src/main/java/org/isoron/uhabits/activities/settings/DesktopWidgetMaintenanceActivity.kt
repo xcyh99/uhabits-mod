@@ -15,6 +15,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import org.isoron.uhabits.BuildConfig
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
@@ -180,7 +181,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         return buildString {
             appendLine("十字习惯桌面组件诊断记录")
             appendLine("生成时间：$date")
-            appendLine("功能版本：117.29")
+            appendLine("功能版本：${BuildConfig.INTERNAL_VERSION}")
             appendLine("设备：${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
             appendLine("系统：Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
             appendLine("记录条数：${trace.lineSequence().count { it.isNotBlank() }} / 300")
