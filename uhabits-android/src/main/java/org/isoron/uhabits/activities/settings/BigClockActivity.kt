@@ -260,9 +260,9 @@ class BigClockActivity : AppCompatActivity() {
 
         if (mode == "clock") {
             addCompactButtonRow(
-                "保存第${group + 1}组城市", { saveCity() },
                 "全屏", { openFullscreen() },
-                secondEmphasisColor = org.isoron.uhabits.utils.StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent),
+                "保存第${group + 1}组城市", { saveCity() },
+                firstEmphasisColor = org.isoron.uhabits.utils.StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent),
                 rowHeightDp = 48
             )
         }
