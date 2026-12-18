@@ -18,6 +18,7 @@ on:
       - 116.5-click-counter
       - 117.5-digital-clock-smart-full-bleed-fit
       - 117.19-fullscreen-decoupled-controls
+      - 117.46-bigclock-run-pause-and-floating-border
       - 115.19-floating-clock-settings-cleanup
       - 113.13-all-combo-resume-refresh-fix
       - 'widget-day-count-*'
