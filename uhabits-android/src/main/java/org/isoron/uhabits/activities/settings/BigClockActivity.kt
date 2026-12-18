@@ -316,6 +316,8 @@ class BigClockActivity : AppCompatActivity() {
                 startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group))
+            }.apply {
+                (background as? GradientDrawable)?.setStroke(dp(3), 0xFFFFC107.toInt())
             }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
             buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(40)).apply {
                 topMargin = dp(3)
@@ -433,12 +435,9 @@ class BigClockActivity : AppCompatActivity() {
             { showTargetHistory() }
         )
         editor.addView(label("从设定的时间点累计到现在", secondary))
-        addCompactButtonRow(
+        addCompactButtonRowWithButton(
             "全屏", { openFullscreen() },
-            if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
-            { toggleStopwatch() },
-            firstEmphasisColor = FULLSCREEN_BLUE,
-            secondEmphasized = true,
+            runPauseButton { toggleStopwatch() },
             rowHeightDp = 48
         )
         addCompactButtonRow(
@@ -455,12 +454,9 @@ class BigClockActivity : AppCompatActivity() {
             { showTargetHistory() }, 48
         )
         editor.addView(label("可直接设置持续时长，也可指定具体结束日期和时间", secondary))
-        addCompactButtonRow(
+        addCompactButtonRowWithButton(
             "全屏", { openFullscreen() },
-            if (state.getBoolean(key("running"), false)) "暂停" else "开始 / 继续",
-            { toggleCountdown() },
-            firstEmphasisColor = FULLSCREEN_BLUE,
-            secondEmphasized = true,
+            runPauseButton { toggleCountdown() },
             rowHeightDp = 48
         )
         addCompactButtonRow(
@@ -1192,6 +1188,50 @@ class BigClockActivity : AppCompatActivity() {
         BigClockWidgetProvider.saveSelectedGroup(this, selectionWidgetId(), mode, group)
         rebuildEditor()
         sync()
+    }
+
+    private fun addCompactButtonRowWithButton(
+        firstText: String,
+        firstAction: () -> Unit,
+        secondButton: Button,
+        rowHeightDp: Int = 48
+    ) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        row.addView(compactButton(firstText, action = firstAction),
+            LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply { marginEnd = dp(4) })
+        row.addView(secondButton, LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply {
+            marginStart = dp(4)
+        })
+        editor.addView(row, LinearLayout.LayoutParams(-1, dp(rowHeightDp)).apply {
+            topMargin = dp(3)
+            bottomMargin = dp(3)
+        })
+    }
+
+    private fun runPauseButton(action: () -> Unit) = Button(this).apply {
+        val running = state.getBoolean(key("running"), false)
+        val labels = android.text.SpannableString("运行暂停")
+        val runColor = if (running) 0xFF4ADE80.toInt() else 0xFFBDBDBD.toInt()
+        val pauseColor = if (running) 0xFFBDBDBD.toInt() else 0xFFF87171.toInt()
+        labels.setSpan(android.text.style.ForegroundColorSpan(runColor), 0, 2,
+            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        labels.setSpan(android.text.style.ForegroundColorSpan(pauseColor), 2, 4,
+            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        text = labels
+        textSize = 13f
+        isAllCaps = false
+        gravity = Gravity.CENTER
+        setPadding(dp(8), dp(2), dp(8), dp(2))
+        minHeight = 0
+        minimumHeight = 0
+        minWidth = 0
+        minimumWidth = 0
+        stateListAnimator = null
+        background = GradientDrawable().apply {
+            cornerRadius = dp(8).toFloat()
+            setColor(if (running) 0xFF14532D.toInt() else 0xFF7F1D1D.toInt())
+        }
+        setOnClickListener { action() }
     }
 
     private fun addCompactButtonRowWithHistory(firstText: String, firstAction: () -> Unit, secondText: String, secondAction: () -> Unit, historyAction: () -> Unit, height: Int) {
