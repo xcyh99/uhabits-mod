@@ -46,6 +46,7 @@ on:
       - 117.46-bigclock-run-pause-and-floating-border
       - 117.47-widget-recovery-and-button-colors
       - 117.48-bigclock-state-outline-colors
+      - 117.49-widget-restore-version-and-state-button
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
@@ -379,159 +380,9 @@ jobs:
         run: |
           APK_PATH="$(find uhabits-android/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
-          case "$GITHUB_REF_NAME" in
-            113.1-manual-arrows) OUTPUT_NAME="ShiziHabits-113.1.apk" ;;
-            113.2-stack-size-triangle-markers) OUTPUT_NAME="ShiziHabits-113.2.apk" ;;
-            113.4-manual-widget-display-fix) OUTPUT_NAME="ShiziHabits-113.4.apk" ;;
-            113.5-manual-status-dot-2dp) OUTPUT_NAME="ShiziHabits-113.5.apk" ;;
-            113.6-manual-status-short-line) OUTPUT_NAME="ShiziHabits-113.6.apk" ;;
-            113.7-manual-navigation-half) OUTPUT_NAME="ShiziHabits-113.7.apk" ;;
-            113.8-full-backup-audit) OUTPUT_NAME="ShiziHabits-113.8.apk" ;;
-            113.9-weather-forecast-narrow-fit) OUTPUT_NAME="ShiziHabits-113.9.apk" ;;
-            113.10-weather-forecast-spacing) OUTPUT_NAME="ShiziHabits-113.10.apk" ;;
-            113.11-restore-forecast-temperature-degree) OUTPUT_NAME="ShiziHabits-113.11.apk" ;;
-            113.14-big-clock-small-grid-and-combo-resume) OUTPUT_NAME="ShiziHabits-113.14.apk" ;;
-            113.15-combo-refresh-root-and-clock-1x1) OUTPUT_NAME="ShiziHabits-113.15.apk" ;;
-            113.16-combo-noop-options-guard) OUTPUT_NAME="ShiziHabits-113.16.apk" ;;
-            113.17-skip-combo-refresh-on-process-start) OUTPUT_NAME="ShiziHabits-113.17.apk" ;;
-            113.18-combo-refresh-diagnostics) OUTPUT_NAME="ShiziHabits-113.18.apk" ;;
-            113.19-combo-trace-export) OUTPUT_NAME="ShiziHabits-113.19.apk" ;;
-            113.20-combo-refresh-sender-trace) OUTPUT_NAME="ShiziHabits-113.20.apk" ;;
-            113.21-combo-trace-clear) OUTPUT_NAME="ShiziHabits-113.21.apk" ;;
-            113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
-            113.23-combo-refresh-caller-trace) OUTPUT_NAME="ShiziHabits-113.23.apk" ;;
-            113.24-combo-refresh-no-rebind) OUTPUT_NAME="ShiziHabits-113.24.apk" ;;
-            115.1-unmarked-card-background-style) OUTPUT_NAME="ShiziHabits-115.1.apk" ;;
-            115.2-unmarked-card-background-fix) OUTPUT_NAME="ShiziHabits-115.2.apk" ;;
-            115.3-unmarked-background-bulk-reset) OUTPUT_NAME="ShiziHabits-115.3.apk" ;;
-            115.5-combo-management-ui) OUTPUT_NAME="ShiziHabits-115.5.apk" ;;
-            115.6-combo-default-color-labels) OUTPUT_NAME="ShiziHabits-115.6.apk" ;;
-            115.7-combo-bulk-background-style) OUTPUT_NAME="ShiziHabits-115.7.apk" ;;
-            115.8-big-clock-five-groups) OUTPUT_NAME="ShiziHabits-115.8.apk" ;;
-            115.9-big-clock-city-three-groups-subtle-tabs) OUTPUT_NAME="ShiziHabits-115.9.apk" ;;
-            115.10-big-clock-compact-top-controls) OUTPUT_NAME="ShiziHabits-115.10.apk" ;;
-            115.11-big-clock-shorter-control-row) OUTPUT_NAME="ShiziHabits-115.11.apk" ;;
-            115.12-big-clock-colored-selection-borders) OUTPUT_NAME="ShiziHabits-115.12.apk" ;;
-            115.13-big-clock-picker-and-label-fix) OUTPUT_NAME="ShiziHabits-115.13.apk" ;;
-            115.14-big-clock-display-link-mode) OUTPUT_NAME="ShiziHabits-115.14.apk" ;;
-            115.15-floating-timer-sync) OUTPUT_NAME="ShiziHabits-115.15.apk" ;;
-            115.16-multi-floating-clocks) OUTPUT_NAME="ShiziHabits-115.16.apk" ;;
-            115.17-floating-clock-ui-polish) OUTPUT_NAME="ShiziHabits-115.17.apk" ;;
-            115.18-floating-clock-global-settings) OUTPUT_NAME="ShiziHabits-115.18.apk" ;;
-            115.20-big-clock-original-detail-style) OUTPUT_NAME="ShiziHabits-115.20.apk" ;;
-            115.21-floating-stroke-unification) OUTPUT_NAME="ShiziHabits-115.21.apk" ;;
-            115.22-floating-three-group-link-and-spacing) OUTPUT_NAME="ShiziHabits-115.22.apk" ;;
-            115.23-floating-colon-spacing) OUTPUT_NAME="ShiziHabits-115.23.apk" ;;
-            115.24-floating-label-vertical-alignment) OUTPUT_NAME="ShiziHabits-115.24.apk" ;;
-            115.25-floating-settings-compact) OUTPUT_NAME="ShiziHabits-115.25.apk" ;;
-            115.26-floating-width-widget-open) OUTPUT_NAME="ShiziHabits-115.26.apk" ;;
-            115.30-combined-weather-bigclock) OUTPUT_NAME="ShiziHabits-115.30.apk" ;;
-            115.31-weather-detail-open-fix) OUTPUT_NAME="ShiziHabits-115.31.apk" ;;
-            115.33-weather-forecast-range-setting) OUTPUT_NAME="ShiziHabits-115.33.apk" ;;
-            115.34-weather-city-overrides-and-picker) OUTPUT_NAME="ShiziHabits-115.34.apk" ;;
-            115.35-big-clock-widget-nine-group-colors) OUTPUT_NAME="ShiziHabits-115.35.apk" ;;
-            115.36-weather-per-city-fetch-and-city-settings) OUTPUT_NAME="ShiziHabits-115.36.apk" ;;
-            115.37-weather-city-layout-and-dialog) OUTPUT_NAME="ShiziHabits-115.37.apk" ;;
-            115.38-weather-city-search-and-dialog) OUTPUT_NAME="ShiziHabits-115.38.apk" ;;
-            115.39-weather-short-headings) OUTPUT_NAME="ShiziHabits-115.39.apk" ;;
-            115.40-weather-address-layout-and-search) OUTPUT_NAME="ShiziHabits-115.40.apk" ;;
-            115.41-weather-city-labels-and-search-speed) OUTPUT_NAME="ShiziHabits-115.41.apk" ;;
-            115.42-big-clock-history-and-floating-labels) OUTPUT_NAME="ShiziHabits-115.42.apk" ;;
-            115.43-big-clock-target-history-fix) OUTPUT_NAME="ShiziHabits-115.43.apk" ;;
-            115.44-target-history-compact-ui) OUTPUT_NAME="ShiziHabits-115.44.apk" ;;
-            115.46-weather-detail-temperature-compact) OUTPUT_NAME="ShiziHabits-115.46.apk" ;;
-            widget-day-count-11547-big-clock-fullscreen) OUTPUT_NAME="ShiziHabits-115.47.apk" ;;
-            115.32-weather-detail-alignment) OUTPUT_NAME="ShiziHabits-115.32.apk" ;;
-            113.22-combo-trace-menu-contrast) OUTPUT_NAME="ShiziHabits-113.22.apk" ;;
-            big-clock-font-unclamped-11550) OUTPUT_NAME="ShiziHabits-115.51.apk" ;;
-            big-clock-target-history-tight-11551) OUTPUT_NAME="ShiziHabits-115.52.apk" ;;
-            big-clock-history-touch-fullscreen-position-11553) OUTPUT_NAME="ShiziHabits-115.54.apk" ;;
-            big-clock-fullscreen-viewport-clip-fix-11555) OUTPUT_NAME="ShiziHabits-115.55.apk" ;;
-            big-clock-fullscreen-settings-frame-opacity-11556) OUTPUT_NAME="ShiziHabits-115.58.apk" ;;
-            big-clock-fullscreen-native-viewport-11562) OUTPUT_NAME="ShiziHabits-115.62.apk" ;;
-            big-clock-fullscreen-rows-11563) OUTPUT_NAME="ShiziHabits-115.63.apk" ;;
-            big-clock-third-row-vertical-offset-11564) OUTPUT_NAME="ShiziHabits-115.64.apk" ;;
-            big-clock-textview-measure-fix-11566) OUTPUT_NAME="ShiziHabits-115.66.apk" ;;
-            big-clock-font-spacing-zero-11567) OUTPUT_NAME="ShiziHabits-115.67.apk" ;;
-            big-clock-fullscreen-profiles-11568) OUTPUT_NAME="ShiziHabits-115.68.apk" ;;
-            big-clock-profile-dark-theme-11569) OUTPUT_NAME="ShiziHabits-115.69.apk" ;;
-            big-clock-watermark-linked-size-11570) OUTPUT_NAME="ShiziHabits-115.72.apk" ;;
-            weather-widget-remoteviews-fix-11573) OUTPUT_NAME="ShiziHabits-115.74.apk" ;;
-            weather-icons-original-openmeteo-material-11575) OUTPUT_NAME="ShiziHabits-115.78.apk" ;;
-            big-clock-smart-adapt-fix-11581) OUTPUT_NAME="ShiziHabits-115.81.apk" ;;
-            big-clock-three-layer-11582) OUTPUT_NAME="ShiziHabits-115.82.apk" ;;
-            big-clock-stable-fit-11583) OUTPUT_NAME="ShiziHabits-115.83.apk" ;;
-            fullscreen-settings-safety-mode-split-11589) OUTPUT_NAME="ShiziHabits-115.89.apk" ;;
-            fullscreen-color-presets-click-pause-11590) OUTPUT_NAME="ShiziHabits-115.90.apk" ;;
-            big-clock-pause-row-select-indicator-11591) OUTPUT_NAME="ShiziHabits-115.91.apk" ;;
-            big-clock-four-touch-zones-11592) OUTPUT_NAME="ShiziHabits-115.92.apk" ;;
-            big-clock-pause-visual-controls-11593) OUTPUT_NAME="ShiziHabits-115.93.apk" ;;
-            big-clock-pause-markers-custom-11594) OUTPUT_NAME="ShiziHabits-115.94.apk" ;;
-            115.95-big-clock-stable-click-symbol-history) OUTPUT_NAME="ShiziHabits-115.95.apk" ;;
-            115.96-big-clock-label-routing-pinned-symbols) OUTPUT_NAME="ShiziHabits-115.96.apk" ;;
-            116.1-full-big-clock-backup) OUTPUT_NAME="ShiziHabits-116.1.apk" ;;
-            116.2-complete-backup-five-touch-zones-floating-clock-labels) OUTPUT_NAME="ShiziHabits-116.2.apk" ;;
-            116.3-digital-clock-native-smart-layers) OUTPUT_NAME="ShiziHabits-116.3.apk" ;;
-            116.4-combo-midnight-refresh-reliability) OUTPUT_NAME="ShiziHabits-116.4.apk" ;;
-            116.5-click-counter) OUTPUT_NAME="ShiziHabits-116.5.apk" ;;
-            116.6-original-counter) OUTPUT_NAME="ShiziHabits-116.8.apk" ;;
-            116.9-floating-timer-manager-compact-follow-colors) OUTPUT_NAME="ShiziHabits-116.9.apk" ;;
-            116.10-digital-clock-layout-and-manager) OUTPUT_NAME="ShiziHabits-116.10.apk" ;;
-            116.11-digital-clock-compact-cards) OUTPUT_NAME="ShiziHabits-116.11.apk" ;;
-            116.12-smart-layer-spacing-floating-clock-restore) OUTPUT_NAME="ShiziHabits-116.12.apk" ;;
-            116.13-smart-layer-compact-auto-fit) OUTPUT_NAME="ShiziHabits-116.13.apk" ;;
-            116.14-smart-edge-fit-independent-fonts) OUTPUT_NAME="ShiziHabits-116.14.apk" ;;
-            116.15-digital-clock-edge-fit-layout-grouping) OUTPUT_NAME="ShiziHabits-116.15.apk" ;;
-            116.16-digital-clock-shared-font-pairs) OUTPUT_NAME="ShiziHabits-116.16.apk" ;;
-            116.17-digital-clock-shared-number-renderer) OUTPUT_NAME="ShiziHabits-116.18.apk" ;;
-            117.1-digital-clock-template-renderer) OUTPUT_NAME="ShiziHabits-117.1.apk" ;;
-            117.2-smart-digit-vertical-fit) OUTPUT_NAME="ShiziHabits-117.2.apk" ;;
-            117.3-shortcut-clock-spacing-and-smart-padding) OUTPUT_NAME="ShiziHabits-117.3.apk" ;;
-            117.4-clock-font-independence-and-dropdown-sections) OUTPUT_NAME="ShiziHabits-117.4.apk" ;;
-            117.5-digital-clock-smart-full-bleed-fit) OUTPUT_NAME="ShiziHabits-117.5.apk" ;;
-            117.6-digital-clock-width-scale-control) OUTPUT_NAME="ShiziHabits-117.6.apk" ;;
-            117.7-smart-layer-dialog-wide) OUTPUT_NAME="ShiziHabits-117.7.apk" ;;
-            117.8-counter-feature-shortcut-clock-labels) OUTPUT_NAME="ShiziHabits-117.8.apk" ;;
-            117.9-counter-limit-vibration-controls) OUTPUT_NAME="ShiziHabits-117.9.apk" ;;
-            117.10-counter-vibration-settings-page) OUTPUT_NAME="ShiziHabits-117.10.apk" ;;
-            117.11-counter-vibration-settings) OUTPUT_NAME="ShiziHabits-117.11.apk" ;;
-            117.12-restore-counter-layout) OUTPUT_NAME="ShiziHabits-117.12.apk" ;;
-            117.13-fullscreen-scale-mode) OUTPUT_NAME="ShiziHabits-117.13.apk" ;;
-            117.14-fullscreen-edge-and-smart-order) OUTPUT_NAME="ShiziHabits-117.14.apk" ;;
-            117.15-fullscreen-statusbar-inset-fix) OUTPUT_NAME="ShiziHabits-117.15.apk" ;;
-            117.16-separate-fullscreen-and-fill) OUTPUT_NAME="ShiziHabits-117.16.apk" ;;
-            117.17-mate20x-cutout-edge-to-edge) OUTPUT_NAME="ShiziHabits-117.17.apk" ;;
-            117.18-fullscreen-statusbar-normal-mode) OUTPUT_NAME="ShiziHabits-117.18.apk" ;;
-            117.19-fullscreen-decoupled-controls) OUTPUT_NAME="ShiziHabits-117.19.apk" ;;
-            117.20-proportional-bottom-fill-and-mode-names) OUTPUT_NAME="ShiziHabits-117.20.apk" ;;
-            117.21-proportional-status-icons-black) OUTPUT_NAME="ShiziHabits-117.21.apk" ;;
-            117.22-fullscreen-shared-immersive-top-gap) OUTPUT_NAME="ShiziHabits-117.22.apk" ;;
-            117.23-add-secondary-fullscreen) OUTPUT_NAME="ShiziHabits-117.23.apk" ;;
-            117.24-fullscreen-time-order-choice) OUTPUT_NAME="ShiziHabits-117.24.apk" ;;
-            117.25-countdown-alert-and-overrun) OUTPUT_NAME="ShiziHabits-117.25.apk" ;;
-            117.26-fullscreen-vertical-title) OUTPUT_NAME="ShiziHabits-117.26.apk" ;;
-            117.27-vibration-floating-manager) OUTPUT_NAME="ShiziHabits-117.27.apk" ;;
-            117.28-desktop-widget-maintenance) OUTPUT_NAME="ShiziHabits-117.28.apk" ;;
-            117.29-counter-settings-trace-center) OUTPUT_NAME="ShiziHabits-117.29.apk" ;;
-            117.31-unified-bigclock-timebase) OUTPUT_NAME="ShiziHabits-117.31.apk" ;;
-            117.32-bigclock-widget-millisecond-sync) OUTPUT_NAME="ShiziHabits-117.32.apk" ;;
-            117.33-bigclock-status-symbols) OUTPUT_NAME="ShiziHabits-117.33.apk" ;;
-            117.34-bigclock-status-symbols) OUTPUT_NAME="ShiziHabits-117.34.apk" ;;
-            117.35-bigclock-display-controls) OUTPUT_NAME="ShiziHabits-117.35.apk" ;;
-            117.36-bigclock-pause-and-watermark-layout) OUTPUT_NAME="ShiziHabits-117.36.apk" ;;
-            117.38-bigclock-layout-and-overtime) OUTPUT_NAME="ShiziHabits-117.38.apk" ;;
-            117.40-bigclock-overtime-pause-fix) OUTPUT_NAME="ShiziHabits-117.40.apk" ;;
-            117.41-widget-hour-watermark-plus) OUTPUT_NAME="ShiziHabits-117.41.apk" ;;
-            117.42-bigclock-hour-display-settings) OUTPUT_NAME="ShiziHabits-117.42.apk" ;;
-            117.43-pause-symbol-settings) OUTPUT_NAME="ShiziHabits-117.43.apk" ;;
-            117.45-floating-border-and-component-layout) OUTPUT_NAME="ShiziHabits-117.45.apk" ;;
-            117.48-bigclock-state-outline-colors) OUTPUT_NAME="ShiziHabits-117.48.apk" ;;
-            big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
-            big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
-            big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
-            big-clock-simplify-remove-six-11565) OUTPUT_NAME="ShiziHabits-115.65.apk" ;;
-            *) OUTPUT_NAME="ShiziHabits-Test.apk" ;;
-          esac
+          INTERNAL_VERSION="$(./gradlew -q :uhabits-android:printInternalVersion --no-daemon)"
+          test -n "$INTERNAL_VERSION"
+          OUTPUT_NAME="ShiziHabits_${INTERNAL_VERSION}.apk"
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
 
       - name: Upload signed release APK
@@ -539,7 +390,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shizi-habits-release
-          path: uhabits-android/build/outputs/apk/release/ShiziHabits-*.apk
+          path: uhabits-android/build/outputs/apk/release/ShiziHabits_*.apk
           if-no-files-found: error
           retention-days: 14
 
