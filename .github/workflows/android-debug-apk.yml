@@ -9,6 +9,7 @@
 name: Android APK (stable signing)
 # 117.46 run/pause state colors and floating settings outline
 # 117.47 package-replacement widget rebuild and clock button state colors
+# 117.48 fixed purple run/pause buttons with green/red state borders and blue fullscreen buttons
 # 117.36 desktop/detail/floating pause glyphs and fullscreen overrun watermark controls
 # 117.32 desktop Chronometer keeps millisecond phase for count-up and countdown
 # 115.86: fixed native TextView vertical scale; no per-tick auto-fit
@@ -44,6 +45,7 @@ on:
       - 117.45-floating-border-and-component-layout
       - 117.46-bigclock-run-pause-and-floating-border
       - 117.47-widget-recovery-and-button-colors
+      - 117.48-bigclock-state-outline-colors
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
@@ -523,6 +525,7 @@ jobs:
             117.42-bigclock-hour-display-settings) OUTPUT_NAME="ShiziHabits-117.42.apk" ;;
             117.43-pause-symbol-settings) OUTPUT_NAME="ShiziHabits-117.43.apk" ;;
             117.45-floating-border-and-component-layout) OUTPUT_NAME="ShiziHabits-117.45.apk" ;;
+            117.48-bigclock-state-outline-colors) OUTPUT_NAME="ShiziHabits-117.48.apk" ;;
             big-clock-native-smart-config-11584) OUTPUT_NAME="ShiziHabits-115.84.apk" ;;
             big-clock-native-vertical-scale-11586) OUTPUT_NAME="ShiziHabits-115.86.apk" ;;
             big-clock-smart-stability-11588) OUTPUT_NAME="ShiziHabits-115.88.apk" ;;
