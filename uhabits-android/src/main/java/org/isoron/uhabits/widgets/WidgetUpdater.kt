@@ -151,14 +151,18 @@ class WidgetUpdater(
             updateWidgets(null, reason)
             return
         }
+        val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
+            context, DesktopWidgetRefreshSettings.KEY_DAILY_MODE, defaultFull = false
+        )
+        val skipCollections = !fullRefresh
         taskRunner.execute {
-            updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
-            updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason)
-            updateWidgets(null, HistoryWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
-            updateWidgets(null, ScoreWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
-            updateWidgets(null, StreakWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
-            updateWidgets(null, FrequencyWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
-            updateWidgets(null, TargetWidgetProvider::class.java, skipMultiHabitCollections = true, reason = reason)
+            updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
+            updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason, forceRebindCollections = fullRefresh)
+            updateWidgets(null, HistoryWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
+            updateWidgets(null, ScoreWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
+            updateWidgets(null, StreakWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
+            updateWidgets(null, FrequencyWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
+            updateWidgets(null, TargetWidgetProvider::class.java, reason = reason, forceRebindCollections = fullRefresh)
         }
     }
 
