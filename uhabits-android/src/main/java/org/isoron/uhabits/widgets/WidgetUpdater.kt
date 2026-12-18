@@ -96,6 +96,19 @@ class WidgetUpdater(
         reason: String = "explicit",
         onComplete: (() -> Unit)? = null
     ) {
+        val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
+            context, DesktopWidgetRefreshSettings.KEY_DAILY_MODE, defaultFull = false
+        )
+        updateWidgetsWithRefreshMode(modifiedHabitId, reason, fullRefresh, onComplete)
+    }
+
+    /** Refreshes core widgets using the selected mode for a specific lifecycle scenario. */
+    fun updateWidgetsWithRefreshMode(
+        modifiedHabitId: Long?,
+        reason: String,
+        forceRebindCollections: Boolean,
+        onComplete: (() -> Unit)? = null
+    ) {
         // Capture the synchronous caller before work is dispatched to TaskRunner.
         // This identifies the exact Activity, command callback, or other code path
         // that requested a broad widget refresh.
@@ -113,13 +126,13 @@ class WidgetUpdater(
         )
         taskRunner.execute {
             try {
-                updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java, reason = reason)
-                updateWidgets(modifiedHabitId, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason)
-                updateWidgets(modifiedHabitId, HistoryWidgetProvider::class.java, reason = reason)
-                updateWidgets(modifiedHabitId, ScoreWidgetProvider::class.java, reason = reason)
-                updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java, reason = reason)
-                updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java, reason = reason)
-                updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java, reason = reason)
+                updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
+                updateWidgets(modifiedHabitId, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
+                updateWidgets(modifiedHabitId, HistoryWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
+                updateWidgets(modifiedHabitId, ScoreWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
+                updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
+                updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
+                updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
             } finally {
                 onComplete?.invoke()
             }
@@ -220,21 +233,7 @@ class WidgetUpdater(
      * the launcher may still hold references created by the previous app process.
      */
     fun updateWidgetsAfterPackageReplacement(onComplete: () -> Unit) {
-        val reason = "package_replaced_delayed_restore"
-        ComboWidgetTrace.log(context, "WidgetUpdater full restore refresh scheduled")
-        taskRunner.execute {
-            try {
-                updateWidgets(null, CheckmarkWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
-                updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
-                updateWidgets(null, HistoryWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
-                updateWidgets(null, ScoreWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
-                updateWidgets(null, StreakWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
-                updateWidgets(null, FrequencyWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
-                updateWidgets(null, TargetWidgetProvider::class.java, reason = reason, forceRebindCollections = true)
-            } finally {
-                onComplete()
-            }
-        }
+        updateWidgetsWithRefreshMode(null, "package_replaced_delayed_restore", true, onComplete)
     }
 
     /** Refresh every widget and invoke the callback after all provider refresh requests are sent. */
