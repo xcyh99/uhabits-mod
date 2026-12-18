@@ -670,6 +670,11 @@
             android:name="org.isoron.uhabits.activities.settings.DesktopWidgetMaintenanceActivity"
             android:exported="false"
             android:label="桌面组件维护" />
+
+        <activity
+            android:name="org.isoron.uhabits.activities.settings.DesktopWidgetRefreshSettingsActivity"
+            android:exported="false"
+            android:label="桌面组件刷新设置" />
     </application>
 
 </manifest>
