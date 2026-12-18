@@ -1195,7 +1195,8 @@ class BigClockActivity : AppCompatActivity() {
         rowHeightDp: Int = 48
     ) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        row.addView(compactButton(firstText, action = firstAction),
+        val fullscreenColor = org.isoron.uhabits.utils.StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent)
+        row.addView(compactButton(firstText, emphasized = true, emphasisColor = fullscreenColor, action = firstAction),
             LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply { marginEnd = dp(4) })
         row.addView(secondButton, LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply {
             marginStart = dp(4)
