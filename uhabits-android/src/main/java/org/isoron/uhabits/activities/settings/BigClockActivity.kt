@@ -262,7 +262,7 @@ class BigClockActivity : AppCompatActivity() {
             addCompactButtonRow(
                 "全屏", { openFullscreen() },
                 "保存第${group + 1}组城市", { saveCity() },
-                firstEmphasisColor = org.isoron.uhabits.utils.StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent),
+                firstEmphasisColor = 0xFF2878D0.toInt(),
                 rowHeightDp = 48
             )
         }
@@ -1195,7 +1195,7 @@ class BigClockActivity : AppCompatActivity() {
         rowHeightDp: Int = 48
     ) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        val fullscreenColor = org.isoron.uhabits.utils.StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent)
+        val fullscreenColor = 0xFF2878D0.toInt()
         row.addView(compactButton(firstText, emphasized = true, emphasisColor = fullscreenColor, action = firstAction),
             LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply { marginEnd = dp(4) })
         row.addView(secondButton, LinearLayout.LayoutParams(0, dp(rowHeightDp), 1f).apply {
@@ -1210,7 +1210,7 @@ class BigClockActivity : AppCompatActivity() {
     private fun runPauseButton(action: () -> Unit) = Button(this).apply {
         val running = state.getBoolean(key("running"), false)
         text = if (running) "运行中" else "已暂停"
-        setTextColor(if (running) 0xFF4ADE80.toInt() else 0xFFF87171.toInt())
+        setTextColor(Color.WHITE)
         textSize = 13f
         isAllCaps = false
         gravity = Gravity.CENTER
@@ -1222,7 +1222,8 @@ class BigClockActivity : AppCompatActivity() {
         stateListAnimator = null
         background = GradientDrawable().apply {
             cornerRadius = dp(8).toFloat()
-            setColor(if (running) 0xFF7F1D1D.toInt() else 0xFF14532D.toInt())
+            setColor(0xFF514078.toInt())
+            setStroke(dp(3), if (running) 0xFF35C759.toInt() else 0xFFE05252.toInt())
         }
         setOnClickListener { action() }
     }
