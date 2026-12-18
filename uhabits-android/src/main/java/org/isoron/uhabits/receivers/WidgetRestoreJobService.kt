@@ -43,8 +43,8 @@ class WidgetRestoreJobService : JobService() {
 
         val updater = (application as HabitsApplication).component.widgetUpdater
         return try {
-            updater.updateWidgets(null, "package_replaced_delayed_restore") {
-                ComboWidgetTrace.log(this, "WIDGET_RESTORE_JOB core_widget_refresh_submitted")
+            updater.updateWidgetsAfterPackageReplacement {
+                ComboWidgetTrace.log(this, "WIDGET_RESTORE_JOB core_widget_full_rebind_requests_submitted")
                 jobFinished(params, false)
             }
             true
