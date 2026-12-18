@@ -40,6 +40,7 @@ on:
       - 117.43-pause-symbol-settings
       - 117.44-pause-symbol-size-and-visibility
       - 117.45-floating-border-and-component-layout
+      - 117.46-bigclock-run-pause-and-floating-border
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
