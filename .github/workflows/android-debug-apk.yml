@@ -47,6 +47,7 @@ on:
       - 117.47-widget-recovery-and-button-colors
       - 117.48-bigclock-state-outline-colors
       - 117.49-widget-restore-version-and-state-button
+      - 117.50-desktop-widget-refresh-settings
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
