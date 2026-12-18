@@ -119,7 +119,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         }
 
         root.addView(heading("刷新方式"))
-        root.addView(note("四种场景分别设置。简化刷新尽量保留现有组件界面；完整刷新会重新建立组件视图和数据连接。"))
+        root.addView(note("四种场景分别设置。简化刷新尽量只更新组合组件数据；完整刷新会重新建立组合组件视图和数据连接。其他类型组件仍按各自方式更新。"))
         row("日常自动刷新", "APP日常更新习惯数据时使用", modeLabel(RefreshSettings.KEY_DAILY_MODE, false)) {
             chooseMode("日常自动刷新方式", RefreshSettings.KEY_DAILY_MODE, false)
         }
