@@ -8,6 +8,7 @@
 # B57 build trigger refresh
 name: Android APK (stable signing)
 # 117.46 run/pause state colors and floating settings outline
+# 117.47 package-replacement widget rebuild and clock button state colors
 # 117.36 desktop/detail/floating pause glyphs and fullscreen overrun watermark controls
 # 117.32 desktop Chronometer keeps millisecond phase for count-up and countdown
 # 115.86: fixed native TextView vertical scale; no per-tick auto-fit
