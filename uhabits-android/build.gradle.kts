@@ -99,7 +99,7 @@ android {
     }
 
     defaultConfig {
-        versionCode = 20501
+        versionCode = 20502
         versionName = "2.5.0"
         buildConfigField("String", "INTERNAL_VERSION", "\"$shiziInternalVersion\"")
         minSdk = 28
