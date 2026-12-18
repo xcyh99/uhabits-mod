@@ -101,7 +101,7 @@ android {
     defaultConfig {
         versionCode = 20500
         versionName = "2.5.0"
-        buildConfigField("String", "INTERNAL_VERSION", "\\"$shiziInternalVersion\\"")
+        buildConfigField("String", "INTERNAL_VERSION", "\"$shiziInternalVersion\"")
         minSdk = 28
         targetSdk = 36
         applicationId = "com.shizi.habits"
