@@ -25,6 +25,12 @@ plugins {
     alias(libs.plugins.mokkery)
 }
 
+val shiziInternalVersion = providers.gradleProperty("shiziInternalVersion").get()
+
+tasks.register("printInternalVersion") {
+    doLast { println(shiziInternalVersion) }
+}
+
 tasks.compileLint {
     dependsOn("updateTranslators")
 }
@@ -95,6 +101,7 @@ android {
     defaultConfig {
         versionCode = 20500
         versionName = "2.5.0"
+        buildConfigField("String", "INTERNAL_VERSION", "\\"$shiziInternalVersion\\"")
         minSdk = 28
         targetSdk = 36
         applicationId = "com.shizi.habits"
