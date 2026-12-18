@@ -1,6 +1,7 @@
 package org.isoron.uhabits.receivers
 
-import android.appwidget.AppWidgetManager
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -8,34 +9,18 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import org.isoron.uhabits.activities.settings.FloatingTimerService
-import org.isoron.uhabits.weather.WeatherWidgetProvider
-import org.isoron.uhabits.widgets.BatchAddWidgetProvider
-import org.isoron.uhabits.widgets.BigClockWidgetProvider
-import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
-import org.isoron.uhabits.widgets.DaysSinceLastCheckinWidgetProvider
-import org.isoron.uhabits.widgets.DigitalClockWidgetProvider
-import org.isoron.uhabits.widgets.FrequencyWidgetProvider
-import org.isoron.uhabits.widgets.HistoryWidgetProvider
-import org.isoron.uhabits.widgets.PictureShortcutWidgetProvider
-import org.isoron.uhabits.widgets.ScoreWidgetProvider
-import org.isoron.uhabits.widgets.StreakWidgetProvider
-import org.isoron.uhabits.widgets.TargetWidgetProvider
-import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
-import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
+import org.isoron.uhabits.widgets.ComboWidgetTrace
 
 /**
- * Recreates persisted floating-clock windows after an in-place application update.
- * Only clocks explicitly saved as visible are restored.
+ * Restores visible floating clocks immediately and schedules widget reconstruction
+ * after the launcher has had time to settle following an in-place APK replacement.
  */
 class FloatingTimerRestoreReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
         if (action != Intent.ACTION_MY_PACKAGE_REPLACED && action != Intent.ACTION_BOOT_COMPLETED) return
 
-        // An APK replacement can leave the launcher's old RemoteViews and collection
-        // adapters attached to the previous app process. Rebuild every installed widget
-        // once after an update; ordinary refresh paths keep their anti-flicker behavior.
-        if (action == Intent.ACTION_MY_PACKAGE_REPLACED) refreshAllWidgets(context)
+        if (action == Intent.ACTION_MY_PACKAGE_REPLACED) scheduleWidgetRestore(context)
 
         // Floating windows additionally require overlay permission; widget rebuilding does not.
         if (!Settings.canDrawOverlays(context)) return
@@ -54,31 +39,18 @@ class FloatingTimerRestoreReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun refreshAllWidgets(context: Context) {
-        val manager = AppWidgetManager.getInstance(context)
-        val providers: List<Class<*>> = listOf(
-            CheckmarkWidgetProvider::class.java,
-            DaysSinceLastCheckinWidgetProvider::class.java,
-            HistoryWidgetProvider::class.java,
-            ScoreWidgetProvider::class.java,
-            StreakWidgetProvider::class.java,
-            UnmarkedStreakWidgetProvider::class.java,
-            FrequencyWidgetProvider::class.java,
-            TargetWidgetProvider::class.java,
-            BigClockWidgetProvider::class.java,
-            DigitalClockWidgetProvider::class.java,
-            TimeRecordWidgetProvider::class.java,
-            PictureShortcutWidgetProvider::class.java,
-            BatchAddWidgetProvider::class.java,
-            WeatherWidgetProvider::class.java
+    private fun scheduleWidgetRestore(context: Context) {
+        val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+        val component = ComponentName(context, WidgetRestoreJobService::class.java)
+        val job = JobInfo.Builder(11749, component)
+            .setMinimumLatency(15_000L)
+            .setOverrideDeadline(60_000L)
+            .setPersisted(true)
+            .build()
+        val result = scheduler.schedule(job)
+        ComboWidgetTrace.log(
+            context,
+            "PACKAGE_REPLACED widget_restore_job_scheduled result=$result delayMs=15000 deadlineMs=60000"
         )
-        providers.forEach { providerClass ->
-            val widgetIds = manager.getAppWidgetIds(ComponentName(context, providerClass))
-            if (widgetIds.isEmpty()) return@forEach
-            context.sendBroadcast(Intent(context, providerClass).apply {
-                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, widgetIds)
-            })
-        }
     }
 }
