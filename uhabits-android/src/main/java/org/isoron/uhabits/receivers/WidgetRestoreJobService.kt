@@ -11,6 +11,7 @@ import org.isoron.uhabits.weather.WeatherWidgetProvider
 import org.isoron.uhabits.widgets.BatchAddWidgetProvider
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.ComboWidgetTrace
+import org.isoron.uhabits.widgets.DesktopWidgetRefreshSettings
 import org.isoron.uhabits.widgets.DigitalClockWidgetProvider
 import org.isoron.uhabits.widgets.PictureShortcutWidgetProvider
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
@@ -42,9 +43,16 @@ class WidgetRestoreJobService : JobService() {
         }.onFailure { ComboWidgetTrace.logError(this, "restore Weather", it) }
 
         val updater = (application as HabitsApplication).component.widgetUpdater
+        val bootRestore = params.jobId == 11750
+        val modeKey = if (bootRestore) DesktopWidgetRefreshSettings.KEY_BOOT_MODE else DesktopWidgetRefreshSettings.KEY_INSTALL_MODE
+        val forceFull = DesktopWidgetRefreshSettings.isFullRefresh(this, modeKey, defaultFull = true)
+        val reason = if (bootRestore) "boot_completed_delayed_restore" else "package_replaced_delayed_restore"
         return try {
-            updater.updateWidgetsAfterPackageReplacement {
-                ComboWidgetTrace.log(this, "WIDGET_RESTORE_JOB core_widget_full_rebind_requests_submitted")
+            updater.updateWidgetsWithRefreshMode(null, reason, forceFull) {
+                ComboWidgetTrace.log(
+                    this,
+                    "WIDGET_RESTORE_JOB core_widget_requests_submitted jobId=${params.jobId} fullRebind=$forceFull"
+                )
                 jobFinished(params, false)
             }
             true
