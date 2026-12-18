@@ -140,9 +140,9 @@ class WidgetUpdater(
     }
 
     /**
-     * Refresh widgets when the app returns to the foreground. On an ordinary
-     * resume, multi-habit collections are left untouched to avoid the launcher
-     * briefly rebuilding their cards. A logical-day change still refreshes all.
+     * Refresh widgets when the app returns to the foreground. The ordinary
+     * resume path follows the user's daily refresh mode; the simplified mode
+     * keeps multi-habit collections untouched to avoid unnecessary rebinding.
      */
     fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
         val reason = if (logicalDayChanged) "activity_resume_logical_day_changed" else "activity_resume_ordinary"
