@@ -99,6 +99,7 @@ class ParameterCenterActivity : AppCompatActivity() {
         item("白边参数", "设置 APP 与桌面组件的白边阈值和宽度", "whiteOutline")
         item("启动首页设置", "选择每次打开 APP 时首先显示的页面", "startupPage")
         item("桌面组件维护", "手动刷新桌面组件；管理诊断记录、复制或分享", "desktopWidgetMaintenance")
+        item("桌面组件刷新设置", "分别设置四种场景的刷新方式，以及安装新版和重启后的延迟时间", "desktopWidgetRefreshSettings")
         item("诊断日志", "记录组件刷新与设置过程；可导出日志或清空旧记录", "comboWidgetTrace")
 
         setContentView(ScrollView(this).apply {
