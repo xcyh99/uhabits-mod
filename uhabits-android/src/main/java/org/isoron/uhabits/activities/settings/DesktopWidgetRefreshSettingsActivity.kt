@@ -22,7 +22,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
-    private fun primary() = StyledResources(this).getColor(R.attr.contrast200)
+    private fun primary() = StyledResources(this).getColor(R.attr.contrast100)
     private fun secondary() = StyledResources(this).getColor(R.attr.contrast80)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,7 +53,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
-                setBackgroundColor(StyledResources(this@DesktopWidgetRefreshSettingsActivity).getColor(R.attr.contrast10))
+                setBackgroundColor(StyledResources(this@DesktopWidgetRefreshSettingsActivity).getColor(R.attr.contrast20))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { action() }
