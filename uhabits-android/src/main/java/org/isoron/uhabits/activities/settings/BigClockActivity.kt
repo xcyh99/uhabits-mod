@@ -300,11 +300,20 @@ class BigClockActivity : AppCompatActivity() {
             row.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(48), 1.1f).apply {
                 marginStart = dp(3); marginEnd = dp(3)
             })
-            row.addView(compactButton("设置本组\n悬浮钟") {
+            val settingsFloatingButton = compactButton("设置本组\n悬浮钟") {
                 startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-            }, LinearLayout.LayoutParams(0, dp(48), 1.0f).apply { marginStart = dp(3) })
+            }.apply {
+                // Highlight only this entry; preserve the existing button fill and text styling.
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(8).toFloat()
+                    setColor(if (isDarkTheme()) 0xFF29262F.toInt() else 0xFFF5F2F8.toInt())
+                    setStroke(dp(3), 0xFFFFC107.toInt())
+                }
+            }
+            row.addView(settingsFloatingButton,
+                LinearLayout.LayoutParams(0, dp(48), 1.0f).apply { marginStart = dp(3) })
             editor.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply {
                 topMargin = dp(3); bottomMargin = dp(3)
             })
