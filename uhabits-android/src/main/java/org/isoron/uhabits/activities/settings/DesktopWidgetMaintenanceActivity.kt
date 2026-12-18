@@ -25,6 +25,7 @@ import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.PictureShortcutWidgetProvider
 import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
 import org.isoron.uhabits.widgets.ComboWidgetTrace
+import org.isoron.uhabits.widgets.DesktopWidgetRefreshSettings
 import org.isoron.uhabits.widgets.DigitalClockWidgetProvider
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
 import org.isoron.uhabits.weather.WeatherWidgetProvider
@@ -123,8 +124,13 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         ComboWidgetTrace.log(this, "MANUAL_REFRESH start")
         val counts = mutableListOf<String>()
         runCatching {
-            app.component.widgetUpdater.updateWidgets(null, "manual_desktop_refresh") {
-                ComboWidgetTrace.log(this, "MANUAL_REFRESH core_widget_requests_submitted")
+            val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
+                this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, defaultFull = true
+            )
+            app.component.widgetUpdater.updateWidgetsWithRefreshMode(
+                null, "manual_desktop_refresh", fullRefresh
+            ) {
+                ComboWidgetTrace.log(this, "MANUAL_REFRESH core_widget_requests_submitted fullRebind=$fullRefresh")
             }
         }.onFailure { ComboWidgetTrace.logError(this, "manual core widget refresh", it) }
         runCatching {
