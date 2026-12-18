@@ -1222,8 +1222,8 @@ class BigClockActivity : AppCompatActivity() {
         stateListAnimator = null
         background = GradientDrawable().apply {
             cornerRadius = dp(8).toFloat()
-            setColor(0xFF514078.toInt())
-            setStroke(dp(3), if (running) 0xFF35C759.toInt() else 0xFFE05252.toInt())
+            setColor(if (isDarkTheme()) 0xFF29262F.toInt() else 0xFFF5F2F8.toInt())
+            setStroke(dp(3), if (running) 0xFF00FF00.toInt() else 0xFFFF0000.toInt())
         }
         setOnClickListener { action() }
     }
