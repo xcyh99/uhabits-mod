@@ -262,7 +262,7 @@ class BigClockActivity : AppCompatActivity() {
             addCompactButtonRow(
                 "保存第${group + 1}组城市", { saveCity() },
                 "全屏", { openFullscreen() },
-                secondEmphasisColor = FULLSCREEN_BLUE,
+                secondEmphasisColor = org.isoron.uhabits.utils.StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent),
                 rowHeightDp = 48
             )
         }
@@ -316,8 +316,6 @@ class BigClockActivity : AppCompatActivity() {
                 startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-            }.apply {
-                (background as? GradientDrawable)?.setStroke(dp(3), 0xFFFFC107.toInt())
             }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
             buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(40)).apply {
                 topMargin = dp(3)
@@ -1210,14 +1208,8 @@ class BigClockActivity : AppCompatActivity() {
 
     private fun runPauseButton(action: () -> Unit) = Button(this).apply {
         val running = state.getBoolean(key("running"), false)
-        val labels = android.text.SpannableString("运行暂停")
-        val runColor = if (running) 0xFF4ADE80.toInt() else 0xFFBDBDBD.toInt()
-        val pauseColor = if (running) 0xFFBDBDBD.toInt() else 0xFFF87171.toInt()
-        labels.setSpan(android.text.style.ForegroundColorSpan(runColor), 0, 2,
-            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        labels.setSpan(android.text.style.ForegroundColorSpan(pauseColor), 2, 4,
-            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        text = labels
+        text = if (running) "运行中" else "已暂停"
+        setTextColor(if (running) 0xFF4ADE80.toInt() else 0xFFF87171.toInt())
         textSize = 13f
         isAllCaps = false
         gravity = Gravity.CENTER
@@ -1229,7 +1221,7 @@ class BigClockActivity : AppCompatActivity() {
         stateListAnimator = null
         background = GradientDrawable().apply {
             cornerRadius = dp(8).toFloat()
-            setColor(if (running) 0xFF14532D.toInt() else 0xFF7F1D1D.toInt())
+            setColor(if (running) 0xFF7F1D1D.toInt() else 0xFF14532D.toInt())
         }
         setOnClickListener { action() }
     }
@@ -1558,6 +1550,5 @@ class BigClockActivity : AppCompatActivity() {
         const val EXTRA_OPEN_MODE = "big_clock_open_mode"
         const val EXTRA_OPEN_GROUP = "big_clock_open_group"
         const val PREFS = "big_clock_state"
-        private const val FULLSCREEN_BLUE = 0xFF2878D0.toInt()
     }
 }

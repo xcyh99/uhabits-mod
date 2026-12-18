@@ -408,7 +408,7 @@ class FloatingTimerManagementActivity : AppCompatActivity() {
                     setColor(rowFill)
                     cornerRadius = dp(10).toFloat()
                     setStroke(dp(if (sourceSelected) 2 else 1),
-                        if (sourceSelected) 0xFF2878D0.toInt() else if (visibleState) green else neutralStroke)
+                        if (sourceSelected) 0xFFFFC107.toInt() else if (visibleState) green else neutralStroke)
                 }
                 val defaultButtonTint = StyledResources(this).getColor(androidx.appcompat.R.attr.colorAccent)
                 visibilityButton.backgroundTintList = android.content.res.ColorStateList.valueOf(
