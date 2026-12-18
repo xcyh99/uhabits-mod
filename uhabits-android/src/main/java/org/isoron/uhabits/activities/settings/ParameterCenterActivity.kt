@@ -63,6 +63,8 @@ class ParameterCenterActivity : AppCompatActivity() {
                         startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
                     } else if (key == "desktopWidgetMaintenance") {
                         startActivity(Intent(this@ParameterCenterActivity, DesktopWidgetMaintenanceActivity::class.java))
+                    } else if (key == "desktopWidgetRefreshSettings") {
+                        startActivity(Intent(this@ParameterCenterActivity, DesktopWidgetRefreshSettingsActivity::class.java))
                     } else if (key == "comboWidgetTrace") {
                         startActivity(Intent(this@ParameterCenterActivity, ComboWidgetTraceActivity::class.java))
                     } else {
