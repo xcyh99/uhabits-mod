@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import org.isoron.uhabits.activities.settings.FloatingTimerService
 import org.isoron.uhabits.widgets.ComboWidgetTrace
+import org.isoron.uhabits.widgets.DesktopWidgetRefreshSettings
 
 /**
  * Restores visible floating clocks immediately and schedules widget reconstruction
@@ -20,7 +21,10 @@ class FloatingTimerRestoreReceiver : BroadcastReceiver() {
         val action = intent?.action ?: return
         if (action != Intent.ACTION_MY_PACKAGE_REPLACED && action != Intent.ACTION_BOOT_COMPLETED) return
 
-        if (action == Intent.ACTION_MY_PACKAGE_REPLACED) scheduleWidgetRestore(context)
+        when (action) {
+            Intent.ACTION_MY_PACKAGE_REPLACED -> scheduleWidgetRestore(context, boot = false)
+            Intent.ACTION_BOOT_COMPLETED -> scheduleWidgetRestore(context, boot = true)
+        }
 
         // Floating windows additionally require overlay permission; widget rebuilding does not.
         if (!Settings.canDrawOverlays(context)) return
@@ -39,18 +43,25 @@ class FloatingTimerRestoreReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun scheduleWidgetRestore(context: Context) {
+    private fun scheduleWidgetRestore(context: Context, boot: Boolean) {
         val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
         val component = ComponentName(context, WidgetRestoreJobService::class.java)
-        val job = JobInfo.Builder(11749, component)
-            .setMinimumLatency(15_000L)
-            .setOverrideDeadline(60_000L)
+        val delay = if (boot) {
+            DesktopWidgetRefreshSettings.delayMillis(context, DesktopWidgetRefreshSettings.KEY_BOOT_DELAY_SECONDS, 30)
+        } else {
+            DesktopWidgetRefreshSettings.delayMillis(context, DesktopWidgetRefreshSettings.KEY_INSTALL_DELAY_SECONDS, 15)
+        }
+        val jobId = if (boot) 11750 else 11749
+        val job = JobInfo.Builder(jobId, component)
+            .setMinimumLatency(delay)
+            .setOverrideDeadline(delay + 45_000L)
             .setPersisted(true)
             .build()
         val result = scheduler.schedule(job)
         ComboWidgetTrace.log(
             context,
-            "PACKAGE_REPLACED widget_restore_job_scheduled result=$result delayMs=15000 deadlineMs=60000"
+            "${if (boot) "BOOT_COMPLETED" else "PACKAGE_REPLACED"} widget_restore_job_scheduled " +
+                "result=$result jobId=$jobId delayMs=$delay"
         )
     }
 }
