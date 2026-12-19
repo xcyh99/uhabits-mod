@@ -291,8 +291,8 @@ class FloatingTimerService : Service() {
             gravity = Gravity.CENTER
             includeFontPadding = false
             setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-            isClickable = true
-            isFocusable = true
+            isClickable = false
+            isFocusable = false
             setOnClickListener {
                 val prefs = getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE)
                 if (prefs.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
@@ -571,6 +571,9 @@ class FloatingTimerService : Service() {
         val musicOn = down && big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
         window.musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
+        // Idle marker is visual only; the floating clock's original drag/tap path remains in charge.
+        window.musicIndicator.isClickable = musicOn && alertActive
+        window.musicIndicator.isFocusable = musicOn && alertActive
         if (musicOn && alertActive) {
             installMusicTouchDelegate(window)
         } else {
