@@ -459,8 +459,13 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val iconRect = Rect()
             musicIndicator.getHitRect(iconRect)
             val hitRect = Rect(iconRect)
-            hitRect.inset(-iconRect.width(), -iconRect.height())
-            secondRowContainer.touchDelegate = TouchDelegate(hitRect, musicIndicator)
+            hitRect.inset(-iconRect.width() / 2, -iconRect.height() / 2)
+            secondRowContainer.touchDelegate = object : TouchDelegate(hitRect, musicIndicator) {
+                override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                    if (!state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) return false
+                    return super.onTouchEvent(event)
+                }
+            }
         }
         // Keep the overrun plus on the watermark layer at the second row's top-left edge.
         secondRowContainer.addView(
