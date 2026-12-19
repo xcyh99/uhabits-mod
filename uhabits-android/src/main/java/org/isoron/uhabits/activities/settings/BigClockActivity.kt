@@ -252,6 +252,7 @@ class BigClockActivity : AppCompatActivity() {
             val iconRect = Rect()
             musicIndicator.getHitRect(iconRect)
             val hitRect = Rect(iconRect)
+            // Double both dimensions: add half the original width/height on each side.
             hitRect.inset(-iconRect.width() / 2, -iconRect.height() / 2)
 
             // Keep the enlarged target centered on the glyph, but never let it
