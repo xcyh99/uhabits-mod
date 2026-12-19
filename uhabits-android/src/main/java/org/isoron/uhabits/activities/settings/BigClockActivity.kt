@@ -55,6 +55,7 @@ class BigClockActivity : AppCompatActivity() {
     private var cityName: AutoCompleteTextView? = null
     private var durationFields: List<EditText> = emptyList()
     private var lastFinishedKey = ""
+    private var lastMasterSoundEnabled: Boolean? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -68,15 +69,6 @@ class BigClockActivity : AppCompatActivity() {
         (1000L - (System.currentTimeMillis() % 1000L)).coerceAtLeast(1L)
 
     /** Bright, saturated complementary hue for the countdown sound indicator colon. */
-    private fun vividComplement(color: Int): Int {
-        val hsv = FloatArray(3)
-        Color.colorToHSV(color, hsv)
-        hsv[0] = (hsv[0] + 180f) % 360f
-        hsv[1] = maxOf(hsv[1], 0.92f)
-        hsv[2] = 1f
-        return Color.HSVToColor(hsv)
-    }
-
     private fun refreshSelectionFromSharedState() {
         val nextMode = BigClockWidgetProvider.getSelectedMode(this, selectionWidgetId())
         val nextGroup = BigClockWidgetProvider.getSelectedGroup(this, selectionWidgetId(), nextMode)
@@ -270,6 +262,7 @@ class BigClockActivity : AppCompatActivity() {
     private fun rebuildEditor() {
         val primary = primaryColor()
         val secondary = secondaryColor()
+        lastMasterSoundEnabled = state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false)
         modeButtons.forEachIndexed { index, button ->
             val active = listOf("clock", "up", "down")[index] == mode
             button.setTextColor(if (active) primary else secondary)
@@ -382,20 +375,26 @@ class BigClockActivity : AppCompatActivity() {
             if (mode == "down") {
                 val soundKey = BigClockAlarmReceiver.soundEnabledKey(group)
                 var soundEnabled = state.getBoolean(soundKey, false)
+                val masterSoundEnabled = state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false)
                 lateinit var soundButton: Button
                 fun refreshSoundButton() {
                     soundButton.text = "倒${group + 1} 闹钟声音：${if (soundEnabled) "开启" else "关闭"}"
+                    soundButton.isEnabled = masterSoundEnabled
+                    soundButton.alpha = if (masterSoundEnabled) 1f else 0.45f
                     soundButton.background = GradientDrawable().apply {
-                        setColor(if (soundEnabled) Color.argb(if (isDarkTheme()) 48 else 28, 0, 200, 83)
+                        setColor(if (masterSoundEnabled && soundEnabled) Color.argb(if (isDarkTheme()) 48 else 28, 0, 200, 83)
                             else if (isDarkTheme()) 0xFF29262F.toInt() else 0xFFF5F2F8.toInt())
                         cornerRadius = dp(7).toFloat()
-                        setStroke(dp(if (soundEnabled) 2 else 1),
-                            if (soundEnabled) 0xFF00C853.toInt()
+                        setStroke(dp(if (masterSoundEnabled && soundEnabled) 2 else 1),
+                            if (!masterSoundEnabled) 0xFF888888.toInt()
+                            else if (soundEnabled) 0xFF00C853.toInt()
                             else if (isDarkTheme()) 0xFF514B5B.toInt() else 0xFFD9D1E2.toInt())
                     }
-                    soundButton.setTextColor(if (soundEnabled) 0xFF00C853.toInt() else primaryColor())
+                    soundButton.setTextColor(if (!masterSoundEnabled) 0xFF888888.toInt()
+                        else if (soundEnabled) 0xFF00C853.toInt() else primaryColor())
                 }
                 soundButton = compactButton("倒${group + 1} 闹钟声音：关闭") {
+                    if (!masterSoundEnabled) return@compactButton
                     soundEnabled = !soundEnabled
                     state.edit().putBoolean(soundKey, soundEnabled).apply()
                     refreshSoundButton()
@@ -1503,7 +1502,9 @@ class BigClockActivity : AppCompatActivity() {
         val clockMode = mode == "clock"
         clock.visibility = if (clockMode) View.VISIBLE else View.GONE
         value.visibility = if (clockMode) View.GONE else View.VISIBLE
-        val musicOn = mode == "down" && state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+        val musicOn = mode == "down" &&
+            state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+            state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
         musicIndicator.setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
         when (mode) {
@@ -1568,21 +1569,6 @@ class BigClockActivity : AppCompatActivity() {
                         }
                     }
                 }
-                val soundIndicatorOn = running && raw > 0L &&
-                    state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
-                    state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
-                if (soundIndicatorOn) {
-                    val indicatorColor = vividComplement(value.currentTextColor)
-                    for (index in display.indices) {
-                        if (display[index] == ':') {
-                            display.setSpan(
-                                ForegroundColorSpan(indicatorColor),
-                                index, index + 1,
-                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                            )
-                        }
-                    }
-                }
                 value.text = display
                 details.text = when {
                     overrun -> "第${group + 1}组 · 已超时"
@@ -1603,6 +1589,9 @@ class BigClockActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         syncCountdownAlarms()
+        val masterSoundEnabled = state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false)
+        if (lastMasterSoundEnabled != masterSoundEnabled) rebuildEditor()
+        render()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
