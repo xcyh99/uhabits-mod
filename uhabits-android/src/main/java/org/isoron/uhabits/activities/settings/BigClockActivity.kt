@@ -377,7 +377,7 @@ class BigClockActivity : AppCompatActivity() {
 
             lateinit var visibilityButton: Button
             fun updateVisibilityButtonStyle() {
-                visibilityButton.text = if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟"
+                visibilityButton.text = if (visible) "已显示本组悬浮时钟" else "已隐藏本组悬浮时钟"
                 visibilityButton.background = GradientDrawable().apply {
                     setColor(
                         if (visible) Color.argb(if (isDarkTheme()) 48 else 28, 0, 200, 83)
@@ -392,7 +392,7 @@ class BigClockActivity : AppCompatActivity() {
                 visibilityButton.setTextColor(if (visible) 0xFF00C853.toInt() else primaryColor())
                 visibilityButton.highlightColor = Color.TRANSPARENT
             }
-            visibilityButton = compactButton(if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟") {
+            visibilityButton = compactButton(if (visible) "已显示本组悬浮时钟" else "已隐藏本组悬浮时钟") {
                 val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
                     .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)

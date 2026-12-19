@@ -447,7 +447,6 @@ class FloatingTimerService : Service() {
                             downX = event.x
                             downY = event.y
                             window.expandedMusicTap =
-                                window.musicIndicator.visibility == View.VISIBLE &&
                                 hitRect.contains(event.x.toInt(), event.y.toInt()) &&
                                 !iconRect.contains(event.x.toInt(), event.y.toInt()) &&
                                 !digitRect.contains(event.x.toInt(), event.y.toInt()) &&
