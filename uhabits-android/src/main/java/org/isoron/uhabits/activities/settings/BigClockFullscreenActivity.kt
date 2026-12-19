@@ -397,8 +397,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             gravity = Gravity.LEFT or Gravity.BOTTOM
             textSize = 28f
             setTextColor(0xFF00C853.toInt())
-            isClickable = true
-            isFocusable = true
+            isClickable = false
+            isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             visibility = View.INVISIBLE
             setOnClickListener {
@@ -1150,6 +1150,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.INVISIBLE
         val alertActive = state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)
+        // When idle, let the second-row container receive the same taps as before.
+        musicIndicator.isClickable = musicOn && alertActive
+        musicIndicator.isFocusable = musicOn && alertActive
         val originalMusicColor = state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
         val orangePhase = (SystemClock.elapsedRealtime() / 1000L) % 2L == 0L
         musicIndicator.setTextColor(if (alertActive && orangePhase) 0xFFFF6A00.toInt() else originalMusicColor)
