@@ -432,7 +432,7 @@ class FloatingTimerService : Service() {
             if (window.musicHitRect == iconRect && container.touchDelegate != null) return@post
 
             val hitRect = Rect(iconRect)
-            hitRect.inset(-iconRect.width(), -iconRect.height())
+            hitRect.inset(-iconRect.width() / 2, -iconRect.height() / 2)
             window.musicHitRect = Rect(iconRect)
 
             // Preserve the floating clock's drag/long-press path. Only a
@@ -571,7 +571,13 @@ class FloatingTimerService : Service() {
         val musicOn = down && big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
         window.musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
-        if (musicOn) installMusicTouchDelegate(window)
+        if (musicOn && alertActive) {
+            installMusicTouchDelegate(window)
+        } else {
+            window.container.touchDelegate = null
+            window.musicHitRect = null
+            window.expandedMusicTap = false
+        }
         window.view.letterSpacing = spacing / 100f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
         window.view.setTextColor(textColor)
