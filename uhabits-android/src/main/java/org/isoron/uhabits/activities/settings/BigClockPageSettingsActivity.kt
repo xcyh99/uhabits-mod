@@ -47,15 +47,15 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(12))
+            setPadding(dp(10), dp(6), dp(10), dp(10))
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
         }
-        fun label(text: String, size: Float = 13f, top: Int = 5) {
+        fun label(text: String, size: Float = 12f, top: Int = 4) {
             root.addView(TextView(this).apply {
                 this.text = text
                 textSize = size
                 setTextColor(primary)
-                setPadding(0, dp(top), 0, dp(2))
+                setPadding(0, dp(top), 0, dp(1))
             })
         }
 
@@ -64,8 +64,8 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             root.addView(android.view.View(this).apply {
                 setBackgroundColor(if (dark) Color.rgb(76, 79, 86) else Color.rgb(214, 218, 224))
             }, LinearLayout.LayoutParams(-1, dp(1)).apply {
-                topMargin = dp(8)
-                bottomMargin = dp(3)
+                topMargin = dp(6)
+                bottomMargin = dp(2)
             })
         }
         fun themedSpinnerAdapter(items: List<String>) = object : ArrayAdapter<String>(
@@ -82,9 +82,9 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View = row(position)
         }
 
-        label("大字钟页面参数", 17f, 3)
+        label("大字钟页面设置", 16f, 2)
         root.addView(TextView(this).apply {
-            text = "这里管理页面默认显示方式，以及所有倒计时共用的到点行为。"
+            text = "设置默认显示方式、闹钟提醒及页面显示选项。"
             textSize = 13f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(5))
@@ -147,84 +147,8 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         addHourDisplaySetting("大字悬浮菜单", "hour_display_floating", 1)
 
         sectionDivider()
-        label("倒计时到点设置", 13f, 8)
-        root.addView(TextView(this).apply {
-            text = "以下设置对三组倒计时统一生效，桌面组件、全屏钟和悬浮钟共用。"
-            textSize = 11f
-            setTextColor(secondary)
-            setPadding(0, 0, 0, dp(4))
-        })
-        val vibrationSwitch = Switch(this).apply {
-            text = "到点震动提醒"
-            textSize = 13f
-            setTextColor(primary)
-            isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, true)
-        }
-        root.addView(vibrationSwitch, LinearLayout.LayoutParams(-1, dp(36)))
-        vibrationSwitch.setOnCheckedChangeListener { _, checked ->
-            state.edit().putBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, checked).apply()
-        }
-
-        val durationLabel = TextView(this).apply { setTextColor(primary); textSize = 12f }
-        label("震动时长", 13f, 4)
-        root.addView(durationLabel)
-        val duration = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000).coerceIn(200, 5000)
-        val durationBar = SeekBar(this).apply { max = 48; progress = ((duration - 200) / 100).coerceIn(0, 48) }
-        root.addView(durationBar, LinearLayout.LayoutParams(-1, dp(32)))
-        fun updateDurationLabel(value: Int) { durationLabel.text = value.toString() + " 毫秒" }
-        updateDurationLabel(200 + durationBar.progress * 100)
-        durationBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val value = 200 + progress * 100
-                updateDurationLabel(value)
-                state.edit().putInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, value).apply()
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
-        val strengthLabel = TextView(this).apply { setTextColor(primary); textSize = 12f }
-        label("震动强度", 13f, 4)
-        root.addView(strengthLabel)
-        val strength = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128).coerceIn(1, 255)
-        val strengthBar = SeekBar(this).apply { max = 254; progress = strength - 1 }
-        root.addView(strengthBar, LinearLayout.LayoutParams(-1, dp(32)))
-        fun updateStrengthLabel(value: Int) { strengthLabel.text = value.toString() + " / 255" }
-        updateStrengthLabel(strengthBar.progress + 1)
-        strengthBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val value = progress + 1
-                updateStrengthLabel(value)
-                state.edit().putInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, value).apply()
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-        root.addView(Button(this).apply {
-            text = "测试震动"
-            textSize = 13f
-            isAllCaps = false
-            minHeight = dp(34)
-            setTextColor(Color.DKGRAY)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(232, 236, 242))
-            setPadding(dp(8), 0, dp(8), 0)
-            setOnClickListener {
-                BigClockAlarmReceiver.vibrateNow(
-                    this@BigClockPageSettingsActivity,
-                    state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000),
-                    state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128)
-                )
-            }
-        }, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(2) })
-
-        sectionDivider()
-        label("闹钟声音设置", 13f, 8)
-        root.addView(TextView(this).apply {
-            text = "这里统一设置声音来源、时长和音量。声音总开关开启后，还需在大字钟主界面分别开启倒1、倒2或倒3；震动提醒独立运行。"
-            textSize = 11f
-            setTextColor(secondary)
-            setPadding(0, 0, 0, dp(4))
-        })
+        label("闹钟设置", 14f, 7)
+        label("声音设置", 12f, 4)
         val soundSwitch = Switch(this).apply {
             text = "闹钟声音总开关"
             textSize = 13f
@@ -354,6 +278,78 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, dp(36), 1f))
         root.addView(soundTestButtons)
 
+                label("振动设置", 12f, 8)
+        root.addView(TextView(this).apply {
+            text = "三组倒计时共用以下振动提醒参数。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(2))
+        })
+        val vibrationSwitch = Switch(this).apply {
+            text = "到点震动提醒"
+            textSize = 13f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, true)
+        }
+        root.addView(vibrationSwitch, LinearLayout.LayoutParams(-1, dp(36)))
+        vibrationSwitch.setOnCheckedChangeListener { _, checked ->
+            state.edit().putBoolean(BigClockAlarmReceiver.KEY_VIBRATION_ENABLED, checked).apply()
+        }
+
+        val durationLabel = TextView(this).apply { setTextColor(primary); textSize = 12f }
+        label("震动时长", 13f, 4)
+        root.addView(durationLabel)
+        val duration = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000).coerceIn(200, 5000)
+        val durationBar = SeekBar(this).apply { max = 48; progress = ((duration - 200) / 100).coerceIn(0, 48) }
+        root.addView(durationBar, LinearLayout.LayoutParams(-1, dp(32)))
+        fun updateDurationLabel(value: Int) { durationLabel.text = value.toString() + " 毫秒" }
+        updateDurationLabel(200 + durationBar.progress * 100)
+        durationBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = 200 + progress * 100
+                updateDurationLabel(value)
+                state.edit().putInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, value).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        val strengthLabel = TextView(this).apply { setTextColor(primary); textSize = 12f }
+        label("震动强度", 13f, 4)
+        root.addView(strengthLabel)
+        val strength = state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128).coerceIn(1, 255)
+        val strengthBar = SeekBar(this).apply { max = 254; progress = strength - 1 }
+        root.addView(strengthBar, LinearLayout.LayoutParams(-1, dp(32)))
+        fun updateStrengthLabel(value: Int) { strengthLabel.text = value.toString() + " / 255" }
+        updateStrengthLabel(strengthBar.progress + 1)
+        strengthBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = progress + 1
+                updateStrengthLabel(value)
+                state.edit().putInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, value).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        root.addView(Button(this).apply {
+            text = "测试震动"
+            textSize = 13f
+            isAllCaps = false
+            minHeight = dp(34)
+            setTextColor(Color.DKGRAY)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(232, 236, 242))
+            setPadding(dp(8), 0, dp(8), 0)
+            setOnClickListener {
+                BigClockAlarmReceiver.vibrateNow(
+                    this@BigClockPageSettingsActivity,
+                    state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_DURATION, 1000),
+                    state.getInt(BigClockAlarmReceiver.KEY_VIBRATION_AMPLITUDE, 128)
+                )
+            }
+        }, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(2) })
+
+        sectionDivider()
+        label("倒计时结束行为", 13f, 8)
         label("倒计时到零后的行为", 13f, 8)
         val afterZeroSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter(listOf("归零停止", "继续计时（显示 + 超时）"))
