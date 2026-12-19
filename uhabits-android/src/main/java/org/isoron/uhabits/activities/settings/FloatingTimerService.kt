@@ -288,8 +288,14 @@ class FloatingTimerService : Service() {
             gravity = Gravity.CENTER
             includeFontPadding = false
             setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-            isClickable = false
-            isFocusable = false
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val prefs = getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE)
+                if (prefs.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
+                    BigClockAlarmReceiver.stopAlert(this@FloatingTimerService)
+                }
+            }
         }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -488,7 +494,8 @@ class FloatingTimerService : Service() {
         }
         window.view.textSize = fontSize.toFloat()
         window.musicIndicator.textSize = (fontSize * 0.72f).coerceAtLeast(10f)
-        window.musicIndicator.setTextColor(big.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        window.musicIndicator.setTextColor(if (big.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false))
+            0xFFFF6A00.toInt() else big.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
         val musicOn = down && big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
         window.musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
