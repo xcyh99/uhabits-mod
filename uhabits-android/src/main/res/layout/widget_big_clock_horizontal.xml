@@ -236,17 +236,17 @@
         </LinearLayout>
         <FrameLayout
             android:id="@+id/big_clock_alarm_music_touch_target"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_gravity="right|center_vertical"
-            android:layout_marginEnd="-28dp"
+            android:layout_marginEnd="-10dp"
             android:visibility="gone">
             <TextView
                 android:id="@+id/big_clock_alarm_music"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="right|center_vertical"
-                android:layout_marginEnd="32dp"
+                android:layout_marginEnd="14dp"
                 android:text="♫"
                 android:textColor="#FF00C853"
                 android:textSize="24sp"
