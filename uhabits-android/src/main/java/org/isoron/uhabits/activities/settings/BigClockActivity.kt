@@ -252,7 +252,7 @@ class BigClockActivity : AppCompatActivity() {
             val iconRect = Rect()
             musicIndicator.getHitRect(iconRect)
             val hitRect = Rect(iconRect)
-            hitRect.inset(-iconRect.width(), -iconRect.height())
+            hitRect.inset(-iconRect.width() / 2, -iconRect.height() / 2)
 
             // Keep the enlarged target centered on the glyph, but never let it
             // steal a tap on the actual time digits.
@@ -273,6 +273,10 @@ class BigClockActivity : AppCompatActivity() {
                 }
 
                 override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                    if (!state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
+                        tracking = false
+                        return false
+                    }
                     when (event.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             downX = event.x
