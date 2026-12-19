@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
@@ -57,7 +58,30 @@ class BigClockActivity : AppCompatActivity() {
         override fun run() {
             refreshSelectionFromSharedState()
             render()
-            handler.postDelayed(this, 1000L - (System.currentTimeMillis() % 1000L))
+            handler.postDelayed(this, nextTickerDelay())
+        }
+    }
+
+    private fun countdownSoundBlinkActive(): Boolean {
+        if (mode != "down" || !state.getBoolean(key("running"), false)) return false
+        if (remainingRaw() <= 0L) return false
+        return state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+            state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+    }
+
+    private fun countdownBlinkPhaseMs(raw: Long): Long =
+        (1000L - (raw % 1000L)) % 1000L
+
+    private fun nextTickerDelay(): Long {
+        if (!countdownSoundBlinkActive()) {
+            return 1000L - (System.currentTimeMillis() % 1000L)
+        }
+        val raw = remainingRaw()
+        val phase = countdownBlinkPhaseMs(raw)
+        return if (phase < 150L) {
+            (150L - phase).coerceAtLeast(16L)
+        } else {
+            (raw % 1000L).coerceAtLeast(1L)
         }
     }
 
@@ -1526,6 +1550,21 @@ class BigClockActivity : AppCompatActivity() {
                             val symbolSize = state.getInt("pause_symbol_size_detail", 58).coerceIn(1, 200)
                             display.setSpan(android.text.style.RelativeSizeSpan(symbolSize / 58f), start, display.length,
                                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                    }
+                }
+                if (running && raw > 0L &&
+                    state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+                    state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)) {
+                    if (countdownBlinkPhaseMs(raw) < 150L) {
+                        for (index in display.indices) {
+                            if (display[index] == ':') {
+                                display.setSpan(
+                                    ForegroundColorSpan(Color.TRANSPARENT),
+                                    index, index + 1,
+                                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                )
+                            }
                         }
                     }
                 }
