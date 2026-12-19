@@ -86,6 +86,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var pauseIndicatorTop: TextView
     private lateinit var pauseIndicatorBottom: TextView
     private lateinit var statusIndicator: TextView
+    private lateinit var musicIndicator: TextView
     private lateinit var seconds: FullscreenDigitTextView
     private lateinit var pauseButton: TextView
     private lateinit var resetButton: TextView
@@ -388,6 +389,17 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         pauseIndicatorTop = pauseTriangle("▲")
         pauseIndicatorBottom = pauseTriangle("▼")
+        musicIndicator = TextView(this).apply {
+            text = "♫"
+            includeFontPadding = false
+            gravity = Gravity.LEFT or Gravity.BOTTOM
+            textSize = 28f
+            setTextColor(0xFF00C853.toInt())
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            visibility = View.GONE
+        }
         statusIndicator = TextView(this).apply {
             includeFontPadding = false
             gravity = Gravity.TOP or Gravity.LEFT
@@ -433,6 +445,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
+        // Alarm sound marker at the second row's exact lower-left edge.
+        secondRowContainer.addView(musicIndicator, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT))
         // Keep the overrun plus on the watermark layer at the second row's top-left edge.
         secondRowContainer.addView(
             statusIndicator,
@@ -1111,6 +1125,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         applyUnitWatermarkStyle(units)
         applyGroupTitle()
         val timerRunning = state.getBoolean(key("running"), false)
+        val musicOn = mode == "down" && state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+        musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
+        musicIndicator.setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        musicIndicator.bringToFront()
         val watermarkSize = state.getInt(
             KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND,
             state.getInt(KEY_UNIT_WATERMARK_SIZE, 24)
