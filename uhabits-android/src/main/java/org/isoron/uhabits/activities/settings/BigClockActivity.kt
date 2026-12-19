@@ -1543,6 +1543,18 @@ class BigClockActivity : AppCompatActivity() {
                         }
                     }
                 }
+                val markerOn = state.getBoolean(BigClockAlarmReceiver.KEY_MARKER_ENABLED, true) &&
+                    state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+                    state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+                val marker = if (markerOn) (state.getString(BigClockAlarmReceiver.KEY_MARKER_SYMBOL, "♫") ?: "♫") else ""
+                if (marker.isNotEmpty()) {
+                    val start = display.length
+                    display.append(marker)
+                    display.setSpan(ForegroundColorSpan(state.getInt(BigClockAlarmReceiver.KEY_MARKER_COLOR, 0xFF20C55A.toInt())),
+                        start, display.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    display.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL),
+                        start, display.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 val soundIndicatorOn = running && raw > 0L &&
                     state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
                     state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
