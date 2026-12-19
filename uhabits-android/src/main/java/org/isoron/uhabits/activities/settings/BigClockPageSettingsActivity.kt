@@ -234,6 +234,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         root.addView(soundSwitch, LinearLayout.LayoutParams(-1, dp(36)))
         soundSwitch.setOnCheckedChangeListener { _, checked ->
             state.edit().putBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, checked).apply()
+            refreshPauseSymbolTargets()
         }
 
         alarmSoundSummary = TextView(this).apply {
