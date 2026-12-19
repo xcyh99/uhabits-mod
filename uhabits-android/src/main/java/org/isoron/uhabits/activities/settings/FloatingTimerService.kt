@@ -432,6 +432,7 @@ class FloatingTimerService : Service() {
             if (window.musicHitRect == iconRect && container.touchDelegate != null) return@post
 
             val hitRect = Rect(iconRect)
+            // Double both dimensions: add half the original width/height on each side.
             hitRect.inset(-iconRect.width() / 2, -iconRect.height() / 2)
             window.musicHitRect = Rect(iconRect)
 
