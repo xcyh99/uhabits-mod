@@ -15,6 +15,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
 import org.isoron.uhabits.notifications.BigClockAlarmReceiver
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 
@@ -500,6 +501,93 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
                 refreshPauseSymbolTargets()
             }
         }
+
+        // Shared custom alarm marker settings for widget, detail, floating and fullscreen surfaces.
+        sectionDivider()
+        label("闹钟标识设置", 13f, 8)
+        root.addView(TextView(this).apply {
+            text = "当前倒计时组启用了闹钟声音时显示；四个显示位置共用此设置。"
+            textSize = 10f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(3))
+        })
+        fun refreshAlarmMarkerTargets() {
+            BigClockWidgetProvider.updateAll(this@BigClockPageSettingsActivity)
+            try {
+                startService(Intent(this@BigClockPageSettingsActivity, FloatingTimerService::class.java)
+                    .setAction(FloatingTimerService.ACTION_REFRESH))
+            } catch (_: Exception) {}
+        }
+        val markerEnabled = Switch(this).apply {
+            text = "显示闹钟标识"
+            textSize = 13f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_MARKER_ENABLED, true)
+        }
+        root.addView(markerEnabled, LinearLayout.LayoutParams(-1, dp(36)))
+        markerEnabled.setOnCheckedChangeListener { _, checked ->
+            state.edit().putBoolean(BigClockAlarmReceiver.KEY_MARKER_ENABLED, checked).apply()
+            refreshAlarmMarkerTargets()
+        }
+        label("自定义标识符号", 12f, 4)
+        val markerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val markerInput = android.widget.EditText(this).apply {
+            setSingleLine(true)
+            textSize = 18f
+            setTextColor(primary)
+            setPadding(dp(8), 0, dp(8), 0)
+            minHeight = dp(38)
+            setText(state.getString(BigClockAlarmReceiver.KEY_MARKER_SYMBOL, "♫") ?: "♫")
+            hint = "输入符号"
+        }
+        markerRow.addView(markerInput, LinearLayout.LayoutParams(0, dp(38), 1f))
+        markerRow.addView(Button(this).apply {
+            text = "恢复默认"
+            textSize = 11f
+            isAllCaps = false
+            setOnClickListener { markerInput.setText("♫") }
+        }, LinearLayout.LayoutParams(dp(92), dp(36)).apply { marginStart = dp(6) })
+        root.addView(markerRow)
+        markerInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                state.edit().putString(BigClockAlarmReceiver.KEY_MARKER_SYMBOL, s?.toString() ?: "").apply()
+                refreshAlarmMarkerTargets()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        label("标识颜色", 12f, 5)
+        val markerColorButton = Button(this).apply {
+            textSize = 12f
+            isAllCaps = false
+            minHeight = dp(36)
+            fun refreshColor(color: Int) {
+                text = String.format("#%06X", 0xFFFFFF and color)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(color)
+                setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(color) < 0.45) Color.WHITE else Color.BLACK)
+            }
+            refreshColor(state.getInt(BigClockAlarmReceiver.KEY_MARKER_COLOR, 0xFF20C55A.toInt()))
+            setOnClickListener {
+                val tag = "big_clock_alarm_marker_color"
+                if (supportFragmentManager.isStateSaved) return@setOnClickListener
+                if (supportFragmentManager.fragments.any { it is ColorPickerDialog && it.dialog?.isShowing == true }) return@setOnClickListener
+                if (supportFragmentManager.findFragmentByTag(tag) != null) return@setOnClickListener
+                ColorPickerDialog().apply {
+                    setInitialColor(state.getInt(BigClockAlarmReceiver.KEY_MARKER_COLOR, 0xFF20C55A.toInt()))
+                    setDialogTitle("闹钟标识颜色")
+                    setListener { picked ->
+                        state.edit().putInt(BigClockAlarmReceiver.KEY_MARKER_COLOR, picked.argb).apply()
+                        refreshColor(picked.argb)
+                        refreshAlarmMarkerTargets()
+                    }
+                }.showNow(supportFragmentManager, tag)
+            }
+        }
+        root.addView(markerColorButton, LinearLayout.LayoutParams(-1, dp(36)))
+
         setContentView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
     private fun refreshAlarmSoundSummary() {
