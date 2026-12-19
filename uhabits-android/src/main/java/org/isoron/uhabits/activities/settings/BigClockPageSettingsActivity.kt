@@ -2,6 +2,9 @@ package org.isoron.uhabits.activities.settings
 
 import android.graphics.Color
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.media.RingtoneManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
@@ -17,6 +20,7 @@ import org.isoron.uhabits.widgets.BigClockWidgetProvider
 
 /** Settings for the Big Clock detail page and its shared countdown behavior. */
 class BigClockPageSettingsActivity : AppCompatActivity() {
+    private var alarmSoundSummary: TextView? = null
     private val state by lazy { getSharedPreferences(BigClockActivity.PREFS, MODE_PRIVATE) }
 
     private fun refreshPauseSymbolTargets() {
@@ -210,6 +214,142 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(2) })
 
+        sectionDivider()
+        label("闹钟声音设置", 13f, 8)
+        root.addView(TextView(this).apply {
+            text = "倒计时结束时播放声音，与震动提醒独立设置；三组倒计时、桌面组件、详情页和全屏共用。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(4))
+        })
+        val soundSwitch = Switch(this).apply {
+            text = "到点声音提醒"
+            textSize = 13f
+            setTextColor(primary)
+            isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false)
+        }
+        root.addView(soundSwitch, LinearLayout.LayoutParams(-1, dp(36)))
+        soundSwitch.setOnCheckedChangeListener { _, checked ->
+            state.edit().putBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, checked).apply()
+        }
+
+        alarmSoundSummary = TextView(this).apply {
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(4), 0, dp(3))
+        }
+        root.addView(alarmSoundSummary)
+        refreshAlarmSoundSummary()
+        val soundButtons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        soundButtons.addView(Button(this).apply {
+            text = "系统铃声"
+            textSize = 12f
+            isAllCaps = false
+            setOnClickListener {
+                val pick = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE,
+                        RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_NOTIFICATION or RingtoneManager.TYPE_RINGTONE)
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "选择倒计时提醒声音")
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                    val current = state.getString(BigClockAlarmReceiver.KEY_SOUND_URI, null)
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                        current?.let { Uri.parse(it) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+                }
+                startActivityForResult(pick, REQUEST_PICK_SYSTEM_SOUND)
+            }
+        }, LinearLayout.LayoutParams(0, dp(38), 1f))
+        soundButtons.addView(Button(this).apply {
+            text = "选择声音文件"
+            textSize = 12f
+            isAllCaps = false
+            setOnClickListener {
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "audio/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                startActivityForResult(pick, REQUEST_PICK_AUDIO_FILE)
+            }
+        }, LinearLayout.LayoutParams(0, dp(38), 1f))
+        root.addView(soundButtons)
+
+        val soundDurationLabel = TextView(this).apply {
+            textSize = 12f
+            setTextColor(primary)
+            text = "播放时长（秒，0为持续播放）"
+            setPadding(0, dp(5), 0, dp(2))
+        }
+        root.addView(soundDurationLabel)
+        val soundDurationInput = android.widget.EditText(this).apply {
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            textSize = 13f
+            setTextColor(primary)
+            setPadding(dp(8), 0, dp(8), 0)
+            setText(state.getInt(BigClockAlarmReceiver.KEY_SOUND_DURATION_SECONDS, 30).toString())
+            hint = "秒数，0表示持续播放"
+        }
+        root.addView(soundDurationInput, LinearLayout.LayoutParams(-1, dp(38)))
+        soundDurationInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                s?.toString()?.toIntOrNull()?.let {
+                    state.edit().putInt(BigClockAlarmReceiver.KEY_SOUND_DURATION_SECONDS, it.coerceIn(0, 3600)).apply()
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        soundDurationInput.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val value = soundDurationInput.text.toString().toIntOrNull()?.coerceIn(0, 3600) ?: 30
+                soundDurationInput.setText(value.toString())
+                state.edit().putInt(BigClockAlarmReceiver.KEY_SOUND_DURATION_SECONDS, value).apply()
+            }
+        }
+
+        val soundVolumeLabel = TextView(this).apply { textSize = 12f; setTextColor(primary) }
+        label("声音大小", 13f, 4)
+        root.addView(soundVolumeLabel)
+        val soundVolume = state.getInt(BigClockAlarmReceiver.KEY_SOUND_VOLUME, 70).coerceIn(0, 100)
+        val soundVolumeBar = SeekBar(this).apply { max = 100; progress = soundVolume }
+        root.addView(soundVolumeBar, LinearLayout.LayoutParams(-1, dp(32)))
+        fun updateSoundVolumeLabel(value: Int) { soundVolumeLabel.text = "$value%" }
+        updateSoundVolumeLabel(soundVolume)
+        soundVolumeBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateSoundVolumeLabel(progress)
+                state.edit().putInt(BigClockAlarmReceiver.KEY_SOUND_VOLUME, progress).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        val soundTestButtons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        soundTestButtons.addView(Button(this).apply {
+            text = "试听声音"
+            textSize = 13f
+            isAllCaps = false
+            setOnClickListener {
+                val seconds = soundDurationInput.text.toString().toIntOrNull()?.coerceIn(0, 3600) ?: 30
+                state.edit().putInt(BigClockAlarmReceiver.KEY_SOUND_DURATION_SECONDS, seconds).apply()
+                BigClockAlarmReceiver.playSound(this@BigClockPageSettingsActivity, seconds, soundVolumeBar.progress)
+            }
+        }, LinearLayout.LayoutParams(0, dp(36), 1f))
+        soundTestButtons.addView(Button(this).apply {
+            text = "停止声音"
+            textSize = 13f
+            isAllCaps = false
+            setOnClickListener { BigClockAlarmReceiver.stopSound(this@BigClockPageSettingsActivity) }
+        }, LinearLayout.LayoutParams(0, dp(36), 1f))
+        root.addView(soundTestButtons)
+
         label("倒计时到零后的行为", 13f, 8)
         val afterZeroSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter(listOf("归零停止", "继续计时（显示 + 超时）"))
@@ -361,5 +501,42 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             }
         }
         setContentView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+    private fun refreshAlarmSoundSummary() {
+        val uriText = state.getString(BigClockAlarmReceiver.KEY_SOUND_URI, null)
+        val description = if (uriText.isNullOrBlank()) {
+            "当前声音：系统默认闹钟铃声"
+        } else {
+            val title = runCatching { RingtoneManager.getRingtone(this, Uri.parse(uriText))?.getTitle(this) }.getOrNull()
+            "当前声音：" + (title?.takeIf { it.isNotBlank() } ?: "已选择的音频文件")
+        }
+        alarmSoundSummary?.text = description
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data == null) return
+        when (requestCode) {
+            REQUEST_PICK_SYSTEM_SOUND -> {
+                val uri = data.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+                state.edit().putString(BigClockAlarmReceiver.KEY_SOUND_URI, uri?.toString()).apply()
+                refreshAlarmSoundSummary()
+            }
+            REQUEST_PICK_AUDIO_FILE -> {
+                val uri = data.data ?: return
+                runCatching {
+                    contentResolver.takePersistableUriPermission(uri,
+                        data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                state.edit().putString(BigClockAlarmReceiver.KEY_SOUND_URI, uri.toString()).apply()
+                refreshAlarmSoundSummary()
+            }
+        }
+    }
+
+    companion object {
+        private const val REQUEST_PICK_SYSTEM_SOUND = 5301
+        private const val REQUEST_PICK_AUDIO_FILE = 5302
     }
 }
