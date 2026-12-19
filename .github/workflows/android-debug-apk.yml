@@ -7,6 +7,7 @@
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
+# 117.52 fullscreen time-order dual-label colors and merged-hour third-row zero
 # 117.51 fullscreen time-order toggle and hour-to-minute display option
 # 117.46 run/pause state colors and floating settings outline
 # 117.47 package-replacement widget rebuild and clock button state colors
@@ -50,6 +51,7 @@ on:
       - 117.49-widget-restore-version-and-state-button
       - 117.50-desktop-widget-refresh-settings
       - 117.51-fullscreen-hour-into-minutes
+      - 117.52-fullscreen-time-order-and-hour-merge
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
