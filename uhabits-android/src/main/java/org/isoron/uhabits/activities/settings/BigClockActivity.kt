@@ -1568,7 +1568,7 @@ class BigClockActivity : AppCompatActivity() {
         val musicOn = mode == "down" &&
             state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
-        musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
+        musicIndicator.visibility = if (musicOn) View.VISIBLE else View.INVISIBLE
         val alertActive = state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)
         val originalMusicColor = state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
         val orangePhase = (SystemClock.elapsedRealtime() / 1000L) % 2L == 0L

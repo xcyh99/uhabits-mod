@@ -78,7 +78,9 @@ class FloatingTimerService : Service() {
         val view: TextView,
         val musicIndicator: TextView,
         val params: WindowManager.LayoutParams,
-        val id: String
+        val id: String,
+        var expandedMusicTap: Boolean = false,
+        var musicHitRect: Rect? = null
     )
     /** Controls the colon's own glyph/advance independently of normal character spacing. */
     private class ColonSpacingSpan(private val percent: Int) : ReplacementSpan() {
@@ -319,7 +321,6 @@ class FloatingTimerService : Service() {
             y = multi.getInt(key(id, "y"), 240)
         }
         val state = WindowState(container, label, view, musicIndicator, p, id)
-        var expandedMusicTap = false
         var downRawX = 0f
         var downRawY = 0f
         var startX = 0
@@ -334,7 +335,7 @@ class FloatingTimerService : Service() {
                     startX = p.x
                     startY = p.y
                     moved = false
-                    if (!expandedMusicTap && multi.getBoolean("global_long_press_enabled", true)) {
+                    if (!state.expandedMusicTap && multi.getBoolean("global_long_press_enabled", true)) {
                         handler.postDelayed(longPress, multi.getInt("global_long_press_ms", 650).toLong().coerceIn(300L, 1200L))
                     }
                     true
@@ -387,64 +388,7 @@ class FloatingTimerService : Service() {
             windows[id] = state
             multi.edit().putBoolean(key(id, "visible"), true).apply()
             updateWindow(state)
-            container.post {
-                val iconRect = Rect()
-                val digitRect = Rect()
-                val labelRect = Rect()
-                musicIndicator.getHitRect(iconRect)
-                view.getHitRect(digitRect)
-                label.getHitRect(labelRect)
-                val hitRect = Rect(iconRect)
-                hitRect.inset(-iconRect.width(), -iconRect.height())
-
-                // The floating clock's parent touch listener owns dragging.
-                // Only turn a stationary tap in the free expanded area into a
-                // music-marker click; digit/label touches and drags stay intact.
-                container.touchDelegate = object : TouchDelegate(hitRect, musicIndicator) {
-                    private var downX = 0f
-                    private var downY = 0f
-
-                    override fun onTouchEvent(event: MotionEvent): Boolean {
-                        when (event.actionMasked) {
-                            MotionEvent.ACTION_DOWN -> {
-                                downX = event.x
-                                downY = event.y
-                                expandedMusicTap = musicIndicator.visibility == View.VISIBLE &&
-                                    hitRect.contains(event.x.toInt(), event.y.toInt()) &&
-                                    !iconRect.contains(event.x.toInt(), event.y.toInt()) &&
-                                    !digitRect.contains(event.x.toInt(), event.y.toInt()) &&
-                                    !labelRect.contains(event.x.toInt(), event.y.toInt())
-                                return false
-                            }
-                            MotionEvent.ACTION_MOVE -> {
-                                val threshold = (multi.getInt("global_touch_area", 44) / 6).coerceAtLeast(4)
-                                if (expandedMusicTap &&
-                                    (kotlin.math.abs(event.x - downX) > threshold ||
-                                        kotlin.math.abs(event.y - downY) > threshold)) {
-                                    expandedMusicTap = false
-                                }
-                                return false
-                            }
-                            MotionEvent.ACTION_UP -> {
-                                val shouldClick = expandedMusicTap && !moved &&
-                                    hitRect.contains(event.x.toInt(), event.y.toInt()) &&
-                                    musicIndicator.visibility == View.VISIBLE &&
-                                    !digitRect.contains(event.x.toInt(), event.y.toInt()) &&
-                                    !labelRect.contains(event.x.toInt(), event.y.toInt())
-                                expandedMusicTap = false
-                                if (shouldClick) {
-                                    handler.removeCallbacks(longPress)
-                                    musicIndicator.performClick()
-                                    scheduleAutoHide(id)
-                                    return true
-                                }
-                            }
-                            MotionEvent.ACTION_CANCEL -> expandedMusicTap = false
-                        }
-                        return false
-                    }
-                }
-            }
+            container.post { installMusicTouchDelegate(state) }
             scheduleAutoHide(id)
         } catch (_: Exception) {
             Toast.makeText(this, "无法显示悬浮时钟，请检查悬浮窗权限", Toast.LENGTH_SHORT).show()
@@ -471,6 +415,72 @@ class FloatingTimerService : Service() {
         drawable.cornerRadius = radius.coerceIn(0, 30) * resources.displayMetrics.density
         if (borderEnabled && borderWidth > 0) drawable.setStroke(borderWidth, borderColor)
         windows[id]?.container?.background = drawable
+    }
+
+    private fun installMusicTouchDelegate(window: WindowState) {
+        val container = window.container
+        if (window.musicIndicator.visibility != View.VISIBLE || !container.isAttachedToWindow) return
+        container.post {
+            if (window.musicIndicator.visibility != View.VISIBLE) return@post
+            val iconRect = Rect()
+            val digitRect = Rect()
+            val labelRect = Rect()
+            window.musicIndicator.getHitRect(iconRect)
+            window.view.getHitRect(digitRect)
+            window.label.getHitRect(labelRect)
+            if (iconRect.isEmpty) return@post
+            if (window.musicHitRect == iconRect && container.touchDelegate != null) return@post
+
+            val hitRect = Rect(iconRect)
+            hitRect.inset(-iconRect.width(), -iconRect.height())
+            window.musicHitRect = Rect(iconRect)
+
+            // Preserve the floating clock's drag/long-press path. Only a
+            // stationary tap in the free expanded area activates the marker.
+            container.touchDelegate = object : TouchDelegate(hitRect, window.musicIndicator) {
+                private var downX = 0f
+                private var downY = 0f
+
+                override fun onTouchEvent(event: MotionEvent): Boolean {
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            downX = event.x
+                            downY = event.y
+                            window.expandedMusicTap =
+                                hitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                !iconRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                !digitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                !labelRect.contains(event.x.toInt(), event.y.toInt())
+                            return false
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            val threshold = (multi.getInt("global_touch_area", 44) / 6).coerceAtLeast(4)
+                            if (window.expandedMusicTap &&
+                                (kotlin.math.abs(event.x - downX) > threshold ||
+                                    kotlin.math.abs(event.y - downY) > threshold)) {
+                                window.expandedMusicTap = false
+                            }
+                            return false
+                        }
+                        MotionEvent.ACTION_UP -> {
+                            val shouldClick = window.expandedMusicTap &&
+                                hitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                window.musicIndicator.visibility == View.VISIBLE &&
+                                !digitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                !labelRect.contains(event.x.toInt(), event.y.toInt())
+                            window.expandedMusicTap = false
+                            if (shouldClick) {
+                                window.musicIndicator.performClick()
+                                scheduleAutoHide(window.id)
+                                return true
+                            }
+                        }
+                        MotionEvent.ACTION_CANCEL -> window.expandedMusicTap = false
+                    }
+                    return false
+                }
+            }
+        }
     }
 
     private fun updateWindow(window: WindowState) {
@@ -561,6 +571,7 @@ class FloatingTimerService : Service() {
         val musicOn = down && big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
         window.musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
+        if (musicOn) installMusicTouchDelegate(window)
         window.view.letterSpacing = spacing / 100f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
         window.view.setTextColor(textColor)
