@@ -82,6 +82,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private lateinit var thirdRowContainer: FrameLayout
     private lateinit var firstUnitLabel: TextView
     private lateinit var secondUnitLabel: TextView
+    private lateinit var alarmMarkerBottomLeft: TextView
     private lateinit var thirdUnitLabel: TextView
     private lateinit var pauseIndicatorTop: TextView
     private lateinit var pauseIndicatorBottom: TextView
@@ -374,6 +375,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         }
         firstUnitLabel = unitWatermarkLabel()
         secondUnitLabel = unitWatermarkLabel()
+        alarmMarkerBottomLeft = unitWatermarkLabel()
         thirdUnitLabel = unitWatermarkLabel()
         fun pauseTriangle(symbol: String) = TextView(this).apply {
             text = symbol
@@ -433,6 +435,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             }
         )
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
+        // Alarm marker belongs to the watermark layer and touches the second row's left and bottom edges.
+        secondRowContainer.addView(
+            alarmMarkerBottomLeft,
+            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply {
+                leftMargin = 0
+                bottomMargin = 0
+            }
+        )
         // Keep the overrun plus on the watermark layer at the second row's top-left edge.
         secondRowContainer.addView(
             statusIndicator,
@@ -1109,6 +1119,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             smartSeconds.numberTextOverride.orEmpty(), stabilityNow, stabilityStrategy
         )
         applyUnitWatermarkStyle(units)
+        val alarmMarkerEnabled = mode == "down" &&
+            state.getBoolean(BigClockAlarmReceiver.KEY_MARKER_ENABLED, true) &&
+            state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+            state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+        alarmMarkerBottomLeft.text = state.getString(BigClockAlarmReceiver.KEY_MARKER_SYMBOL, "♫") ?: "♫"
+        alarmMarkerBottomLeft.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+            state.getInt(KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND, state.getInt(KEY_UNIT_WATERMARK_SIZE, 24)).coerceIn(10, 100).toFloat())
+        alarmMarkerBottomLeft.setTextColor(state.getInt(BigClockAlarmReceiver.KEY_MARKER_COLOR, 0xFF20C55A.toInt()))
+        alarmMarkerBottomLeft.visibility = if (alarmMarkerEnabled && alarmMarkerBottomLeft.text.isNotEmpty()) View.VISIBLE else View.GONE
         applyGroupTitle()
         val timerRunning = state.getBoolean(key("running"), false)
         val watermarkSize = state.getInt(
