@@ -306,7 +306,6 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 context, 9900 + id, stopAlertIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.big_clock_alarm_music_touch_target, if (alertActive) stopAlertPending else null)
             val compact = minWidth < 150
             val labels = arrayOf("时", "正", "倒")
             MODE_IDS.forEachIndexed { index, viewId ->
@@ -466,12 +465,19 @@ class BigClockWidgetProvider : AppWidgetProvider() {
 
             val numberAction = prefs.getInt(KEY_DISPLAY_NUMBER_ACTION, DISPLAY_ACTION_DETAIL)
             val labelAction = prefs.getInt(KEY_DISPLAY_LABEL_ACTION, DISPLAY_ACTION_FULLSCREEN)
-            displayActionPendingIntent(context, id, mode, group, numberAction, false)?.let {
+            val numberPending = displayActionPendingIntent(context, id, mode, group, numberAction, false)
+            numberPending?.let {
                 views.setOnClickPendingIntent(R.id.big_clock_wall_time, it)
                 views.setOnClickPendingIntent(R.id.big_clock_chronometer, it)
                 // Paused timers use a separate TextView; keep its number tap action identical.
                 views.setOnClickPendingIntent(R.id.big_clock_paused, it)
             }
+            // The marker's overlay occupies the same area as the number. While idle,
+            // route that overlay to the exact same action as the number beneath it.
+            views.setOnClickPendingIntent(
+                R.id.big_clock_alarm_music_touch_target,
+                if (musicOn && alertActive) stopAlertPending else if (musicOn) numberPending else null
+            )
             displayActionPendingIntent(context, id, mode, group, labelAction, true)?.let {
                 views.setOnClickPendingIntent(R.id.big_clock_city, it)
             }
