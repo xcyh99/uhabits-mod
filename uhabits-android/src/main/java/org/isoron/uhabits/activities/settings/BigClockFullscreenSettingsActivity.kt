@@ -1842,11 +1842,21 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             )
             timeOrderButton.text = orderLabel
             styleSelection(timeOrderButton, false)
-            // The merge option is available only for M:S:H in the normal 满屏 range.
-            val showMerge = order == 0 &&
-                state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0) == 0
+            // Keep the merge option visible in normal 满屏. It is disabled (but its
+            // saved checked state is retained) while H:M:S is selected.
+            val showMerge = state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0) == 0
             mergeHoursButton.visibility = if (showMerge) android.view.View.VISIBLE else android.view.View.GONE
-            styleSelection(mergeHoursButton, mergeEnabled)
+            val mergeAvailable = order == 0
+            mergeHoursButton.isEnabled = mergeAvailable
+            if (mergeAvailable) {
+                mergeHoursButton.alpha = 1f
+                styleSelection(mergeHoursButton, mergeEnabled)
+            } else {
+                // Disabled means neutral gray regardless of the remembered checked state.
+                styleSelection(mergeHoursButton, false)
+                mergeHoursButton.setTextColor(secondary)
+                mergeHoursButton.alpha = 0.55f
+            }
         }
         timeOrderButton = Button(this).apply {
             styleProfileButton(this)
