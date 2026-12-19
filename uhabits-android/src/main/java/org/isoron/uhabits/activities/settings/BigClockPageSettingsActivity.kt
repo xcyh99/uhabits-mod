@@ -50,11 +50,11 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setPadding(dp(10), dp(6), dp(10), dp(10))
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
         }
-        fun label(text: String, size: Float = 12f, top: Int = 4) {
+        fun label(text: String, size: Float = 12f, top: Int = 4, color: Int = primary) {
             root.addView(TextView(this).apply {
                 this.text = text
                 textSize = size
-                setTextColor(primary)
+                setTextColor(color)
                 setPadding(0, dp(top), 0, dp(1))
             })
         }
@@ -90,8 +90,8 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(5))
         })
         sectionDivider()
-        label("闹钟设置", 14f, 7)
-        label("声音设置", 12f, 4)
+        label("闹钟设置", 14f, 7, 0xFF26A69A.toInt())
+        label("声音设置", 12f, 4, 0xFF42A5F5.toInt())
         val soundSwitch = Switch(this).apply {
             text = "闹钟声音总开关"
             textSize = 13f
@@ -221,7 +221,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, dp(36), 1f))
         root.addView(soundTestButtons)
 
-        label("振动设置", 12f, 8)
+        label("振动设置", 12f, 8, 0xFFAB7AE6.toInt())
         root.addView(TextView(this).apply {
             text = "三组倒计时共用以下振动提醒参数。"
             textSize = 11f
@@ -292,7 +292,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(2) })
 
         sectionDivider()
-        label("倒计时结束行为", 13f, 8)
+        label("倒计时结束行为", 13f, 8, 0xFF26A69A.toInt())
         val afterZeroSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter(listOf("归零停止", "继续计时（显示 + 超时）"))
             setSelection(state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1), false)
@@ -319,7 +319,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         })
 
         sectionDivider()
-        label("默认打开功能", 13f, 2)
+        label("默认打开功能", 13f, 2, 0xFF42A5F5.toInt())
         val modes = listOf("当前时间", "正计时", "倒计时")
         val modeKeys = listOf("clock", "up", "down")
         val modeSpinner = Spinner(this).apply {
@@ -347,7 +347,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }
 
         sectionDivider()
-        label("小时为零时的显示方式", 13f, 8)
+        label("小时为零时的显示方式", 13f, 8, 0xFFAB7AE6.toInt())
         root.addView(TextView(this).apply {
             text = "以下三项分别独立设置，互不影响。"
             textSize = 11f
@@ -378,7 +378,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
 
         // Shared alarm-music marker color for all four display surfaces.
         sectionDivider()
-        label("闹钟音乐符号颜色", 13f, 8)
+        label("闹钟音乐符号颜色", 13f, 8, 0xFFFFA726.toInt())
         root.addView(Button(this).apply {
             text = "选择颜色"
             isAllCaps = false
@@ -403,7 +403,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         })
         // Compact pause-symbol editor at the bottom of Big Clock page settings.
         sectionDivider()
-        label("暂停符号", 13f, 8)
+        label("暂停符号", 13f, 8, 0xFF26A69A.toInt())
         root.addView(TextView(this).apply {
             text = "可自行输入；勾选的项目同步使用同一符号。"
             textSize = 10f
