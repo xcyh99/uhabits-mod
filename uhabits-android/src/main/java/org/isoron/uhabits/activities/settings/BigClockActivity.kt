@@ -225,8 +225,13 @@ class BigClockActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             includeFontPadding = false
             setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-            isClickable = false
-            isFocusable = false
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
+                    BigClockAlarmReceiver.stopAlert(this@BigClockActivity)
+                }
+            }
         }
         val valueFrame = FrameLayout(this).apply {
             addView(value, FrameLayout.LayoutParams(-1, dp(108)))
@@ -1506,7 +1511,8 @@ class BigClockActivity : AppCompatActivity() {
             state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
-        musicIndicator.setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        musicIndicator.setTextColor(if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false))
+            0xFFFF6A00.toInt() else state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
         when (mode) {
             "clock" -> {
                 val zone = state.getString(key("city_zone"), TimeZone.getDefault().id) ?: TimeZone.getDefault().id
