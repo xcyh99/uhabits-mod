@@ -1077,11 +1077,14 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 0 &&
             state.getBoolean(KEY_MERGE_HOUR_INTO_MINUTES, false)
         fun selectedPart(position: Int): String {
-            if (position == 0 && mergeHoursIntoMinutes) {
+            if (mergeHoursIntoMinutes && position == 0) {
                 val hours = parts.getOrNull(0)?.toLongOrNull() ?: 0L
                 val minutes = parts.getOrNull(1)?.toLongOrNull() ?: 0L
                 return String.format(Locale.getDefault(), "%02d", hours * 60L + minutes)
             }
+            // Keep the third row in place, but clear the separate hour value
+            // because it has already been included in the first-row total minutes.
+            if (mergeHoursIntoMinutes && position == 2) return "00"
             return parts.getOrNull(displayOrder[position]).orEmpty()
         }
         firstDigits.text = selectedPart(0)
