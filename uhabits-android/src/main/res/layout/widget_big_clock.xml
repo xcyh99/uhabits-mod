@@ -234,6 +234,7 @@
             android:layout_gravity="bottom"
             android:maxLines="1" />
         </LinearLayout>
+        <!-- 56dp touch overlay for the 24sp music glyph; visual glyph size remains unchanged. -->
         <FrameLayout
             android:id="@+id/big_clock_alarm_music_touch_target"
             android:layout_width="56dp"
