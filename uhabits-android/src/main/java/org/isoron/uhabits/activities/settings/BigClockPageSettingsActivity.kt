@@ -278,7 +278,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, dp(36), 1f))
         root.addView(soundTestButtons)
 
-                label("振动设置", 12f, 8)
+        label("振动设置", 12f, 8)
         root.addView(TextView(this).apply {
             text = "三组倒计时共用以下振动提醒参数。"
             textSize = 11f
@@ -350,7 +350,6 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
 
         sectionDivider()
         label("倒计时结束行为", 13f, 8)
-        label("倒计时到零后的行为", 13f, 8)
         val afterZeroSpinner = Spinner(this).apply {
             adapter = themedSpinnerAdapter(listOf("归零停止", "继续计时（显示 + 超时）"))
             setSelection(state.getInt(BigClockAlarmReceiver.KEY_AFTER_ZERO_MODE, 0).coerceIn(0, 1), false)
@@ -363,13 +362,13 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
         root.addView(TextView(this).apply {
-            text = "继续计时会在归零后显示 +00:00:01，表示已经超时 1 秒。震动时长和强度受设备振动能力限制。"
+            text = "继续计时会在归零后显示 +00:00:01，表示已经超时 1 秒。"
             textSize = 11f
             setTextColor(secondary)
             setPadding(0, dp(4), 0, 0)
         })
         root.addView(TextView(this).apply {
-            text = "声音参数由三组倒计时共用；每组是否播放声音，在大字钟主界面单独控制。不会改变桌面组件的外观设置。"
+            text = "声音和振动参数由三组倒计时共用；每组是否播放声音，在大字钟主界面单独控制。"
             textSize = 11f
             setTextColor(secondary)
             gravity = android.view.Gravity.CENTER_HORIZONTAL
