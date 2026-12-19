@@ -1829,8 +1829,19 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
         fun refreshTimeOrderControlsNow() {
             val order = state.getInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0)
             val mergeEnabled = state.getBoolean(BigClockFullscreenActivity.KEY_MERGE_HOUR_INTO_MINUTES, false)
-            timeOrderButton.text = if (order == 0) "分秒时" else "时分秒"
-            styleSelection(timeOrderButton, true)
+            val orderLabel = android.text.SpannableString("分秒时　时分秒")
+            val activeColor = 0xFF00C853.toInt()
+            val inactiveColor = if (dark) Color.LTGRAY else Color.DKGRAY
+            orderLabel.setSpan(
+                android.text.style.ForegroundColorSpan(if (order == 0) activeColor else inactiveColor),
+                0, 3, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            orderLabel.setSpan(
+                android.text.style.ForegroundColorSpan(if (order == 1) activeColor else inactiveColor),
+                4, 7, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            timeOrderButton.text = orderLabel
+            styleSelection(timeOrderButton, false)
             // The merge option is available only for M:S:H in the normal 满屏 range.
             val showMerge = order == 0 &&
                 state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0) == 0
