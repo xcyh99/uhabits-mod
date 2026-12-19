@@ -32,6 +32,9 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
         const val KEY_SOUND_URI = "down_alarm_sound_uri"
         const val KEY_SOUND_DURATION_SECONDS = "down_alarm_sound_duration_seconds"
         const val KEY_SOUND_VOLUME = "down_alarm_sound_volume"
+        const val KEY_MARKER_ENABLED = "down_alarm_marker_enabled"
+        const val KEY_MARKER_SYMBOL = "down_alarm_marker_symbol"
+        const val KEY_MARKER_COLOR = "down_alarm_marker_color"
 
         fun soundEnabledKey(group: Int): String = "down_alarm_sound_group_" + (group.coerceIn(0, 2) + 1) + "_enabled"
 
