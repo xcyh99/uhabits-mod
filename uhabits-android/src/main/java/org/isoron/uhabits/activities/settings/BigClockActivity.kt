@@ -347,9 +347,36 @@ class BigClockActivity : AppCompatActivity() {
             secondButtonRow.addView(afterZeroButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
                 marginEnd = dp(4)
             })
-            secondButtonRow.addView(View(this), LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                marginStart = dp(4)
-            })
+            if (mode == "down") {
+                val soundKey = BigClockAlarmReceiver.soundEnabledKey(group)
+                var soundEnabled = state.getBoolean(soundKey, false)
+                lateinit var soundButton: Button
+                fun refreshSoundButton() {
+                    soundButton.text = "倒${group + 1} 闹钟声音：${if (soundEnabled) "开启" else "关闭"}"
+                    soundButton.background = GradientDrawable().apply {
+                        setColor(if (soundEnabled) Color.argb(if (isDarkTheme()) 48 else 28, 0, 200, 83)
+                            else if (isDarkTheme()) 0xFF29262F.toInt() else 0xFFF5F2F8.toInt())
+                        cornerRadius = dp(7).toFloat()
+                        setStroke(dp(if (soundEnabled) 2 else 1),
+                            if (soundEnabled) 0xFF00C853.toInt()
+                            else if (isDarkTheme()) 0xFF514B5B.toInt() else 0xFFD9D1E2.toInt())
+                    }
+                    soundButton.setTextColor(if (soundEnabled) 0xFF00C853.toInt() else primaryColor())
+                }
+                soundButton = compactButton("倒${group + 1} 闹钟声音：关闭") {
+                    soundEnabled = !soundEnabled
+                    state.edit().putBoolean(soundKey, soundEnabled).apply()
+                    refreshSoundButton()
+                }
+                refreshSoundButton()
+                secondButtonRow.addView(soundButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                    marginStart = dp(4)
+                })
+            } else {
+                secondButtonRow.addView(View(this), LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                    marginStart = dp(4)
+                })
+            }
             buttonRows.addView(secondButtonRow, LinearLayout.LayoutParams(-1, dp(40)).apply {
                 topMargin = dp(3)
                 bottomMargin = dp(3)
