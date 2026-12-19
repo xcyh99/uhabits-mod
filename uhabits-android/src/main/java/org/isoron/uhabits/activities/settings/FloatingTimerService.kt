@@ -465,19 +465,10 @@ class FloatingTimerService : Service() {
             digits + mark
         }
         val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
-        val soundIndicatorOn = down && running && raw > 0L &&
-            big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
-            big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
         window.view.text = SpannableString(displayText).apply {
             for (index in displayText.indices) {
                 if (displayText[index] == ':') {
                     setSpan(ColonSpacingSpan(colonSpacing), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    if (soundIndicatorOn) {
-                        setSpan(
-                            ForegroundColorSpan(vividComplement(textColor)),
-                            index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                        )
-                    }
                 }
             }
             // Pause glyphs retain the timer's configured size but never inherit bold weight.
@@ -498,7 +489,9 @@ class FloatingTimerService : Service() {
         window.view.textSize = fontSize.toFloat()
         window.musicIndicator.textSize = (fontSize * 0.72f).coerceAtLeast(10f)
         window.musicIndicator.setTextColor(big.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
-        window.musicIndicator.visibility = if (down && big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)) View.VISIBLE else View.GONE
+        val musicOn = down && big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+            big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
+        window.musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
         window.view.letterSpacing = spacing / 100f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
         window.view.setTextColor(textColor)
