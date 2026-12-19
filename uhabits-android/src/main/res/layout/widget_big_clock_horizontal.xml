@@ -185,23 +185,41 @@
             android:autoSizeStepGranularity="1sp"
             android:fontFamily="sans-serif-condensed"
             android:maxLines="1" />
-        <Chronometer
-            android:id="@+id/big_clock_chronometer"
+        <LinearLayout
+            android:id="@+id/big_clock_timer_row"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:format="%s"
-            android:textColor="#FFFFFFFF"
-            android:textSize="80sp"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="80sp"
-            android:autoSizeStepGranularity="1sp"
-            android:fontFamily="sans-serif-condensed"
-            android:maxLines="1"
-            android:visibility="gone" />
+            android:orientation="horizontal">
+            <Chronometer
+                android:id="@+id/big_clock_chronometer"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:format="%s"
+                android:textColor="#FFFFFFFF"
+                android:textSize="80sp"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="80sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="sans-serif-condensed"
+                android:maxLines="1"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/big_clock_alarm_marker"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:textColor="#FF20C55A"
+                android:textSize="80sp"
+                android:fontFamily="sans-serif-condensed"
+                android:maxLines="1"
+                android:visibility="gone" />
+        </LinearLayout>
         <TextView
             android:id="@+id/big_clock_paused"
             android:layout_width="match_parent"
