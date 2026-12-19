@@ -227,8 +227,8 @@ class BigClockActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             includeFontPadding = false
             setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-            isClickable = true
-            isFocusable = true
+            isClickable = false
+            isFocusable = false
             setOnClickListener {
                 if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
                     BigClockAlarmReceiver.stopAlert(this@BigClockActivity)
@@ -1574,6 +1574,9 @@ class BigClockActivity : AppCompatActivity() {
             state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.INVISIBLE
         val alertActive = state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)
+        // The marker must not consume the area's original click when no alarm is ringing.
+        musicIndicator.isClickable = musicOn && alertActive
+        musicIndicator.isFocusable = musicOn && alertActive
         val originalMusicColor = state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
         val orangePhase = (SystemClock.elapsedRealtime() / 1000L) % 2L == 0L
         musicIndicator.setTextColor(if (alertActive && orangePhase) 0xFFFF6A00.toInt() else originalMusicColor)
