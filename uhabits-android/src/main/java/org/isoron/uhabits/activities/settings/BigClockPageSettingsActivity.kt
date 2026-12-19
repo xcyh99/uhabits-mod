@@ -13,6 +13,9 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import org.isoron.uhabits.activities.common.dialogs.ColorPickerDialog
+import org.isoron.uhabits.core.models.PaletteColor
+import org.isoron.uhabits.core.ui.callbacks.OnColorPickedCallback
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.notifications.BigClockAlarmReceiver
@@ -376,6 +379,31 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, 0)
         })
 
+        // Shared alarm-music marker color for all four display surfaces.
+        sectionDivider()
+        label("闹钟音乐符号颜色", 13f, 8)
+        root.addView(Button(this).apply {
+            text = "选择颜色"
+            isAllCaps = false
+            setOnClickListener {
+                val initial = state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
+                ColorPickerDialog().apply {
+                    setInitialColor(initial)
+                    setDialogTitle("闹钟音乐符号颜色")
+                    setListener(object : OnColorPickedCallback {
+                        override fun onColorPicked(color: PaletteColor) {
+                            state.edit().putInt("big_clock_alarm_music_color", color.argb).apply()
+                            refreshPauseSymbolTargets()
+                        }
+                    })
+                }.show(supportFragmentManager, "big_clock_alarm_music_color")
+            }
+        }, LinearLayout.LayoutParams(-1, dp(38)))
+        root.addView(TextView(this).apply {
+            text = "默认绿色（#00C853），修改后同步应用于桌面组件、悬浮时钟、详情页和全屏显示。"
+            textSize = 10f
+            setTextColor(secondary)
+        })
         // Compact pause-symbol editor at the bottom of Big Clock page settings.
         sectionDivider()
         label("暂停符号", 13f, 8)
