@@ -452,11 +452,22 @@ class FloatingTimerService : Service() {
             }
             digits + mark
         }
+        val markerOn = down && big.getBoolean(BigClockAlarmReceiver.KEY_MARKER_ENABLED, true) &&
+            big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+            big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
+        val marker = if (markerOn) (big.getString(BigClockAlarmReceiver.KEY_MARKER_SYMBOL, "♫") ?: "♫") else ""
+        val fullDisplayText = displayText + marker
         val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
         val soundIndicatorOn = down && running && raw > 0L &&
             big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
-        window.view.text = SpannableString(displayText).apply {
+        window.view.text = SpannableString(fullDisplayText).apply {
+            if (marker.isNotEmpty()) {
+                setSpan(ForegroundColorSpan(big.getInt(BigClockAlarmReceiver.KEY_MARKER_COLOR, 0xFF20C55A.toInt())),
+                    displayText.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL),
+                    displayText.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
             for (index in displayText.indices) {
                 if (displayText[index] == ':') {
                     setSpan(ColonSpacingSpan(colonSpacing), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
