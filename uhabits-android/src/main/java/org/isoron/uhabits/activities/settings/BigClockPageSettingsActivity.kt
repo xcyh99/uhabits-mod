@@ -217,13 +217,13 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         sectionDivider()
         label("闹钟声音设置", 13f, 8)
         root.addView(TextView(this).apply {
-            text = "倒计时结束时播放声音，与震动提醒独立设置；三组倒计时、桌面组件、详情页和全屏共用。"
+            text = "这里统一设置声音来源、时长和音量。声音总开关开启后，还需在大字钟主界面分别开启倒1、倒2或倒3；震动提醒独立运行。"
             textSize = 11f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(4))
         })
         val soundSwitch = Switch(this).apply {
-            text = "到点声音提醒"
+            text = "闹钟声音总开关"
             textSize = 13f
             setTextColor(primary)
             isChecked = state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false)
@@ -369,7 +369,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(4), 0, 0)
         })
         root.addView(TextView(this).apply {
-            text = "以上为全局倒计时参数，不会改变桌面组件的外观设置。"
+            text = "声音参数由三组倒计时共用；每组是否播放声音，在大字钟主界面单独控制。不会改变桌面组件的外观设置。"
             textSize = 11f
             setTextColor(secondary)
             gravity = android.view.Gravity.CENTER_HORIZONTAL
