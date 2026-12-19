@@ -20,6 +20,10 @@ import org.isoron.uhabits.widgets.BigClockWidgetProvider
 /** One global completion path for all three Big Clock countdown groups. */
 class BigClockAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == ACTION_STOP_ALERT) {
+            stopAlert(context)
+            return
+        }
         checkCountdown(context, (intent?.getIntExtra(EXTRA_GROUP, 0) ?: 0).coerceIn(0, 2), true)
     }
 
@@ -32,6 +36,8 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
         const val KEY_SOUND_URI = "down_alarm_sound_uri"
         const val KEY_SOUND_DURATION_SECONDS = "down_alarm_sound_duration_seconds"
         const val KEY_SOUND_VOLUME = "down_alarm_sound_volume"
+        const val KEY_ALERT_ACTIVE = "down_alarm_alert_active"
+        const val ACTION_STOP_ALERT = "org.isoron.uhabits.action.STOP_BIG_CLOCK_ALARM_ALERT"
 
         fun soundEnabledKey(group: Int): String = "down_alarm_sound_group_" + (group.coerceIn(0, 2) + 1) + "_enabled"
 
@@ -47,6 +53,29 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
 
         fun stopSound(context: Context) {
             BigClockAlarmSoundService.stop(context)
+        }
+
+        /** Stops this reminder's sound and vibration without changing any timer state. */
+        fun stopAlert(context: Context) {
+            val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
+            prefs.edit().putBoolean(KEY_ALERT_ACTIVE, false).apply()
+            BigClockAlarmSoundService.stop(context)
+            try {
+                val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+                    context.getSystemService(VibratorManager::class.java).defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                }
+                vibrator.cancel()
+            } catch (_: Exception) {}
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            (0..2).forEach { manager.cancel(NOTIFICATION_BASE + it) }
+            BigClockWidgetProvider.updateAll(context)
+            runCatching {
+                context.startService(Intent(context, org.isoron.uhabits.activities.settings.FloatingTimerService::class.java)
+                    .setAction(org.isoron.uhabits.activities.settings.FloatingTimerService.ACTION_REFRESH))
+            }
         }
         private const val CHANNEL = "big_clock_countdown_silent"
         private const val REQUEST_BASE = 7321
@@ -166,6 +195,7 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
                 }
                 if (prefs.getBoolean(KEY_SOUND_ENABLED, false) &&
                     prefs.getBoolean(soundEnabledKey(index), false)) {
+                    prefs.edit().putBoolean(KEY_ALERT_ACTIVE, true).apply()
                     playSound(context)
                 }
                 postCompletionNotification(context, index)
