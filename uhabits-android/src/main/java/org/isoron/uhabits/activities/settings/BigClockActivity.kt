@@ -62,27 +62,17 @@ class BigClockActivity : AppCompatActivity() {
         }
     }
 
-    private fun countdownSoundBlinkActive(): Boolean {
-        if (mode != "down" || !state.getBoolean(key("running"), false)) return false
-        if (remainingRaw() <= 0L) return false
-        return state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
-            state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
-    }
+    private fun nextTickerDelay(): Long =
+        (1000L - (System.currentTimeMillis() % 1000L)).coerceAtLeast(1L)
 
-    private fun countdownBlinkPhaseMs(raw: Long): Long =
-        (1000L - (raw % 1000L)) % 1000L
-
-    private fun nextTickerDelay(): Long {
-        if (!countdownSoundBlinkActive()) {
-            return 1000L - (System.currentTimeMillis() % 1000L)
-        }
-        val raw = remainingRaw()
-        val phase = countdownBlinkPhaseMs(raw)
-        return if (phase < 150L) {
-            (150L - phase).coerceAtLeast(16L)
-        } else {
-            (raw % 1000L).coerceAtLeast(1L)
-        }
+    /** Bright, saturated complementary hue for the countdown sound indicator colon. */
+    private fun vividComplement(color: Int): Int {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+        hsv[0] = (hsv[0] + 180f) % 360f
+        hsv[1] = maxOf(hsv[1], 0.92f)
+        hsv[2] = 1f
+        return Color.HSVToColor(hsv)
     }
 
     private fun refreshSelectionFromSharedState() {
@@ -1553,18 +1543,18 @@ class BigClockActivity : AppCompatActivity() {
                         }
                     }
                 }
-                if (running && raw > 0L &&
+                val soundIndicatorOn = running && raw > 0L &&
                     state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
-                    state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)) {
-                    if (countdownBlinkPhaseMs(raw) < 150L) {
-                        for (index in display.indices) {
-                            if (display[index] == ':') {
-                                display.setSpan(
-                                    ForegroundColorSpan(Color.TRANSPARENT),
-                                    index, index + 1,
-                                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                )
-                            }
+                    state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+                if (soundIndicatorOn) {
+                    val indicatorColor = vividComplement(value.currentTextColor)
+                    for (index in display.indices) {
+                        if (display[index] == ':') {
+                            display.setSpan(
+                                ForegroundColorSpan(indicatorColor),
+                                index, index + 1,
+                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
                         }
                     }
                 }
