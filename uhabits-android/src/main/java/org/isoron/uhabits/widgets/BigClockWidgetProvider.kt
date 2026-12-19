@@ -288,7 +288,9 @@ class BigClockWidgetProvider : AppWidgetProvider() {
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
             val layoutId = if (minWidth > minHeight * 1.3f) R.layout.widget_big_clock_horizontal else R.layout.widget_big_clock
             val views = RemoteViews(context.packageName, layoutId)
-            val musicOn = mode == "down" && prefs.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+            val musicOn = mode == "down" &&
+                prefs.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+                prefs.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
             views.setTextViewText(R.id.big_clock_alarm_music, "♫")
             views.setTextColor(R.id.big_clock_alarm_music, prefs.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
             views.setViewVisibility(R.id.big_clock_alarm_music, if (musicOn) android.view.View.VISIBLE else android.view.View.GONE)
