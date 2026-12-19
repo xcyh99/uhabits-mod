@@ -13,6 +13,7 @@ import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.graphics.drawable.GradientDrawable
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -43,6 +44,7 @@ class BigClockActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var clock: TextClock
     private lateinit var value: TextView
+    private lateinit var musicIndicator: TextView
     private lateinit var details: TextView
     private lateinit var editor: LinearLayout
     private lateinit var modeButtons: List<TextView>
@@ -225,8 +227,21 @@ class BigClockActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, dp(4), 0, dp(14))
         }
+        musicIndicator = TextView(this).apply {
+            text = "♫"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
+            isClickable = false
+            isFocusable = false
+        }
+        val valueFrame = FrameLayout(this).apply {
+            addView(value, FrameLayout.LayoutParams(-1, dp(108)))
+            addView(musicIndicator, FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT or Gravity.CENTER_VERTICAL))
+        }
         root.addView(clock, LinearLayout.LayoutParams(-1, dp(108)))
-        root.addView(value, LinearLayout.LayoutParams(-1, dp(108)))
+        root.addView(valueFrame, LinearLayout.LayoutParams(-1, dp(108)))
         root.addView(details, LinearLayout.LayoutParams(-1, -2))
 
         editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -384,6 +399,13 @@ class BigClockActivity : AppCompatActivity() {
                     soundEnabled = !soundEnabled
                     state.edit().putBoolean(soundKey, soundEnabled).apply()
                     refreshSoundButton()
+                    render()
+                    BigClockWidgetProvider.updateAll(this@BigClockActivity)
+                    try {
+                        val refreshIntent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
+                            .setAction(FloatingTimerService.ACTION_REFRESH)
+                        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(refreshIntent) else startService(refreshIntent)
+                    } catch (_: Exception) {}
                 }
                 refreshSoundButton()
                 secondButtonRow.addView(soundButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
@@ -1481,6 +1503,9 @@ class BigClockActivity : AppCompatActivity() {
         val clockMode = mode == "clock"
         clock.visibility = if (clockMode) View.VISIBLE else View.GONE
         value.visibility = if (clockMode) View.GONE else View.VISIBLE
+        val musicOn = mode == "down" && state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+        musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
+        musicIndicator.setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
         when (mode) {
             "clock" -> {
                 val zone = state.getString(key("city_zone"), TimeZone.getDefault().id) ?: TimeZone.getDefault().id
