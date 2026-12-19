@@ -161,13 +161,17 @@
         </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/big_clock_display"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:gravity="center_horizontal|bottom"
         android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_horizontal|bottom"
+            android:orientation="vertical">
         <TextClock
             android:id="@+id/big_clock_wall_time"
             android:layout_width="match_parent"
@@ -229,5 +233,17 @@
             android:includeFontPadding="false"
             android:layout_gravity="bottom"
             android:maxLines="1" />
-    </LinearLayout>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/big_clock_alarm_music"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="right|center_vertical"
+            android:layout_marginEnd="4dp"
+            android:text="♫"
+            android:textColor="#FF00C853"
+            android:textSize="24sp"
+            android:includeFontPadding="false"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>
