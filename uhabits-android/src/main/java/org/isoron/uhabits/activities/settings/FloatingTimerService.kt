@@ -15,6 +15,7 @@ import android.widget.*
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
+import android.text.style.ForegroundColorSpan
 import android.text.style.ReplacementSpan
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.notifications.BigClockAlarmReceiver
@@ -124,7 +125,7 @@ class FloatingTimerService : Service() {
     private val ticker = object : Runnable {
         override fun run() {
             windows.values.toList().forEach { updateWindow(it) }
-            if (windows.isNotEmpty()) handler.postDelayed(this, 1000L - (System.currentTimeMillis() % 1000L))
+            scheduleTicker()
         }
     }
 
@@ -452,10 +453,17 @@ class FloatingTimerService : Service() {
             digits + mark
         }
         val colonSpacing = multi.getInt("global_colon_spacing", -35).coerceIn(-100, 100)
+        val blinkColon = down && running && raw > 0L &&
+            big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+            big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false) &&
+            ((1000L - (raw % 1000L)) % 1000L) < 150L
         window.view.text = SpannableString(displayText).apply {
             for (index in displayText.indices) {
                 if (displayText[index] == ':') {
                     setSpan(ColonSpacingSpan(colonSpacing), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (blinkColon) {
+                        setSpan(ForegroundColorSpan(Color.TRANSPARENT), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
             }
             // Pause glyphs retain the timer's configured size but never inherit bold weight.
@@ -599,9 +607,35 @@ class FloatingTimerService : Service() {
         windows.keys.toList().filter { !multi.getBoolean(key(it, "visible"), false) }.forEach { removeWindow(it) }
     }
 
+    private fun nextTickerDelay(): Long {
+        val now = System.currentTimeMillis()
+        var delay = 1000L - (now % 1000L)
+        windows.values.forEach { window ->
+            val mode = multi.getString(key(window.id, "mode"), "down") ?: "down"
+            if (mode != "down") return@forEach
+            val group = multi.getInt(key(window.id, "group"), 0).coerceIn(0, 2) + 1
+            if (!big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) ||
+                !big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group - 1), false) ||
+                !big.getBoolean("down_running_$group", false)) return@forEach
+            val base = big.getLong("down_base_$group", big.getLong("down_duration_$group", 0L))
+            val anchor = big.getLong("down_anchor_$group", 0L)
+            val raw = base - (now - anchor).coerceAtLeast(0L)
+            if (raw <= 0L) return@forEach
+            val remainder = raw % 1000L
+            val phase = (1000L - remainder) % 1000L
+            val untilNextVisualChange = if (phase < 150L) {
+                (150L - phase).coerceAtLeast(16L)
+            } else {
+                remainder.coerceAtLeast(1L)
+            }
+            delay = minOf(delay, untilNextVisualChange)
+        }
+        return delay.coerceAtLeast(1L)
+    }
+
     private fun scheduleTicker() {
         handler.removeCallbacks(ticker)
-        if (windows.isNotEmpty()) handler.postDelayed(ticker, 1000L - (System.currentTimeMillis() % 1000L))
+        if (windows.isNotEmpty()) handler.postDelayed(ticker, nextTickerDelay())
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
