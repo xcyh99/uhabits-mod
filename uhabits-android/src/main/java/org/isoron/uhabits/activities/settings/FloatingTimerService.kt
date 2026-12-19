@@ -319,17 +319,7 @@ class FloatingTimerService : Service() {
             y = multi.getInt(key(id, "y"), 240)
         }
         val state = WindowState(container, label, view, musicIndicator, p, id)
-        container.post {
-            val hitRect = Rect()
-            musicIndicator.getHitRect(hitRect)
-            val centerX = hitRect.centerX()
-            val centerY = hitRect.centerY()
-            hitRect.left = centerX - hitRect.width()
-            hitRect.right = centerX + hitRect.width()
-            hitRect.top = centerY - hitRect.height()
-            hitRect.bottom = centerY + hitRect.height()
-            container.touchDelegate = TouchDelegate(hitRect, musicIndicator)
-        }
+        var expandedMusicTap = false
         var downRawX = 0f
         var downRawY = 0f
         var startX = 0
@@ -344,7 +334,7 @@ class FloatingTimerService : Service() {
                     startX = p.x
                     startY = p.y
                     moved = false
-                    if (multi.getBoolean("global_long_press_enabled", true)) {
+                    if (!expandedMusicTap && multi.getBoolean("global_long_press_enabled", true)) {
                         handler.postDelayed(longPress, multi.getInt("global_long_press_ms", 650).toLong().coerceIn(300L, 1200L))
                     }
                     true
@@ -397,6 +387,64 @@ class FloatingTimerService : Service() {
             windows[id] = state
             multi.edit().putBoolean(key(id, "visible"), true).apply()
             updateWindow(state)
+            container.post {
+                val iconRect = Rect()
+                val digitRect = Rect()
+                val labelRect = Rect()
+                musicIndicator.getHitRect(iconRect)
+                view.getHitRect(digitRect)
+                label.getHitRect(labelRect)
+                val hitRect = Rect(iconRect)
+                hitRect.inset(-iconRect.width(), -iconRect.height())
+
+                // The floating clock's parent touch listener owns dragging.
+                // Only turn a stationary tap in the free expanded area into a
+                // music-marker click; digit/label touches and drags stay intact.
+                container.touchDelegate = object : TouchDelegate(hitRect, musicIndicator) {
+                    private var downX = 0f
+                    private var downY = 0f
+
+                    override fun onTouchEvent(event: MotionEvent): Boolean {
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> {
+                                downX = event.x
+                                downY = event.y
+                                expandedMusicTap = musicIndicator.visibility == View.VISIBLE &&
+                                    hitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                    !iconRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                    !digitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                    !labelRect.contains(event.x.toInt(), event.y.toInt())
+                                return false
+                            }
+                            MotionEvent.ACTION_MOVE -> {
+                                val threshold = (multi.getInt("global_touch_area", 44) / 6).coerceAtLeast(4)
+                                if (expandedMusicTap &&
+                                    (kotlin.math.abs(event.x - downX) > threshold ||
+                                        kotlin.math.abs(event.y - downY) > threshold)) {
+                                    expandedMusicTap = false
+                                }
+                                return false
+                            }
+                            MotionEvent.ACTION_UP -> {
+                                val shouldClick = expandedMusicTap && !moved &&
+                                    hitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                    musicIndicator.visibility == View.VISIBLE &&
+                                    !digitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                    !labelRect.contains(event.x.toInt(), event.y.toInt())
+                                expandedMusicTap = false
+                                if (shouldClick) {
+                                    handler.removeCallbacks(longPress)
+                                    musicIndicator.performClick()
+                                    scheduleAutoHide(id)
+                                    return true
+                                }
+                            }
+                            MotionEvent.ACTION_CANCEL -> expandedMusicTap = false
+                        }
+                        return false
+                    }
+                }
+            }
             scheduleAutoHide(id)
         } catch (_: Exception) {
             Toast.makeText(this, "无法显示悬浮时钟，请检查悬浮窗权限", Toast.LENGTH_SHORT).show()

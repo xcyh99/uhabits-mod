@@ -249,15 +249,59 @@ class BigClockActivity : AppCompatActivity() {
 
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
         valueFrame.post {
-            val hitRect = Rect()
-            musicIndicator.getHitRect(hitRect)
-            val centerX = hitRect.centerX()
-            val centerY = hitRect.centerY()
-            hitRect.left = centerX - hitRect.width()
-            hitRect.right = centerX + hitRect.width()
-            hitRect.top = centerY - hitRect.height()
-            hitRect.bottom = centerY + hitRect.height()
-            valueFrame.touchDelegate = TouchDelegate(hitRect, musicIndicator)
+            val iconRect = Rect()
+            musicIndicator.getHitRect(iconRect)
+            val hitRect = Rect(iconRect)
+            hitRect.inset(-iconRect.width(), -iconRect.height())
+
+            // Keep the enlarged target centered on the glyph, but never let it
+            // steal a tap on the actual time digits.
+            valueFrame.touchDelegate = object : TouchDelegate(hitRect, musicIndicator) {
+                private var tracking = false
+                private var downX = 0f
+                private var downY = 0f
+
+                private fun isOnDigits(x: Float, y: Float): Boolean {
+                    val textWidth = value.paint.measureText(value.text?.toString().orEmpty())
+                        .coerceAtMost(value.width.toFloat())
+                    val metrics = value.paint.fontMetrics
+                    val textHeight = metrics.descent - metrics.ascent
+                    val left = value.left + (value.width - textWidth) / 2f
+                    val top = value.top + (value.height - textHeight) / 2f
+                    return x >= left && x <= left + textWidth &&
+                        y >= top && y <= top + textHeight
+                }
+
+                override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                    when (event.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            downX = event.x
+                            downY = event.y
+                            tracking = hitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                !iconRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                !isOnDigits(event.x, event.y)
+                            return false
+                        }
+                        android.view.MotionEvent.ACTION_MOVE -> {
+                            if (tracking && (kotlin.math.abs(event.x - downX) > dp(8) ||
+                                    kotlin.math.abs(event.y - downY) > dp(8))) tracking = false
+                            return false
+                        }
+                        android.view.MotionEvent.ACTION_UP -> {
+                            val shouldClick = tracking &&
+                                hitRect.contains(event.x.toInt(), event.y.toInt()) &&
+                                !isOnDigits(event.x, event.y)
+                            tracking = false
+                            if (shouldClick) {
+                                musicIndicator.performClick()
+                                return true
+                            }
+                        }
+                        android.view.MotionEvent.ACTION_CANCEL -> tracking = false
+                    }
+                    return false
+                }
+            }
         }
     }
 

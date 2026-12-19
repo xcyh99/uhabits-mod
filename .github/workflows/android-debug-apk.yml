@@ -58,6 +58,7 @@ on:
       - 118.1-music-indicator
       - 118.2-alarm-master-gate
       - 118.3-alarm-settings-layout
+      - 118.4-music-hit-area-center-3x
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation

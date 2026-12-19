@@ -456,14 +456,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         // Alarm sound marker at the second row's exact lower-left edge.
         secondRowContainer.addView(musicIndicator, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT))
         secondRowContainer.post {
-            val hitRect = Rect()
-            musicIndicator.getHitRect(hitRect)
-            val centerX = hitRect.centerX()
-            val centerY = hitRect.centerY()
-            hitRect.left = centerX - hitRect.width()
-            hitRect.right = centerX + hitRect.width()
-            hitRect.top = centerY - hitRect.height()
-            hitRect.bottom = centerY + hitRect.height()
+            val iconRect = Rect()
+            musicIndicator.getHitRect(iconRect)
+            val hitRect = Rect(iconRect)
+            hitRect.inset(-iconRect.width(), -iconRect.height())
             secondRowContainer.touchDelegate = TouchDelegate(hitRect, musicIndicator)
         }
         // Keep the overrun plus on the watermark layer at the second row's top-left edge.
