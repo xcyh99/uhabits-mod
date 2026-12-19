@@ -8,6 +8,7 @@
 # B57 build trigger refresh
 name: Android APK (stable signing)
 # 117.52 fullscreen time-order dual-label colors and merged-hour third-row zero
+# 117.52 merge control disabled in H:M:S order while retaining saved selection
 # 117.51 fullscreen time-order toggle and hour-to-minute display option
 # 117.46 run/pause state colors and floating settings outline
 # 117.47 package-replacement widget rebuild and clock button state colors
