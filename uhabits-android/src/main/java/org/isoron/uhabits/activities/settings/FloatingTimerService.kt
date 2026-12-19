@@ -75,6 +75,7 @@ class FloatingTimerService : Service() {
         val container: LinearLayout,
         val label: TextView,
         val view: TextView,
+        val musicIndicator: TextView,
         val params: WindowManager.LayoutParams,
         val id: String
     )
@@ -282,11 +283,22 @@ class FloatingTimerService : Service() {
             setTextColor(multi.getInt(key(id, "text_color"), Color.WHITE))
             maxLines = 1
         }
+        val musicIndicator = TextView(this).apply {
+            text = "♫"
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
+            isClickable = false
+            isFocusable = false
+        }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(label, LinearLayout.LayoutParams(-2, -2))
             addView(view, LinearLayout.LayoutParams(-2, -2))
+            addView(musicIndicator, LinearLayout.LayoutParams(-2, -2).apply {
+                marginStart = (2 * resources.displayMetrics.density).toInt()
+            })
         }
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -299,7 +311,7 @@ class FloatingTimerService : Service() {
             x = multi.getInt(key(id, "x"), 80)
             y = multi.getInt(key(id, "y"), 240)
         }
-        val state = WindowState(container, label, view, p, id)
+        val state = WindowState(container, label, view, musicIndicator, p, id)
         var downRawX = 0f
         var downRawY = 0f
         var startX = 0
@@ -484,6 +496,9 @@ class FloatingTimerService : Service() {
             }
         }
         window.view.textSize = fontSize.toFloat()
+        window.musicIndicator.textSize = (fontSize * 0.72f).coerceAtLeast(10f)
+        window.musicIndicator.setTextColor(big.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        window.musicIndicator.visibility = if (down && big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)) View.VISIBLE else View.GONE
         window.view.letterSpacing = spacing / 100f
         window.view.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, when (weight) { 0 -> android.graphics.Typeface.NORMAL; 2 -> android.graphics.Typeface.BOLD; else -> android.graphics.Typeface.NORMAL })
         window.view.setTextColor(textColor)
