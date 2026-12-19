@@ -28,6 +28,26 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
         const val KEY_VIBRATION_DURATION = "down_alarm_vibration_duration_ms"
         const val KEY_VIBRATION_AMPLITUDE = "down_alarm_vibration_amplitude"
         const val KEY_AFTER_ZERO_MODE = "down_after_zero_mode"
+        const val KEY_SOUND_ENABLED = "down_alarm_sound_enabled"
+        const val KEY_SOUND_URI = "down_alarm_sound_uri"
+        const val KEY_SOUND_DURATION_SECONDS = "down_alarm_sound_duration_seconds"
+        const val KEY_SOUND_VOLUME = "down_alarm_sound_volume"
+
+        fun soundEnabledKey(group: Int): String = "down_alarm_sound_group_" + (group.coerceIn(0, 2) + 1) + "_enabled"
+
+        fun playSound(context: Context, durationSeconds: Int? = null, volume: Int? = null) {
+            val prefs = context.getSharedPreferences(BigClockActivity.PREFS, Context.MODE_PRIVATE)
+            BigClockAlarmSoundService.play(
+                context,
+                prefs.getString(KEY_SOUND_URI, null),
+                durationSeconds ?: prefs.getInt(KEY_SOUND_DURATION_SECONDS, 30),
+                volume ?: prefs.getInt(KEY_SOUND_VOLUME, 70)
+            )
+        }
+
+        fun stopSound(context: Context) {
+            BigClockAlarmSoundService.stop(context)
+        }
         private const val CHANNEL = "big_clock_countdown_silent"
         private const val REQUEST_BASE = 7321
         private const val NOTIFICATION_BASE = 7320
@@ -143,6 +163,10 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
                     vibrateNow(context,
                         prefs.getInt(KEY_VIBRATION_DURATION, 1000),
                         prefs.getInt(KEY_VIBRATION_AMPLITUDE, 128))
+                }
+                if (prefs.getBoolean(KEY_SOUND_ENABLED, false) &&
+                    prefs.getBoolean(soundEnabledKey(index), false)) {
+                    playSound(context)
                 }
                 postCompletionNotification(context, index)
             }
