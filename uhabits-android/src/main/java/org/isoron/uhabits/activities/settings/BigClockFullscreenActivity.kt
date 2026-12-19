@@ -395,10 +395,15 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             gravity = Gravity.LEFT or Gravity.BOTTOM
             textSize = 28f
             setTextColor(0xFF00C853.toInt())
-            isClickable = false
-            isFocusable = false
+            isClickable = true
+            isFocusable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             visibility = View.GONE
+            setOnClickListener {
+                if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
+                    BigClockAlarmReceiver.stopAlert(this@BigClockFullscreenActivity)
+                }
+            }
         }
         statusIndicator = TextView(this).apply {
             includeFontPadding = false
@@ -1129,7 +1134,8 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
-        musicIndicator.setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        musicIndicator.setTextColor(if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false))
+            0xFFFF6A00.toInt() else state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
         musicIndicator.bringToFront()
         val watermarkSize = state.getInt(
             KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND,
