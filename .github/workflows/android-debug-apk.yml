@@ -57,6 +57,7 @@ on:
       - 117.54-floating-clock-button-style
       - 118.1-music-indicator
       - 118.2-alarm-master-gate
+      - 118.3-alarm-settings-layout
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
@@ -418,3 +419,5 @@ jobs:
 
 # 118.1 countdown alarm music indicator build validation
 # 118.2 master alarm switch gate and unchanged countdown colon
+
+# 118.3 compact page settings with alarm sound and vibration grouped first
