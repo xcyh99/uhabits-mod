@@ -459,6 +459,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             val iconRect = Rect()
             musicIndicator.getHitRect(iconRect)
             val hitRect = Rect(iconRect)
+            // Double both dimensions: add half the original width/height on each side.
             hitRect.inset(-iconRect.width() / 2, -iconRect.height() / 2)
             secondRowContainer.touchDelegate = object : TouchDelegate(hitRect, musicIndicator) {
                 override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
