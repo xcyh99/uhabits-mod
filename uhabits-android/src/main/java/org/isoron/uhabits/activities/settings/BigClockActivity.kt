@@ -279,44 +279,47 @@ class BigClockActivity : AppCompatActivity() {
             val inactiveModeColor = 0xFF888888.toInt()
             val buttonRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-            // Row 1: visibility on the left, floating-clock settings on the right.
-            // Both controls use a four-character title and a four-character action line.
+            // Row 1: floating-clock settings on the left; visibility toggle on the right.
             val firstButtonRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
+            firstButtonRow.addView(compactButton("设置本组悬浮时钟") {
+                startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
+                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                    .putExtra(FloatingTimerService.EXTRA_GROUP, group))
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
+
             lateinit var visibilityButton: Button
-            fun updateVisibilityButtonText() {
-                val labels = android.text.SpannableString("显示本组隐藏本组")
-                labels.setSpan(
-                    android.text.style.ForegroundColorSpan(if (visible) activeModeColor else inactiveModeColor),
-                    0, 4, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                labels.setSpan(
-                    android.text.style.ForegroundColorSpan(if (visible) inactiveModeColor else activeModeColor),
-                    4, 8, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                visibilityButton.text = labels
+            fun updateVisibilityButtonStyle() {
+                visibilityButton.text = if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟"
+                visibilityButton.background = GradientDrawable().apply {
+                    setColor(
+                        if (visible) Color.argb(if (isDarkTheme()) 48 else 28, 0, 200, 83)
+                        else if (isDarkTheme()) 0xFF29262F.toInt() else 0xFFF5F2F8.toInt()
+                    )
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(
+                        dp(if (visible) 2 else 2),
+                        if (visible) 0xFF00C853.toInt() else 0xFF999999.toInt()
+                    )
+                }
+                visibilityButton.setTextColor(if (visible) 0xFF00C853.toInt() else primaryColor())
                 visibilityButton.highlightColor = Color.TRANSPARENT
             }
-            visibilityButton = compactButton("显示本组隐藏本组") {
+            visibilityButton = compactButton(if (visible) "隐藏本组悬浮时钟" else "显示本组悬浮时钟") {
                 val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
                     .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group)
                 if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                 visible = !visible
-                updateVisibilityButtonText()
+                updateVisibilityButtonStyle()
             }
-            updateVisibilityButtonText()
+            updateVisibilityButtonStyle()
             firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                marginEnd = dp(4)
+                marginStart = dp(4)
             })
-            firstButtonRow.addView(compactButton("设置本组悬浮时钟") {
-                startActivity(android.content.Intent(this, FloatingTimerManagementActivity::class.java)
-                    .putExtra(FloatingTimerService.EXTRA_MODE, mode)
-                    .putExtra(FloatingTimerService.EXTRA_GROUP, group))
-            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
             buttonRows.addView(firstButtonRow, LinearLayout.LayoutParams(-1, dp(40)).apply {
                 topMargin = dp(3)
                 bottomMargin = dp(3)
