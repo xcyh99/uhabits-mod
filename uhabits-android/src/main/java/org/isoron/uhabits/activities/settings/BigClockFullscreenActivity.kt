@@ -1125,7 +1125,9 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         applyUnitWatermarkStyle(units)
         applyGroupTitle()
         val timerRunning = state.getBoolean(key("running"), false)
-        val musicOn = mode == "down" && state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
+        val musicOn = mode == "down" &&
+            state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
+            state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
         musicIndicator.setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
         musicIndicator.bringToFront()
