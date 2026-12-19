@@ -83,8 +83,9 @@ class BigClockAlarmSoundService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val stopIntent = Intent(this, BigClockAlarmSoundService::class.java).setAction(ACTION_STOP)
-        val stopPending = PendingIntent.getService(
+        val stopIntent = Intent(this, BigClockAlarmReceiver::class.java)
+            .setAction(BigClockAlarmReceiver.ACTION_STOP_ALERT)
+        val stopPending = PendingIntent.getBroadcast(
             this, 7402, stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -111,6 +112,17 @@ class BigClockAlarmSoundService : Service() {
 
     private fun stopPlayback() {
         stopCurrentTone()
+        val prefs = getSharedPreferences(
+            org.isoron.uhabits.activities.settings.BigClockActivity.PREFS, Context.MODE_PRIVATE
+        )
+        if (prefs.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
+            prefs.edit().putBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false).apply()
+            org.isoron.uhabits.widgets.BigClockWidgetProvider.updateAll(this)
+            runCatching {
+                startService(Intent(this, org.isoron.uhabits.activities.settings.FloatingTimerService::class.java)
+                    .setAction(org.isoron.uhabits.activities.settings.FloatingTimerService.ACTION_REFRESH))
+            }
+        }
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
         else {
             @Suppress("DEPRECATION")
