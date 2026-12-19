@@ -306,7 +306,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 context, 9900 + id, stopAlertIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.big_clock_alarm_music_touch_target, stopAlertPending)
+            views.setOnClickPendingIntent(R.id.big_clock_alarm_music_touch_target, if (alertActive) stopAlertPending else null)
             val compact = minWidth < 150
             val labels = arrayOf("时", "正", "倒")
             MODE_IDS.forEachIndexed { index, viewId ->
