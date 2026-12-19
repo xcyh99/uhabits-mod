@@ -54,6 +54,7 @@ on:
       - 117.51-fullscreen-hour-into-minutes
       - 117.52-fullscreen-time-order-and-hour-merge
       - 117.53-big-clock-countdown-sound
+      - 117.54-floating-clock-button-style
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
