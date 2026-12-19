@@ -89,63 +89,6 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(5))
         })
-        label("默认打开功能", 13f, 2)
-        val modes = listOf("当前时间", "正计时", "倒计时")
-        val modeKeys = listOf("clock", "up", "down")
-        val modeSpinner = Spinner(this).apply {
-            adapter = themedSpinnerAdapter(modes)
-            setSelection(modeKeys.indexOf(state.getString("page_default_mode", "clock")).coerceAtLeast(0), false)
-        }
-        root.addView(modeSpinner, LinearLayout.LayoutParams(-1, dp(38)))
-        label("默认组")
-        val groupSpinner = Spinner(this).apply {
-            adapter = themedSpinnerAdapter((1..3).map { "第" + it + "组" })
-            setSelection(state.getInt("page_default_group", 0).coerceIn(0, 2), false)
-        }
-        root.addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(38)))
-        modeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                state.edit().putString("page_default_mode", modeKeys[position]).apply()
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-        }
-        groupSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                state.edit().putInt("page_default_group", position).apply()
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-        }
-
-        sectionDivider()
-        label("小时为零时的显示方式", 13f, 8)
-        root.addView(TextView(this).apply {
-            text = "以下三项分别独立设置，互不影响。"
-            textSize = 11f
-            setTextColor(secondary)
-            setPadding(0, 0, 0, dp(3))
-        })
-        val hourModes = listOf("显示 00（两位）", "显示 0（一位）", "隐藏小时")
-        fun addHourDisplaySetting(title: String, key: String, defaultValue: Int) {
-            label(title, 12f, 4)
-            val spinner = Spinner(this).apply {
-                adapter = themedSpinnerAdapter(hourModes)
-                setSelection(state.getInt(key, defaultValue).coerceIn(0, 2), false)
-            }
-            root.addView(spinner, LinearLayout.LayoutParams(-1, dp(36)))
-            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                    state.edit().putInt(key, position.coerceIn(0, 2)).apply()
-                    if (key == "hour_display_widget") {
-                        BigClockWidgetProvider.updateAll(this@BigClockPageSettingsActivity)
-                    }
-                }
-                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-            }
-        }
-        addHourDisplaySetting("大字桌面组件", "hour_display_widget", 2)
-        addHourDisplaySetting("大字详情页", "hour_display_detail", 1)
-        addHourDisplaySetting("大字悬浮菜单", "hour_display_floating", 1)
-
         sectionDivider()
         label("闹钟设置", 14f, 7)
         label("声音设置", 12f, 4)
@@ -374,6 +317,64 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(8), 0, 0)
         })
+
+        sectionDivider()
+        label("默认打开功能", 13f, 2)
+        val modes = listOf("当前时间", "正计时", "倒计时")
+        val modeKeys = listOf("clock", "up", "down")
+        val modeSpinner = Spinner(this).apply {
+            adapter = themedSpinnerAdapter(modes)
+            setSelection(modeKeys.indexOf(state.getString("page_default_mode", "clock")).coerceAtLeast(0), false)
+        }
+        root.addView(modeSpinner, LinearLayout.LayoutParams(-1, dp(38)))
+        label("默认组")
+        val groupSpinner = Spinner(this).apply {
+            adapter = themedSpinnerAdapter((1..3).map { "第" + it + "组" })
+            setSelection(state.getInt("page_default_group", 0).coerceIn(0, 2), false)
+        }
+        root.addView(groupSpinner, LinearLayout.LayoutParams(-1, dp(38)))
+        modeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                state.edit().putString("page_default_mode", modeKeys[position]).apply()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        groupSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                state.edit().putInt("page_default_group", position).apply()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+
+        sectionDivider()
+        label("小时为零时的显示方式", 13f, 8)
+        root.addView(TextView(this).apply {
+            text = "以下三项分别独立设置，互不影响。"
+            textSize = 11f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(3))
+        })
+        val hourModes = listOf("显示 00（两位）", "显示 0（一位）", "隐藏小时")
+        fun addHourDisplaySetting(title: String, key: String, defaultValue: Int) {
+            label(title, 12f, 4)
+            val spinner = Spinner(this).apply {
+                adapter = themedSpinnerAdapter(hourModes)
+                setSelection(state.getInt(key, defaultValue).coerceIn(0, 2), false)
+            }
+            root.addView(spinner, LinearLayout.LayoutParams(-1, dp(36)))
+            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                    state.edit().putInt(key, position.coerceIn(0, 2)).apply()
+                    if (key == "hour_display_widget") {
+                        BigClockWidgetProvider.updateAll(this@BigClockPageSettingsActivity)
+                    }
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
+        }
+        addHourDisplaySetting("大字桌面组件", "hour_display_widget", 2)
+        addHourDisplaySetting("大字详情页", "hour_display_detail", 1)
+        addHourDisplaySetting("大字悬浮菜单", "hour_display_floating", 1)
 
         // Shared alarm-music marker color for all four display surfaces.
         sectionDivider()
