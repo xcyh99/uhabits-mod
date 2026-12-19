@@ -901,6 +901,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 recreate()
             }
         })
+        var refreshTimeOrderControls: (() -> Unit)? = null
         sectionContainer.addView(TextView(this).apply {
             text = "满屏范围"
             textSize = 12f
@@ -917,6 +918,7 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                     val storedMode = when (position) { 0 -> 1; 1 -> 0; else -> 2 }
                     state.edit().putInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, storedMode).apply()
+                    refreshTimeOrderControls?.invoke()
                 }
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
@@ -1809,54 +1811,57 @@ class BigClockFullscreenSettingsActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
 
-        // Compact two-choice time order selector, placed directly below the fullscreen entry button.
+        // Reuse the original two-button row and dimensions: one order toggle plus one merge toggle.
         val timeOrderRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        lateinit var timeOrderLeft: Button
-        lateinit var timeOrderRight: Button
-        fun refreshTimeOrderButtons() {
-            val selected = state.getInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0)
-            listOf(timeOrderLeft, timeOrderRight).forEachIndexed { index, button ->
-                val active = selected == index
-                button.background = GradientDrawable().apply {
-                    setColor(if (active) {
-                        if (dark) Color.rgb(65, 75, 91) else Color.rgb(225, 237, 250)
-                    } else controlSurface)
-                    cornerRadius = dp(7).toFloat()
-                    setStroke(dp(if (active) 2 else 1), if (active) {
-                        if (dark) 0xFF80CBC4.toInt() else 0xFF287A62.toInt()
-                    } else controlStroke)
-                }
-                button.setTextColor(if (active) {
-                    if (dark) Color.WHITE else Color.rgb(25, 75, 115)
-                } else primary)
+        lateinit var timeOrderButton: Button
+        lateinit var mergeHoursButton: Button
+        fun styleSelection(button: Button, active: Boolean) {
+            button.background = GradientDrawable().apply {
+                setColor(if (active) Color.argb(if (dark) 48 else 28, 0, 200, 83) else controlSurface)
+                cornerRadius = dp(7).toFloat()
+                setStroke(dp(if (active) 2 else 1), if (active) 0xFF00C853.toInt() else controlStroke)
             }
+            button.setTextColor(if (active) 0xFF00C853.toInt() else primary)
         }
-        timeOrderLeft = Button(this).apply {
+        fun refreshTimeOrderControlsNow() {
+            val order = state.getInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0)
+            val mergeEnabled = state.getBoolean(BigClockFullscreenActivity.KEY_MERGE_HOUR_INTO_MINUTES, false)
+            timeOrderButton.text = if (order == 0) "分秒时" else "时分秒"
+            styleSelection(timeOrderButton, true)
+            // The merge option is available only for M:S:H in the normal 满屏 range.
+            val showMerge = order == 0 &&
+                state.getInt(BigClockFullscreenActivity.KEY_FULLSCREEN_SCALE_MODE, 0) == 0
+            mergeHoursButton.visibility = if (showMerge) android.view.View.VISIBLE else android.view.View.GONE
+            styleSelection(mergeHoursButton, mergeEnabled)
+        }
+        timeOrderButton = Button(this).apply {
             styleProfileButton(this)
-            text = "分 · 秒 · 时"
             textSize = 12f
             isAllCaps = false
             setOnClickListener {
-                state.edit().putInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0).apply()
-                refreshTimeOrderButtons()
+                val next = if (state.getInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 0) == 0) 1 else 0
+                state.edit().putInt(BigClockFullscreenActivity.KEY_TIME_ORDER, next).apply()
+                refreshTimeOrderControlsNow()
             }
         }
-        timeOrderRight = Button(this).apply {
+        mergeHoursButton = Button(this).apply {
             styleProfileButton(this)
-            text = "时 · 分 · 秒"
+            text = "满屏小时并入分钟"
             textSize = 12f
             isAllCaps = false
             setOnClickListener {
-                state.edit().putInt(BigClockFullscreenActivity.KEY_TIME_ORDER, 1).apply()
-                refreshTimeOrderButtons()
+                val enabled = !state.getBoolean(BigClockFullscreenActivity.KEY_MERGE_HOUR_INTO_MINUTES, false)
+                state.edit().putBoolean(BigClockFullscreenActivity.KEY_MERGE_HOUR_INTO_MINUTES, enabled).apply()
+                refreshTimeOrderControlsNow()
             }
         }
-        timeOrderRow.addView(timeOrderLeft, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(5) })
-        timeOrderRow.addView(timeOrderRight, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(5) })
-        refreshTimeOrderButtons()
+        timeOrderRow.addView(timeOrderButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(5) })
+        timeOrderRow.addView(mergeHoursButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginStart = dp(5) })
+        refreshTimeOrderControls = { refreshTimeOrderControlsNow() }
+        refreshTimeOrderControlsNow()
         root.addView(timeOrderRow, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(5) })
 
         setContentView(android.widget.ScrollView(this).apply {

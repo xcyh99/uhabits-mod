@@ -1071,8 +1071,19 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         val units = listOf("H", "M", "S")
         // The two supported layouts keep the H:M:S order intact and rotate its starting point.
         // Default is M:S:H; the alternative is H:M:S.
-        val displayOrder = if (state.getInt(KEY_TIME_ORDER, 0) == 1) listOf(0, 1, 2) else listOf(1, 2, 0)
-        fun selectedPart(position: Int): String = parts.getOrNull(displayOrder[position]).orEmpty()
+        val timeOrder = state.getInt(KEY_TIME_ORDER, 0)
+        val displayOrder = if (timeOrder == 1) listOf(0, 1, 2) else listOf(1, 2, 0)
+        val mergeHoursIntoMinutes = timeOrder == 0 &&
+            state.getInt(KEY_FULLSCREEN_SCALE_MODE, 0) == 0 &&
+            state.getBoolean(KEY_MERGE_HOUR_INTO_MINUTES, false)
+        fun selectedPart(position: Int): String {
+            if (position == 0 && mergeHoursIntoMinutes) {
+                val hours = parts.getOrNull(0)?.toLongOrNull() ?: 0L
+                val minutes = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+                return String.format(Locale.getDefault(), "%02d", hours * 60L + minutes)
+            }
+            return parts.getOrNull(displayOrder[position]).orEmpty()
+        }
         firstDigits.text = selectedPart(0)
         secondDigits.text = selectedPart(1)
         smartFirstDigits.numberTextOverride = firstDigits.text?.toString().orEmpty()
@@ -1280,6 +1291,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         const val KEY_SECOND_SEGMENT = "fullscreen_second_segment"
         const val KEY_THIRD_SEGMENT = "fullscreen_third_segment"
         const val KEY_TIME_ORDER = "fullscreen_time_order" // 0 = M:S:H (default), 1 = H:M:S
+        const val KEY_MERGE_HOUR_INTO_MINUTES = "fullscreen_merge_hour_into_minutes"
         const val KEY_SMART_ADAPT = "fullscreen_smart_adapt_enabled"
         const val KEY_FULLSCREEN_SCALE_MODE = "fullscreen_scale_mode" // 0 = 满屏, 1 = 超满屏, 2 = 次满屏
         const val KEY_OVERRUN_PLUS_VISIBLE = "fullscreen_overrun_plus_visible"
