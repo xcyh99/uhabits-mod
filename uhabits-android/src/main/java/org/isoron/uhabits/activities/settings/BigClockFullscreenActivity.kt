@@ -2,6 +2,7 @@ package org.isoron.uhabits.activities.settings
 
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -11,6 +12,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.view.TouchDelegate
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -402,6 +404,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             setOnClickListener {
                 if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
                     BigClockAlarmReceiver.stopAlert(this@BigClockFullscreenActivity)
+                    setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
                 }
             }
         }
@@ -452,6 +455,17 @@ class BigClockFullscreenActivity : AppCompatActivity() {
         secondRowContainer.addView(secondUnitLabel, watermarkLayoutParams())
         // Alarm sound marker at the second row's exact lower-left edge.
         secondRowContainer.addView(musicIndicator, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT))
+        secondRowContainer.post {
+            val hitRect = Rect()
+            musicIndicator.getHitRect(hitRect)
+            val centerX = hitRect.centerX()
+            val centerY = hitRect.centerY()
+            hitRect.left = centerX - hitRect.width()
+            hitRect.right = centerX + hitRect.width()
+            hitRect.top = centerY - hitRect.height()
+            hitRect.bottom = centerY + hitRect.height()
+            secondRowContainer.touchDelegate = TouchDelegate(hitRect, musicIndicator)
+        }
         // Keep the overrun plus on the watermark layer at the second row's top-left edge.
         secondRowContainer.addView(
             statusIndicator,
@@ -1134,8 +1148,10 @@ class BigClockFullscreenActivity : AppCompatActivity() {
             state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
-        musicIndicator.setTextColor(if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false))
-            0xFFFF6A00.toInt() else state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        val alertActive = state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)
+        val originalMusicColor = state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
+        val orangePhase = (SystemClock.elapsedRealtime() / 1000L) % 2L == 0L
+        musicIndicator.setTextColor(if (alertActive && orangePhase) 0xFFFF6A00.toInt() else originalMusicColor)
         musicIndicator.bringToFront()
         val watermarkSize = state.getInt(
             KEY_UNIT_WATERMARK_SIZE_FIRST_SECOND,

@@ -1,6 +1,7 @@
 package org.isoron.uhabits.activities.settings
 
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -8,6 +9,7 @@ import android.os.SystemClock
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
+import android.view.TouchDelegate
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
@@ -230,6 +232,7 @@ class BigClockActivity : AppCompatActivity() {
             setOnClickListener {
                 if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)) {
                     BigClockAlarmReceiver.stopAlert(this@BigClockActivity)
+                    setTextColor(state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
                 }
             }
         }
@@ -245,6 +248,17 @@ class BigClockActivity : AppCompatActivity() {
         root.addView(editor, LinearLayout.LayoutParams(-1, -2))
 
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+        valueFrame.post {
+            val hitRect = Rect()
+            musicIndicator.getHitRect(hitRect)
+            val centerX = hitRect.centerX()
+            val centerY = hitRect.centerY()
+            hitRect.left = centerX - hitRect.width()
+            hitRect.right = centerX + hitRect.width()
+            hitRect.top = centerY - hitRect.height()
+            hitRect.bottom = centerY + hitRect.height()
+            valueFrame.touchDelegate = TouchDelegate(hitRect, musicIndicator)
+        }
     }
 
     private fun selectMode(next: String) {
@@ -1511,8 +1525,10 @@ class BigClockActivity : AppCompatActivity() {
             state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             state.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
         musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
-        musicIndicator.setTextColor(if (state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false))
-            0xFFFF6A00.toInt() else state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        val alertActive = state.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)
+        val originalMusicColor = state.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
+        val orangePhase = (SystemClock.elapsedRealtime() / 1000L) % 2L == 0L
+        musicIndicator.setTextColor(if (alertActive && orangePhase) 0xFFFF6A00.toInt() else originalMusicColor)
         when (mode) {
             "clock" -> {
                 val zone = state.getString(key("city_zone"), TimeZone.getDefault().id) ?: TimeZone.getDefault().id

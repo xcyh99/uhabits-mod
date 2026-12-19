@@ -234,16 +234,22 @@
             android:layout_gravity="bottom"
             android:maxLines="1" />
         </LinearLayout>
-        <TextView
-            android:id="@+id/big_clock_alarm_music"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <FrameLayout
+            android:id="@+id/big_clock_alarm_music_touch_target"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_gravity="right|center_vertical"
             android:layout_marginEnd="4dp"
-            android:text="♫"
-            android:textColor="#FF00C853"
-            android:textSize="24sp"
-            android:includeFontPadding="false"
-            android:visibility="gone" />
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/big_clock_alarm_music"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="right|center_vertical"
+                android:text="♫"
+                android:textColor="#FF00C853"
+                android:textSize="24sp"
+                android:includeFontPadding="false" />
+        </FrameLayout>
     </FrameLayout>
 </LinearLayout>

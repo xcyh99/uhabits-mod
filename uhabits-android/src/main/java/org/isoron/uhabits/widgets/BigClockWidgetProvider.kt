@@ -292,8 +292,11 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 prefs.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
                 prefs.getBoolean(BigClockAlarmReceiver.soundEnabledKey(group), false)
             views.setTextViewText(R.id.big_clock_alarm_music, "♫")
-            views.setTextColor(R.id.big_clock_alarm_music, if (prefs.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false))
-                0xFFFF6A00.toInt() else prefs.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+            val alertActive = prefs.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)
+            val originalMusicColor = prefs.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
+            val orangePhase = (SystemClock.elapsedRealtime() / 1000L) % 2L == 0L
+            views.setTextColor(R.id.big_clock_alarm_music, if (alertActive && orangePhase) 0xFFFF6A00.toInt() else originalMusicColor)
+            views.setViewVisibility(R.id.big_clock_alarm_music_touch_target, if (musicOn) android.view.View.VISIBLE else android.view.View.GONE)
             views.setViewVisibility(R.id.big_clock_alarm_music, if (musicOn) android.view.View.VISIBLE else android.view.View.GONE)
             val stopAlertIntent = Intent(context, BigClockAlarmReceiver::class.java).apply {
                 action = BigClockAlarmReceiver.ACTION_STOP_ALERT
@@ -303,7 +306,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                 context, 9900 + id, stopAlertIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.big_clock_alarm_music, stopAlertPending)
+            views.setOnClickPendingIntent(R.id.big_clock_alarm_music_touch_target, stopAlertPending)
             val compact = minWidth < 150
             val labels = arrayOf("时", "正", "倒")
             MODE_IDS.forEachIndexed { index, viewId ->

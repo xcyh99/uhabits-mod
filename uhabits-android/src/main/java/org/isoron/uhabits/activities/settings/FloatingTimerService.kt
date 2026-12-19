@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.*
 import android.provider.Settings
@@ -318,6 +319,17 @@ class FloatingTimerService : Service() {
             y = multi.getInt(key(id, "y"), 240)
         }
         val state = WindowState(container, label, view, musicIndicator, p, id)
+        container.post {
+            val hitRect = Rect()
+            musicIndicator.getHitRect(hitRect)
+            val centerX = hitRect.centerX()
+            val centerY = hitRect.centerY()
+            hitRect.left = centerX - hitRect.width()
+            hitRect.right = centerX + hitRect.width()
+            hitRect.top = centerY - hitRect.height()
+            hitRect.bottom = centerY + hitRect.height()
+            container.touchDelegate = TouchDelegate(hitRect, musicIndicator)
+        }
         var downRawX = 0f
         var downRawY = 0f
         var startX = 0
@@ -494,8 +506,10 @@ class FloatingTimerService : Service() {
         }
         window.view.textSize = fontSize.toFloat()
         window.musicIndicator.textSize = (fontSize * 0.72f).coerceAtLeast(10f)
-        window.musicIndicator.setTextColor(if (big.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false))
-            0xFFFF6A00.toInt() else big.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt()))
+        val alertActive = big.getBoolean(BigClockAlarmReceiver.KEY_ALERT_ACTIVE, false)
+        val originalMusicColor = big.getInt("big_clock_alarm_music_color", 0xFF00C853.toInt())
+        val orangePhase = (SystemClock.elapsedRealtime() / 1000L) % 2L == 0L
+        window.musicIndicator.setTextColor(if (alertActive && orangePhase) 0xFFFF6A00.toInt() else originalMusicColor)
         val musicOn = down && big.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false) &&
             big.getBoolean(BigClockAlarmReceiver.soundEnabledKey(groupIndex), false)
         window.musicIndicator.visibility = if (musicOn) View.VISIBLE else View.GONE
