@@ -39,7 +39,10 @@ object HistoryWidgetNavigation {
         views.setTextViewText(R.id.historyPreviousButton, "‹")
         views.setTextViewText(R.id.historyNextButton, "›")
         views.setViewVisibility(R.id.historyPreviousButton, View.VISIBLE)
-        views.setViewVisibility(R.id.historyNextButton, View.VISIBLE)
+        views.setViewVisibility(
+            R.id.historyNextButton,
+            if (getOffset(context, widgetId, habitId) > 0) View.VISIBLE else View.GONE
+        )
         views.setOnClickPendingIntent(
             R.id.historyPreviousButton,
             navigationPendingIntent(context, widgetId, habitId, WidgetReceiver.ACTION_HISTORY_PREVIOUS)
