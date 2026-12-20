@@ -36,6 +36,7 @@ import org.isoron.uhabits.core.models.HabitNotFoundException
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.intents.IntentFactory
 import org.isoron.uhabits.intents.PendingIntentFactory
+import org.isoron.uhabits.receivers.WidgetReceiver
 import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
 
 class StackWidgetService : RemoteViewsService() {
@@ -156,8 +157,26 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
         val intent = StackWidgetType.getIntentFillIn(factory, widgetType, h, habits, today)
-        landscapeViews.setOnClickFillInIntent(R.id.button, intent)
-        portraitViews.setOnClickFillInIntent(R.id.button, intent)
+        if (widgetType == StackWidgetType.HISTORY) {
+            val historyClick = Intent().apply {
+                action = WidgetReceiver.ACTION_HISTORY_NAVIGATE
+                putExtra(WidgetReceiver.EXTRA_HISTORY_HABIT_ID, h.id!!)
+            }
+            landscapeViews.setOnClickFillInIntent(R.id.button, historyClick)
+            portraitViews.setOnClickFillInIntent(R.id.button, historyClick)
+            HistoryWidget.HISTORY_SEGMENT_VIEW_IDS.forEachIndexed { segment, viewId ->
+                val segmentIntent = Intent().apply {
+                    action = WidgetReceiver.ACTION_HISTORY_NAVIGATE
+                    putExtra(WidgetReceiver.EXTRA_HISTORY_HABIT_ID, h.id!!)
+                    putExtra(WidgetReceiver.EXTRA_HISTORY_SEGMENT, segment)
+                }
+                landscapeViews.setOnClickFillInIntent(viewId, segmentIntent)
+                portraitViews.setOnClickFillInIntent(viewId, segmentIntent)
+            }
+        } else {
+            landscapeViews.setOnClickFillInIntent(R.id.button, intent)
+            portraitViews.setOnClickFillInIntent(R.id.button, intent)
+        }
         val remoteViews = RemoteViews(landscapeViews, portraitViews)
         Log.i("StackRemoteViewsFactory", "getViewAt $position ended")
         return remoteViews
