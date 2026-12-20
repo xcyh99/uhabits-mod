@@ -20,6 +20,7 @@
 package org.isoron.uhabits.widgets
 
 import android.app.PendingIntent
+import android.widget.RemoteViews
 import android.content.Context
 import android.view.View
 import org.isoron.platform.gui.AndroidDataView
@@ -77,12 +78,19 @@ class HistoryWidget(
         )
         (widgetView.dataView as AndroidDataView).apply {
             val historyChart = (this.view as HistoryChart)
+            historyChart.dataOffset = HistoryWidgetNavigation.getOffset(context, id, habit.id!!)
             historyChart.series = model.series
             historyChart.defaultSquare = model.defaultSquare
             historyChart.notesIndicators = model.notesIndicators
             // Apply the live parameter-center value on every widget refresh.
             historyChart.whitePreferenceWeight = prefs.historyChartWhiteWeight
         }
+    }
+
+    override fun getRemoteViews(width: Int, height: Int): RemoteViews {
+        val views = super.getRemoteViews(width, height)
+        HistoryWidgetNavigation.attachControls(context, views, id, habit.id!!)
+        return views
     }
 
     override fun buildView() =
