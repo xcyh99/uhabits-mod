@@ -88,10 +88,19 @@ class StackWidget(
             adapterViewId,
             StackWidgetType.getCollectionEmptyViewId(displayMode, widgetType)
         )
-        remoteViews.setPendingIntentTemplate(
-            adapterViewId,
+        val clickTemplate = if (widgetType == StackWidgetType.HISTORY) {
+            val historyIntent = Intent(context, WidgetReceiver::class.java).apply {
+                action = WidgetReceiver.ACTION_HISTORY_NAVIGATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            }
+            PendingIntent.getBroadcast(
+                context, id * 97 + 41, historyIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            )
+        } else {
             StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
-        )
+        }
+        remoteViews.setPendingIntentTemplate(adapterViewId, clickTemplate)
         if (displayMode == MultiWidgetDisplayMode.MANUAL) {
             val previousIntent = Intent(context, WidgetReceiver::class.java).apply {
                 action = WidgetReceiver.ACTION_SHOW_PREVIOUS_WIDGET_CARD
