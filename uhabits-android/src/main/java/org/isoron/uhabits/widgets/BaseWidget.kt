@@ -137,6 +137,8 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         remoteViews.setViewPadding(R.id.buttonOverlay, p[0], p[1], p[2], p[3])
     }
 
+    protected open fun configureHistoryNavigation(remoteViews: RemoteViews) {}
+
     private fun buildRemoteViews(
         view: View,
         remoteViews: RemoteViews,
@@ -234,6 +236,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 remoteViews.setViewVisibility(R.id.widgetManualNextMarker, View.VISIBLE)
             }
         }
+        configureHistoryNavigation(remoteViews)
         adjustRemoteViewsPadding(remoteViews, view, width, height)
         val onClickIntent = getOnClickPendingIntent(context)
         if (onClickIntent != null) remoteViews.setOnClickPendingIntent(R.id.button, onClickIntent)
