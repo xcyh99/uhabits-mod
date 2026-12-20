@@ -427,3 +427,5 @@ jobs:
 # 118.2 master alarm switch gate and unchanged countdown colon
 
 # 118.3 compact page settings with alarm sound and vibration grouped first
+
+# 118.9 history arrows are raised above the detail-click overlay; optional white bounds outline.
