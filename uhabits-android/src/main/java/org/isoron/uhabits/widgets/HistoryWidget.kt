@@ -91,6 +91,10 @@ class HistoryWidget(
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val views = super.getRemoteViews(width, height)
         HistoryWidgetNavigation.attachControls(context, views, id, habit.id!!)
+        views.setViewVisibility(
+            R.id.historyWidgetBorder,
+            if (HistoryWidgetBorder.isEnabled(context)) View.VISIBLE else View.GONE
+        )
         return views
     }
 
