@@ -110,12 +110,25 @@ class HistoryChart(
         canvas.setColor(theme.cardBackgroundColor)
         canvas.fill()
 
-        squareSize = round((height - 2 * padding) / 8.0)
+        val idealSquareSize = round((height - 2 * padding) / 8.0)
         canvas.setFontSize(min(14.0, height * 0.06))
 
         val weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
-
-        nColumns = requestedNumColumns?.coerceIn(1, 12) ?: calcNumOfColumns(weekdayColumnWidth)
+        nColumns = requestedNumColumns?.coerceIn(1, 12) ?: run {
+            squareSize = idealSquareSize
+            calcNumOfColumns(weekdayColumnWidth)
+        }
+        // Keep calendar cells square. When a fixed column count is selected,
+        // use the existing horizontal space first; only reduce the cell size
+        // uniformly when the widget is too narrow to fit all requested weeks.
+        squareSize = if (requestedNumColumns != null) {
+            min(
+                idealSquareSize,
+                (width - 2 * padding - weekdayColumnWidth) / nColumns
+            ).coerceAtLeast(1.0)
+        } else {
+            idealSquareSize
+        }
         val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
