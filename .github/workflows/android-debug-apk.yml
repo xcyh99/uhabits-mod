@@ -63,6 +63,7 @@ on:
       - 118.6-preserve-original-music-area-clicks
       - 118.7-music-hit-area-2x-width-height
       - 118.8-history-widget-week-navigation
+      - 118.9-history-widget-arrow-border
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
