@@ -84,6 +84,7 @@ class HistoryWidget(
         (widgetView.dataView as AndroidDataView).apply {
             val historyChart = (this.view as HistoryChart)
             val navigation = context.getSharedPreferences(NAVIGATION_PREFS, Context.MODE_PRIVATE)
+            // HistoryChart.dataOffset is measured in calendar weeks, not days.
             historyChart.dataOffset = navigation.getInt(offsetKey(id, habit.id!!), 0).coerceAtLeast(0)
             historyChart.series = model.series
             historyChart.defaultSquare = model.defaultSquare
