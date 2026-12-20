@@ -35,6 +35,7 @@ import org.isoron.uhabits.intents.IntentParser.CheckmarkIntentData
 import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
 import org.isoron.uhabits.widgets.FrequencyWidgetProvider
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
+import org.isoron.uhabits.widgets.HistoryWidgetNavigation
 import org.isoron.uhabits.widgets.ScoreWidgetProvider
 import org.isoron.uhabits.widgets.StackWidgetType
 import org.isoron.uhabits.widgets.StreakWidgetProvider
@@ -60,6 +61,18 @@ class WidgetReceiver : BroadcastReceiver() {
         // Manual card navigation is self-contained: handle it before creating
         // the application component or touching database-backed dependencies.
         when (intent.action) {
+            ACTION_HISTORY_PREVIOUS -> {
+                navigateHistoryWeek(context, intent, previous = true)
+                return
+            }
+            ACTION_HISTORY_NEXT -> {
+                navigateHistoryWeek(context, intent, previous = false)
+                return
+            }
+            ACTION_HISTORY_RESET -> {
+                resetHistoryWidget(context, intent)
+                return
+            }
             ACTION_SHOW_PREVIOUS_WIDGET_CARD -> {
                 navigateManualWidget(context, intent, previous = true)
                 return
@@ -179,6 +192,42 @@ class WidgetReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun navigateHistoryWeek(context: Context, intent: Intent, previous: Boolean) {
+        val widgetId = intent.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        )
+        val habitId = intent.getLongExtra(EXTRA_HISTORY_HABIT_ID, -1L)
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || habitId <= 0L) return
+
+        val current = HistoryWidgetNavigation.getOffset(context, widgetId, habitId)
+        val next = if (previous) current + 1 else (current - 1).coerceAtLeast(0)
+        HistoryWidgetNavigation.setOffset(context, widgetId, habitId, next)
+        refreshHistoryWidget(context, widgetId)
+        Log.i(TAG, "History week navigation widgetId=$widgetId habitId=$habitId offset=$current->$next")
+    }
+
+    private fun resetHistoryWidget(context: Context, intent: Intent) {
+        val widgetId = intent.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        )
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        HistoryWidgetNavigation.cancelReset(context, widgetId)
+        HistoryWidgetNavigation.resetWidget(context, widgetId)
+        refreshHistoryWidget(context, widgetId)
+        Log.i(TAG, "History widget inactivity reset widgetId=$widgetId")
+    }
+
+    private fun refreshHistoryWidget(context: Context, widgetId: Int) {
+        context.sendBroadcast(
+            Intent(context, HistoryWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+            }
+        )
+    }
+
     private fun navigateManualWidget(context: Context, intent: Intent, previous: Boolean) {
         val widgetId = intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
@@ -241,6 +290,10 @@ class WidgetReceiver : BroadcastReceiver() {
         const val ACTION_REMOVE_REPETITION = "org.isoron.uhabits.ACTION_REMOVE_REPETITION"
         const val ACTION_TOGGLE_REPETITION = "org.isoron.uhabits.ACTION_TOGGLE_REPETITION"
         const val ACTION_UPDATE_WIDGETS_VALUE = "org.isoron.uhabits.ACTION_UPDATE_WIDGETS_VALUE"
+        const val ACTION_HISTORY_PREVIOUS = "org.isoron.uhabits.ACTION_HISTORY_PREVIOUS"
+        const val ACTION_HISTORY_NEXT = "org.isoron.uhabits.ACTION_HISTORY_NEXT"
+        const val ACTION_HISTORY_RESET = "org.isoron.uhabits.ACTION_HISTORY_RESET"
+        const val EXTRA_HISTORY_HABIT_ID = "org.isoron.uhabits.EXTRA_HISTORY_HABIT_ID"
         const val ACTION_SHOW_PREVIOUS_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_PREVIOUS_WIDGET_CARD"
         const val ACTION_SHOW_NEXT_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_NEXT_WIDGET_CARD"
         const val EXTRA_MANUAL_CARD_COUNT = "org.isoron.uhabits.EXTRA_MANUAL_CARD_COUNT"
