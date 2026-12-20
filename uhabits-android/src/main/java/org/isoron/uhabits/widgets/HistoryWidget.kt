@@ -79,6 +79,7 @@ class HistoryWidget(
         (widgetView.dataView as AndroidDataView).apply {
             val historyChart = (this.view as HistoryChart)
             historyChart.dataOffset = HistoryWidgetNavigation.getOffset(context, id, habit.id!!)
+            historyChart.requestedNumColumns = HistoryWidgetColumns.get(context)
             historyChart.series = model.series
             historyChart.defaultSquare = model.defaultSquare
             historyChart.notesIndicators = model.notesIndicators
