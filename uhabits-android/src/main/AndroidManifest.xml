@@ -218,6 +218,10 @@
             android:exported="false"
             android:label="组合组件设置" />
         <activity
+            android:name="org.isoron.uhabits.activities.settings.HistoryWidgetSettingsActivity"
+            android:exported="false"
+            android:label="历史组件设置" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.MultiHabitWidgetManagementActivity"
             android:exported="false"
             android:label="桌面组合组件管理" />
