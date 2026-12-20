@@ -152,6 +152,10 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         }
         val landscapeViews = widget.landscapeRemoteViews
         val portraitViews = widget.portraitRemoteViews
+        if (widgetType == StackWidgetType.HISTORY) {
+            HistoryWidgetNavigation.attachControls(context, landscapeViews, widgetId, h.id!!)
+            HistoryWidgetNavigation.attachControls(context, portraitViews, widgetId, h.id!!)
+        }
 
         val factory = PendingIntentFactory(context, IntentFactory())
         val today = getToday()
