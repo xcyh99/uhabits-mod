@@ -80,7 +80,7 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, MultiHabitWidgetSettingsActivity::class.java))
         }
 
-        card("历史组件设置", "选择历史组件显示6列或7列") {
+        card("历史组件设置", "选择6列或7列，并设置白色边框显示") {
             startActivity(Intent(this, HistoryWidgetSettingsActivity::class.java))
         }
 
