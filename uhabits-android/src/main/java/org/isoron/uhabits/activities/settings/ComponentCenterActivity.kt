@@ -80,6 +80,10 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, MultiHabitWidgetSettingsActivity::class.java))
         }
 
+        card("历史组件设置", "设置历史日历下方分段轨道的分段数量和每段周数") {
+            startActivity(Intent(this, HistoryWidgetSettingsActivity::class.java))
+        }
+
         card("天数组件设置", "分别设置正计天和倒计天组件、未打卡天数组件的数字间距") {
             startActivity(Intent(this, DayCountWidgetSettingsActivity::class.java))
         }
