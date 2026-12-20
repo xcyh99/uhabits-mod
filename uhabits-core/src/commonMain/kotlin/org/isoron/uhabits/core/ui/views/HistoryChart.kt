@@ -64,6 +64,9 @@ class HistoryChart(
     var squareSpacing = 1.0
     override var dataOffset = 0
 
+    // Optional fixed number of week columns for widget display. Null keeps the original auto-fit behavior.
+    var requestedNumColumns: Int? = null
+
     private var squareSize = 0.0
     private var width = 0.0
     private var height = 0.0
@@ -90,7 +93,7 @@ class HistoryChart(
         val col = ((x - padding) / squareSize).toInt()
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
-        if (x - padding < 0 || row == 0 || row > 7 || col == nColumns) return
+        if (x - padding < 0 || row == 0 || row > 7 || col < 0 || col >= nColumns) return
         val clickedDate = topLeftDate.plus(offset)
         if (clickedDate.isNewerThan(today)) return
         if (isLongClick) {
@@ -112,7 +115,7 @@ class HistoryChart(
 
         val weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
 
-        nColumns = calcNumOfColumns(weekdayColumnWidth)
+        nColumns = requestedNumColumns?.coerceIn(1, 12) ?: calcNumOfColumns(weekdayColumnWidth)
         val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
