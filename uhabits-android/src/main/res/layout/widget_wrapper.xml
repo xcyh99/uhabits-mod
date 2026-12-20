@@ -109,7 +109,7 @@
         <LinearLayout
             android:id="@+id/historyNavigationTrack"
             android:layout_width="match_parent"
-            android:layout_height="22dp"
+            android:layout_height="12dp"
             android:layout_gravity="bottom"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -128,7 +128,7 @@
             <View
                 android:id="@+id/historySegmentMark0"
                 android:layout_width="match_parent"
-                android:layout_height="3dp"
+                android:layout_height="2dp"
                 android:layout_gravity="center"
                 android:layout_marginStart="1dp"
                 android:layout_marginEnd="1dp"
