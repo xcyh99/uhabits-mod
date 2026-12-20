@@ -28,7 +28,6 @@ import android.view.View
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.R
 import org.isoron.uhabits.receivers.WidgetReceiver
-import android.view.View
 import org.isoron.platform.gui.AndroidDataView
 import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.platform.time.getToday
