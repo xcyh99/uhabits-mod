@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.widgets.HistoryWidgetColumns
+import org.isoron.uhabits.widgets.HistoryWidgetBorder
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
 
 class HistoryWidgetSettingsActivity : AppCompatActivity() {
@@ -94,6 +95,32 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "历史组件已切换为${checkedId}列", Toast.LENGTH_SHORT).show()
         }
         card.addView(choices)
+
+        val borderTitle = TextView(this).apply {
+            text = "组件边框"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(textColor)
+            setPadding(0, dp(16), 0, dp(2))
+        }
+        card.addView(borderTitle)
+        val borderToggle = android.widget.CheckBox(this).apply {
+            text = "显示白色边框"
+            textSize = 15f
+            setTextColor(textColor)
+            isChecked = HistoryWidgetBorder.isEnabled(this@HistoryWidgetSettingsActivity)
+            setPadding(dp(4), dp(6), dp(4), dp(4))
+            setOnCheckedChangeListener { _, checked ->
+                HistoryWidgetBorder.setEnabled(this@HistoryWidgetSettingsActivity, checked)
+                refreshHistoryWidgets()
+                Toast.makeText(
+                    this@HistoryWidgetSettingsActivity,
+                    if (checked) "已显示历史组件白色边框" else "已隐藏历史组件白色边框",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        card.addView(borderToggle)
         root.addView(card, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(TextView(this).apply {
