@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - dev
+      - 118.9-history-widget-arrow-border
       - 116.5-click-counter
       - 117.5-digital-clock-smart-full-bleed-fit
       - 117.19-fullscreen-decoupled-controls
