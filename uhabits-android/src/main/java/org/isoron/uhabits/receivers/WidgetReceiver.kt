@@ -60,6 +60,10 @@ class WidgetReceiver : BroadcastReceiver() {
         // Manual card navigation is self-contained: handle it before creating
         // the application component or touching database-backed dependencies.
         when (intent.action) {
+            ACTION_HISTORY_NAVIGATE -> {
+                navigateHistoryWidget(context, intent)
+                return
+            }
             ACTION_SHOW_PREVIOUS_WIDGET_CARD -> {
                 navigateManualWidget(context, intent, previous = true)
                 return
@@ -179,6 +183,57 @@ class WidgetReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun navigateHistoryWidget(context: Context, intent: Intent) {
+        val app = context.applicationContext as HabitsApplication
+        val habitId = intent.getLongExtra(EXTRA_HISTORY_HABIT_ID, -1L)
+        if (habitId <= 0L) return
+        val habit = app.component.habitList.getById(habitId) ?: return
+        val segment = intent.getIntExtra(EXTRA_HISTORY_SEGMENT, -1)
+        if (segment < 0) {
+            runCatching { app.component.pendingIntentFactory.showHabit(habit).send() }
+                .onFailure { Log.e(TAG, "Could not open history habit detail", it) }
+            return
+        }
+
+        val widgetId = intent.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        )
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        val defaults = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val segmentCount = defaults.getInt(
+            org.isoron.uhabits.widgets.HistoryWidget.PREF_SEGMENT_COUNT, 6
+        ).coerceIn(4, 12)
+        if (segment !in 0 until segmentCount) return
+        val weeksPerSegment = defaults.getInt(
+            org.isoron.uhabits.widgets.HistoryWidget.PREF_WEEKS_PER_SEGMENT, 1
+        ).coerceIn(1, 5)
+        val navigation = context.getSharedPreferences(
+            org.isoron.uhabits.widgets.HistoryWidget.NAVIGATION_PREFS, Context.MODE_PRIVATE
+        )
+        val key = org.isoron.uhabits.widgets.HistoryWidget.offsetKey(widgetId, habitId)
+        val current = navigation.getInt(key, 0).coerceAtLeast(0)
+        val windowSize = segmentCount * weeksPerSegment
+        val base = (current / windowSize) * windowSize
+        val target = when {
+            segment == segmentCount - 1 -> 0
+            segment == 0 && current >= base + (segmentCount - 1) * weeksPerSegment ->
+                base + windowSize + (segmentCount - 1) * weeksPerSegment
+            else -> base + (segmentCount - 1 - segment) * weeksPerSegment
+        }
+        if (!navigation.edit().putInt(key, target).commit()) {
+            Log.e(TAG, "Could not save history offset for widgetId=$widgetId habitId=$habitId")
+            return
+        }
+        context.sendBroadcast(
+            Intent(context, org.isoron.uhabits.widgets.HistoryWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+            }
+        )
+        Log.i(TAG, "History widget navigation widgetId=$widgetId habitId=$habitId segment=$segment offset=$current->$target")
+    }
+
     private fun navigateManualWidget(context: Context, intent: Intent, previous: Boolean) {
         val widgetId = intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
@@ -241,6 +296,9 @@ class WidgetReceiver : BroadcastReceiver() {
         const val ACTION_REMOVE_REPETITION = "org.isoron.uhabits.ACTION_REMOVE_REPETITION"
         const val ACTION_TOGGLE_REPETITION = "org.isoron.uhabits.ACTION_TOGGLE_REPETITION"
         const val ACTION_UPDATE_WIDGETS_VALUE = "org.isoron.uhabits.ACTION_UPDATE_WIDGETS_VALUE"
+        const val ACTION_HISTORY_NAVIGATE = "org.isoron.uhabits.ACTION_HISTORY_NAVIGATE"
+        const val EXTRA_HISTORY_HABIT_ID = "org.isoron.uhabits.EXTRA_HISTORY_HABIT_ID"
+        const val EXTRA_HISTORY_SEGMENT = "org.isoron.uhabits.EXTRA_HISTORY_SEGMENT"
         const val ACTION_SHOW_PREVIOUS_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_PREVIOUS_WIDGET_CARD"
         const val ACTION_SHOW_NEXT_WIDGET_CARD = "org.isoron.uhabits.ACTION_SHOW_NEXT_WIDGET_CARD"
         const val EXTRA_MANUAL_CARD_COUNT = "org.isoron.uhabits.EXTRA_MANUAL_CARD_COUNT"
