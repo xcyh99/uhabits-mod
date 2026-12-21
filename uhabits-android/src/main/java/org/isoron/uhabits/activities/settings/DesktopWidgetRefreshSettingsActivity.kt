@@ -77,15 +77,28 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
             })
             root.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
-        fun modeLabel(key: String, defaultFull: Boolean): String =
-            if (RefreshSettings.isFullRefresh(this, key, defaultFull)) "完整刷新" else "简化刷新"
-        fun chooseMode(title: String, key: String, defaultFull: Boolean) {
-            val options = arrayOf("简化刷新", "完整刷新")
-            val selected = if (RefreshSettings.isFullRefresh(this, key, defaultFull)) 1 else 0
+        fun modeLabel(key: String, defaultFull: Boolean): String = when (RefreshSettings.mode(this, key, defaultFull)) {
+            RefreshSettings.MODE_RESET -> "重置刷新"
+            RefreshSettings.MODE_FULL -> "完全刷新"
+            else -> "简易刷新"
+        }
+        fun chooseMode(title: String, key: String, defaultFull: Boolean, allowReset: Boolean = false) {
+            val options = if (allowReset) arrayOf("简易刷新", "完全刷新", "重置刷新") else arrayOf("简易刷新", "完全刷新")
+            val currentMode = RefreshSettings.mode(this, key, defaultFull)
+            val selected = when (currentMode) {
+                RefreshSettings.MODE_RESET -> 2
+                RefreshSettings.MODE_FULL -> 1
+                else -> 0
+            }.coerceAtMost(options.lastIndex)
             AlertDialog.Builder(this)
                 .setTitle(title)
                 .setSingleChoiceItems(options, selected) { dialog, which ->
-                    store.edit().putString(key, if (which == 1) RefreshSettings.MODE_FULL else RefreshSettings.MODE_SIMPLE).apply()
+                    val selectedMode = when (which) {
+                        2 -> RefreshSettings.MODE_RESET
+                        1 -> RefreshSettings.MODE_FULL
+                        else -> RefreshSettings.MODE_SIMPLE
+                    }
+                    store.edit().putString(key, selectedMode).apply()
                     dialog.dismiss()
                     recreate()
                 }
@@ -119,7 +132,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         }
 
         root.addView(heading("刷新方式"))
-        root.addView(note("四种场景分别设置。简化刷新尽量只更新组合组件数据；完整刷新会重新建立组合组件视图和数据连接。其他类型组件仍按各自方式更新。"))
+        root.addView(note("四种场景分别设置。简易刷新尽量只更新组合组件数据；完全刷新重新建立组合组件视图和数据连接；重置刷新仅用于手动故障恢复，会逐类重新提交全部组件，并保留现有组件实例。"))
         row("日常自动刷新", "APP日常更新习惯数据时使用", modeLabel(RefreshSettings.KEY_DAILY_MODE, false)) {
             chooseMode("日常自动刷新方式", RefreshSettings.KEY_DAILY_MODE, false)
         }
@@ -129,8 +142,8 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         row("手机重启后恢复", "手机开机后，等待设定时间再恢复桌面组件", modeLabel(RefreshSettings.KEY_BOOT_MODE, true)) {
             chooseMode("手机重启后的刷新方式", RefreshSettings.KEY_BOOT_MODE, true)
         }
-        row("手动修复刷新", "在「桌面组件维护」中点击刷新时使用", modeLabel(RefreshSettings.KEY_MANUAL_MODE, true)) {
-            chooseMode("手动修复刷新方式", RefreshSettings.KEY_MANUAL_MODE, true)
+        row("手动修复刷新", "在「桌面组件维护」中点击刷新时使用；重置刷新较慢，专用于组件加载异常", modeLabel(RefreshSettings.KEY_MANUAL_MODE, true)) {
+            chooseMode("手动修复刷新方式", RefreshSettings.KEY_MANUAL_MODE, true, allowReset = true)
         }
 
         root.addView(heading("自动恢复延迟"))

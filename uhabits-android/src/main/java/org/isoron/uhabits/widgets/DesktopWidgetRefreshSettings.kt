@@ -7,6 +7,7 @@ object DesktopWidgetRefreshSettings {
     const val PREFS_NAME = "desktop_widget_refresh_settings"
     const val MODE_SIMPLE = "simple"
     const val MODE_FULL = "full"
+    const val MODE_RESET = "reset"
 
     const val KEY_DAILY_MODE = "daily_mode"
     const val KEY_INSTALL_MODE = "install_mode"
@@ -15,11 +16,17 @@ object DesktopWidgetRefreshSettings {
     const val KEY_INSTALL_DELAY_SECONDS = "install_delay_seconds"
     const val KEY_BOOT_DELAY_SECONDS = "boot_delay_seconds"
 
-    fun isFullRefresh(context: Context, key: String, defaultFull: Boolean): Boolean {
+    fun mode(context: Context, key: String, defaultFull: Boolean): String {
         val fallback = if (defaultFull) MODE_FULL else MODE_SIMPLE
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(key, fallback) == MODE_FULL
+            .getString(key, fallback) ?: fallback
     }
+
+    fun isResetRefresh(context: Context, key: String): Boolean =
+        mode(context, key, defaultFull = true) == MODE_RESET
+
+    fun isFullRefresh(context: Context, key: String, defaultFull: Boolean): Boolean =
+        mode(context, key, defaultFull) != MODE_SIMPLE
 
     fun delayMillis(context: Context, key: String, defaultSeconds: Int): Long {
         val seconds = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

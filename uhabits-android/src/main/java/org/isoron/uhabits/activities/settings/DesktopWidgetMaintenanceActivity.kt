@@ -8,6 +8,8 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Switch
@@ -21,6 +23,13 @@ import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.widgets.BatchAddWidgetProvider
+import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
+import org.isoron.uhabits.widgets.DaysSinceLastCheckinWidgetProvider
+import org.isoron.uhabits.widgets.FrequencyWidgetProvider
+import org.isoron.uhabits.widgets.HistoryWidgetProvider
+import org.isoron.uhabits.widgets.ScoreWidgetProvider
+import org.isoron.uhabits.widgets.StreakWidgetProvider
+import org.isoron.uhabits.widgets.TargetWidgetProvider
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.PictureShortcutWidgetProvider
 import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
@@ -69,8 +78,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             setOnClickListener { action() }
         }
         root.addView(heading("桌面组件刷新"))
-        root.addView(note("桌面组件无法显示时，手动尝试重新提交组件视图；不重建组件或配置。"))
-        root.addView(actionButton("刷新全部桌面组件") { refreshAllWidgets() },
+        root.addView(note("按下方设置的刷新方式执行。重置刷新耗时较长，会逐类恢复组件视图与数据连接，但不会删除组件实例或改变其位置、尺寸和配置。"))
+        root.addView(actionButton("按设置刷新全部桌面组件") { refreshAllWidgets() },
             LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(10) })
 
         root.addView(heading("诊断记录"))
@@ -119,6 +128,10 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
     }
 
     private fun refreshAllWidgets() {
+        if (DesktopWidgetRefreshSettings.isResetRefresh(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE)) {
+            resetAllWidgets()
+            return
+        }
         val app = application as HabitsApplication
         val manager = AppWidgetManager.getInstance(this)
         ComboWidgetTrace.log(this, "MANUAL_REFRESH start")
@@ -167,6 +180,98 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         Toast.makeText(this,
             "已发出刷新请求。组件最终显示仍取决于桌面启动器。\n" + counts.joinToString(" · "),
             Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * Deep manual recovery. Keep existing widget IDs and ask each provider to
+     * rebuild its views in sequence. Launcher final rendering cannot be queried.
+     */
+    private fun resetAllWidgets() {
+        val manager = AppWidgetManager.getInstance(this)
+        val handler = Handler(Looper.getMainLooper())
+        val status = TextView(this).apply {
+            textSize = 13f
+            setTextColor(primary())
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            text = "正在准备重置刷新…"
+        }
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("重置刷新")
+            .setView(status)
+            .setCancelable(false)
+            .setNegativeButton("后台继续", null)
+            .create()
+        dialog.show()
+
+        data class Step(val label: String, val action: () -> Int)
+        fun providerStep(provider: Class<*>, label: String) = Step(label) {
+            val ids = manager.getAppWidgetIds(android.content.ComponentName(this, provider))
+            if (ids.isNotEmpty()) sendBroadcast(Intent(this, provider).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            })
+            ComboWidgetTrace.log(this, "RESET_REFRESH " + label + " ids=" + ids.contentToString() + " request_submitted")
+            ids.size
+        }
+        val steps = listOf(
+            providerStep(CheckmarkWidgetProvider::class.java, "打卡组件"),
+            providerStep(DaysSinceLastCheckinWidgetProvider::class.java, "距上次打卡"),
+            providerStep(HistoryWidgetProvider::class.java, "历史组件"),
+            providerStep(ScoreWidgetProvider::class.java, "分数组件"),
+            providerStep(StreakWidgetProvider::class.java, "连续组件"),
+            providerStep(FrequencyWidgetProvider::class.java, "频率组件"),
+            providerStep(TargetWidgetProvider::class.java, "目标组件"),
+            providerStep(BatchAddWidgetProvider::class.java, "批量添加"),
+            providerStep(PictureShortcutWidgetProvider::class.java, "图片快捷"),
+            providerStep(UnmarkedStreakWidgetProvider::class.java, "未打卡最长"),
+            Step("大字钟") {
+                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, BigClockWidgetProvider::class.java))
+                BigClockWidgetProvider.updateAll(this)
+                ids.size
+            },
+            Step("快捷时钟") {
+                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, DigitalClockWidgetProvider::class.java))
+                DigitalClockWidgetProvider.updateAll(this, manager, ids)
+                ids.size
+            },
+            Step("时间记录") {
+                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, TimeRecordWidgetProvider::class.java))
+                TimeRecordWidgetProvider.updateAll(this)
+                ids.size
+            },
+            Step("天气组件") {
+                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, WeatherWidgetProvider::class.java))
+                sendBroadcast(Intent(this, WeatherWidgetProvider::class.java).setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+                ids.size
+            }
+        )
+        val failures = mutableListOf<String>()
+        var count = 0
+        var index = 0
+        ComboWidgetTrace.log(this, "RESET_REFRESH started providers=" + steps.size)
+        fun next() {
+            if (index >= steps.size) {
+                ComboWidgetTrace.log(this, "RESET_REFRESH requests_finished instances=" + count + " errors=" + failures.size)
+                status.text = "重置刷新请求已处理。\n涉及组件实例：" + count +
+                    "\n执行异常：" + failures.size +
+                    (if (failures.isEmpty()) "" else "\n异常项目：\n" + failures.joinToString("\n")) +
+                    "\n\n注意：Android 不提供桌面启动器最终绘制成功的可靠回执，请返回桌面检查显示结果。"
+                dialog.setCancelable(true)
+                return
+            }
+            val step = steps[index]
+            index += 1
+            status.text = "重置刷新中（" + index + "/" + steps.size + "）\n正在处理：" + step.label +
+                "\n\n逐类恢复中，请稍候…"
+            try {
+                count += step.action()
+            } catch (error: Exception) {
+                failures.add(step.label + "：" + (error.message ?: error.javaClass.simpleName))
+                ComboWidgetTrace.logError(this, "RESET_REFRESH " + step.label, error)
+            }
+            handler.postDelayed({ next() }, 900L)
+        }
+        next()
     }
 
     private fun refreshProvider(provider: Class<*>, label: String) {
