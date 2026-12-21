@@ -427,6 +427,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         val updateResults = mutableListOf<String>()
         val failures = mutableListOf<String>()
         val instanceChecks = mutableListOf<String>()
+        val instanceFailures = mutableListOf<String>()
+        val failedWidgetIds = mutableMapOf<String, IntArray>()
         var totalInstances = 0
         var index = 0
 
@@ -505,47 +507,62 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         fun updateEntry(entry: ProviderEntry): String {
             if (entry.ids.isEmpty()) return "无桌面实例；注册与元数据已检查"
             val provider = entry.type.getDeclaredConstructor().newInstance()
-            return when (entry.type) {
-                BigClockWidgetProvider::class.java -> {
-                    BigClockWidgetProvider.updateAll(this)
-                    "逐组件 updateAll 完成，实例=" + entry.ids.size
-                }
-                DigitalClockWidgetProvider::class.java -> {
-                    DigitalClockWidgetProvider.updateAll(this, manager, entry.ids)
-                    "逐实例 RemoteViews 重建完成，实例=" + entry.ids.size
-                }
-                PictureShortcutWidgetProvider::class.java -> {
-                    entry.ids.forEach { PictureShortcutWidgetProvider.updateWidget(this, it) }
-                    "逐实例图片检查、解码及视图重建完成，实例=" + entry.ids.size
-                }
-                TimeRecordWidgetProvider::class.java -> {
-                    entry.ids.forEach { TimeRecordWidgetProvider.updateWidget(this, it) }
-                    "逐实例视图重建完成，实例=" + entry.ids.size
-                }
-                WeatherWidgetProvider::class.java -> {
-                    provider.onUpdate(this, manager, entry.ids)
-                    provider.onReceive(this, Intent(this, WeatherWidgetProvider::class.java)
-                        .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
-                    "缓存视图重建并触发强制天气数据刷新，实例=" + entry.ids.size
-                }
-                else -> {
-                    if (provider is org.isoron.uhabits.widgets.BaseWidgetProvider) {
-                        val result = provider.refreshNow(this, manager, entry.ids)
-                        if (result.second > 0) {
-                            throw IllegalStateException("RemoteViews生成/提交失败 " + result.second + " 个，成功 " + result.first + " 个")
+            val failed = mutableListOf<Int>()
+            var submitted = 0
+            entry.ids.forEach { id ->
+                try {
+                    when (entry.type) {
+                        BigClockWidgetProvider::class.java ->
+                            provider.onUpdate(this, manager, intArrayOf(id))
+                        DigitalClockWidgetProvider::class.java ->
+                            DigitalClockWidgetProvider.updateAll(this, manager, intArrayOf(id))
+                        PictureShortcutWidgetProvider::class.java ->
+                            PictureShortcutWidgetProvider.updateWidget(this, id)
+                        TimeRecordWidgetProvider::class.java ->
+                            TimeRecordWidgetProvider.updateWidget(this, id)
+                        WeatherWidgetProvider::class.java ->
+                            provider.onUpdate(this, manager, intArrayOf(id))
+                        else -> {
+                            if (provider is org.isoron.uhabits.widgets.BaseWidgetProvider) {
+                                val failedIds = provider.refreshNow(this, manager, intArrayOf(id))
+                                if (failedIds.isNotEmpty()) throw IllegalStateException("内部视图生成或提交失败")
+                            } else {
+                                provider.onUpdate(this, manager, intArrayOf(id))
+                            }
                         }
-                        "逐实例同步视图重建与提交完成，实例=" + result.first
-                    } else {
-                        provider.onUpdate(this, manager, entry.ids)
-                        "Provider onUpdate 已执行，实例=" + entry.ids.size
                     }
+                    submitted++
+                } catch (error: Throwable) {
+                    failed.add(id)
+                    instanceFailures.add(entry.label + " 实例 " + id + "：" +
+                        (error.message ?: error.javaClass.simpleName))
+                    ComboWidgetTrace.logError(this, "FAULT_REFRESH instance " + entry.label + " id=" + id, error)
                 }
             }
+
+            if (entry.type == WeatherWidgetProvider::class.java && entry.ids.isNotEmpty()) {
+                try {
+                    provider.onReceive(this, Intent(this, WeatherWidgetProvider::class.java)
+                        .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+                } catch (error: Throwable) {
+                    failures.add("天气组件强制刷新触发失败：" + (error.message ?: error.javaClass.simpleName))
+                    ComboWidgetTrace.logError(this, "FAULT_REFRESH weather force refresh", error)
+                }
+            }
+
+            failedWidgetIds[entry.component.className] = failed.toIntArray()
+            if (failed.isNotEmpty()) {
+                throw IllegalStateException("实例更新失败 " + failed.joinToString(",") +
+                    "；已完成 " + submitted + "/" + entry.ids.size)
+            }
+            return "逐实例视图重建与更新调用完成，实例=" + submitted
         }
 
         fun submitFallback(entry: ProviderEntry, reason: String) {
             var submitted = 0
-            entry.ids.forEach { id ->
+            val targetIds = failedWidgetIds[entry.component.className]
+                ?.takeIf { it.isNotEmpty() } ?: entry.ids
+            targetIds.forEach { id ->
                 runCatching {
                     val fallback = android.widget.RemoteViews(packageName, R.layout.widget_error)
                     fallback.setTextViewText(R.id.label, "组件暂时无法显示，请打开十字习惯检查")
@@ -556,7 +573,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 }
             }
             if (submitted > 0) updateResults.add(entry.label + "：已提交 " + submitted +
-                " 个安全备用视图；异常：" + reason)
+                " 个失败实例的安全备用视图；异常：" + reason)
         }
 
         fun finishReport() {
@@ -575,6 +592,11 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 appendLine()
                 appendLine("二、逐实例数据检查")
                 if (instanceChecks.isEmpty()) appendLine("无额外专项检查项") else instanceChecks.forEach { appendLine(it) }
+                if (instanceFailures.isNotEmpty()) {
+                    appendLine()
+                    appendLine("逐实例异常明细")
+                    instanceFailures.forEach { appendLine(it) }
+                }
                 appendLine()
                 appendLine("三、全量刷新执行结果")
                 updateResults.forEach { appendLine(it) }
