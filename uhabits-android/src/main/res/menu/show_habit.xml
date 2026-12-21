@@ -48,6 +48,13 @@
         app:showAsAction="ifRoom"/>
 
     <item
+        android:id="@+id/action_detail_settings"
+        android:icon="@drawable/ic_detail_settings"
+        android:title="@string/settings"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="ifRoom"/>
+
+    <item
         android:id="@+id/action_randomize"
         android:title="Randomize"
         android:visible="false"
