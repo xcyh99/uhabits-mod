@@ -35,6 +35,7 @@ import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardState
 import org.isoron.uhabits.core.ui.views.HistoryChart
 import org.isoron.uhabits.databinding.ShowHabitHistoryBinding
 import java.util.Locale
+import kotlin.math.abs
 
 class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
@@ -59,10 +60,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     init {
         calendarViews.forEachIndexed { index, view ->
-            view.onDataOffsetChanged = {
-                if (!syncingOffsets) syncCalendarRows(index)
+            view.onScrollPositionChanged = { _, fractionalPixels ->
+                if (!syncingOffsets) syncCalendarRows(index, fractionalPixels)
             }
-            view.onDataDrawn = { syncCalendarRows(index) }
+            view.onDataDrawn = { syncCalendarRows(index, view.fractionalOffsetPx) }
         }
         rebuildRowSelectors()
         setVisibleRowCount(visibleRowCount, persist = false)
@@ -164,18 +165,21 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
     }
 
-    private fun syncCalendarRows(sourceIndex: Int) {
+    private fun syncCalendarRows(sourceIndex: Int, fractionalPixels: Float? = null) {
         val source = calendars.getOrNull(sourceIndex) ?: return
         val visibleColumns = source.visibleColumnCount
         if (visibleColumns <= 0) return
+        val remainder = fractionalPixels ?: calendarViews[sourceIndex].fractionalOffsetPx
         val baseOffset = (source.dataOffset - sourceIndex * visibleColumns).coerceAtLeast(0)
         syncingOffsets = true
         try {
             for (index in 0 until visibleRowCount) {
                 val chart = calendars[index] ?: continue
                 val targetOffset = baseOffset + index * visibleColumns
-                if (chart.dataOffset != targetOffset) {
-                    calendarViews[index].scrollToDataOffset(targetOffset)
+                val targetView = calendarViews[index]
+                if (chart.dataOffset != targetOffset ||
+                    abs(targetView.fractionalOffsetPx - remainder) > 0.5f) {
+                    targetView.scrollToDataPosition(targetOffset, remainder)
                 }
             }
         } finally {

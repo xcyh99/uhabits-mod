@@ -1,22 +1,4 @@
-/*
- * Copyright (C) 2016-2025 Álinson Santos Xavier <git@axavier.org>
- *
- * This file is part of Loop Habit Tracker.
- *
- * Loop Habit Tracker is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by the
- * Free Software Foundation, either version 3 of the License, or (at your
- * option) any later version.
- *
- * Loop Habit Tracker is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
- * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program. If not, see <http://www.gnu.org/licenses/>.
- */
-
+/* Copyright (C) 2016-2025 Álinson Santos Xavier <git@axavier.org> */
 package org.isoron.platform.gui
 
 import android.content.Context
@@ -25,146 +7,182 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.widget.OverScroller
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
- * An AndroidView that implements scrolling.
+ * Pixel-based horizontal scrolling. Calendar data stays indexed by whole weeks;
+ * the remaining pixel offset is applied as a canvas translation.
  */
 class AndroidDataView(
     context: Context,
     attrs: AttributeSet? = null
-) : AndroidView<DataView>(context, attrs),
-    GestureDetector.OnGestureListener {
+) : AndroidView<DataView>(context, attrs), GestureDetector.OnGestureListener {
 
     private val detector = GestureDetector(context, this)
     private val scroller = OverScroller(context)
     var onDataOffsetChanged: ((Int) -> Unit)? = null
+    var onScrollPositionChanged: ((Int, Float) -> Unit)? = null
     var onDataDrawn: (() -> Unit)? = null
-    private var pendingDataOffset: Int? = null
 
+    private var scrollPositionPx = 0f
+    private var pendingDataPosition: Pair<Int, Float>? = null
+    private var flingStarted = false
+    private var snapping = false
+    private var snapTargetPositionPx = 0f
 
-    override fun onTouchEvent(event: MotionEvent) = detector.onTouchEvent(event)
-    override fun onDown(e: MotionEvent): Boolean {
-        // Match HorizontalScrollView: a new touch interrupts the previous fling
-        // at its current position instead of letting the old animation fight the finger.
-        scroller.forceFinished(true)
-        return true
-    }
-    override fun onShowPress(e: MotionEvent) = Unit
-
-    override fun onSingleTapUp(e: MotionEvent): Boolean {
-        return handleClick(e, true)
-    }
-
-    override fun onLongPress(e: MotionEvent) {
-        handleClick(e)
-    }
-
-    override fun onScroll(
-        e1: MotionEvent?,
-        e2: MotionEvent,
-        dx: Float,
-        dy: Float
-    ): Boolean {
-        if (abs(dx) > abs(dy)) {
-            val parent = parent
-            parent?.requestDisallowInterceptTouchEvent(true)
+    /** Sub-column scroll remainder in physical pixels. */
+    val fractionalOffsetPx: Float
+        get() {
+            val width = columnWidthPx()
+            if (width <= 1f) return 0f
+            val wholeOffset = floor(scrollPositionPx / width)
+            return (scrollPositionPx - wholeOffset * width).coerceIn(0f, width)
         }
-        scroller.startScroll(
-            scroller.currX,
-            scroller.currY,
-            -dx.toInt(),
-            dy.toInt(),
-            0
-        )
-        scroller.computeScrollOffset()
-        updateDataOffset()
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val handled = detector.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_UP -> if (!flingStarted) startSnapToColumn()
+            MotionEvent.ACTION_CANCEL -> if (!flingStarted) startSnapToColumn()
+        }
+        return handled
+    }
+
+    override fun onDown(e: MotionEvent): Boolean {
+        scroller.forceFinished(true)
+        flingStarted = false
+        snapping = false
         return true
     }
 
-    override fun onFling(
-        e1: MotionEvent?,
-        e2: MotionEvent,
-        velocityX: Float,
-        velocityY: Float
-    ): Boolean {
-        if (abs(velocityX) <= abs(velocityY)) return false
-        // Use the platform OverScroller's native fling curve and full gesture
-        // velocity, like the HorizontalScrollView used by the title navigation.
+    override fun onShowPress(e: MotionEvent) = Unit
+    override fun onSingleTapUp(e: MotionEvent): Boolean = handleClick(e, true)
+    override fun onLongPress(e: MotionEvent) { handleClick(e) }
+
+    override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+        if (abs(dx) > abs(dy)) {
+            parent?.requestDisallowInterceptTouchEvent(true)
+            scroller.forceFinished(true)
+            flingStarted = false
+            snapping = false
+            scrollPositionPx = (scrollPositionPx - dx).coerceAtLeast(0f)
+            updateDataOffset()
+            postInvalidateOnAnimation()
+        }
+        return true
+    }
+
+    override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+        if (abs(velocityX) <= abs(velocityY) || columnWidthPx() <= 1f) return false
+        flingStarted = true
+        snapping = false
         scroller.fling(
-            scroller.currX,
-            0,
-            velocityX.toInt(),
-            0,
-            0,
-            Integer.MAX_VALUE,
-            0,
-            0
+            scrollPositionPx.roundToInt().coerceAtLeast(0), 0, velocityX.toInt(), 0,
+            0, Int.MAX_VALUE, 0, 0
         )
         postInvalidateOnAnimation()
         return true
     }
 
     override fun computeScroll() {
-        if (scroller.computeScrollOffset()) {
+        val active = scroller.computeScrollOffset()
+        if (active) {
+            scrollPositionPx = scroller.currX.toFloat().coerceAtLeast(0f)
             updateDataOffset()
-            if (!scroller.isFinished) postInvalidateOnAnimation()
+        }
+        if (!active || scroller.isFinished) {
+            if (flingStarted) {
+                flingStarted = false
+                startSnapToColumn()
+            } else if (snapping) {
+                snapping = false
+                scrollPositionPx = snapTargetPositionPx
+                updateDataOffset()
+                postInvalidate()
+            }
+        } else {
+            postInvalidateOnAnimation()
         }
     }
 
-    fun resetDataOffset() {
-        scroller.forceFinished(true)
-        scroller.startScroll(scroller.currX, 0, -scroller.currX, 0, 0)
-        scroller.computeScrollOffset()
-        updateDataOffset()
-    }
+    fun resetDataOffset() = scrollToDataOffset(0)
+    fun scrollToDataOffset(offset: Int) = scrollToDataPosition(offset, 0f)
 
-    /**
-     * Synchronizes the internal scroller with a chart offset changed by the
-     * paired calendar row. This keeps subsequent touch scrolling continuous.
-     */
-    fun scrollToDataOffset(offset: Int) {
+    /** Synchronize whole-column offset and fractional pixel remainder. */
+    fun scrollToDataPosition(offset: Int, fractionalPixels: Float) {
         val data = view ?: return
         val safeOffset = max(0, offset)
-        // HistoryChart computes its column width on its first draw. Defer
-        // synchronizing the Scroller until that measurement is available.
-        if (data.dataColumnWidth <= 1.0) {
+        val width = columnWidthPx()
+        if (width <= 1f) {
             data.dataOffset = safeOffset
-            pendingDataOffset = safeOffset
+            pendingDataPosition = safeOffset to fractionalPixels.coerceAtLeast(0f)
             postInvalidate()
             return
         }
-        val columnWidth = (data.dataColumnWidth * canvas.innerDensity).toInt().coerceAtLeast(1)
-        val targetX = safeOffset * columnWidth
+        val remainder = fractionalPixels.coerceIn(0f, (width - 0.01f).coerceAtLeast(0f))
+        pendingDataPosition = null
         scroller.forceFinished(true)
-        scroller.startScroll(targetX, 0, 0, 0, 0)
+        flingStarted = false
+        snapping = false
+        scrollPositionPx = safeOffset * width + remainder
+        scroller.startScroll(scrollPositionPx.roundToInt(), 0, 0, 0, 0)
         scroller.computeScrollOffset()
         if (data.dataOffset != safeOffset) {
             data.dataOffset = safeOffset
             onDataOffsetChanged?.invoke(safeOffset)
         }
+        onScrollPositionChanged?.invoke(safeOffset, remainder)
         postInvalidate()
     }
 
     override fun onDraw(canvas: android.graphics.Canvas) {
+        val remainder = fractionalOffsetPx
+        canvas.save()
+        if (remainder > 0f) canvas.translate(-remainder, 0f)
         super.onDraw(canvas)
+        canvas.restore()
         onDataDrawn?.invoke()
-        val pending = pendingDataOffset ?: return
-        pendingDataOffset = null
-        scrollToDataOffset(pending)
+        val pending = pendingDataPosition ?: return
+        pendingDataPosition = null
+        scrollToDataPosition(pending.first, pending.second)
+    }
+
+    private fun columnWidthPx(): Float {
+        val data = view ?: return 0f
+        return (data.dataColumnWidth * resources.displayMetrics.density).toFloat()
     }
 
     private fun updateDataOffset() {
-        view?.let { v ->
-            var newDataOffset: Int =
-                scroller.currX / (v.dataColumnWidth * canvas.innerDensity).toInt()
-            newDataOffset = max(0, newDataOffset)
-            if (newDataOffset != v.dataOffset) {
-                v.dataOffset = newDataOffset
-                onDataOffsetChanged?.invoke(newDataOffset)
-                postInvalidate()
-            }
+        val data = view ?: return
+        val width = columnWidthPx()
+        if (width <= 1f) return
+        val newOffset = floor(scrollPositionPx / width).toInt().coerceAtLeast(0)
+        val remainder = (scrollPositionPx - newOffset * width).coerceIn(0f, width)
+        if (newOffset != data.dataOffset) {
+            data.dataOffset = newOffset
+            onDataOffsetChanged?.invoke(newOffset)
         }
+        onScrollPositionChanged?.invoke(newOffset, remainder)
+    }
+
+    private fun startSnapToColumn() {
+        val width = columnWidthPx()
+        if (width <= 1f) return
+        val target = (scrollPositionPx / width).roundToInt().coerceAtLeast(0) * width
+        val delta = target.roundToInt() - scrollPositionPx.roundToInt()
+        if (abs(delta) <= 1) {
+            snapping = false
+            scrollPositionPx = target
+            updateDataOffset()
+            postInvalidate()
+            return
+        }
+        snapTargetPositionPx = target
+        snapping = true
+        scroller.startScroll(scrollPositionPx.roundToInt().coerceAtLeast(0), 0, delta, 0, 160)
+        postInvalidateOnAnimation()
     }
 
     private fun handleClick(e: MotionEvent, isSingleTap: Boolean = false): Boolean {
@@ -175,16 +193,11 @@ class AndroidDataView(
             x = e.getX(pointerId)
             y = e.getY(pointerId)
         } catch (ex: RuntimeException) {
-            // Android often throws IllegalArgumentException here. Apparently,
-            // the pointer id may become invalid shortly after calling
-            // e.getPointerId.
             return false
         }
-        if (isSingleTap) {
-            view?.onClick(x / canvas.innerDensity, y / canvas.innerDensity)
-        } else {
-            view?.onLongClick(x / canvas.innerDensity, y / canvas.innerDensity)
-        }
+        val adjustedX = (x + fractionalOffsetPx) / canvas.innerDensity
+        if (isSingleTap) view?.onClick(adjustedX, y / canvas.innerDensity)
+        else view?.onLongClick(adjustedX, y / canvas.innerDensity)
         return true
     }
 }
