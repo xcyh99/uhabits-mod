@@ -112,6 +112,11 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         })
         root.addView(actionButton("执行所选刷新") { refreshAllWidgets() },
             LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(10) })
+        root.addView(actionButton("查看上次故障刷新报告") {
+            val savedReport = File(filesDir, "last-fault-refresh-report.txt")
+            if (savedReport.isFile) showFaultRefreshReport(savedReport.readText())
+            else Toast.makeText(this, "还没有故障刷新报告", Toast.LENGTH_SHORT).show()
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(10) })
 
         root.addView(heading("诊断记录"))
         root.addView(note("最多保留最近 300 条相关事件；达到上限后自动覆盖最旧记录。"))
