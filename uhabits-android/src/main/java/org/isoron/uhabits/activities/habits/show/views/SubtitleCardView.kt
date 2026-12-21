@@ -26,6 +26,7 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewConfiguration
 import android.os.Handler
 import android.os.Looper
@@ -69,6 +70,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private var navigationCenterIndex = 0
     private var navigationOnSelect: (Habit) -> Unit = {}
     private var currentState: SubtitleCardState? = null
+    private var headerFreezeContainer: LinearLayout? = null
     private var onProjectTitleClick: (() -> Unit)? = null
     private var touchDownX = 0f
     private var touchDownY = 0f
@@ -81,6 +83,14 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.reminderIcon.typeface = fontAwesome
         binding.categoryIcon.typeface = fontAwesome
         binding.detailSettings.setOnClickListener { context.startActivity(Intent(context, org.isoron.uhabits.activities.settings.DetailPageSettingsActivity::class.java)) }
+        binding.detailLockIcon.typeface = fontAwesome
+        binding.detailLock.setOnClickListener {
+            val locked = navigationPreferences.getBoolean(KEY_HEADER_FREEZE_ENABLED, false)
+            navigationPreferences.edit().putBoolean(KEY_HEADER_FREEZE_ENABLED, !locked).apply()
+            updateHeaderLockAppearance()
+            applyHeaderFreeze()
+        }
+        updateHeaderLockAppearance()
         binding.projectTitle.setOnClickListener { onProjectTitleClick?.invoke() }
         binding.habitNavigationScroller.setOnTouchListener { target, event ->
             handleNavigationTouch(target, event)
@@ -105,6 +115,49 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 scheduleNavigationSettle()
             }
         }
+    }
+
+    fun setHeaderFreezeContainer(container: LinearLayout) {
+        headerFreezeContainer = container
+        updateHeaderLockAppearance()
+        applyHeaderFreeze()
+    }
+
+    fun refreshHeaderFreezeSettings() {
+        updateHeaderLockAppearance()
+        applyHeaderFreeze()
+    }
+
+    private fun updateHeaderLockAppearance() {
+        val locked = navigationPreferences.getBoolean(KEY_HEADER_FREEZE_ENABLED, false)
+        val color = if (locked) Color.rgb(76, 175, 80) else binding.detailSettingsLabel.currentTextColor
+        binding.detailLockIcon.setTextColor(color)
+        binding.detailLockLabel.setTextColor(color)
+    }
+
+    private fun applyHeaderFreeze() {
+        val container = headerFreezeContainer ?: return
+        val locked = navigationPreferences.getBoolean(KEY_HEADER_FREEZE_ENABLED, false)
+        val rows = navigationPreferences.getInt(KEY_HEADER_FREEZE_ROWS, 2).coerceIn(2, 3)
+        val headerViews = listOf(
+            binding.infoRowFrame,
+            binding.habitNavigationContainer,
+            binding.projectTitle
+        )
+        val originalIndices = listOf(1, 2, 3)
+        headerViews.forEachIndexed { index, view ->
+            val shouldPin = locked && index < rows
+            if (shouldPin) {
+                if (view.parent !== container) {
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    container.addView(view)
+                }
+            } else if (view.parent !== this) {
+                (view.parent as? ViewGroup)?.removeView(view)
+                addView(view, originalIndices[index].coerceAtMost(childCount))
+            }
+        }
+        container.visibility = if (locked) View.VISIBLE else View.GONE
     }
 
     fun setHabitNavigation(
@@ -483,6 +536,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
         private const val KEY_CLICK_AUTO_CENTER = "click_auto_center"
+        private const val KEY_HEADER_FREEZE_ENABLED = "detail_header_freeze_enabled"
+        private const val KEY_HEADER_FREEZE_ROWS = "detail_header_freeze_rows"
         private const val KEY_SCROLL_X = "navigation_scroll_x"
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
