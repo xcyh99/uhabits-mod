@@ -143,10 +143,11 @@ class NotesCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
             }
         }
         if (previous == null || previous.historyNotes != state.historyNotes ||
-            previous.description != state.description ||
-            previous.color != state.color || previous.theme != state.theme
+            previous.description != state.description
         ) {
             requestLayout()
+            invalidate()
+        } else if (previous.color != state.color || previous.theme != state.theme) {
             invalidate()
         }
         lastState = state
