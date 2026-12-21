@@ -82,12 +82,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         root.addView(heading("桌面组件刷新"))
         root.addView(note("直接选择一种刷新模式并执行。故障刷新最彻底、耗时最长，会逐个检查组件注册、实例归属和更新过程；不会删除组件实例或改变桌面位置、尺寸及有效配置。"))
         val refreshModeOptions = listOf(
-            RefreshSettings.MODE_SIMPLE to "简易刷新",
-            RefreshSettings.MODE_FULL to "完整刷新",
-            RefreshSettings.MODE_RESET to "重置刷新",
-            RefreshSettings.MODE_FAULT to "故障刷新"
+            DesktopWidgetRefreshSettings.MODE_SIMPLE to "简易刷新",
+            DesktopWidgetRefreshSettings.MODE_FULL to "完整刷新",
+            DesktopWidgetRefreshSettings.MODE_RESET to "重置刷新",
+            DesktopWidgetRefreshSettings.MODE_FAULT to "故障刷新"
         )
-        val selectedRefreshMode = RefreshSettings.mode(this, RefreshSettings.KEY_MANUAL_MODE, true)
+        val selectedRefreshMode = DesktopWidgetRefreshSettings.mode(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)
         val refreshModeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.VERTICAL
             refreshModeOptions.forEachIndexed { index, pair ->
@@ -102,8 +102,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             }
             setOnCheckedChangeListener { _, checkedId ->
                 val mode = refreshModeOptions.getOrNull(checkedId - 4100)?.first
-                if (mode != null) getSharedPreferences(RefreshSettings.PREFS_NAME, MODE_PRIVATE)
-                    .edit().putString(RefreshSettings.KEY_MANUAL_MODE, mode).apply()
+                if (mode != null) getSharedPreferences(DesktopWidgetRefreshSettings.PREFS_NAME, MODE_PRIVATE)
+                    .edit().putString(DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, mode).apply()
             }
         }
         root.addView(refreshModeGroup, LinearLayout.LayoutParams(-1, -2).apply {
@@ -158,12 +158,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
     }
 
     private fun refreshAllWidgets() {
-        when (DesktopWidgetRefreshSettings.mode(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)) {
-            DesktopWidgetRefreshSettings.MODE_FAULT -> {
+        when (DesktopWidgetDesktopWidgetRefreshSettings.mode(this, DesktopWidgetDesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)) {
+            DesktopWidgetDesktopWidgetRefreshSettings.MODE_FAULT -> {
                 faultRefreshWidgets()
                 return
             }
-            DesktopWidgetRefreshSettings.MODE_RESET -> {
+            DesktopWidgetDesktopWidgetRefreshSettings.MODE_RESET -> {
                 resetAllWidgets()
                 return
             }
@@ -173,8 +173,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         ComboWidgetTrace.log(this, "MANUAL_REFRESH start")
         val counts = mutableListOf<String>()
         runCatching {
-            val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
-                this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, defaultFull = true
+            val fullRefresh = DesktopWidgetDesktopWidgetRefreshSettings.isFullRefresh(
+                this, DesktopWidgetDesktopWidgetRefreshSettings.KEY_MANUAL_MODE, defaultFull = true
             )
             app.component.widgetUpdater.updateWidgetsWithRefreshMode(
                 null, "manual_desktop_refresh", fullRefresh
