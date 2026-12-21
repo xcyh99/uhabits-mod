@@ -87,6 +87,7 @@ on:
       - 118.36-detail-header-freeze
       - 118.37-widget-simulated-restart
       - 120-full-backup-refresh-settings
+      - 119.1-full-backup-refresh-settings
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
