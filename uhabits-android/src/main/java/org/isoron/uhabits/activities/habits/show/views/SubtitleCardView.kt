@@ -20,6 +20,7 @@ package org.isoron.uhabits.activities.habits.show.views
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -34,6 +35,9 @@ import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import org.isoron.uhabits.core.models.Habit
+import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.core.preferences.Preferences
+import org.isoron.uhabits.utils.ColorUtils
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.isoron.platform.gui.toInt
@@ -50,6 +54,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
     private val binding = ShowHabitSubtitleBinding.inflate(LayoutInflater.from(context), this)
     private val navigationPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
+    private val appPreferences = (context.applicationContext as HabitsApplication).component.preferences
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val navigationItemWidth = dp(96)
     private var navigationLastSelectedIndex = -1
@@ -71,6 +76,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.detailSettings.setOnClickListener { showNavigationSettings() }
         binding.habitNavigationScroller.setOnTouchListener { target, event ->
             handleNavigationTouch(target, event)
+        }
+        binding.habitNavigationScroller.setOnScrollChangeListener { _, scrollX, _, _, _ ->
+            navigationPreferences.edit().putInt(KEY_SCROLL_X, scrollX).apply()
         }
     }
 
@@ -114,14 +122,14 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     scroller.post {
                         val index = findNavigationItemAtCenter()
                         scrollNavigationTo(index, smooth = true)
-                        if (index != navigationCenterIndex) {
+                        if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true) &&
+                            index != navigationCenterIndex
+                        ) {
                             navigationCenterIndex = index
                             navigationCurrentHabitId =
                                 navigationHabits[index].id ?: navigationCurrentHabitId
                             updateNavigationSelection()
-                            if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
-                                navigationOnSelect(navigationHabits[index])
-                            }
+                            navigationOnSelect(navigationHabits[index])
                         }
                     }
                 }
@@ -147,8 +155,11 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             val bg = view.background as? GradientDrawable ?: return@forEachIndexed
             bg.setColor(if (selected) color else Color.rgb(48, 48, 48))
             bg.setStroke(dp(if (selected) 2 else 1), color)
-            if (selected) applyColorTextOutline(view as TextView, color)
-            else (view as TextView).setTextColor(Color.WHITE)
+            (view as TextView).setTextColor(
+                if (selected) ColorUtils.getWeightedCheckInTextColor(
+                    color, appPreferences.checkmarkWhiteWeight
+                ) else Color.WHITE
+            )
         }
     }
 
@@ -174,6 +185,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         val child = row.getChildAt(index + 1) ?: return
         val targetX = (child.left + child.width / 2 - navigationViewportWidth() / 2)
             .coerceAtLeast(0)
+        navigationPreferences.edit().putInt(KEY_SCROLL_X, targetX).apply()
         if (smooth) binding.habitNavigationScroller.smoothScrollTo(targetX, 0)
         else binding.habitNavigationScroller.scrollTo(targetX, 0)
     }
@@ -219,19 +231,22 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     marginStart = dp(3)
                     marginEnd = dp(3)
                 }
-                setTextColor(Color.WHITE)
-                if (selected) applyColorTextOutline(this, color)
+                setTextColor(
+                    if (selected) ColorUtils.getWeightedCheckInTextColor(
+                        color, appPreferences.checkmarkWhiteWeight
+                    ) else Color.WHITE
+                )
                 background = GradientDrawable().apply {
                     cornerRadius = dp(4).toFloat()
                     setColor(if (selected) color else Color.rgb(48, 48, 48))
                     setStroke(dp(if (selected) 2 else 1), color)
                 }
                 setOnClickListener {
+                    navigationCenterIndex = index
+                    navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
+                    scrollNavigationTo(index, smooth = true)
+                    updateNavigationSelection()
                     if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
-                        navigationCenterIndex = index
-                        navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
-                        scrollNavigationTo(index, smooth = true)
-                        updateNavigationSelection()
                         navigationOnSelect(habit)
                     }
                 }
@@ -250,7 +265,13 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             }
             row.addView(leadingSpace, 0)
             row.addView(trailingSpace)
-            scrollNavigationTo(navigationCenterIndex.coerceIn(0, navigationHabits.lastIndex.coerceAtLeast(0)), smooth = false)
+            val initialIndex = navigationCenterIndex.coerceIn(0, navigationHabits.lastIndex.coerceAtLeast(0))
+            val savedScrollX = navigationPreferences.getInt(KEY_SCROLL_X, -1)
+            if (savedScrollX >= 0) {
+                scroller.scrollTo(savedScrollX.coerceAtMost((row.width - viewportWidth).coerceAtLeast(0)), 0)
+            } else {
+                scrollNavigationTo(initialIndex, smooth = false)
+            }
         }
     }
 
@@ -340,5 +361,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     companion object {
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
+        private const val KEY_SCROLL_X = "navigation_scroll_x"
     }
 }
