@@ -31,18 +31,33 @@ import org.isoron.uhabits.databinding.ShowHabitScoreBinding
 
 class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private var lastAppliedSpinnerPosition: Int? = null
+    private var lastState: ScoreCardState? = null
     private var binding = ShowHabitScoreBinding.inflate(LayoutInflater.from(context), this)
 
     fun setState(state: ScoreCardState) {
+        val previous = lastState
+        if (previous == state) return
         val androidColor = state.theme.color(state.color).toInt()
-        binding.title.setTextColor(androidColor)
-        applySectionTitleStyle(binding.title, androidColor)
+
+        if (previous == null || previous.color != state.color || previous.theme != state.theme) {
+            if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
+                applySectionTitleStyle(binding.title, androidColor)
+            }
+            binding.scoreView.setColor(androidColor)
+        }
+        if (previous == null || previous.scores != state.scores) {
+            binding.scoreView.setScores(state.scores)
+        }
+        if (previous == null || previous.bucketSize != state.bucketSize) {
+            binding.scoreView.setBucketSize(state.bucketSize)
+        }
         lastAppliedSpinnerPosition = state.spinnerPosition
-        binding.spinner.setSelection(state.spinnerPosition)
-        binding.scoreView.setScores(state.scores)
-        binding.scoreView.reset()
-        binding.scoreView.setBucketSize(state.bucketSize)
-        binding.scoreView.setColor(androidColor)
+        if (binding.spinner.selectedItemPosition != state.spinnerPosition) {
+            binding.spinner.setSelection(state.spinnerPosition)
+        }
+        // Do not reset the chart's horizontal offset on a project switch.
+        lastState = state
     }
 
     fun setListener(presenter: ScoreCardPresenter) {
