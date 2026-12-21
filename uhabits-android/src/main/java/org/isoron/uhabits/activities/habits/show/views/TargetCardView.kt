@@ -29,16 +29,29 @@ import org.isoron.uhabits.core.ui.screens.habits.show.views.TargetCardState
 import org.isoron.uhabits.databinding.ShowHabitTargetBinding
 
 class TargetCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+    private var lastState: TargetCardState? = null
     private val binding = ShowHabitTargetBinding.inflate(LayoutInflater.from(context), this)
     fun setState(state: TargetCardState) {
+        val previous = lastState
+        if (previous == state) return
         val androidColor = state.theme.color(state.color).toInt()
-        binding.targetChart.setValues(state.values)
-        binding.targetChart.setTargets(state.targets)
-        binding.targetChart.setLabels(state.intervals.map { intervalToLabel(resources, it) })
-        binding.title.setTextColor(androidColor)
-        applySectionTitleStyle(binding.title, androidColor)
-        binding.targetChart.setColor(androidColor)
-        postInvalidate()
+        if (previous == null || previous.values != state.values) {
+            binding.targetChart.setValues(state.values)
+        }
+        if (previous == null || previous.targets != state.targets) {
+            binding.targetChart.setTargets(state.targets)
+        }
+        if (previous == null || previous.intervals != state.intervals) {
+            binding.targetChart.setLabels(state.intervals.map { intervalToLabel(resources, it) })
+        }
+        if (previous == null || previous.color != state.color || previous.theme != state.theme) {
+            if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
+                applySectionTitleStyle(binding.title, androidColor)
+            }
+            binding.targetChart.setColor(androidColor)
+        }
+        lastState = state
     }
 
     companion object {
