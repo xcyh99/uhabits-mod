@@ -71,6 +71,7 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
                 binding.title.setTextColor(androidColor)
+                applyColorTextOutline(binding.title, androidColor)
             }
         }
         // Reuse the same chart instance and keep its current horizontal offset.
