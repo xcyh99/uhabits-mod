@@ -32,6 +32,10 @@ class FrequencyCardView(context: Context, attrs: AttributeSet) : LinearLayout(co
     private var lastState: FrequencyCardState? = null
     private var hasAppliedTitleStyle = false
 
+    fun returnToToday() {
+        binding.frequencyChart.reset()
+    }
+
     fun setState(state: FrequencyCardState) {
         val previous = lastState
         val androidColor = state.theme.color(state.color).toInt()
