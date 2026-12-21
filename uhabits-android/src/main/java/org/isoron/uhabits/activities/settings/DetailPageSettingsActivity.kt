@@ -117,6 +117,41 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(1), 0, dp(6))
         })
 
+        root.addView(TextView(this).apply {
+            text = "未选中卡片边框粗细"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(6), 0, dp(2))
+        })
+        val currentBorderWidth = prefs.getInt(KEY_UNSELECTED_BORDER_WIDTH, 1).coerceIn(1, 6)
+        val borderWidthLabel = TextView(this).apply {
+            text = "$currentBorderWidth dp"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.END
+        }
+        root.addView(borderWidthLabel, LinearLayout.LayoutParams(-1, dp(24)))
+        root.addView(SeekBar(this).apply {
+            max = 5
+            progress = currentBorderWidth - 1
+            contentDescription = "未选中卡片边框粗细"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val widthDp = progress + 1
+                    borderWidthLabel.text = "$widthDp dp"
+                    prefs.edit().putInt(KEY_UNSELECTED_BORDER_WIDTH, widthDp).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        root.addView(TextView(this).apply {
+            text = "只调整未选中标签的边框；选中标签保持原样。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(1), 0, dp(6))
+        })
+
         divider()
         sectionTitle("切换方式")
         settingSwitch("滑动到中间自动切换详情", KEY_AUTO_SWITCH, true)
@@ -131,6 +166,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
+        private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
     }
