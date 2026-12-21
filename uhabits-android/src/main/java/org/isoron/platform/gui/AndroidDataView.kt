@@ -49,7 +49,7 @@ class CalendarScrollController(context: Context) {
 
     internal fun attach(view: AndroidDataView) {
         if (!views.contains(view)) views.add(view)
-        if (owner == null || view.calendarSegmentIndex == 0) owner = view
+        if (owner == null) owner = view
     }
 
     internal fun detach(view: AndroidDataView) {
@@ -106,14 +106,22 @@ class AndroidDataView(
         segmentIndex: Int,
         segmentColumnCount: Int
     ) {
+        val safeIndex = segmentIndex.coerceAtLeast(0)
+        val safeColumnCount = segmentColumnCount.coerceAtLeast(0)
+        val changed = scrollController !== controller ||
+            calendarSegmentIndex != safeIndex ||
+            calendarSegmentColumnCount != safeColumnCount
+        if (!changed) return
         if (scrollController !== controller) {
             scrollController.detach(this)
             scrollController = controller
             scrollController.attach(this)
         }
-        calendarSegmentIndex = segmentIndex.coerceAtLeast(0)
-        calendarSegmentColumnCount = segmentColumnCount.coerceAtLeast(0)
+        calendarSegmentIndex = safeIndex
+        calendarSegmentColumnCount = safeColumnCount
+        if (safeIndex == 0) scrollController.owner = this
         applyControllerPosition()
+        postInvalidateOnAnimation()
     }
 
     /** Direction of the one shared physical scroll, used for exact 50% ties. */
