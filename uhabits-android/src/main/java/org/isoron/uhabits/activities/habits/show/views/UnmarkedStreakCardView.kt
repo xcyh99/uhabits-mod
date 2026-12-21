@@ -28,6 +28,7 @@ class UnmarkedStreakCardView(context: Context, attrs: AttributeSet) : LinearLayo
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
                 binding.title.setTextColor(androidColor)
+                applyColorTextOutline(binding.title, androidColor)
             }
             binding.streakChart.setColor(androidColor)
             binding.streakChart.setHighlightCurrentStreak(true)
