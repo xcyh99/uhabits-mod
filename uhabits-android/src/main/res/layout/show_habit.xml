@@ -45,7 +45,8 @@
 
             <org.isoron.uhabits.activities.habits.show.views.SubtitleCardView
                 android:id="@+id/subtitleCard"
-                style="@style/ShowHabit.Subtitle" />
+                style="@style/ShowHabit.Subtitle"
+                android:paddingBottom="2dp" />
 
             <org.isoron.uhabits.activities.habits.show.views.HistoryCardView
                 android:id="@+id/historyCard"
