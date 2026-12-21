@@ -35,6 +35,7 @@ import org.isoron.uhabits.databinding.ShowHabitNotesBinding
 
 class NotesCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private var lastState: NotesCardState? = null
+    private var hasAppliedTitleStyle = false
     private var onDescriptionClickListener: (() -> Unit)? = null
     private var onHistoryNoteClickListener: ((HistoryNote) -> Unit)? = null
 
@@ -74,10 +75,22 @@ class NotesCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
 
         val titleColor = state.theme.color(state.color).toInt()
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
-            binding.descriptionTitle.setTextColor(titleColor)
-            applySectionTitleStyle(binding.descriptionTitle, titleColor)
-            binding.historyNotesTitle.setTextColor(titleColor)
-            applySectionTitleStyle(binding.historyNotesTitle, titleColor)
+            if (!hasAppliedTitleStyle) {
+                binding.descriptionTitle.setTextColor(titleColor)
+                applySectionTitleStyle(binding.descriptionTitle, titleColor)
+                binding.historyNotesTitle.setTextColor(titleColor)
+                applySectionTitleStyle(binding.historyNotesTitle, titleColor)
+                hasAppliedTitleStyle = true
+            } else {
+                if (binding.descriptionTitle.currentTextColor != titleColor) {
+                    binding.descriptionTitle.setTextColor(titleColor)
+                    applyColorTextOutline(binding.descriptionTitle, titleColor)
+                }
+                if (binding.historyNotesTitle.currentTextColor != titleColor) {
+                    binding.historyNotesTitle.setTextColor(titleColor)
+                    applyColorTextOutline(binding.historyNotesTitle, titleColor)
+                }
+            }
         }
 
         val historyTitleVisibility = if (hasHistoryNotes) VISIBLE else GONE
