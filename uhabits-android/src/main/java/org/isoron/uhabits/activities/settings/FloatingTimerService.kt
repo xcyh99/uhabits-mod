@@ -517,7 +517,6 @@ class FloatingTimerService : Service() {
         else multi.getInt(key(id, "text_color"), multi.getInt("global_text_color", Color.WHITE))
         val fontSize = resolvedInt(id, "font_size", "global_font_size", 18)
         val padH = multi.getInt("global_pad_h", 10)
-        val padV = multi.getInt("global_pad_v", 6)
         val weight = resolvedInt(id, "font_weight", "global_font_weight", 1)
         val spacing = multi.getInt("global_letter_spacing", 0)
         val displayText = if (isClock) {
@@ -640,9 +639,9 @@ class FloatingTimerService : Service() {
         window.container.gravity = Gravity.CENTER_HORIZONTAL or vertical
         window.container.setPadding(
             (if (window.label.visibility == View.VISIBLE) 0 else padH * resources.displayMetrics.density).toInt(),
-            (padV * resources.displayMetrics.density).toInt(),
+            0,
             (padH * resources.displayMetrics.density).toInt(),
-            (padV * resources.displayMetrics.density).toInt()
+            0
         )
         window.view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         applyBackground(id)
