@@ -7,7 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.view.MotionEvent
 import android.view.View
-import com.google.mlkit.vision.digitalink.common.Ink
+import com.google.mlkit.vision.digitalink.recognition.Ink
 
 class InkCanvasView(context: Context) : View(context) {
     private val strokes = mutableListOf<MutableList<Ink.Point>>()
