@@ -47,6 +47,15 @@ class ShowHabitMenu(
                 presenter.onEditHabit()
                 return true
             }
+            R.id.action_detail_settings -> {
+                activity.startActivity(
+                    android.content.Intent(
+                        activity,
+                        org.isoron.uhabits.activities.settings.DetailPageSettingsActivity::class.java
+                    )
+                )
+                return true
+            }
             R.id.action_archive_habit -> {
                 presenter.onArchiveHabits()
                 return true
