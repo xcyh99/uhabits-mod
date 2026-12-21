@@ -111,9 +111,9 @@ class HistoryChart(
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
         if (width <= 0.0) throw IllegalStateException("onClick must be called after draw(canvas)")
-        // One extra week is drawn on the left during pixel scrolling; map
-        // hit testing back to the visible-column index.
-        val col = ((x - padding - horizontalPixelOffset) / squareSize).toInt() + 1
+        // Column coordinates match the drawing origin, including the
+        // adjacent buffer week when it is partially visible.
+        val col = ((x - padding - horizontalPixelOffset) / squareSize).toInt()
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
         if (x - padding < 0 || row == 0 || row > 7 || col == nColumns) return
@@ -231,7 +231,13 @@ class HistoryChart(
         topDate: LocalDate,
         topOffset: Int
     ) {
-        drawHeader(canvas, column, topDate)
+        // Buffer columns draw their date squares continuously, but their
+        // month labels participate only when that buffer actually enters
+        // the viewport. This preserves the original header layout at rest.
+        val shouldDrawHeader = column in 0 until nColumns ||
+            (column == -1 && horizontalPixelOffset > 0.0) ||
+            (column == nColumns && horizontalPixelOffset < 0.0)
+        if (shouldDrawHeader) drawHeader(canvas, column, topDate)
         repeat(7) { row ->
             val offset = topOffset - row
             val date = topDate.plus(row)
