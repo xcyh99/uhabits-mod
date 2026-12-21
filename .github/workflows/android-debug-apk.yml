@@ -65,6 +65,7 @@ on:
       - 118.8-detail-habit-navigation
       - 118.9-detail-habit-navigation-fixes
       - 118.10-continuous-habit-navigation
+      - 118.11-detail-navigation-two-line-tabs
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
