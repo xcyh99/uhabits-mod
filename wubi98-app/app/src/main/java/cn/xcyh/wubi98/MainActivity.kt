@@ -13,7 +13,8 @@ import android.widget.TextView
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.vision.digitalink.common.DigitalInkRecognition
-import com.google.mlkit.vision.digitalink.common.DigitalInkRecognitionContext
+import com.google.mlkit.vision.digitalink.common.RecognitionContext
+import com.google.mlkit.vision.digitalink.common.WritingArea
 import com.google.mlkit.vision.digitalink.common.DigitalInkRecognitionModel
 import com.google.mlkit.vision.digitalink.common.DigitalInkRecognitionModelIdentifier
 import com.google.mlkit.vision.digitalink.common.DigitalInkRecognizer
@@ -169,8 +170,8 @@ class MainActivity : Activity() {
             .download(model, DownloadConditions.Builder().build())
             .addOnSuccessListener {
                 status.text = "正在识别…"
-                val context = DigitalInkRecognitionContext.builder()
-                    .setWritingArea(canvas.width.toFloat(), canvas.height.toFloat())
+                val context = RecognitionContext.builder()
+                    .setWritingArea(WritingArea(canvas.width.toFloat(), canvas.height.toFloat()))
                     .build()
                 recognizer.recognize(canvas.toInk(), context)
                     .addOnSuccessListener { recognition ->
