@@ -185,6 +185,22 @@ class AndroidCanvas : Canvas {
         return AndroidImage(bmp)
     }
 
+    override fun withClipRect(
+        left: Double,
+        top: Double,
+        right: Double,
+        bottom: Double,
+        draw: () -> Unit
+    ) {
+        val saveCount = innerCanvas.save()
+        innerCanvas.clipRect(left.toDp(), top.toDp(), right.toDp(), bottom.toDp())
+        try {
+            draw()
+        } finally {
+            innerCanvas.restoreToCount(saveCount)
+        }
+    }
+
     override fun measureText(text: String): Double {
         return textPaint.measureText(text) / innerDensity
     }
