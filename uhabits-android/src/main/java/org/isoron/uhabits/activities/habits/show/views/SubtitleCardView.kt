@@ -122,8 +122,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     }
                 }
                 if (touchMoved && navigationHabits.isNotEmpty()) {
-                    val itemWidth = navigationItemWidth
-                    val centerOffset = (scroller.width - itemWidth) / 2
                     val index = (scroller.scrollX.toFloat() / navigationItemStep)
                         .roundToInt().coerceIn(0, navigationHabits.lastIndex)
                     scroller.post {
@@ -167,7 +165,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         val next = (navigationCenterIndex + delta).coerceIn(0, navigationHabits.lastIndex)
         navigationCenterIndex = next
         navigationCurrentHabitId = navigationHabits[next].id
-        val centerOffset = (binding.habitNavigationScroller.width - navigationItemWidth) / 2
         binding.habitNavigationScroller.smoothScrollTo(
             (next * navigationItemStep).coerceAtLeast(0), 0
         )
@@ -212,7 +209,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
                         navigationCenterIndex = index
                         navigationCurrentHabitId = habit.id
-                        val centerOffset = (scroller.width - navigationItemWidth) / 2
                         scroller.smoothScrollTo(
                             (index * navigationItemStep).coerceAtLeast(0), 0
                         )
@@ -224,10 +220,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             row.addView(label)
         }
         scroller.post {
-            val centerOffset = (scroller.width - navigationItemWidth) / 2
-            scroller.scrollTo(
-                (navigationCenterIndex * navigationItemWidth - centerOffset).coerceAtLeast(0), 0
-            )
+            val sideInset = ((scroller.width - navigationItemWidth) / 2).coerceAtLeast(0)
+            scroller.setPadding(sideInset, 0, sideInset, 0)
+            scroller.scrollTo((navigationCenterIndex * navigationItemStep).coerceAtLeast(0), 0)
         }
     }
 
