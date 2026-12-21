@@ -28,13 +28,21 @@ import org.isoron.uhabits.databinding.ShowHabitStreakBinding
 
 class StreakCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private val binding = ShowHabitStreakBinding.inflate(LayoutInflater.from(context), this)
+    private var lastState: StreakCardState? = null
+
     fun setState(state: StreakCardState) {
+        val previous = lastState
+        if (previous == state) return
         val androidColor = state.theme.color(state.color).toInt()
-        binding.title.setTextColor(androidColor)
-        applySectionTitleStyle(binding.title, androidColor)
-        binding.streakChart.setColor(androidColor)
-        binding.streakChart.setHighlightRecentEndDate(true)
-        binding.streakChart.setStreaks(state.bestStreaks)
-        postInvalidate()
+        if (previous == null || previous.color != state.color || previous.theme != state.theme) {
+            binding.title.setTextColor(androidColor)
+            applySectionTitleStyle(binding.title, androidColor)
+            binding.streakChart.setColor(androidColor)
+            binding.streakChart.setHighlightRecentEndDate(true)
+        }
+        if (previous == null || previous.bestStreaks != state.bestStreaks) {
+            binding.streakChart.setStreaks(state.bestStreaks)
+        }
+        lastState = state
     }
 }
