@@ -224,16 +224,10 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             providerStep(BatchAddWidgetProvider::class.java, "批量添加"),
             providerStep(PictureShortcutWidgetProvider::class.java, "图片快捷"),
             providerStep(UnmarkedStreakWidgetProvider::class.java, "未打卡最长"),
-            Step("大字钟") {
-                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, BigClockWidgetProvider::class.java))
-                BigClockWidgetProvider.updateAll(this)
-                ids.size
-            },
-            Step("快捷时钟") {
-                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, DigitalClockWidgetProvider::class.java))
-                DigitalClockWidgetProvider.updateAll(this, manager, ids)
-                ids.size
-            },
+            // Use each provider's standard Android APPWIDGET_UPDATE path so
+            // the launcher and provider rebuild the same RemoteViews lifecycle.
+            providerStep(BigClockWidgetProvider::class.java, "大字钟"),
+            providerStep(DigitalClockWidgetProvider::class.java, "快捷时钟"),
             Step("时间记录") {
                 val ids = manager.getAppWidgetIds(android.content.ComponentName(this, TimeRecordWidgetProvider::class.java))
                 TimeRecordWidgetProvider.updateAll(this)
@@ -241,7 +235,17 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             },
             Step("天气组件") {
                 val ids = manager.getAppWidgetIds(android.content.ComponentName(this, WeatherWidgetProvider::class.java))
-                sendBroadcast(Intent(this, WeatherWidgetProvider::class.java).setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+                if (ids.isNotEmpty()) {
+                    // First render cached content through onUpdate, then request
+                    // a forced fetch without leaving the widget on its loading view.
+                    sendBroadcast(Intent(this, WeatherWidgetProvider::class.java).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    })
+                    sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
+                        .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+                }
+                ComboWidgetTrace.log(this, "RESET_REFRESH 天气组件 ids=" + ids.contentToString() + " cached_update_and_fetch_submitted")
                 ids.size
             }
         )
