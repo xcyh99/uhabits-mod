@@ -494,6 +494,9 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                         } ?: false
                         instanceChecks.add("图片组件实例 " + id + "：图片" +
                             (if (imageOk) "可读取" else if (imageName.isNullOrBlank()) "未配置" else "缺失或无法解码"))
+                        if (!imageName.isNullOrBlank() && !imageOk) {
+                            failures.add("图片组件实例 " + id + "：已保存的图片文件不存在、不可读或无法解码；原配置保留")
+                        }
                     }
                 }
                 DigitalClockWidgetProvider::class.java -> {
