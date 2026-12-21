@@ -85,8 +85,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         val refreshModeOptions = listOf(
             DesktopWidgetRefreshSettings.MODE_SIMPLE to "简易刷新",
             DesktopWidgetRefreshSettings.MODE_FULL to "完整刷新",
-            DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART to "模拟重启刷新",
-            DesktopWidgetRefreshSettings.MODE_FAULT to "故障刷新"
+            DesktopWidgetRefreshSettings.MODE_FAULT to "故障刷新",
+            DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART to "模拟重启刷新"
         )
         val selectedRefreshMode = DesktopWidgetRefreshSettings.mode(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)
         val refreshModeGroup = RadioGroup(this).apply {
