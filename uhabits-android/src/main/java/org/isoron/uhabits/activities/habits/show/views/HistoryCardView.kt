@@ -9,9 +9,9 @@
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
- * Public License for more details.
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+ * for more details.
  *
  * You should have received a copy of the GNU General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
@@ -37,19 +37,30 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private var firstCalendar: HistoryChart? = null
     private var secondCalendar: HistoryChart? = null
     private var isExpanded = false
+    private var syncingOffsets = false
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
+    private var onExpandedChanged: ((Boolean) -> Unit)? = null
 
     init {
-        binding.chart.onDataOffsetChanged = { syncSecondCalendar() }
-        // The lower calendar is a continuation display. All navigation is done
-        // through the upper calendar so the two rows can never drift apart.
-        binding.expandedChart.setOnTouchListener { _, _ -> true }
-        binding.expandCalendar.setOnClickListener {
-            isExpanded = !isExpanded
-            updateExpandedVisibility()
-            if (isExpanded) binding.chart.post { syncSecondCalendar() }
+        binding.chart.onDataOffsetChanged = {
+            if (!syncingOffsets) syncSecondCalendar()
         }
+        binding.expandedChart.onDataOffsetChanged = {
+            if (!syncingOffsets) syncFirstCalendarFromSecond()
+        }
+    }
+
+    fun toggleExpanded() {
+        isExpanded = !isExpanded
+        updateExpandedVisibility()
+        onExpandedChanged?.invoke(isExpanded)
+        if (isExpanded) binding.chart.post { syncSecondCalendar() }
+    }
+
+    fun setExpandedChangedListener(listener: (Boolean) -> Unit) {
+        onExpandedChanged = listener
+        listener(isExpanded)
     }
 
     fun setState(state: HistoryCardState) {
@@ -62,8 +73,6 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             applySectionTitleStyle(binding.title, androidColor)
             hasAppliedTitleStyle = true
         } else if (binding.title.currentTextColor != androidColor) {
-            // A project switch changes only the title color; do not restyle or
-            // remeasure the title and do not move the calendar below it.
             binding.title.setTextColor(androidColor)
             applyColorTextOutline(binding.title, androidColor)
         }
@@ -112,23 +121,50 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     private fun updateExpandedVisibility() {
-        binding.expandedChart.visibility = if (isExpanded) View.VISIBLE else View.GONE
-        binding.expandCalendar.text = if (isExpanded) "↑" else "↓"
+        val visibility = if (isExpanded) View.VISIBLE else View.GONE
+        binding.expandedChart.visibility = visibility
+        binding.expandedEditRow.visibility = visibility
     }
 
     private fun syncSecondCalendar() {
         val first = firstCalendar ?: return
         val second = secondCalendar ?: return
-        val visibleWeeks = first.visibleColumnCount
-        if (visibleWeeks <= 0) return
-        val nextOffset = first.dataOffset + visibleWeeks
-        if (second.dataOffset != nextOffset) {
-            second.dataOffset = nextOffset
-            binding.expandedChart.postInvalidate()
+        val visibleColumns = first.visibleColumnCount
+        if (visibleColumns <= 0) return
+        val targetOffset = first.dataOffset + visibleColumns
+        if (second.dataOffset != targetOffset) {
+            syncingOffsets = true
+            binding.expandedChart.scrollToDataOffset(targetOffset)
+            syncingOffsets = false
         }
     }
 
+    private fun syncFirstCalendarFromSecond() {
+        val first = firstCalendar ?: return
+        val second = secondCalendar ?: return
+        val visibleColumns = first.visibleColumnCount
+        if (visibleColumns <= 0) return
+
+        // Keep the lower row immediately before the upper row in time.
+        // Its left edge cannot pass the first row's left edge.
+        val targetSecondOffset = second.dataOffset.coerceAtLeast(visibleColumns)
+        val targetFirstOffset = targetSecondOffset - visibleColumns
+        syncingOffsets = true
+        if (second.dataOffset != targetSecondOffset) {
+            binding.expandedChart.scrollToDataOffset(targetSecondOffset)
+        }
+        if (first.dataOffset != targetFirstOffset) {
+            binding.chart.scrollToDataOffset(targetFirstOffset)
+        }
+        syncingOffsets = false
+    }
+
     fun setListener(presenter: HistoryCardPresenter) {
-        binding.edit.setOnClickListener { presenter.onClickEditButton() }
+        binding.edit.setOnClickListener {
+            presenter.onClickEditButton(firstCalendar?.dataOffset ?: 0)
+        }
+        binding.expandedEdit.setOnClickListener {
+            presenter.onClickEditButton(secondCalendar?.dataOffset ?: 0)
+        }
     }
 }
