@@ -39,6 +39,7 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
     private var binding = ShowHabitBarBinding.inflate(LayoutInflater.from(context), this)
     private var chart: BarChart? = null
     private var lastState: BarCardState? = null
+    private var hasAppliedTitleStyle = false
 
     fun setState(state: BarCardState) {
         val previous = lastState
@@ -64,8 +65,12 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
         }
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
             currentChart.colors = mutableListOf(state.theme.color(state.color))
-            binding.title.setTextColor(androidColor)
-            applySectionTitleStyle(binding.title, androidColor)
+            if (!hasAppliedTitleStyle) {
+                applySectionTitleStyle(binding.title, androidColor)
+                hasAppliedTitleStyle = true
+            } else if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
+            }
         }
         // Reuse the same chart instance and keep its current horizontal offset.
         if (previous == null || previous.entries != state.entries ||
