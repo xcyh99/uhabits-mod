@@ -241,7 +241,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
         setVisibleRowCount(visibleRowCount, persist = false)
         post {
-            syncCalendarRows(0)
+            configureSharedCalendarRows()
             calendarViews.forEachIndexed { index, view ->
                 if (index < visibleRowCount) view.postInvalidate()
             }
