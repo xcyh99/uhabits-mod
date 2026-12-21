@@ -155,7 +155,7 @@ class AndroidDataView(
     }
 
     override fun onDraw(canvas: android.graphics.Canvas) {
-        view?.horizontalPixelOffset = fractionalOffsetPx / resources.displayMetrics.density
+        view?.horizontalPixelOffset = (fractionalOffsetPx / resources.displayMetrics.density).toDouble()
         super.onDraw(canvas)
         onDataDrawn?.invoke()
         val pending = pendingDataPosition ?: return
@@ -165,7 +165,7 @@ class AndroidDataView(
 
     private fun columnWidthPx(): Float {
         val data = view ?: return 0f
-        return (data.dataColumnWidth * resources.displayMetrics.density).toFloat()
+        return (data.dataColumnWidth * resources.displayMetrics.density.toDouble()).toFloat()
     }
 
     private fun updateDataOffset() {
