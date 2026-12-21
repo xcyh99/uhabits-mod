@@ -58,6 +58,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
         val androidColor = state.theme.color(state.color).toInt()
         if (!hasAppliedTitleStyle) {
+            binding.title.setTextColor(androidColor)
             applySectionTitleStyle(binding.title, androidColor)
             hasAppliedTitleStyle = true
         } else if (binding.title.currentTextColor != androidColor) {
