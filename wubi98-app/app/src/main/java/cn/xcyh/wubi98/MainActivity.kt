@@ -12,13 +12,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
-import com.google.mlkit.vision.digitalink.common.DigitalInkRecognition
-import com.google.mlkit.vision.digitalink.common.RecognitionContext
-import com.google.mlkit.vision.digitalink.common.WritingArea
-import com.google.mlkit.vision.digitalink.common.DigitalInkRecognitionModel
-import com.google.mlkit.vision.digitalink.common.DigitalInkRecognitionModelIdentifier
-import com.google.mlkit.vision.digitalink.common.DigitalInkRecognizer
-import com.google.mlkit.vision.digitalink.common.DigitalInkRecognizerOptions
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognition
+import com.google.mlkit.vision.digitalink.recognition.RecognitionContext
+import com.google.mlkit.vision.digitalink.recognition.WritingArea
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModel
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModelIdentifier
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizer
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
