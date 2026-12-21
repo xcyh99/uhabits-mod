@@ -110,6 +110,35 @@
             android:layout_weight="1" />
 
         <LinearLayout
+            android:id="@+id/detailLock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/detailLockIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="&#xf023;"
+                android:textColor="?attr/contrast60"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/detailLockLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:text="锁定"
+                android:textColor="?attr/contrast60"
+                android:textSize="@dimen/smallTextSize" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/detailSettings"
             android:visibility="gone"
             android:layout_width="wrap_content"
