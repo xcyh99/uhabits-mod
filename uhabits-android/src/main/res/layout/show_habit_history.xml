@@ -58,7 +58,7 @@
             android:text="↓"
             android:textSize="20sp"
             android:textColor="?attr/contrast60"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="展开连续日历" />
