@@ -394,6 +394,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         if (previous == state) return
         currentState = state
         val habitColor = state.theme.color(state.color).toInt()
+        if (binding.detailCenterArrow.currentTextColor != habitColor) {
+            binding.detailCenterArrow.setTextColor(habitColor)
+        }
         val reminder = state.reminder
 
         val frequency = formatFrequency(
