@@ -180,6 +180,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         navigationOnSelect = onHabitSelected
         navigationCenterIndex = habits.indexOfFirst { it.id == currentHabitId }.coerceAtLeast(0)
         binding.detailSettings.visibility = View.VISIBLE
+        binding.detailLock.visibility = View.VISIBLE
         if (needsRender) {
             // Reserve the row's space while preparing its first complete frame.
             binding.habitNavigationContainer.visibility = View.INVISIBLE
