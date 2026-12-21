@@ -46,6 +46,7 @@ import org.isoron.uhabits.core.commands.CommandRunner
 import org.isoron.uhabits.core.commands.CreateRepetitionCommand
 import org.isoron.uhabits.core.commands.EditHabitCommand
 import org.isoron.uhabits.core.models.Habit
+import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.callbacks.CheckMarkDialogCallback
@@ -70,6 +71,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
     private lateinit var menu: ShowHabitMenu
     private lateinit var view: ShowHabitView
     private lateinit var habit: Habit
+    private lateinit var habitList: HabitList
     private lateinit var preferences: Preferences
     private lateinit var themeSwitcher: AndroidThemeSwitcher
     private lateinit var widgetUpdater: WidgetUpdater
@@ -82,7 +84,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         super.onCreate(savedInstanceState)
 
         val appComponent = (applicationContext as HabitsApplication).component
-        val habitList = appComponent.habitList
+        habitList = appComponent.habitList
         habit = habitList.getById(ContentUris.parseId(intent.data!!))!!
         preferences = appComponent.preferences
         commandRunner = appComponent.commandRunner
@@ -227,6 +229,23 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                         theme = themeSwitcher.currentTheme
                     )
                 )
+                val visibleHabits = habitList.getFiltered(habitList.filter).toList()
+                val orderedHabits = if (visibleHabits.any { it.id == habit.id }) {
+                    visibleHabits
+                } else {
+                    habitList.toList()
+                }
+                view.setHabitNavigation(orderedHabits, habit.id!!) { selected ->
+                    if (selected.id != habit.id) {
+                        startActivity(
+                            IntentFactory().startShowHabitActivity(
+                                this@ShowHabitActivity,
+                                selected.id!!
+                            )
+                        )
+                        finish()
+                    }
+                }
             }
         }
 
