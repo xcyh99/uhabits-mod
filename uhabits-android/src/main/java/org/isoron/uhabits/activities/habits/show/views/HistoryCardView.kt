@@ -24,7 +24,6 @@ import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
-import android.graphics.Rect
 import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -78,9 +77,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private fun setVisibleRowCount(count: Int, persist: Boolean = true) {
         val scrollView = findScrollView()
         val oldScrollY = scrollView?.scrollY ?: 0
-        val cardRect = Rect(0, 0, width, height)
-        scrollView?.offsetDescendantRectToMyCoords(this, cardRect)
-        val oldLocalY = oldScrollY - cardRect.top
+        val cardContentTop = scrollView?.let { contentTopInScroll(it) } ?: 0
+        val oldLocalY = oldScrollY - cardContentTop
         val oldVisibleCalendarRow = (0..2).firstOrNull { index ->
             oldLocalY >= calendarViews[index].top &&
                 oldLocalY <= editRows[index].bottom
@@ -99,9 +97,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             val parentScroll = scrollView ?: findScrollView() ?: return@post
             if (oldVisibleCalendarRow != null && oldVisibleCalendarRow >= visibleRowCount) {
                 val targetRow = (visibleRowCount - 1).coerceAtLeast(0)
-                val rect = Rect(0, 0, width, height)
-                parentScroll.offsetDescendantRectToMyCoords(this, rect)
-                val targetY = (rect.top + calendarViews[targetRow].top).coerceAtLeast(0)
+                val targetY = (contentTopInScroll(parentScroll) + calendarViews[targetRow].top).coerceAtLeast(0)
                 parentScroll.scrollTo(0, targetY)
             } else {
                 val maxScroll = (parentScroll.getChildAt(0)?.height ?: 0) - parentScroll.height
@@ -113,12 +109,20 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     private fun findScrollView(): ScrollView? {
-        var current = parent
-        while (current is View) {
+        var current: View? = this
+        while (current != null) {
             if (current is ScrollView) return current
-            current = current.parent
+            current = current.parent as? View
         }
         return null
+    }
+
+    private fun contentTopInScroll(scrollView: ScrollView): Int {
+        val cardLocation = IntArray(2)
+        val scrollLocation = IntArray(2)
+        getLocationOnScreen(cardLocation)
+        scrollView.getLocationOnScreen(scrollLocation)
+        return cardLocation[1] - scrollLocation[1] + scrollView.scrollY
     }
 
     private fun updateRowSelectorStyles() {
