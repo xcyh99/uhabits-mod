@@ -155,10 +155,17 @@ class HistoryChart(
         // It is not an additional layout column and disappears at an exact
         // whole-column position.
         val firstDrawnColumn = if (horizontalPixelOffset > 0.0) -1 else 0
-        for (column in firstDrawnColumn until nColumns) {
-            val topOffset = topLeftOffset - 7 * column
-            val topDate = topLeftDate.plus(7 * column)
-            drawColumn(canvas, column, topDate, topOffset)
+        canvas.withClipRect(
+            padding,
+            padding,
+            padding + nColumns * squareSize,
+            height - padding
+        ) {
+            for (column in firstDrawnColumn until nColumns) {
+                val topOffset = topLeftOffset - 7 * column
+                val topDate = topLeftDate.plus(7 * column)
+                drawColumn(canvas, column, topDate, topOffset)
+            }
         }
 
         // "编辑" shares the month-header row and aligns with the weekday-label
