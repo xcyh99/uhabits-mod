@@ -24,6 +24,8 @@ import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.graphics.Rect
+import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.isoron.platform.gui.toInt
@@ -41,8 +43,16 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private val calendarViews by lazy {
         listOf(binding.chart, binding.expandedChart, binding.thirdChart)
     }
-    private val rowSelectors by lazy {
-        listOf(binding.rowCount1, binding.rowCount2, binding.rowCount3)
+    private val rowSelectorGroups by lazy {
+        listOf(
+            listOf(binding.rowCount1a, binding.rowCount2a, binding.rowCount3a),
+            listOf(binding.rowCount1b, binding.rowCount2b, binding.rowCount3b),
+            listOf(binding.rowCount1c, binding.rowCount2c, binding.rowCount3c)
+        )
+    }
+    private val rowSelectors by lazy { rowSelectorGroups.flatten() }
+    private val editRows by lazy {
+        listOf(binding.firstEditRow, binding.expandedEditRow, binding.thirdEditRow)
     }
     private val calendars = arrayOfNulls<HistoryChart>(3)
     private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 1).coerceIn(1, 3)
@@ -58,46 +68,80 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             }
             view.onDataDrawn = { syncCalendarRows(index) }
         }
-        rowSelectors.forEachIndexed { index, selector ->
-            selector.setOnClickListener { setVisibleRowCount(index + 1) }
+        rowSelectorGroups.forEach { group ->
+            group.forEachIndexed { index, selector ->
+                selector.setOnClickListener { setVisibleRowCount(index + 1) }
+            }
         }
         setVisibleRowCount(visibleRowCount, persist = false)
     }
 
     private fun setVisibleRowCount(count: Int, persist: Boolean = true) {
+        val oldCount = visibleRowCount
+        val scrollView = findScrollView()
+        val oldScrollY = scrollView?.scrollY ?: 0
+        val cardRect = Rect(0, 0, width, height)
+        scrollView?.offsetDescendantRectToMyCoords(this, cardRect)
+        val oldLocalY = oldScrollY - cardRect.top
+        val oldVisibleCalendarRow = (0..2).firstOrNull { index ->
+            oldLocalY >= calendarViews[index].top &&
+                oldLocalY <= editRows[index].bottom
+        }
+
         visibleRowCount = count.coerceIn(1, 3)
         if (persist) preferences.edit().putInt(KEY_ROW_COUNT, visibleRowCount).apply()
         calendarViews.forEachIndexed { index, view ->
             val visible = index < visibleRowCount
             view.visibility = if (visible) View.VISIBLE else View.GONE
-            val editRow = when (index) {
-                0 -> null
-                1 -> binding.expandedEditRow
-                else -> binding.thirdEditRow
-            }
-            editRow?.visibility = if (visible) View.VISIBLE else View.GONE
+            editRows[index].visibility = if (visible) View.VISIBLE else View.GONE
         }
         updateRowSelectorStyles()
-        post { syncCalendarRows(0) }
+        post {
+            syncCalendarRows(0)
+            val parentScroll = scrollView ?: findScrollView() ?: return@post
+            if (oldVisibleCalendarRow != null && oldVisibleCalendarRow >= visibleRowCount) {
+                val targetRow = (visibleRowCount - 1).coerceAtLeast(0)
+                val rect = Rect(0, 0, width, height)
+                parentScroll.offsetDescendantRectToMyCoords(this, rect)
+                val targetY = (rect.top + calendarViews[targetRow].top).coerceAtLeast(0)
+                parentScroll.scrollTo(0, targetY)
+            } else {
+                val maxScroll = (parentScroll.getChildAt(0)?.height ?: 0) - parentScroll.height
+                if (parentScroll.scrollY > maxScroll.coerceAtLeast(0)) {
+                    parentScroll.scrollTo(0, maxScroll.coerceAtLeast(0))
+                }
+            }
+        }
+    }
+
+    private fun findScrollView(): ScrollView? {
+        var current = parent
+        while (current is View) {
+            if (current is ScrollView) return current
+            current = current.parent
+        }
+        return null
     }
 
     private fun updateRowSelectorStyles() {
-        rowSelectors.forEachIndexed { index, selector ->
-            val selected = index + 1 == visibleRowCount
-            selector.setTextColor(if (selected) projectColor else Color.WHITE)
-            selector.background = if (selected) {
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.TRANSPARENT)
-                    setStroke(dp(1), projectColor)
+        rowSelectorGroups.forEach { group ->
+            group.forEachIndexed { index, selector ->
+                val selected = index + 1 == visibleRowCount
+                selector.setTextColor(if (selected) projectColor else Color.WHITE)
+                selector.background = if (selected) {
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.TRANSPARENT)
+                        setStroke(dp(1), projectColor)
+                    }
+                } else {
+                    null
                 }
-            } else {
-                null
-            }
-            selector.contentDescription = if (selected) {
-                "${index + 1}行日历，已选中"
-            } else {
-                "${index + 1}行日历"
+                selector.contentDescription = if (selected) {
+                    "${index + 1}行日历，已选中"
+                } else {
+                    "${index + 1}行日历"
+                }
             }
         }
     }
