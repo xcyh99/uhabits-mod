@@ -153,6 +153,43 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         })
 
         divider()
+        sectionTitle("历史日历")
+        root.addView(TextView(this).apply {
+            text = "日历最多显示行数"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        val currentMaxCalendarRows = prefs.getInt(KEY_MAX_CALENDAR_ROWS, 3).coerceIn(1, 8)
+        val calendarRowsLabel = TextView(this).apply {
+            text = "${currentMaxCalendarRows} 行"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.END
+        }
+        root.addView(calendarRowsLabel, LinearLayout.LayoutParams(-1, dp(24)))
+        root.addView(SeekBar(this).apply {
+            max = 7
+            progress = currentMaxCalendarRows - 1
+            contentDescription = "日历最多显示行数"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val rows = progress + 1
+                    calendarRowsLabel.text = "${rows} 行"
+                    prefs.edit().putInt(KEY_MAX_CALENDAR_ROWS, rows).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        root.addView(TextView(this).apply {
+            text = "默认最多显示 3 行，可调整为 1–8 行；日历标题右侧会显示对应数量的行数按钮。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(1), 0, dp(6))
+        })
+
+        divider()
         sectionTitle("切换方式")
         settingSwitch("滑动到中间自动切换详情", KEY_AUTO_SWITCH, true)
         settingSwitch("点击标签切换详情", KEY_CLICK_SWITCH, true)
@@ -169,5 +206,6 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
+        private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
     }
 }
