@@ -96,9 +96,17 @@ class AndroidDataView(
             flingStarted = false
             snapping = false
             val previousPosition = scrollPositionPx
-            scrollPositionPx = (scrollPositionPx - dx).coerceAtLeast(0f)
-            if (scrollPositionPx != previousPosition) {
-                lastScrollDirection = if (scrollPositionPx > previousPosition) 1 else -1
+            val movingTowardToday = dx > 0f && view?.dataOffset == 0
+            if (movingTowardToday) {
+                // The newest edge is a hard boundary. A fractional remainder
+                // must not let a leftward gesture pull today's calendar away.
+                lastScrollDirection = -1
+                scrollPositionPx = 0f
+            } else {
+                scrollPositionPx = (scrollPositionPx - dx).coerceAtLeast(0f)
+                if (scrollPositionPx != previousPosition) {
+                    lastScrollDirection = if (scrollPositionPx > previousPosition) 1 else -1
+                }
             }
             updateDataOffset()
             postInvalidateOnAnimation()
@@ -108,6 +116,19 @@ class AndroidDataView(
 
     override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
         if (abs(velocityX) <= abs(velocityY) || columnWidthPx() <= 1f) return false
+        // A leftward fling at the newest edge cannot reveal dates newer
+        // than today. Clear any stale fractional remainder instead of
+        // allowing the edge to drift before the final snap.
+        if (velocityX < 0f && view?.dataOffset == 0) {
+            lastScrollDirection = -1
+            scroller.forceFinished(true)
+            flingStarted = false
+            snapping = false
+            scrollPositionPx = 0f
+            updateDataOffset()
+            postInvalidate()
+            return true
+        }
         flingStarted = true
         snapping = false
         lastScrollDirection = if (velocityX >= 0f) 1 else -1
@@ -236,7 +257,13 @@ class AndroidDataView(
     private fun startSnapToColumn() {
         val width = columnWidthPx()
         if (width <= 1f) return
-        val target = nearestColumnIndex(scrollPositionPx, width) * width
+        val atNewestEdgeMovingTowardToday =
+            view?.dataOffset == 0 && lastScrollDirection < 0
+        val target = if (atNewestEdgeMovingTowardToday) {
+            0f
+        } else {
+            nearestColumnIndex(scrollPositionPx, width) * width
+        }
         val delta = target.roundToInt() - scrollPositionPx.roundToInt()
         if (abs(delta) <= 1) {
             snapping = false

@@ -155,6 +155,18 @@ class HistoryChart(
             drawColumn(canvas, column, topDate, topOffset)
         }
 
+        // The weekday-label column is fixed while date columns move in pixels.
+        // Repaint its background after drawing the calendar so a partially
+        // translated week is naturally clipped at the calendar/weekday boundary.
+        val weekdayColumnLeft = padding + nColumns * squareSize
+        canvas.setColor(theme.cardBackgroundColor)
+        canvas.fillRect(
+            weekdayColumnLeft,
+            padding,
+            max(0.0, width - padding - weekdayColumnLeft),
+            max(0.0, height - 2 * padding)
+        )
+
         // "编辑" shares the month-header row and aligns with the weekday-label
         // column below. Keep the existing weekday positions and vertical layout.
         canvas.setColor(theme.mediumContrastTextColor)
