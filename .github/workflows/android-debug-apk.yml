@@ -4,6 +4,7 @@
 # 112B2 WebDAV responsiveness and progress validation
 # 111B80 actual-ink-height fitting experiment - build trigger
 # B87 build trigger enabled in default workflow
+# 118.15 final source snapshot build
 # 118.15 navigation selection and widget reset refresh rebuild
 # 118.14 project navigation + reset refresh build trigger
 # Rebuild after reset-provider retry handling
