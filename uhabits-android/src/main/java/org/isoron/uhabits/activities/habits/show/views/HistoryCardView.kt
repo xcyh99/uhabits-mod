@@ -46,6 +46,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         binding.chart.onDataOffsetChanged = {
             if (!syncingOffsets) syncSecondCalendar()
         }
+        binding.chart.onDataDrawn = { syncSecondCalendar() }
         binding.expandedChart.onDataOffsetChanged = {
             if (!syncingOffsets) syncFirstCalendarFromSecond()
         }
