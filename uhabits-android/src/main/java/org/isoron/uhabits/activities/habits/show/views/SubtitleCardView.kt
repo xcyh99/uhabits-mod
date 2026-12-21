@@ -52,6 +52,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private val navigationPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val navigationItemWidth = dp(96)
+    private val navigationItemStep = dp(102)
     private var navigationLastSelectedIndex = -1
     private var navigationHabits: List<Habit> = emptyList()
     private var navigationCurrentHabitId: Long = -1L
@@ -111,7 +112,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (event.actionMasked == MotionEvent.ACTION_UP && !touchMoved && navigationHabits.isNotEmpty()) {
-                    val index = ((scroller.scrollX + event.x) / navigationItemWidth)
+                    val index = ((scroller.scrollX + event.x - scroller.paddingLeft) / navigationItemStep)
                         .toInt().coerceIn(0, navigationHabits.lastIndex)
                     if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
                         navigationCenterIndex = index
@@ -123,11 +124,11 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 if (touchMoved && navigationHabits.isNotEmpty()) {
                     val itemWidth = navigationItemWidth
                     val centerOffset = (scroller.width - itemWidth) / 2
-                    val index = ((scroller.scrollX + centerOffset).toFloat() / itemWidth)
+                    val index = (scroller.scrollX.toFloat() / navigationItemStep)
                         .roundToInt().coerceIn(0, navigationHabits.lastIndex)
                     scroller.post {
                         scroller.smoothScrollTo(
-                            (index * itemWidth - centerOffset).coerceAtLeast(0), 0
+                            (index * navigationItemStep).coerceAtLeast(0), 0
                         )
                         if (index != navigationCenterIndex) {
                             navigationCenterIndex = index
@@ -168,7 +169,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         navigationCurrentHabitId = navigationHabits[next].id
         val centerOffset = (binding.habitNavigationScroller.width - navigationItemWidth) / 2
         binding.habitNavigationScroller.smoothScrollTo(
-            (next * navigationItemWidth - centerOffset).coerceAtLeast(0), 0
+            (next * navigationItemStep).coerceAtLeast(0), 0
         )
         updateNavigationSelection()
         if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
@@ -181,6 +182,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         val row = binding.habitNavigationRow
         val scroller = binding.habitNavigationScroller
         row.orientation = LinearLayout.HORIZONTAL
+        val sideInset = ((scroller.width - navigationItemWidth) / 2).coerceAtLeast(0)
+        scroller.setPadding(sideInset, 0, sideInset, 0)
         row.removeAllViews()
         row.setPadding(0, 0, 0, 0)
         navigationHabits.forEachIndexed { index, habit ->
@@ -211,7 +214,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                         navigationCurrentHabitId = habit.id
                         val centerOffset = (scroller.width - navigationItemWidth) / 2
                         scroller.smoothScrollTo(
-                            (index * navigationItemWidth - centerOffset).coerceAtLeast(0), 0
+                            (index * navigationItemStep).coerceAtLeast(0), 0
                         )
                         updateNavigationSelection()
                         navigationOnSelect(habit)
