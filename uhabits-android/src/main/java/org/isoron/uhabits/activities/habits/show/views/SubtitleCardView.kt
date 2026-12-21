@@ -110,7 +110,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         navigationOnSelect = onHabitSelected
         navigationCenterIndex = habits.indexOfFirst { it.id == currentHabitId }.coerceAtLeast(0)
         binding.detailSettings.visibility = View.VISIBLE
+        binding.habitNavigationContainer.visibility = View.VISIBLE
         binding.habitNavigationScroller.visibility = View.VISIBLE
+        binding.navigationCenterArrow.visibility = View.VISIBLE
         renderHabitNavigation()
     }
 
