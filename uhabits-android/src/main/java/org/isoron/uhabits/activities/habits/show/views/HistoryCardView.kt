@@ -165,6 +165,11 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
     }
 
+    /**
+     * Treat the stacked calendar blocks as wrapped segments of one continuous strip.
+     * Every row receives the same in-column pixel remainder; only its data segment
+     * index differs. Do not perform a separate 50% decision for individual rows.
+     */
     private fun syncCalendarRows(sourceIndex: Int, fractionalPixels: Float? = null) {
         val source = calendars.getOrNull(sourceIndex) ?: return
         val visibleColumns = source.visibleColumnCount

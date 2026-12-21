@@ -51,12 +51,16 @@ class AndroidDataView(
     /** Last physical scroll direction; resolves an exact 50% tie consistently. */
     private var lastScrollDirection = 1
 
-    /** Signed remainder around the nearest week-column anchor, in physical pixels. */
+    /**
+     * Continuous pixel remainder inside the current week column.
+     * The whole-column index advances only at a full-column boundary while moving;
+     * the 50% nearest-column decision is reserved for the final snap.
+     */
     val fractionalOffsetPx: Float
         get() {
             val width = columnWidthPx()
             if (width <= 1f) return 0f
-            val anchor = nearestColumnIndex(scrollPositionPx, width)
+            val anchor = floor(scrollPositionPx / width).toInt().coerceAtLeast(0)
             return scrollPositionPx - anchor * width
         }
 
@@ -150,10 +154,12 @@ class AndroidDataView(
             return
         }
         val halfWidth = width / 2f
-        val remainder = fractionalPixels.coerceIn(-halfWidth, halfWidth)
-        if (abs(abs(remainder) - halfWidth) <= 0.5f) {
-            // At exactly half a week, the signed side identifies the chosen anchor.
-            lastScrollDirection = if (remainder < 0f) 1 else -1
+        // During movement, retain the raw 0..one-column pixel remainder.
+        // Do not apply the 50% snap threshold until startSnapToColumn().
+        val remainder = fractionalPixels.coerceIn(0f, width - 0.001f)
+        if (abs(remainder - halfWidth) <= 0.5f) {
+            // Preserve deterministic tie handling if a synchronized row is exactly halfway.
+            lastScrollDirection = -1
         }
         pendingDataPosition = null
         scroller.forceFinished(true)
@@ -188,7 +194,10 @@ class AndroidDataView(
         val data = view ?: return
         val width = columnWidthPx()
         if (width <= 1f) return
-        val newOffset = nearestColumnIndex(scrollPositionPx, width)
+        // Keep the content continuous while dragging/flinging: advance the data
+        // index only after a complete week column has passed. The nearest-column
+        // (50%) choice happens once, when the gesture settles.
+        val newOffset = floor(scrollPositionPx / width).toInt().coerceAtLeast(0)
         val remainder = scrollPositionPx - newOffset * width
         if (newOffset != data.dataOffset) {
             data.dataOffset = newOffset
