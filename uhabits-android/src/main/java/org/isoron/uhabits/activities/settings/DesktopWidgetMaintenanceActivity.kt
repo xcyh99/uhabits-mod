@@ -79,7 +79,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             minHeight = dp(46)
             setOnClickListener { action() }
         }
-        root.addView(heading("组件刷新"))
+        root.addView(heading("桌面组件刷新"))
         root.addView(note("直接选择一种刷新模式并执行。故障刷新最彻底、耗时最长，会逐个检查组件注册、实例归属和更新过程；不会删除组件实例或改变桌面位置、尺寸及有效配置。"))
         val refreshModeOptions = listOf(
             RefreshSettings.MODE_SIMPLE to "简易刷新",
