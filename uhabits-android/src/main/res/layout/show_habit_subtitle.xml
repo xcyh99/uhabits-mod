@@ -177,6 +177,18 @@
             android:elevation="4dp" />
     </FrameLayout>
 
+    <TextView
+        android:id="@+id/projectTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:layout_marginTop="0dp"
+        android:layout_marginBottom="8dp"
+        android:textSize="14sp"
+        android:visibility="gone"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
     <LinearLayout
         android:id="@+id/categoryRow"
         android:layout_width="match_parent"
