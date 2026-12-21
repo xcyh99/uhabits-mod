@@ -76,7 +76,7 @@ class HistoryChart(
     private var headerOverflow = 0.0
 
     override val dataColumnWidth: Double
-        get() = squareSpacing + squareSize
+        get() = squareSize
 
     /** Number of week columns currently visible at this chart's measured width. */
     val visibleColumnCount: Int
@@ -111,7 +111,7 @@ class HistoryChart(
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
         if (width <= 0.0) throw IllegalStateException("onClick must be called after draw(canvas)")
-        val col = ((x - padding + horizontalPixelOffset) / squareSize).toInt()
+        val col = ((x - padding - horizontalPixelOffset) / squareSize).toInt()
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
         if (x - padding < 0 || row == 0 || row > 7 || col == nColumns) return
@@ -232,7 +232,7 @@ class HistoryChart(
             if (offset < 0) return
             drawSquare(
                 canvas,
-                padding + column * squareSize - horizontalPixelOffset,
+                padding + column * squareSize + horizontalPixelOffset,
                 padding + (row + 1) * squareSize,
                 squareSize - squareSpacing,
                 squareSize - squareSpacing,
@@ -263,7 +263,7 @@ class HistoryChart(
         canvas.setTextAlign(TextAlign.LEFT)
         canvas.drawText(
             headerText,
-            headerOverflow + padding + column * squareSize - horizontalPixelOffset,
+            headerOverflow + padding + column * squareSize + horizontalPixelOffset,
             padding + squareSize / 2
         )
 
