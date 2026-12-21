@@ -225,13 +225,31 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             providerStep(PictureShortcutWidgetProvider::class.java, "图片快捷"),
             providerStep(UnmarkedStreakWidgetProvider::class.java, "未打卡最长"),
             Step("大字钟") {
-                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, BigClockWidgetProvider::class.java))
-                BigClockWidgetProvider.updateAll(this)
+                val component = android.content.ComponentName(this, BigClockWidgetProvider::class.java)
+                val ids = manager.getAppWidgetIds(component)
+                if (ids.isNotEmpty()) {
+                    // Rebuild RemoteViews directly, then also invoke the standard
+                    // AppWidgetProvider update lifecycle for launcher-side recovery.
+                    BigClockWidgetProvider.updateAll(this)
+                    sendBroadcast(Intent(this, BigClockWidgetProvider::class.java).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    })
+                }
+                ComboWidgetTrace.log(this, "RESET_REFRESH BigClock ids=" + ids.contentToString() + " direct_and_provider_update")
                 ids.size
             },
             Step("快捷时钟") {
-                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, DigitalClockWidgetProvider::class.java))
-                DigitalClockWidgetProvider.updateAll(this, manager, ids)
+                val component = android.content.ComponentName(this, DigitalClockWidgetProvider::class.java)
+                val ids = manager.getAppWidgetIds(component)
+                if (ids.isNotEmpty()) {
+                    DigitalClockWidgetProvider.updateAll(this, manager, ids)
+                    sendBroadcast(Intent(this, DigitalClockWidgetProvider::class.java).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    })
+                }
+                ComboWidgetTrace.log(this, "RESET_REFRESH DigitalClock ids=" + ids.contentToString() + " direct_and_provider_update")
                 ids.size
             },
             Step("时间记录") {
@@ -240,8 +258,17 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 ids.size
             },
             Step("天气组件") {
-                val ids = manager.getAppWidgetIds(android.content.ComponentName(this, WeatherWidgetProvider::class.java))
-                sendBroadcast(Intent(this, WeatherWidgetProvider::class.java).setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+                val component = android.content.ComponentName(this, WeatherWidgetProvider::class.java)
+                val ids = manager.getAppWidgetIds(component)
+                if (ids.isNotEmpty()) {
+                    // Use the standard AppWidget update action so the provider receives
+                    // the exact active IDs and immediately rebuilds its cached RemoteViews.
+                    sendBroadcast(Intent(this, WeatherWidgetProvider::class.java).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    })
+                }
+                ComboWidgetTrace.log(this, "RESET_REFRESH Weather ids=" + ids.contentToString() + " provider_update")
                 ids.size
             }
         )
