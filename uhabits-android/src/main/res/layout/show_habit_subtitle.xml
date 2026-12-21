@@ -134,35 +134,46 @@
                 android:textColor="?attr/contrast60"
                 android:textSize="@dimen/smallTextSize" />
 
-            <TextView
-                android:id="@+id/detailNavigationArrow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="3dp"
-                android:text="⌄"
-                android:textColor="?attr/contrast60"
-                android:textSize="18sp" />
         </LinearLayout>
 
     </LinearLayout>
 
-    <HorizontalScrollView
-        android:id="@+id/habitNavigationScroller"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="34dp"
-        android:layout_marginBottom="8dp"
-        android:fillViewport="false"
-        android:overScrollMode="never"
-        android:scrollbars="none"
-        android:visibility="gone">
+        android:layout_marginBottom="8dp">
 
-        <LinearLayout
-            android:id="@+id/habitNavigationRow"
-            android:layout_width="wrap_content"
+        <HorizontalScrollView
+            android:id="@+id/habitNavigationScroller"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
+            android:fillViewport="false"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/habitNavigationRow"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/navigationCenterArrow"
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:layout_gravity="top|center_horizontal"
+            android:gravity="center"
+            android:text="⌄"
+            android:textColor="?attr/contrast60"
+            android:textSize="16sp"
+            android:includeFontPadding="false"
+            android:clickable="false"
+            android:focusable="false"
+            android:elevation="4dp" />
+    </FrameLayout>
 
     <LinearLayout
         android:id="@+id/categoryRow"
