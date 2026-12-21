@@ -203,8 +203,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             val textColor = ColorUtils.getWeightedCheckInTextColor(
                 fill, appPreferences.checkmarkWhiteWeight
             )
-            if ((view as TextView).currentTextColor != textColor) {
-                view.setTextColor(textColor)
+            val label = view as TextView
+            if (label.currentTextColor != textColor) {
+                label.setTextColor(textColor)
             }
         }
     }
