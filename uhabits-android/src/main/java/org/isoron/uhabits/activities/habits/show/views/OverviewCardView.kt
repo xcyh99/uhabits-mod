@@ -77,6 +77,7 @@ class OverviewCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
         if (colorChanged) {
             if (!hasAppliedTitleStyle) {
+                binding.title.setTextColor(androidColor)
                 applySectionTitleStyle(binding.title, androidColor)
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
