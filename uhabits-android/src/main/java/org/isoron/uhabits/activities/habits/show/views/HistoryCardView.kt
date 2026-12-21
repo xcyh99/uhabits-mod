@@ -65,6 +65,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             // A project switch changes only the title color; do not restyle or
             // remeasure the title and do not move the calendar below it.
             binding.title.setTextColor(androidColor)
+            applyColorTextOutline(binding.title, androidColor)
         }
 
         fun createCalendar() = HistoryChart(
