@@ -104,7 +104,8 @@ class HistoryChart(
         if (width <= 0.0 || squareSize <= 0.0) return false
         val row = ((y - padding) / squareSize).toInt()
         val weekdayColumnLeft = padding + nColumns * squareSize
-        return x >= weekdayColumnLeft && x <= width - padding && row in 1..7
+        // Row 0 is the month-header row; rows 1..7 are weekday labels.
+        return x >= weekdayColumnLeft && x <= width - padding && row in 0..7
     }
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
@@ -152,6 +153,13 @@ class HistoryChart(
             val topDate = topLeftDate.plus(7 * column)
             drawColumn(canvas, column, topDate, topOffset)
         }
+
+        // "编辑" shares the month-header row and uses the same canvas font size
+        // and color as the month labels. Its right edge aligns with the
+        // weekday-name column, without changing the weekday layout below.
+        canvas.setColor(theme.mediumContrastTextColor)
+        canvas.setTextAlign(TextAlign.RIGHT)
+        canvas.drawText("编辑", width - padding, padding + squareSize / 2)
 
         // Draw week day names
         canvas.setColor(theme.mediumContrastTextColor)
