@@ -64,6 +64,7 @@ The current registry includes:
 - `big_clock_state`: all persisted big-clock settings and state, including all three groups for clock/up/down, fullscreen row styling and layout, native/smart adaptation, touch actions, pause markers and symbol history, watermark, city/target histories, and desktop-widget settings. Portable exports freeze running timers at their current elapsed/remaining values; restored timers are paused. Older version-1 big-clock payloads remain supported.
 - `big_clock_fullscreen_profiles`: all saved fullscreen appearance profiles and their names.
 - `floating_timer_multi`: complete global and per-floating-clock settings, including appearance, typography, sizing, interaction, mode/group configuration, window coordinates, and each clock's visibility. These values are preserved and restored as saved.
+- `desktop_widget_refresh_settings`: selected daily, install, boot and manual desktop-widget refresh modes, plus install/boot delay values from the dedicated `desktop_widget_refresh_settings` SharedPreferences file.
 - `app_preferences`: serializable values from AndroidX default shared preferences, except device-local values.
 - `floating_timer`: complete legacy floating-timer settings and portable timer mode/remaining or elapsed value, including its saved screen coordinates; portable restores are paused.
 
