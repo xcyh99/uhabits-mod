@@ -391,6 +391,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             "TargetWidgetProvider" to "目标组件",
             "UnmarkedStreakWidgetProvider" to "未打卡最长",
             "PictureShortcutWidgetProvider" to "图片组件",
+            "BatchAddWidgetProvider" to "批量添加组件",
             "BigClockWidgetProvider" to "大字钟",
             "DigitalClockWidgetProvider" to "快捷时间",
             "TimeRecordWidgetProvider" to "时间记录",
@@ -501,9 +502,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                         "；字体及尺寸参数会重新读取")
                 }
                 BigClockWidgetProvider::class.java -> {
-                    val prefs = getSharedPreferences(org.isoron.uhabits.activities.settings.BigClockActivity.PREFS, MODE_PRIVATE)
-                    instanceChecks.add("大字钟：全局模式=" + prefs.getString("mode", "clock") +
-                        "；分组和闹钟设置保留")
+                    entry.ids.forEach { id ->
+                        val mode = BigClockWidgetProvider.getSelectedMode(this, id)
+                        val group = BigClockWidgetProvider.getSelectedGroup(this, id, mode)
+                        instanceChecks.add("大字钟实例 " + id + "：模式=" + mode +
+                            "，当前组=" + (group + 1) + "；刷新时执行时间基准迁移并重建显示与闹钟格式任务")
+                    }
                 }
                 WeatherWidgetProvider::class.java -> instanceChecks.add("天气组件：先重建缓存视图，再触发强制数据刷新")
             }
@@ -515,6 +519,13 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         fun updateEntry(entry: ProviderEntry): String {
             if (entry.ids.isEmpty()) return "无桌面实例；注册与元数据已检查"
             val provider = entry.type.getDeclaredConstructor().newInstance()
+            if (entry.type == WeatherWidgetProvider::class.java) {
+                provider.onUpdate(this, manager, entry.ids)
+                provider.onReceive(this, Intent(this, WeatherWidgetProvider::class.java)
+                    .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+                return "批量重建全部缓存视图，并触发一次全组件强制天气刷新；实例=" + entry.ids.size
+            }
+
             val failed = mutableListOf<Int>()
             var submitted = 0
             entry.ids.forEach { id ->
@@ -528,8 +539,6 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                             PictureShortcutWidgetProvider.updateWidget(this, id)
                         TimeRecordWidgetProvider::class.java ->
                             TimeRecordWidgetProvider.updateWidget(this, id)
-                        WeatherWidgetProvider::class.java ->
-                            provider.onUpdate(this, manager, intArrayOf(id))
                         else -> {
                             if (provider is org.isoron.uhabits.widgets.BaseWidgetProvider) {
                                 val failedIds = provider.refreshNow(this, manager, intArrayOf(id))
@@ -548,15 +557,6 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 }
             }
 
-            if (entry.type == WeatherWidgetProvider::class.java && entry.ids.isNotEmpty()) {
-                try {
-                    provider.onReceive(this, Intent(this, WeatherWidgetProvider::class.java)
-                        .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
-                } catch (error: Throwable) {
-                    failures.add("天气组件强制刷新触发失败：" + (error.message ?: error.javaClass.simpleName))
-                    ComboWidgetTrace.logError(this, "FAULT_REFRESH weather force refresh", error)
-                }
-            }
 
             failedWidgetIds[entry.component.className] = failed.toIntArray()
             if (failed.isNotEmpty()) {
