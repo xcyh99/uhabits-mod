@@ -87,13 +87,13 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private fun handleNavigationTouch(target: View, event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                touchDownX = event.x
+                touchDownX = event.rawX
                 touchDownY = event.y
                 touchMoved = false
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                val dx = event.x - touchDownX
+                val dx = event.rawX - touchDownX
                 val dy = event.y - touchDownY
                 if (abs(dx) > touchSlop && abs(dx) > abs(dy)) {
                     touchMoved = true
