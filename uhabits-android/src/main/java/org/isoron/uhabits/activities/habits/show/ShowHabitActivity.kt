@@ -107,13 +107,18 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
         view = ShowHabitView(this)
         view.setTitleClickListener {
-            // Both title locations share this preference. The calendar is always
-            // returned to today; the full-page mode then refreshes every card.
-            view.returnCalendarToToday()
-            if (getSharedPreferences("detail_habit_navigation", MODE_PRIVATE)
-                    .getBoolean("title_click_refresh_all", true)
-            ) {
-                screen.refresh()
+            val titlePreferences = getSharedPreferences("detail_habit_navigation", MODE_PRIVATE)
+            val refreshMode = if (titlePreferences.contains("title_click_refresh_mode")) {
+                titlePreferences.getInt("title_click_refresh_mode", 1)
+            } else if (titlePreferences.getBoolean("title_click_refresh_all", true)) {
+                1
+            } else {
+                0
+            }
+            when (refreshMode) {
+                0 -> view.returnCalendarToToday()
+                1 -> view.returnAllDateChartsToToday()
+                else -> Unit
             }
         }
 
