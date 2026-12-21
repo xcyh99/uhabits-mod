@@ -288,7 +288,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // Keep five equal-width positions visible: two neighbors on each
             // side of the centered position, with the center arrow fixed in place.
             val itemWidth = (
-                (viewportWidth - dp(16) - dp(30)) / 5
+                (viewportWidth - dp(30)) / 5
             ).coerceAtLeast(dp(36))
             row.children.filterIsInstance<TextView>().forEach { label ->
                 val params = label.layoutParams as LinearLayout.LayoutParams
