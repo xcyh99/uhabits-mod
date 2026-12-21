@@ -22,6 +22,7 @@ package org.isoron.uhabits.activities.habits.show
 import android.content.Context
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitState
@@ -46,6 +47,10 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             theme = data.theme
         )
         binding.subtitleCard.setState(data.subtitle)
+        binding.subtitleCard.setProjectTitle(
+            data.title,
+            data.theme.color(data.color).toInt()
+        )
         binding.overviewCard.setState(data.overview)
         binding.notesCard.setState(data.notes)
         binding.targetCard.setState(data.target)

@@ -44,6 +44,8 @@ class AndroidDataView(
         addUpdateListener(this@AndroidDataView)
     }
 
+    var onDataOffsetChanged: ((Int) -> Unit)? = null
+
     override fun onTouchEvent(event: MotionEvent) = detector.onTouchEvent(event)
     override fun onDown(e: MotionEvent) = true
     override fun onShowPress(e: MotionEvent) = Unit
@@ -122,6 +124,7 @@ class AndroidDataView(
             newDataOffset = max(0, newDataOffset)
             if (newDataOffset != v.dataOffset) {
                 v.dataOffset = newDataOffset
+                onDataOffsetChanged?.invoke(newDataOffset)
                 postInvalidate()
             }
         }

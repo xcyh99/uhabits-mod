@@ -33,12 +33,28 @@ import java.util.Locale
 class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
     private var binding = ShowHabitHistoryBinding.inflate(LayoutInflater.from(context), this)
+    private var firstCalendar: HistoryChart? = null
+    private var secondCalendar: HistoryChart? = null
+    private var isExpanded = false
+
+    init {
+        binding.chart.onDataOffsetChanged = { syncSecondCalendar() }
+        // The lower calendar is a continuation display; navigation is controlled by the upper one.
+        binding.expandedChart.setOnTouchListener { _, _ -> true }
+        binding.expandCalendar.setOnClickListener {
+            isExpanded = !isExpanded
+            binding.expandedChart.visibility = if (isExpanded) View.VISIBLE else View.GONE
+            binding.expandCalendar.text = if (isExpanded) "↑" else "↓"
+            if (isExpanded) syncSecondCalendar()
+        }
+    }
 
     fun setState(state: HistoryCardState) {
         val androidColor = state.theme.color(state.color).toInt()
         binding.title.setTextColor(androidColor)
         applySectionTitleStyle(binding.title, androidColor)
-        binding.chart.view = HistoryChart(
+
+        fun createCalendar() = HistoryChart(
             today = state.today,
             paletteColor = state.color,
             theme = state.theme,
@@ -49,7 +65,24 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             firstWeekday = state.firstWeekday,
             whitePreferenceWeight = state.whitePreferenceWeight
         )
+
+        firstCalendar = createCalendar()
+        secondCalendar = createCalendar()
+        binding.chart.view = firstCalendar
+        binding.expandedChart.view = secondCalendar
+        binding.expandedChart.visibility = if (isExpanded) View.VISIBLE else View.GONE
+        binding.expandCalendar.text = if (isExpanded) "↑" else "↓"
+        binding.chart.post { syncSecondCalendar() }
         binding.chart.postInvalidate()
+    }
+
+    private fun syncSecondCalendar() {
+        val first = firstCalendar ?: return
+        val second = secondCalendar ?: return
+        val visibleWeeks = first.visibleColumnCount
+        if (visibleWeeks <= 0) return
+        second.dataOffset = first.dataOffset + visibleWeeks
+        binding.expandedChart.postInvalidate()
     }
 
     fun setListener(presenter: HistoryCardPresenter) {

@@ -116,6 +116,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         navigationOnSelect = onHabitSelected
         navigationCenterIndex = habits.indexOfFirst { it.id == currentHabitId }.coerceAtLeast(0)
         binding.detailSettings.visibility = View.VISIBLE
+        binding.projectTitle.visibility = if (habits.isNotEmpty()) View.VISIBLE else View.GONE
         if (needsRender) {
             // Reserve the row's space while preparing its first complete frame.
             binding.habitNavigationContainer.visibility = View.INVISIBLE
@@ -196,7 +197,10 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // selected item receives the project-color fill.
             val fill = if (selected) color else navigationUnselectedFill(color)
             bg.setColor(fill)
-            bg.setStroke(dp(if (selected) 2 else 1), color)
+            bg.setStroke(
+                dp(if (selected) 2 else navigationUnselectedBorderWidth()),
+                color
+            )
             (view as TextView).setTextColor(
                 ColorUtils.getWeightedCheckInTextColor(
                     fill, appPreferences.checkmarkWhiteWeight
@@ -282,7 +286,10 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 background = GradientDrawable().apply {
                     cornerRadius = dp(4).toFloat()
                     setColor(fill)
-                    setStroke(dp(if (selected) 2 else 1), color)
+                    setStroke(
+                        dp(if (selected) 2 else navigationUnselectedBorderWidth()),
+                        color
+                    )
                 }
                 setOnClickListener {
                     if (!navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
@@ -344,6 +351,16 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 }
             }
         }
+    }
+
+    private fun navigationUnselectedBorderWidth(): Int =
+        navigationPreferences.getInt(KEY_UNSELECTED_BORDER_WIDTH, 1).coerceIn(0, 5)
+
+    fun setProjectTitle(title: String, projectColor: Int) {
+        binding.projectTitle.text = title
+        binding.projectTitle.setTextColor(projectColor)
+        // Keep the original fixed center-arrow position and styling; only its color follows the project.
+        binding.navigationCenterArrow.setTextColor(projectColor)
     }
 
     private fun navigationUnselectedFill(projectColor: Int): Int {
@@ -414,5 +431,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         private const val KEY_CLICK_SWITCH = "click_to_switch"
         private const val KEY_SCROLL_X = "navigation_scroll_x"
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
+        private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width"
     }
 }
