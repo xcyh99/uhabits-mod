@@ -90,9 +90,8 @@
 
         <TextView
             android:id="@+id/reminderLabel"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:paddingTop="1dp"
             android:textColor="?attr/contrast60"
             android:text=""
@@ -101,8 +100,14 @@
             android:ellipsize="end"
             android:textSize="@dimen/smallTextSize" />
 
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
         <LinearLayout
             android:id="@+id/detailSettings"
+            android:visibility="gone"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -139,7 +144,8 @@
         android:minHeight="34dp"
         android:layout_marginBottom="8dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal" />
+        android:orientation="horizontal"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/categoryRow"
