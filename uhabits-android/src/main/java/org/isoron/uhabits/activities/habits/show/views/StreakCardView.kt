@@ -42,6 +42,7 @@ class StreakCardView(context: Context, attrs: AttributeSet) : LinearLayout(conte
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
                 binding.title.setTextColor(androidColor)
+                applyColorTextOutline(binding.title, androidColor)
             }
             binding.streakChart.setColor(androidColor)
             binding.streakChart.setHighlightRecentEndDate(true)
