@@ -172,9 +172,15 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
      */
     private fun syncCalendarRows(sourceIndex: Int, fractionalPixels: Float? = null) {
         val source = calendars.getOrNull(sourceIndex) ?: return
+        val sourceView = calendarViews[sourceIndex]
         val visibleColumns = source.visibleColumnCount
         if (visibleColumns <= 0) return
-        val remainder = fractionalPixels ?: calendarViews[sourceIndex].fractionalOffsetPx
+
+        // All visible rows are wrapped segments of one continuous calendar
+        // strip. The active row supplies one shared pixel remainder and one
+        // physical direction; rows differ only by their whole-segment index.
+        val remainder = fractionalPixels ?: sourceView.fractionalOffsetPx
+        val direction = sourceView.physicalScrollDirection
         val baseOffset = (source.dataOffset - sourceIndex * visibleColumns).coerceAtLeast(0)
         syncingOffsets = true
         try {
@@ -184,7 +190,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 val targetView = calendarViews[index]
                 if (chart.dataOffset != targetOffset ||
                     abs(targetView.fractionalOffsetPx - remainder) > 0.5f) {
-                    targetView.scrollToDataPosition(targetOffset, remainder)
+                    targetView.scrollToDataPosition(targetOffset, remainder, direction)
                 }
             }
         } finally {
