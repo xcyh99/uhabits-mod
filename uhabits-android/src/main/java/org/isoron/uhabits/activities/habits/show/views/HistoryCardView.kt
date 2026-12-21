@@ -138,8 +138,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     /** Return every visible calendar block to the current date. */
     fun returnToToday() {
-        if (calendars[0] == null) return
-        // Reset the one shared strip position; every row updates from this state.
+        val firstChart = calendars[0] ?: return
+        // Avoid even invalidating the calendar when it is already at today's
+        // position; all visible rows share this one scroll offset.
+        if (firstChart.dataOffset == 0) return
         calendarViews[0].scrollToDataOffset(0)
         calendarViews.forEachIndexed { index, view ->
             if (index < visibleRowCount) view.postInvalidate()
