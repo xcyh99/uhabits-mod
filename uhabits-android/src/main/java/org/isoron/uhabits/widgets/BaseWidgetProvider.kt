@@ -167,6 +167,26 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         }.start()
     }
 
+    /**
+     * Synchronous, per-instance refresh used by the explicit fault-recovery flow.
+     * Unlike the normal launcher callback, this returns only after each app-side
+     * RemoteViews build/update attempt has completed.
+     */
+    fun refreshNow(
+        context: Context,
+        manager: AppWidgetManager,
+        widgetIds: IntArray
+    ): Pair<Int, Int> {
+        updateDependencies(context)
+        context.setTheme(R.style.WidgetTheme)
+        var submitted = 0
+        var failed = 0
+        widgetIds.forEach { id ->
+            if (update(context, manager, id)) submitted++ else failed++
+        }
+        return submitted to failed
+    }
+
     protected fun getHabitsFromWidgetId(widgetId: Int): List<Habit> {
         val selectedIds = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
         val selectedHabits = ArrayList<Habit>(selectedIds.size)
@@ -203,15 +223,20 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         context: Context,
         manager: AppWidgetManager,
         widgetId: Int
-    ) {
-        try {
+    ): Boolean {
+        return try {
             val widget = getWidgetFromId(context, widgetId)
             val options = manager.getAppWidgetOptions(widgetId)
             widget.setDimensions(getDimensionsFromOptions(context, options, widgetId, widget.defaultDimensions()))
             updateAppWidget(manager, widget)
+            ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} widgetId=$widgetId RemoteViews submitted")
+            true
         } catch (e: RuntimeException) {
-            drawErrorWidget(context, manager, widgetId, e)
+            ComboWidgetTrace.logError(context, "${javaClass.simpleName} widgetId=$widgetId render/update", e)
+            runCatching { drawErrorWidget(context, manager, widgetId, e) }
+                .onFailure { ComboWidgetTrace.logError(context, "${javaClass.simpleName} widgetId=$widgetId fallback", it) }
             e.printStackTrace()
+            false
         }
     }
 
