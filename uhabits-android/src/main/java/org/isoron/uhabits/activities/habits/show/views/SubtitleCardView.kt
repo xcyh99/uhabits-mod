@@ -465,7 +465,13 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         if (binding.projectTitle.currentTextColor != projectColor) {
             binding.projectTitle.setTextColor(projectColor)
         }
-        val titleVisibility = if (title.isBlank()) View.GONE else View.VISIBLE
+        refreshProjectTitleVisibility()
+    }
+
+    fun refreshProjectTitleVisibility() {
+        val hidden = navigationPreferences.getBoolean(KEY_HIDE_PROJECT_TITLE, false)
+        val hasTitle = binding.projectTitle.text.isNotBlank()
+        val titleVisibility = if (hasTitle && !hidden) View.VISIBLE else View.GONE
         if (binding.projectTitle.visibility != titleVisibility) {
             binding.projectTitle.visibility = titleVisibility
         }
@@ -550,5 +556,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         private const val KEY_SCROLL_X = "navigation_scroll_x"
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
+        private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
     }
 }
