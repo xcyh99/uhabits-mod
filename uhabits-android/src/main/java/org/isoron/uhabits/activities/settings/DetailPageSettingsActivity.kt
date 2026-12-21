@@ -34,7 +34,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(20))
+            setPadding(dp(16), dp(6), dp(16), dp(12))
             setBackgroundColor(surface)
         }
         val header = LinearLayout(this).apply {
@@ -56,20 +56,24 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(header)
 
+        divider()
+        sectionTitle("标题显示")
+        settingSwitch("隐藏大字标题", KEY_HIDE_PROJECT_TITLE, false)
+
         fun divider() {
             root.addView(android.view.View(this).apply {
                 setBackgroundColor(if (dark) Color.rgb(75, 78, 85) else Color.rgb(218, 221, 226))
             }, LinearLayout.LayoutParams(-1, dp(1)).apply {
-                topMargin = dp(12)
-                bottomMargin = dp(10)
+                topMargin = dp(8)
+                bottomMargin = dp(6)
             })
         }
         fun sectionTitle(text: String) {
             root.addView(TextView(this).apply {
                 this.text = text
-                textSize = 15f
+                textSize = 14f
                 setTextColor(if (dark) 0xFF80CBC4.toInt() else 0xFF00897B.toInt())
-                setPadding(0, dp(4), 0, dp(6))
+                setPadding(0, dp(2), 0, dp(4))
             })
         }
         fun settingSwitch(text: String, key: String, defaultValue: Boolean) {
@@ -81,7 +85,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean(key, checked).apply()
                 }
-            }, LinearLayout.LayoutParams(-1, dp(44)))
+            }, LinearLayout.LayoutParams(-1, dp(40)))
         }
 
         divider()
@@ -99,7 +103,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
             gravity = Gravity.END
         }
-        root.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(24)))
+        root.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(20)))
         root.addView(SeekBar(this).apply {
             max = 100
             progress = currentTransparency
@@ -112,7 +116,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
                 override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
             })
-        }, LinearLayout.LayoutParams(-1, dp(42)))
+        }, LinearLayout.LayoutParams(-1, dp(38)))
         root.addView(TextView(this).apply {
             text = "100%：项目颜色完全透明，保留原底色；0%：项目颜色完全覆盖原底色。"
             textSize = 12f
@@ -247,5 +251,6 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_CLICK_AUTO_CENTER = "click_auto_center"
         private const val KEY_HEADER_FREEZE_ROWS = "detail_header_freeze_rows"
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
+        private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
     }
 }
