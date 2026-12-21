@@ -75,6 +75,7 @@ on:
       - 118.13-center-indicator-inertial-navigation
       - 118.14-project-navigation-reset-refresh
       - 118.15-navigation-reset-refresh-fix
+      - 118.16-detail-page-settings-tabs
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
