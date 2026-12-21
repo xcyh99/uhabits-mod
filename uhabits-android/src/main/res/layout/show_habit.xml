@@ -32,11 +32,8 @@
 
     <LinearLayout
         android:id="@+id/headerFreezeContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/ShowHabit.Subtitle"
         android:layout_below="@id/toolbar"
-        android:orientation="vertical"
-        android:background="?windowBackgroundColor"
         android:visibility="gone"
         android:clipChildren="false" />
 
