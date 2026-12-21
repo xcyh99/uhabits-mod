@@ -49,6 +49,7 @@ internal object FullBackupModuleRegistry {
         BigClockStateModule,
         BigClockFullscreenProfilesModule,
         FloatingTimerMultiModule,
+        DesktopWidgetRefreshSettingsModule,
         AppPreferencesModule,
         FloatingTimerModule
     )
@@ -819,6 +820,42 @@ internal object FullBackupModuleRegistry {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             writePayload(safetyRoot, ENTRY, encodePreferences(prefs, excludeDeviceLocal = false).toString())
         }
+
+        override fun restore(context: Context, restoreRoot: File) {
+            restorePreferencesDocument(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+                JSONObject(readPayload(restoreRoot, ENTRY)),
+                clearExisting = true,
+                skipDeviceLocal = false
+            )
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
+
+    /**
+     * Refresh-mode choices and timing for desktop-widget maintenance.
+     * This is a separate SharedPreferences file, so it must be explicitly
+     * registered rather than relying on the default app-preferences module.
+     */
+    private object DesktopWidgetRefreshSettingsModule : FullBackupModule {
+        private const val PREFS = "desktop_widget_refresh_settings"
+        private const val ENTRY = "settings/desktop_widget_refresh_settings.json"
+        override val id = "desktop_widget_refresh_settings"
+        override val entries = setOf(ENTRY)
+        // Optional so archives created before this settings group existed remain restorable.
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            writePayload(stagingRoot, ENTRY, encodePreferences(preferences, excludeDeviceLocal = false).toString())
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            validatePreferencesDocument(jsonPayload(payloads, ENTRY), "桌面组件刷新设置")
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
 
         override fun restore(context: Context, restoreRoot: File) {
             restorePreferencesDocument(
