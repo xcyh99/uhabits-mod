@@ -685,7 +685,7 @@
         <activity
             android:name="org.isoron.uhabits.activities.settings.DesktopWidgetRefreshSettingsActivity"
             android:exported="false"
-            android:label="桌面组件刷新设置" />
+            android:label="组件刷新设置" />
     </application>
 
 </manifest>
