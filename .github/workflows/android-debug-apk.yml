@@ -79,6 +79,7 @@ on:
       - 118.17-detail-page-smooth-refresh
       - 118.18-detail-page-layout-fixes
       - 118.19-fault-widget-recovery
+      - 118.31-continuous-calendar-scroll
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
