@@ -144,6 +144,24 @@ class JsCanvas(
         return JsImage(copy)
     }
 
+    override fun withClipRect(
+        left: Double,
+        top: Double,
+        right: Double,
+        bottom: Double,
+        draw: () -> Unit
+    ) {
+        ctx.save()
+        try {
+            ctx.beginPath()
+            ctx.rect(toPixel(left), toPixel(top), toPixel(right - left), toPixel(bottom - top))
+            ctx.clip()
+            draw()
+        } finally {
+            ctx.restore()
+        }
+    }
+
     override fun measureText(text: String): Double {
         updateFont()
         return toDp(ctx.measureText(text).width)
