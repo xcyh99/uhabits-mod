@@ -39,6 +39,15 @@ import kotlin.math.roundToInt
  */
 class WeatherWidgetProvider : AppWidgetProvider() {
 
+    /** Rebuild cached widget views when Android or a manual reset sends APPWIDGET_UPDATE. */
+    override fun onUpdate(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        updateWeatherWidgets(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
