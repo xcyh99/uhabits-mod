@@ -61,6 +61,15 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.historyCard.returnToToday()
     }
 
+    fun returnAllDateChartsToToday() {
+        // Reset each date-based chart's own horizontal viewport. No card is
+        // recreated and already-current charts perform no drawing work.
+        binding.historyCard.returnToToday()
+        binding.frequencyCard.returnToToday()
+        binding.scoreCard.returnToToday()
+        binding.barCard.returnToToday()
+    }
+
     /** Reduce horizontal padding uniformly across toolbar action items. */
     fun compactToolbarActionSpacing() {
         binding.toolbar.post {
