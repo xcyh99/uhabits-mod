@@ -144,17 +144,24 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             binding.habitNavigationContainer,
             binding.projectTitle
         )
-        val originalIndices = listOf(1, 2, 3)
         headerViews.forEachIndexed { index, view ->
             val shouldPin = locked && index < rows
-            if (shouldPin) {
-                if (view.parent !== container) {
-                    (view.parent as? ViewGroup)?.removeView(view)
-                    container.addView(view)
-                }
-            } else if (view.parent !== this) {
+            if (shouldPin && view.parent !== container) {
                 (view.parent as? ViewGroup)?.removeView(view)
-                addView(view, originalIndices[index].coerceAtMost(childCount))
+                container.addView(view)
+            }
+        }
+        // Restore in reverse order so each row can be inserted immediately
+        // before the next original row, preserving the exact original sequence.
+        headerViews.indices.reversed().forEach { index ->
+            val view = headerViews[index]
+            val shouldPin = locked && index < rows
+            if (!shouldPin && view.parent !== this) {
+                (view.parent as? ViewGroup)?.removeView(view)
+                val anchor = headerViews.drop(index + 1).firstOrNull { it.parent === this }
+                    ?: binding.categoryRow.takeIf { it.parent === this }
+                val insertionIndex = anchor?.let { indexOfChild(it) } ?: childCount
+                addView(view, insertionIndex)
             }
         }
         container.visibility = if (locked) View.VISIBLE else View.GONE
