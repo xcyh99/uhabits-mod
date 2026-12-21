@@ -35,6 +35,10 @@ class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
     private var hasAppliedTitleStyle = false
     private var binding = ShowHabitScoreBinding.inflate(LayoutInflater.from(context), this)
 
+    fun returnToToday() {
+        binding.scoreView.reset()
+    }
+
     fun setState(state: ScoreCardState) {
         val previous = lastState
         if (previous == state) return
