@@ -4,11 +4,11 @@
  * This file is part of Loop Habit Tracker.
  *
  * Loop Habit Tracker is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by the
- * Free Software Foundation, either version 3 of the License, or (at your
- * option) any later version.
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
- * Loop Habit Tracker is distributed in the hope that it will be useful, but
+ * This program is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
  * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
  * more details.
@@ -29,8 +29,55 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Pixel-based horizontal scrolling. Calendar data stays indexed by whole weeks;
- * the remaining pixel offset is applied as a canvas translation.
+ * One scroll state shared by all wrapped rows of a calendar.
+ *
+ * The state stores a single pixel position for the whole calendar strip. Each
+ * AndroidDataView is only a viewport onto a consecutive segment of that strip.
+ * A standalone AndroidDataView owns a private controller, as used by the editor.
+ */
+class CalendarScrollController(context: Context) {
+    internal val scroller = OverScroller(context)
+    internal val views = mutableListOf<AndroidDataView>()
+    internal var owner: AndroidDataView? = null
+    internal var scrollPositionPx = 0f
+    internal var baseDataOffset = 0
+    internal var columnWidthPx = 0f
+    internal var flingStarted = false
+    internal var snapping = false
+    internal var snapTargetPositionPx = 0f
+    internal var lastScrollDirection = 1
+
+    internal fun attach(view: AndroidDataView) {
+        if (!views.contains(view)) views.add(view)
+        if (owner == null || view.calendarSegmentIndex == 0) owner = view
+    }
+
+    internal fun detach(view: AndroidDataView) {
+        views.remove(view)
+        if (owner === view) owner = views.firstOrNull { it.calendarSegmentIndex == 0 } ?: views.firstOrNull()
+    }
+
+    internal fun stopMotion() {
+        scroller.forceFinished(true)
+        flingStarted = false
+        snapping = false
+    }
+
+    internal fun refreshAll() {
+        views.toList().forEach {
+            it.applyControllerPosition()
+            it.postInvalidateOnAnimation()
+        }
+    }
+
+    internal fun requestAnimation() {
+        owner?.postInvalidateOnAnimation()
+    }
+}
+
+/**
+ * Pixel-continuous horizontal scrolling. During movement the shared position
+ * is not quantized to weeks; only the final snap chooses the nearest week.
  */
 class AndroidDataView(
     context: Context,
@@ -38,50 +85,61 @@ class AndroidDataView(
 ) : AndroidView<DataView>(context, attrs), GestureDetector.OnGestureListener {
 
     private val detector = GestureDetector(context, this)
-    private val scroller = OverScroller(context)
+    private val privateController = CalendarScrollController(context)
+    private var scrollController = privateController
+    internal var calendarSegmentIndex = 0
+        private set
+    private var calendarSegmentColumnCount = 0
+    private var pendingDataPosition: Pair<Int, Float>? = null
+
     var onDataOffsetChanged: ((Int) -> Unit)? = null
     var onScrollPositionChanged: ((Int, Float) -> Unit)? = null
     var onDataDrawn: (() -> Unit)? = null
 
-    private var scrollPositionPx = 0f
-    private var pendingDataPosition: Pair<Int, Float>? = null
-    private var flingStarted = false
-    private var snapping = false
-    private var snapTargetPositionPx = 0f
-    /** Last physical scroll direction; resolves an exact 50% tie consistently. */
-    private var lastScrollDirection = 1
+    init {
+        privateController.attach(this)
+    }
 
-    /** Direction is shared by stacked calendar rows so an exact 50% tie
-     * resolves identically no matter which row receives the next gesture. */
+    /** Attach this row as a viewport onto the same continuous calendar strip. */
+    fun useSharedCalendarScrollController(
+        controller: CalendarScrollController,
+        segmentIndex: Int,
+        segmentColumnCount: Int
+    ) {
+        if (scrollController !== controller) {
+            scrollController.detach(this)
+            scrollController = controller
+            scrollController.attach(this)
+        }
+        calendarSegmentIndex = segmentIndex.coerceAtLeast(0)
+        calendarSegmentColumnCount = segmentColumnCount.coerceAtLeast(0)
+        applyControllerPosition()
+    }
+
+    /** Direction of the one shared physical scroll, used for exact 50% ties. */
     val physicalScrollDirection: Int
-        get() = lastScrollDirection
+        get() = scrollController.lastScrollDirection
 
-    /**
-     * Continuous pixel remainder inside the current week column.
-     * The whole-column index advances only at a full-column boundary while moving;
-     * the 50% nearest-column decision is reserved for the final snap.
-     */
+    /** Raw pixel remainder inside the current week column. */
     val fractionalOffsetPx: Float
         get() {
             val width = columnWidthPx()
             if (width <= 1f) return 0f
-            val anchor = floor(scrollPositionPx / width).toInt().coerceAtLeast(0)
-            return scrollPositionPx - anchor * width
+            val anchor = floor(scrollController.scrollPositionPx / width).toInt().coerceAtLeast(0)
+            return scrollController.scrollPositionPx - anchor * width
         }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val handled = detector.onTouchEvent(event)
         when (event.actionMasked) {
-            MotionEvent.ACTION_UP -> if (!flingStarted) startSnapToColumn()
-            MotionEvent.ACTION_CANCEL -> if (!flingStarted) startSnapToColumn()
+            MotionEvent.ACTION_UP -> if (!scrollController.flingStarted) startSnapToColumn()
+            MotionEvent.ACTION_CANCEL -> if (!scrollController.flingStarted) startSnapToColumn()
         }
         return handled
     }
 
     override fun onDown(e: MotionEvent): Boolean {
-        scroller.forceFinished(true)
-        flingStarted = false
-        snapping = false
+        scrollController.stopMotion()
         return true
     }
 
@@ -92,62 +150,81 @@ class AndroidDataView(
     override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
         if (abs(dx) > abs(dy)) {
             parent?.requestDisallowInterceptTouchEvent(true)
-            scroller.forceFinished(true)
-            flingStarted = false
-            snapping = false
-            val previousPosition = scrollPositionPx
-            scrollPositionPx = (scrollPositionPx - dx).coerceAtLeast(0f)
-            if (scrollPositionPx != previousPosition) {
-                lastScrollDirection = if (scrollPositionPx > previousPosition) 1 else -1
+            scrollController.stopMotion()
+            val previousPosition = scrollController.scrollPositionPx
+            // The latest-date edge is the zero point: a leftward gesture cannot
+            // move the calendar past today.
+            scrollController.scrollPositionPx =
+                (scrollController.scrollPositionPx - dx).coerceAtLeast(0f)
+            if (scrollController.scrollPositionPx != previousPosition) {
+                scrollController.lastScrollDirection =
+                    if (scrollController.scrollPositionPx > previousPosition) 1 else -1
             }
-            updateDataOffset()
-            postInvalidateOnAnimation()
+            scrollController.refreshAll()
         }
         return true
     }
 
-    override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+    override fun onFling(
+        e1: MotionEvent?,
+        e2: MotionEvent,
+        velocityX: Float,
+        velocityY: Float
+    ): Boolean {
         if (abs(velocityX) <= abs(velocityY) || columnWidthPx() <= 1f) return false
-        flingStarted = true
-        snapping = false
-        lastScrollDirection = if (velocityX >= 0f) 1 else -1
-        scroller.fling(
-            scrollPositionPx.roundToInt().coerceAtLeast(0), 0, velocityX.toInt(), 0,
-            0, Int.MAX_VALUE, 0, 0
+        scrollController.flingStarted = true
+        scrollController.snapping = false
+        scrollController.lastScrollDirection = if (velocityX >= 0f) 1 else -1
+        scrollController.scroller.fling(
+            scrollController.scrollPositionPx.roundToInt().coerceAtLeast(0),
+            0,
+            velocityX.toInt(),
+            0,
+            0,
+            Int.MAX_VALUE,
+            0,
+            0
         )
-        postInvalidateOnAnimation()
+        scrollController.requestAnimation()
         return true
     }
 
     override fun computeScroll() {
-        val active = scroller.computeScrollOffset()
+        // Only the controller's owner advances the one shared OverScroller.
+        if (scrollController.owner !== this) return
+        val active = scrollController.scroller.computeScrollOffset()
         if (active) {
-            val nextPosition = scroller.currX.toFloat().coerceAtLeast(0f)
-            if (nextPosition != scrollPositionPx) {
-                lastScrollDirection = if (nextPosition > scrollPositionPx) 1 else -1
+            val nextPosition = scrollController.scroller.currX.toFloat().coerceAtLeast(0f)
+            if (nextPosition != scrollController.scrollPositionPx) {
+                scrollController.lastScrollDirection =
+                    if (nextPosition > scrollController.scrollPositionPx) 1 else -1
             }
-            scrollPositionPx = nextPosition
-            updateDataOffset()
+            scrollController.scrollPositionPx = nextPosition
+            scrollController.refreshAll()
         }
-        if (!active || scroller.isFinished) {
-            if (flingStarted) {
-                flingStarted = false
+        if (!active || scrollController.scroller.isFinished) {
+            if (scrollController.flingStarted) {
+                scrollController.flingStarted = false
                 startSnapToColumn()
-            } else if (snapping) {
-                snapping = false
-                scrollPositionPx = snapTargetPositionPx
-                updateDataOffset()
-                postInvalidate()
+            } else if (scrollController.snapping) {
+                scrollController.snapping = false
+                scrollController.scrollPositionPx = scrollController.snapTargetPositionPx
+                scrollController.refreshAll()
             }
         } else {
-            postInvalidateOnAnimation()
+            scrollController.requestAnimation()
         }
     }
 
     fun resetDataOffset() = scrollToDataOffset(0)
+
+    /** Set the base whole-week position and reset the shared pixel remainder. */
     fun scrollToDataOffset(offset: Int) = scrollToDataPosition(offset, 0f)
 
-    /** Synchronize whole-column offset and fractional pixel remainder. */
+    /**
+     * Compatibility entry point. For a shared row, the supplied local offset is
+     * converted back to the strip's base offset before updating the one state.
+     */
     fun scrollToDataPosition(
         offset: Int,
         fractionalPixels: Float,
@@ -155,38 +232,26 @@ class AndroidDataView(
     ) {
         val data = view ?: return
         physicalDirection?.let {
-            if (it == -1 || it == 1) lastScrollDirection = it
+            if (it == -1 || it == 1) scrollController.lastScrollDirection = it
         }
-        val safeOffset = max(0, offset)
+        val safeOffset = max(0, offset - calendarSegmentIndex * calendarSegmentColumnCount)
         val width = columnWidthPx()
         if (width <= 1f) {
-            data.dataOffset = safeOffset
-            pendingDataPosition = safeOffset to fractionalPixels.coerceAtLeast(0f)
+            data.dataOffset = max(0, offset)
+            pendingDataPosition = offset to fractionalPixels.coerceAtLeast(0f)
             postInvalidate()
             return
         }
-        // Keep the raw 0..one-column pixel remainder during all movement.
-        // The 50% threshold is evaluated only by startSnapToColumn() after
-        // the drag/fling has ended; synchronized rows never make their own
-        // midpoint decision.
-        val remainder = fractionalPixels.coerceIn(0f, width - 0.001f)
-        pendingDataPosition = null
-        scroller.forceFinished(true)
-        flingStarted = false
-        snapping = false
-        scrollPositionPx = safeOffset * width + remainder
-        scroller.startScroll(scrollPositionPx.roundToInt(), 0, 0, 0, 0)
-        scroller.computeScrollOffset()
-        if (data.dataOffset != safeOffset) {
-            data.dataOffset = safeOffset
-            onDataOffsetChanged?.invoke(safeOffset)
-        }
-        onScrollPositionChanged?.invoke(safeOffset, remainder)
-        postInvalidate()
+        scrollController.stopMotion()
+        scrollController.baseDataOffset = safeOffset
+        scrollController.columnWidthPx = width
+        scrollController.scrollPositionPx = fractionalPixels.coerceIn(0f, width - 0.001f)
+        scrollController.refreshAll()
     }
 
     override fun onDraw(canvas: android.graphics.Canvas) {
-        view?.horizontalPixelOffset = (fractionalOffsetPx / resources.displayMetrics.density).toDouble()
+        val density = resources.displayMetrics.density
+        view?.horizontalPixelOffset = (fractionalOffsetPx / density).toDouble()
         super.onDraw(canvas)
         onDataDrawn?.invoke()
         val pending = pendingDataPosition ?: return
@@ -194,31 +259,30 @@ class AndroidDataView(
         scrollToDataPosition(pending.first, pending.second)
     }
 
+    internal fun applyControllerPosition() {
+        val data = view ?: return
+        val width = columnWidthPx()
+        if (width <= 1f) return
+        scrollController.columnWidthPx = width
+        val wholeColumns = floor(scrollController.scrollPositionPx / width).toInt().coerceAtLeast(0)
+        val newOffset = max(
+            0,
+            scrollController.baseDataOffset + calendarSegmentIndex * calendarSegmentColumnCount + wholeColumns
+        )
+        if (data.dataOffset != newOffset) {
+            data.dataOffset = newOffset
+            onDataOffsetChanged?.invoke(newOffset)
+        }
+        val remainder = scrollController.scrollPositionPx - wholeColumns * width
+        onScrollPositionChanged?.invoke(newOffset, remainder)
+    }
+
     private fun columnWidthPx(): Float {
         val data = view ?: return 0f
         return (data.dataColumnWidth * resources.displayMetrics.density.toDouble()).toFloat()
     }
 
-    private fun updateDataOffset() {
-        val data = view ?: return
-        val width = columnWidthPx()
-        if (width <= 1f) return
-        // Keep the content continuous while dragging/flinging: advance the data
-        // index only after a complete week column has passed. The nearest-column
-        // (50%) choice happens once, when the gesture settles.
-        val newOffset = floor(scrollPositionPx / width).toInt().coerceAtLeast(0)
-        val remainder = scrollPositionPx - newOffset * width
-        if (newOffset != data.dataOffset) {
-            data.dataOffset = newOffset
-            onDataOffsetChanged?.invoke(newOffset)
-        }
-        onScrollPositionChanged?.invoke(newOffset, remainder)
-    }
-
-    /**
-     * Select the visible week only after crossing half of its square width.
-     * At an exact tie, retain the most recent physical scroll direction.
-     */
+    /** Resolve the nearest whole week only after dragging/flinging has ended. */
     private fun nearestColumnIndex(positionPx: Float, width: Float): Int {
         if (width <= 1f) return 0
         val raw = positionPx / width
@@ -227,7 +291,7 @@ class AndroidDataView(
         val selected = when {
             fraction < 0.5f -> lower
             fraction > 0.5f -> lower + 1
-            lastScrollDirection >= 0 -> lower + 1
+            scrollController.lastScrollDirection >= 0 -> lower + 1
             else -> lower
         }
         return selected.coerceAtLeast(0)
@@ -236,19 +300,24 @@ class AndroidDataView(
     private fun startSnapToColumn() {
         val width = columnWidthPx()
         if (width <= 1f) return
-        val target = nearestColumnIndex(scrollPositionPx, width) * width
-        val delta = target.roundToInt() - scrollPositionPx.roundToInt()
+        val target = nearestColumnIndex(scrollController.scrollPositionPx, width) * width
+        val delta = target.roundToInt() - scrollController.scrollPositionPx.roundToInt()
         if (abs(delta) <= 1) {
-            snapping = false
-            scrollPositionPx = target
-            updateDataOffset()
-            postInvalidate()
+            scrollController.snapping = false
+            scrollController.scrollPositionPx = target
+            scrollController.refreshAll()
             return
         }
-        snapTargetPositionPx = target
-        snapping = true
-        scroller.startScroll(scrollPositionPx.roundToInt().coerceAtLeast(0), 0, delta, 0, 160)
-        postInvalidateOnAnimation()
+        scrollController.snapTargetPositionPx = target
+        scrollController.snapping = true
+        scrollController.scroller.startScroll(
+            scrollController.scrollPositionPx.roundToInt().coerceAtLeast(0),
+            0,
+            delta,
+            0,
+            160
+        )
+        scrollController.requestAnimation()
     }
 
     private fun handleClick(e: MotionEvent, isSingleTap: Boolean = false): Boolean {
