@@ -117,6 +117,26 @@ class AndroidDataView(
         updateDataOffset()
     }
 
+    /**
+     * Synchronizes the internal scroller with a chart offset changed by the
+     * paired calendar row. This keeps subsequent touch scrolling continuous.
+     */
+    fun scrollToDataOffset(offset: Int) {
+        val data = view ?: return
+        val safeOffset = max(0, offset)
+        val columnWidth = (data.dataColumnWidth * canvas.innerDensity).toInt().coerceAtLeast(1)
+        val targetX = safeOffset * columnWidth
+        scrollAnimator.cancel()
+        scroller.forceFinished(true)
+        scroller.startScroll(targetX, 0, 0, 0, 0)
+        scroller.computeScrollOffset()
+        if (data.dataOffset != safeOffset) {
+            data.dataOffset = safeOffset
+            onDataOffsetChanged?.invoke(safeOffset)
+            postInvalidate()
+        }
+    }
+
     private fun updateDataOffset() {
         view?.let { v ->
             var newDataOffset: Int =
