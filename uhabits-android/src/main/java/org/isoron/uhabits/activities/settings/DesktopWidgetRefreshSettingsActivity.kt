@@ -29,7 +29,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         val app = application as HabitsApplication
         AndroidThemeSwitcher(this, app.component.preferences).apply()
         super.onCreate(savedInstanceState)
-        title = "桌面组件刷新设置"
+        title = "组件刷新设置"
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -79,6 +79,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         }
         fun modeLabel(key: String, defaultFull: Boolean): String = when (RefreshSettings.mode(this, key, defaultFull)) {
             RefreshSettings.MODE_RESET -> "重置刷新"
+            RefreshSettings.MODE_FAULT -> "故障刷新"
             RefreshSettings.MODE_FULL -> "完整刷新"
             else -> "简易刷新"
         }
@@ -131,8 +132,8 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
                 .show()
         }
 
-        root.addView(heading("刷新方式"))
-        root.addView(note("四种场景分别设置。简易刷新尽量只更新组合组件数据；完整刷新重新建立组合组件视图和数据连接；重置刷新仅用于手动故障恢复，会逐类重新提交全部组件，并保留现有组件实例。"))
+        root.addView(heading("自动刷新方式"))
+        root.addView(note("这里仅设置日常、安装新版和手机重启后的自动刷新方式及延迟。手动刷新模式请直接到「桌面组件维护 → 组件刷新」中选择。"))
         row("日常自动刷新", "APP日常更新习惯数据时使用", modeLabel(RefreshSettings.KEY_DAILY_MODE, false)) {
             chooseMode("日常自动刷新方式", RefreshSettings.KEY_DAILY_MODE, false)
         }
@@ -141,9 +142,6 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         }
         row("手机重启后恢复", "手机开机后，等待设定时间再恢复桌面组件", modeLabel(RefreshSettings.KEY_BOOT_MODE, true)) {
             chooseMode("手机重启后的刷新方式", RefreshSettings.KEY_BOOT_MODE, true)
-        }
-        row("手动修复刷新", "在「桌面组件维护」中点击刷新时使用；重置刷新较慢，专用于组件加载异常", modeLabel(RefreshSettings.KEY_MANUAL_MODE, true)) {
-            chooseMode("手动修复刷新方式", RefreshSettings.KEY_MANUAL_MODE, true, allowReset = true)
         }
 
         root.addView(heading("自动恢复延迟"))
