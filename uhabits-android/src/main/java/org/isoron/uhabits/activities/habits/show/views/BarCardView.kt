@@ -37,29 +37,61 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
     private var lastAppliedNumericalSpinnerPosition: Int? = null
     private var lastAppliedBoolSpinnerPosition: Int? = null
     private var binding = ShowHabitBarBinding.inflate(LayoutInflater.from(context), this)
+    private var chart: BarChart? = null
+    private var lastState: BarCardState? = null
 
     fun setState(state: BarCardState) {
-        val androidColor = state.theme.color(state.color).toInt()
-        binding.chart.view = BarChart(state.theme, JavaLocalDateFormatter(Locale.getDefault())).apply {
-            series = mutableListOf(state.entries.map { it.value / 1000.0 })
-            colors = mutableListOf(theme.color(state.color))
-            axis = state.entries.map { it.date }
-        }
-        binding.chart.resetDataOffset()
-        binding.chart.postInvalidate()
+        val previous = lastState
+        if (previous == state) return
 
-        binding.title.setTextColor(androidColor)
-        applySectionTitleStyle(binding.title, androidColor)
-        if (state.isNumerical) {
-            binding.boolSpinner.visibility = GONE
-        } else {
-            binding.numericalSpinner.visibility = GONE
+        val androidColor = state.theme.color(state.color).toInt()
+        val currentChart = chart ?: BarChart(
+            state.theme,
+            JavaLocalDateFormatter(Locale.getDefault())
+        ).also {
+            chart = it
+            binding.chart.view = it
+        }
+
+        if (previous == null || previous.theme != state.theme) {
+            currentChart.theme = state.theme
+        }
+        if (previous == null || previous.entries != state.entries ||
+            previous.bucketSize != state.bucketSize || previous.isNumerical != state.isNumerical
+        ) {
+            currentChart.series = mutableListOf(state.entries.map { it.value / 1000.0 })
+            currentChart.axis = state.entries.map { it.date }
+        }
+        if (previous == null || previous.color != state.color || previous.theme != state.theme) {
+            currentChart.colors = mutableListOf(state.theme.color(state.color))
+            binding.title.setTextColor(androidColor)
+            applySectionTitleStyle(binding.title, androidColor)
+        }
+        // Reuse the same chart instance and keep its current horizontal offset.
+        if (previous == null || previous.entries != state.entries ||
+            previous.color != state.color || previous.theme != state.theme
+        ) {
+            binding.chart.postInvalidate()
+        }
+
+        val boolVisibility = if (state.isNumerical) GONE else VISIBLE
+        val numericalVisibility = if (state.isNumerical) VISIBLE else GONE
+        if (binding.boolSpinner.visibility != boolVisibility) {
+            binding.boolSpinner.visibility = boolVisibility
+        }
+        if (binding.numericalSpinner.visibility != numericalVisibility) {
+            binding.numericalSpinner.visibility = numericalVisibility
         }
 
         lastAppliedNumericalSpinnerPosition = state.numericalSpinnerPosition
         lastAppliedBoolSpinnerPosition = state.boolSpinnerPosition
-        binding.numericalSpinner.setSelection(state.numericalSpinnerPosition)
-        binding.boolSpinner.setSelection(state.boolSpinnerPosition)
+        if (binding.numericalSpinner.selectedItemPosition != state.numericalSpinnerPosition) {
+            binding.numericalSpinner.setSelection(state.numericalSpinnerPosition)
+        }
+        if (binding.boolSpinner.selectedItemPosition != state.boolSpinnerPosition) {
+            binding.boolSpinner.setSelection(state.boolSpinnerPosition)
+        }
+        lastState = state
     }
 
     fun setListener(presenter: BarCardPresenter) {
