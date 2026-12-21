@@ -88,6 +88,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.habitNavigationScroller.setOnScrollChangeListener { _, scrollX, _, _, _ ->
             navigationPreferences.edit().putInt(KEY_SCROLL_X, scrollX).apply()
             if (!isRenderingNavigation) {
+                // Manual movement returns the indicator to the fixed center position.
+                binding.detailCenterArrow.translationX = 0f
                 val centeredIndex = findNavigationItemAtCenter()
                 if (centeredIndex in navigationHabits.indices) {
                     navigationCenterIndex = centeredIndex
@@ -237,6 +239,13 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         else binding.habitNavigationScroller.scrollTo(targetX, 0)
     }
 
+    private fun pointNavigationArrowTo(index: Int) {
+        val child = binding.habitNavigationRow.getChildAt(index + 1) ?: return
+        val offset = child.left + child.width / 2 -
+            binding.habitNavigationScroller.scrollX - navigationViewportWidth() / 2
+        binding.detailCenterArrow.translationX = offset.toFloat()
+    }
+
     private fun findNavigationItemAtCenter(): Int {
         val row = binding.habitNavigationRow
         if (navigationHabits.isEmpty()) return 0
@@ -297,14 +306,20 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     navigationCenterIndex = index
                     navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
                     updateNavigationSelection()
-                    // Selecting a label brings it under the fixed center arrow.
-                    // Suppress intermediate center callbacks during this deliberate glide.
-                    if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
-                        navigationSuppressAutoSwitch = true
-                        navigationHandler.removeCallbacks(navigationResumeAutoSwitch)
-                        navigationHandler.postDelayed(navigationResumeAutoSwitch, 450L)
+                    // The optional click-centering behavior is independent from
+                    // swipe-to-switch. When disabled, move only the arrow indicator.
+                    if (navigationPreferences.getBoolean(KEY_CLICK_AUTO_CENTER, true)) {
+                        binding.detailCenterArrow.translationX = 0f
+                        // Suppress intermediate center callbacks during this deliberate glide.
+                        if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
+                            navigationSuppressAutoSwitch = true
+                            navigationHandler.removeCallbacks(navigationResumeAutoSwitch)
+                            navigationHandler.postDelayed(navigationResumeAutoSwitch, 450L)
+                        }
+                        scrollNavigationTo(index, smooth = true)
+                    } else {
+                        pointNavigationArrowTo(index)
                     }
-                    scrollNavigationTo(index, smooth = true)
                     navigationOnSelect(habit)
                 }
             }
@@ -467,6 +482,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     companion object {
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
+        private const val KEY_CLICK_AUTO_CENTER = "click_auto_center"
         private const val KEY_SCROLL_X = "navigation_scroll_x"
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
