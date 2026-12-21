@@ -136,6 +136,21 @@
 
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/expandCalendar"
+            android:layout_width="28dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="↓"
+            android:textColor="?attr/contrast60"
+            android:textSize="18sp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="展开连续日历" />
+
     </LinearLayout>
 
     <FrameLayout
@@ -162,19 +177,6 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <TextView
-            android:id="@+id/navigationCenterArrow"
-            android:layout_width="wrap_content"
-            android:layout_height="16dp"
-            android:layout_gravity="top|center_horizontal"
-            android:gravity="center"
-            android:text="↓"
-            android:textColor="?attr/contrast60"
-            android:textSize="17sp"
-            android:includeFontPadding="false"
-            android:clickable="false"
-            android:focusable="false"
-            android:elevation="4dp" />
     </FrameLayout>
 
     <TextView
@@ -183,8 +185,8 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:layout_marginTop="0dp"
-        android:layout_marginBottom="8dp"
-        android:textSize="14sp"
+        android:layout_marginBottom="2dp"
+        android:textSize="28sp"
         android:visibility="gone"
         android:maxLines="1"
         android:ellipsize="end" />
