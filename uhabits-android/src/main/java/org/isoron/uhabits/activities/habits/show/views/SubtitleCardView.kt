@@ -72,7 +72,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private var touchDownX = 0f
     private var touchDownY = 0f
     private var touchMoved = false
-    private var onCalendarExpand: (() -> Unit)? = null
 
     init {
         val fontAwesome = InterfaceUtils.getFontAwesome(context)
@@ -81,7 +80,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.reminderIcon.typeface = fontAwesome
         binding.categoryIcon.typeface = fontAwesome
         binding.detailSettings.setOnClickListener { context.startActivity(Intent(context, org.isoron.uhabits.activities.settings.DetailPageSettingsActivity::class.java)) }
-        binding.expandCalendar.setOnClickListener { onCalendarExpand?.invoke() }
         binding.habitNavigationScroller.setOnTouchListener { target, event ->
             handleNavigationTouch(target, event)
         }
@@ -376,14 +374,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
-
-    fun setCalendarExpandListener(listener: () -> Unit) {
-        onCalendarExpand = listener
-    }
-
-    fun setCalendarExpanded(expanded: Boolean) {
-        binding.expandCalendar.text = if (expanded) "↑" else "↓"
-    }
 
     fun setProjectTitle(title: String, projectColor: Int) {
         if (binding.projectTitle.text.toString() != title) {
