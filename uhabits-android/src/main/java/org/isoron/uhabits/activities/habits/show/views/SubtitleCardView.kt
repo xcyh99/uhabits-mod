@@ -20,7 +20,6 @@ package org.isoron.uhabits.activities.habits.show.views
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -36,7 +35,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.HabitsApplication
-import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.utils.ColorUtils
 import kotlin.math.abs
 import kotlin.math.roundToInt
