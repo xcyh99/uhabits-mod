@@ -21,6 +21,7 @@ package org.isoron.uhabits.activities.habits.show.views
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -122,11 +123,14 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             val selected = index + 1 == visibleRowCount
             selector.setTextColor(if (selected) projectColor else Color.WHITE)
             selector.background = if (selected) {
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.TRANSPARENT)
-                    setStroke(dp(1), projectColor)
-                }
+                InsetDrawable(
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.TRANSPARENT)
+                        setStroke(dp(1), projectColor)
+                    },
+                    dp(2)
+                )
             } else null
             selector.contentDescription = if (selected) "${index + 1}行日历，已选中" else "${index + 1}行日历"
         }
@@ -242,7 +246,9 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
-            val size = dp(28)
+            // Keep the visible selection ring at 28dp, but enlarge the actual
+            // touch target to 32dp so edge numbers are easier to tap.
+            val size = dp(32)
             val params = LinearLayout.LayoutParams(size, size).apply {
                 marginStart = dp(3)
             }
