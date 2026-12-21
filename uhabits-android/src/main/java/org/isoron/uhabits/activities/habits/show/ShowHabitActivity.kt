@@ -80,6 +80,8 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
     private val scope = CoroutineScope(Dispatchers.Main)
     private lateinit var presenter: ShowHabitPresenter
+    private lateinit var menuPresenter: ShowHabitMenuPresenter
+    private var refreshGeneration = 0
     private val screen = Screen()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,7 +107,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
         view = ShowHabitView(this)
 
-        val menuPresenter = ShowHabitMenuPresenter(
+        menuPresenter = ShowHabitMenuPresenter(
             commandRunner = commandRunner,
             habit = habit,
             habitList = habitList,
@@ -223,14 +225,16 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         }
 
         override fun refresh() {
+            val requestedHabit = habit
+            val generation = ++refreshGeneration
             scope.launch {
-                view.setState(
-                    ShowHabitPresenter.buildState(
-                        habit = habit,
-                        preferences = preferences,
-                        theme = themeSwitcher.currentTheme
-                    )
+                val state = ShowHabitPresenter.buildState(
+                    habit = requestedHabit,
+                    preferences = preferences,
+                    theme = themeSwitcher.currentTheme
                 )
+                if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
+                view.setState(state)
                 // Ask the same presenter used by the main habit table for its
                 // final row sequence. Navigation consumes only those resulting IDs;
                 // it does not implement its own sort or category ordering.
@@ -253,22 +257,45 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                     checkmarkCount = 1,
                     theme = themeSwitcher.currentTheme!!
                 )
+                if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
                 val orderedVisibleHabits = tableState.items.mapNotNull { habitList.getById(it.id) }
-                view.setHabitNavigation(orderedVisibleHabits, habit.id!!) { selected ->
-                    if (selected.id != habit.id) {
-                        startActivity(
-                            IntentFactory().startShowHabitActivity(
-                                this@ShowHabitActivity,
-                                selected.id!!
-                            )
-                        )
-                        // Remove both enter and exit transitions when changing habits.
-                        overridePendingTransition(0, 0)
-                        finish()
-                        overridePendingTransition(0, 0)
-                    }
+                val currentHabitId = requestedHabit.id!!
+                view.setHabitNavigation(orderedVisibleHabits, currentHabitId) { selected ->
+                    if (selected.id != habit.id) switchHabitInPlace(selected)
                 }
             }
+        }
+
+        private fun switchHabitInPlace(selected: Habit) {
+            // Keep the existing Activity and view tree alive. Recreate only the
+            // habit-bound presenters; fixed controls and card views stay attached.
+            habit = selected
+            habit.recompute()
+
+            presenter = ShowHabitPresenter(
+                commandRunner = commandRunner,
+                habit = selected,
+                habitList = habitList,
+                preferences = preferences,
+                screen = screen
+            )
+            view.setListener(presenter)
+
+            menuPresenter = ShowHabitMenuPresenter(
+                commandRunner = commandRunner,
+                habit = selected,
+                habitList = habitList,
+                screen = screen,
+                system = HabitsDirFinder(AndroidDirFinder(this@ShowHabitActivity)),
+                taskRunner = (application as HabitsApplication).component.taskRunner
+            )
+            menu = ShowHabitMenu(
+                activity = this@ShowHabitActivity,
+                presenter = menuPresenter,
+                preferences = preferences
+            )
+            invalidateOptionsMenu()
+            refresh()
         }
 
         override fun showHistoryEditorDialog(listener: OnDateClickedListener) {
