@@ -34,6 +34,7 @@ import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryNote
 import org.isoron.uhabits.databinding.ShowHabitNotesBinding
 
 class NotesCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+    private var lastState: NotesCardState? = null
     private var onDescriptionClickListener: (() -> Unit)? = null
     private var onHistoryNoteClickListener: ((HistoryNote) -> Unit)? = null
 
@@ -50,24 +51,47 @@ class NotesCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
 
     private val binding = ShowHabitNotesBinding.inflate(LayoutInflater.from(context), this)
     fun setState(state: NotesCardState) {
+        val previous = lastState
+        if (previous == state) return
+
         val hasDescription = state.description.isNotBlank()
         val hasHistoryNotes = state.historyNotes.isNotEmpty()
-        visibility = if (hasDescription || hasHistoryNotes) VISIBLE else GONE
+        val nextVisibility = if (hasDescription || hasHistoryNotes) VISIBLE else GONE
+        if (visibility != nextVisibility) visibility = nextVisibility
 
-        binding.descriptionTitle.visibility = if (hasDescription) VISIBLE else GONE
+        val nextDescriptionVisibility = if (hasDescription) VISIBLE else GONE
+        if (binding.descriptionTitle.visibility != nextDescriptionVisibility) {
+            binding.descriptionTitle.visibility = nextDescriptionVisibility
+        }
+        if (binding.habitNotes.visibility != nextDescriptionVisibility) {
+            binding.habitNotes.visibility = nextDescriptionVisibility
+        }
+        if (previous == null || previous.description != state.description) {
+            if (binding.habitNotes.text.toString() != state.description) {
+                binding.habitNotes.text = state.description
+            }
+        }
+
         val titleColor = state.theme.color(state.color).toInt()
-        binding.descriptionTitle.setTextColor(titleColor)
-        applySectionTitleStyle(binding.descriptionTitle, titleColor)
-        binding.habitNotes.visibility = if (hasDescription) VISIBLE else GONE
-        binding.habitNotes.text = state.description
-        binding.historyNotesTitle.visibility =
-            if (hasHistoryNotes) VISIBLE else GONE
-        binding.historyNotesTitle.text = context.getString(R.string.history_notes)
-        binding.historyNotesTitle.setTextColor(titleColor)
-        applySectionTitleStyle(binding.historyNotesTitle, titleColor)
-        binding.historyNotesList.removeAllViews()
-        binding.historyNotesScroll.visibility =
-            if (hasHistoryNotes) VISIBLE else GONE
+        if (previous == null || previous.color != state.color || previous.theme != state.theme) {
+            binding.descriptionTitle.setTextColor(titleColor)
+            applySectionTitleStyle(binding.descriptionTitle, titleColor)
+            binding.historyNotesTitle.setTextColor(titleColor)
+            applySectionTitleStyle(binding.historyNotesTitle, titleColor)
+        }
+
+        val historyTitleVisibility = if (hasHistoryNotes) VISIBLE else GONE
+        if (binding.historyNotesTitle.visibility != historyTitleVisibility) {
+            binding.historyNotesTitle.visibility = historyTitleVisibility
+        }
+        if (binding.historyNotesTitle.text.toString() != context.getString(R.string.history_notes)) {
+            binding.historyNotesTitle.text = context.getString(R.string.history_notes)
+        }
+
+        val historyScrollVisibility = if (hasHistoryNotes) VISIBLE else GONE
+        if (binding.historyNotesScroll.visibility != historyScrollVisibility) {
+            binding.historyNotesScroll.visibility = historyScrollVisibility
+        }
         binding.historyNotesScroll.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
@@ -78,43 +102,54 @@ class NotesCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
             false
         }
 
-        state.historyNotes.forEach { note ->
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                isClickable = true
-                isFocusable = true
-                setPadding(0, dp(1), 0, dp(1))
-                setOnClickListener {
-                    onHistoryNoteClickListener?.invoke(note)
+        if (previous == null || previous.historyNotes != state.historyNotes) {
+            binding.historyNotesList.removeAllViews()
+            state.historyNotes.forEach { note ->
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(0, dp(1), 0, dp(1))
+                    setOnClickListener {
+                        onHistoryNoteClickListener?.invoke(note)
+                    }
                 }
+                val dateView = TextView(context).apply {
+                    text = formatHistoryDate(note.date)
+                    textSize = 11f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(binding.habitNotes.currentTextColor)
+                    maxLines = 1
+                }
+                val noteView = TextView(context).apply {
+                    text = note.text
+                    textSize = 12f
+                    setTextColor(binding.habitNotes.currentTextColor)
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.START
+                    setPadding(dp(6), 0, 0, 0)
+                }
+                row.addView(dateView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                row.addView(noteView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                binding.historyNotesList.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, dp(18)))
             }
-            val dateView = TextView(context).apply {
-                text = formatHistoryDate(note.date)
-                textSize = 11f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(binding.habitNotes.currentTextColor)
-                maxLines = 1
-            }
-            val noteView = TextView(context).apply {
-                text = note.text
-                textSize = 12f
-                setTextColor(binding.habitNotes.currentTextColor)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                gravity = Gravity.START
-                setPadding(dp(6), 0, 0, 0)
-            }
-            row.addView(dateView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-            row.addView(noteView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            binding.historyNotesList.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, dp(18)))
         }
-        // Fit the content when short; cap the viewport at 90dp and scroll beyond it.
-        binding.historyNotesScroll.layoutParams = binding.historyNotesScroll.layoutParams.apply {
-            height = minOf(state.historyNotes.size * dp(18), dp(90))
+        val nextHeight = minOf(state.historyNotes.size * dp(18), dp(90))
+        if (binding.historyNotesScroll.layoutParams.height != nextHeight) {
+            binding.historyNotesScroll.layoutParams = binding.historyNotesScroll.layoutParams.apply {
+                height = nextHeight
+            }
         }
-        requestLayout()
-        invalidate()
+        if (previous == null || previous.historyNotes != state.historyNotes ||
+            previous.description != state.description ||
+            previous.color != state.color || previous.theme != state.theme
+        ) {
+            requestLayout()
+            invalidate()
+        }
+        lastState = state
     }
 
     private fun formatHistoryDate(date: String): String =
