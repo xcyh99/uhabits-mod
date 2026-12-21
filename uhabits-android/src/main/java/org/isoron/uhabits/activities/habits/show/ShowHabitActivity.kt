@@ -243,7 +243,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                                 selected.id!!
                             )
                         )
+                        // Remove both enter and exit transitions when changing habits.
+                        overridePendingTransition(0, 0)
                         finish()
+                        overridePendingTransition(0, 0)
                     }
                 }
             }
