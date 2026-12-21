@@ -19,12 +19,11 @@
 
 package org.isoron.platform.gui
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.MotionEvent
-import android.widget.Scroller
+import android.widget.OverScroller
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -36,20 +35,22 @@ class AndroidDataView(
     attrs: AttributeSet? = null
 ) : AndroidView<DataView>(context, attrs),
     GestureDetector.OnGestureListener,
-    ValueAnimator.AnimatorUpdateListener {
+    {
 
     private val detector = GestureDetector(context, this)
-    private val scroller = Scroller(context, null, true)
+    private val scroller = OverScroller(context)
     var onDataOffsetChanged: ((Int) -> Unit)? = null
     var onDataDrawn: (() -> Unit)? = null
     private var pendingDataOffset: Int? = null
 
-    private val scrollAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-        addUpdateListener(this@AndroidDataView)
-    }
 
     override fun onTouchEvent(event: MotionEvent) = detector.onTouchEvent(event)
-    override fun onDown(e: MotionEvent) = true
+    override fun onDown(e: MotionEvent): Boolean {
+        // Match HorizontalScrollView: a new touch interrupts the previous fling
+        // at its current position instead of letting the old animation fight the finger.
+        scroller.forceFinished(true)
+        return true
+    }
     override fun onShowPress(e: MotionEvent) = Unit
 
     override fun onSingleTapUp(e: MotionEvent): Boolean {
@@ -88,33 +89,33 @@ class AndroidDataView(
         velocityX: Float,
         velocityY: Float
     ): Boolean {
+        if (abs(velocityX) <= abs(velocityY)) return false
+        // Use the platform OverScroller's native fling curve and full gesture
+        // velocity, like the HorizontalScrollView used by the title navigation.
         scroller.fling(
             scroller.currX,
-            scroller.currY,
-            velocityX.toInt() / 2,
+            0,
+            velocityX.toInt(),
             0,
             0,
             Integer.MAX_VALUE,
             0,
             0
         )
-        invalidate()
-        scrollAnimator.duration = scroller.duration.toLong()
-        scrollAnimator.start()
-        return false
+        postInvalidateOnAnimation()
+        return true
     }
 
-    override fun onAnimationUpdate(animation: ValueAnimator) {
-        if (!scroller.isFinished) {
-            scroller.computeScrollOffset()
+    override fun computeScroll() {
+        if (scroller.computeScrollOffset()) {
             updateDataOffset()
-        } else {
-            scrollAnimator.cancel()
+            if (!scroller.isFinished) postInvalidateOnAnimation()
         }
     }
 
     fun resetDataOffset() {
-        scroller.finalX = 0
+        scroller.forceFinished(true)
+        scroller.startScroll(scroller.currX, 0, -scroller.currX, 0, 0)
         scroller.computeScrollOffset()
         updateDataOffset()
     }
@@ -136,7 +137,6 @@ class AndroidDataView(
         }
         val columnWidth = (data.dataColumnWidth * canvas.innerDensity).toInt().coerceAtLeast(1)
         val targetX = safeOffset * columnWidth
-        scrollAnimator.cancel()
         scroller.forceFinished(true)
         scroller.startScroll(targetX, 0, 0, 0, 0)
         scroller.computeScrollOffset()
