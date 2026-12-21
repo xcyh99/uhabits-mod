@@ -154,8 +154,8 @@ class AndroidDataView(
         physicalDirection: Int? = null
     ) {
         val data = view ?: return
-        if (physicalDirection == -1 || physicalDirection == 1) {
-            lastScrollDirection = physicalDirection
+        physicalDirection?.let {
+            if (it == -1 || it == 1) lastScrollDirection = it
         }
         val safeOffset = max(0, offset)
         val width = columnWidthPx()
