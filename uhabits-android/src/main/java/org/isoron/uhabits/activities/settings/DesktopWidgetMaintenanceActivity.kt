@@ -158,12 +158,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
     }
 
     private fun refreshAllWidgets() {
-        when (DesktopWidgetDesktopWidgetRefreshSettings.mode(this, DesktopWidgetDesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)) {
-            DesktopWidgetDesktopWidgetRefreshSettings.MODE_FAULT -> {
+        when (DesktopWidgetRefreshSettings.mode(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)) {
+            DesktopWidgetRefreshSettings.MODE_FAULT -> {
                 faultRefreshWidgets()
                 return
             }
-            DesktopWidgetDesktopWidgetRefreshSettings.MODE_RESET -> {
+            DesktopWidgetRefreshSettings.MODE_RESET -> {
                 resetAllWidgets()
                 return
             }
@@ -173,8 +173,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         ComboWidgetTrace.log(this, "MANUAL_REFRESH start")
         val counts = mutableListOf<String>()
         runCatching {
-            val fullRefresh = DesktopWidgetDesktopWidgetRefreshSettings.isFullRefresh(
-                this, DesktopWidgetDesktopWidgetRefreshSettings.KEY_MANUAL_MODE, defaultFull = true
+            val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
+                this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, defaultFull = true
             )
             app.component.widgetUpdater.updateWidgetsWithRefreshMode(
                 null, "manual_desktop_refresh", fullRefresh
