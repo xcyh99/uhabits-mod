@@ -111,17 +111,24 @@ class AndroidDataView(
         val changed = scrollController !== controller ||
             calendarSegmentIndex != safeIndex ||
             calendarSegmentColumnCount != safeColumnCount
-        if (!changed) return
-        if (scrollController !== controller) {
-            scrollController.detach(this)
-            scrollController = controller
-            scrollController.attach(this)
+        if (changed) {
+            if (scrollController !== controller) {
+                scrollController.detach(this)
+                scrollController = controller
+                scrollController.attach(this)
+            }
+            calendarSegmentIndex = safeIndex
+            calendarSegmentColumnCount = safeColumnCount
+            if (safeIndex == 0) scrollController.owner = this
         }
-        calendarSegmentIndex = safeIndex
-        calendarSegmentColumnCount = safeColumnCount
-        if (safeIndex == 0) scrollController.owner = this
-        applyControllerPosition()
-        postInvalidateOnAnimation()
+
+        // Re-apply the row's own segment offset even when the controller
+        // binding itself has not changed. Initial layout/state updates can
+        // reset a chart's dataOffset after the first binding; without this
+        // idempotent check, every row can temporarily render segment zero
+        // until a later user interaction causes another redraw.
+        if (applyControllerPosition()) postInvalidateOnAnimation()
+        else if (changed) postInvalidateOnAnimation()
     }
 
     /** Direction of the one shared physical scroll, used for exact 50% ties. */
@@ -267,22 +274,24 @@ class AndroidDataView(
         scrollToDataPosition(pending.first, pending.second)
     }
 
-    internal fun applyControllerPosition() {
-        val data = view ?: return
+    internal fun applyControllerPosition(): Boolean {
+        val data = view ?: return false
         val width = columnWidthPx()
-        if (width <= 1f) return
+        if (width <= 1f) return false
         scrollController.columnWidthPx = width
         val wholeColumns = floor(scrollController.scrollPositionPx / width).toInt().coerceAtLeast(0)
         val newOffset = max(
             0,
             scrollController.baseDataOffset + calendarSegmentIndex * calendarSegmentColumnCount + wholeColumns
         )
-        if (data.dataOffset != newOffset) {
+        val corrected = data.dataOffset != newOffset
+        if (corrected) {
             data.dataOffset = newOffset
             onDataOffsetChanged?.invoke(newOffset)
         }
         val remainder = scrollController.scrollPositionPx - wholeColumns * width
         onScrollPositionChanged?.invoke(newOffset, remainder)
+        return corrected
     }
 
     private fun columnWidthPx(): Float {
