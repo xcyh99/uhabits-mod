@@ -33,7 +33,11 @@
         android:textSize="@dimen/regularTextSize"
         tools:text="Have you worked out today?" />
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/infoRowFrame"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <LinearLayout
         android:id="@+id/infoRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -136,7 +140,19 @@
 
         </LinearLayout>
 
-    </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/detailCenterArrow"
+            android:layout_width="wrap_content"
+            android:layout_height="14dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="▼"
+            android:textColor="?attr/contrast60"
+            android:textSize="11sp" />
+    </FrameLayout>
 
     <FrameLayout
         android:id="@+id/habitNavigationContainer"
