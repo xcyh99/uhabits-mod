@@ -28,6 +28,7 @@ import android.view.View
 import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.isoron.platform.gui.CalendarScrollController
 import org.isoron.platform.gui.toInt
 import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
@@ -35,7 +36,6 @@ import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardState
 import org.isoron.uhabits.core.ui.views.HistoryChart
 import org.isoron.uhabits.databinding.ShowHabitHistoryBinding
 import java.util.Locale
-import kotlin.math.abs
 
 class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
@@ -48,22 +48,21 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             binding.seventhChart, binding.eighthChart
         )
     }
+    private val calendarScrollController = CalendarScrollController(context)
     private val rowSelectors = mutableListOf<TextView>()
     private val calendars = arrayOfNulls<HistoryChart>(8)
     private var maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
     private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 3).coerceIn(1, maxRowCount)
-    private var syncingOffsets = false
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
     private var projectColor: Int = Color.GREEN
     private var onWeekdayLabelClick: ((Int) -> Unit)? = null
 
     init {
-        calendarViews.forEachIndexed { index, view ->
-            view.onScrollPositionChanged = { _, fractionalPixels ->
-                if (!syncingOffsets) syncCalendarRows(index, fractionalPixels)
-            }
-            view.onDataDrawn = { syncCalendarRows(index, view.fractionalOffsetPx) }
+        calendarViews.forEach { view ->
+            // All rows are viewports onto one shared pixel-positioned calendar strip.
+            // The first measured row supplies the common number of week columns.
+            view.onDataDrawn = { configureSharedCalendarRows() }
         }
         rebuildRowSelectors()
         setVisibleRowCount(visibleRowCount, persist = false)
@@ -90,7 +89,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
         updateRowSelectorStyles()
         post {
-            syncCalendarRows(0)
+            configureSharedCalendarRows()
             val parentScroll = scrollView ?: findScrollView() ?: return@post
             if (oldVisibleCalendarRow != null && oldVisibleCalendarRow >= visibleRowCount) {
                 val targetRow = (visibleRowCount - 1).coerceAtLeast(0)
@@ -140,8 +139,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     /** Return every visible calendar block to the current date. */
     fun returnToToday() {
         if (calendars[0] == null) return
+        // Reset the one shared strip position; every row updates from this state.
         calendarViews[0].scrollToDataOffset(0)
-        syncCalendarRows(0)
         calendarViews.forEachIndexed { index, view ->
             if (index < visibleRowCount) view.postInvalidate()
         }
@@ -166,35 +165,19 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     /**
-     * Treat the stacked calendar blocks as wrapped segments of one continuous strip.
-     * Every row receives the same in-column pixel remainder; only its data segment
-     * index differs. Do not perform a separate 50% decision for individual rows.
+     * Bind every visible row to one shared pixel scroll state. Rows keep their
+     * original layout and drawing surface, but no longer own independent fling,
+     * drag, or snap positions.
      */
-    private fun syncCalendarRows(sourceIndex: Int, fractionalPixels: Float? = null) {
-        val source = calendars.getOrNull(sourceIndex) ?: return
-        val sourceView = calendarViews[sourceIndex]
-        val visibleColumns = source.visibleColumnCount
-        if (visibleColumns <= 0) return
-
-        // All visible rows are wrapped segments of one continuous calendar
-        // strip. The active row supplies one shared pixel remainder and one
-        // physical direction; rows differ only by their whole-segment index.
-        val remainder = fractionalPixels ?: sourceView.fractionalOffsetPx
-        val direction = sourceView.physicalScrollDirection
-        val baseOffset = (source.dataOffset - sourceIndex * visibleColumns).coerceAtLeast(0)
-        syncingOffsets = true
-        try {
-            for (index in 0 until visibleRowCount) {
-                val chart = calendars[index] ?: continue
-                val targetOffset = baseOffset + index * visibleColumns
-                val targetView = calendarViews[index]
-                if (chart.dataOffset != targetOffset ||
-                    abs(targetView.fractionalOffsetPx - remainder) > 0.5f) {
-                    targetView.scrollToDataPosition(targetOffset, remainder, direction)
-                }
-            }
-        } finally {
-            syncingOffsets = false
+    private fun configureSharedCalendarRows() {
+        val columns = calendars[0]?.visibleColumnCount ?: 0
+        if (columns <= 0) return
+        calendarViews.forEachIndexed { index, view ->
+            view.useSharedCalendarScrollController(
+                calendarScrollController,
+                index,
+                columns
+            )
         }
     }
 
