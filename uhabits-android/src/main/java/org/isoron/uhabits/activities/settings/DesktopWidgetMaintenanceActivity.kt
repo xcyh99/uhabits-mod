@@ -242,10 +242,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                         action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
                         putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
                     })
-                    sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
-                        .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
                 }
-                ComboWidgetTrace.log(this, "RESET_REFRESH 天气组件 ids=" + ids.contentToString() + " cached_update_and_fetch_submitted")
+                ComboWidgetTrace.log(this, "RESET_REFRESH 天气组件 ids=" + ids.contentToString() + " standard_update_submitted")
                 ids.size
             }
         )
