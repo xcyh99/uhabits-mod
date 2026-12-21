@@ -298,10 +298,11 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             refresh()
         }
 
-        override fun showHistoryEditorDialog(listener: OnDateClickedListener) {
+        override fun showHistoryEditorDialog(listener: OnDateClickedListener, dataOffset: Int) {
             val dialog = HistoryEditorDialog()
             dialog.arguments = Bundle().apply {
                 putLong("habit", habit.id!!)
+                putInt("dataOffset", dataOffset)
             }
             dialog.setOnDateClickedListener(listener)
             dialog.show(supportFragmentManager, "historyEditor")
