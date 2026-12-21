@@ -50,7 +50,6 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             listOf(binding.rowCount1c, binding.rowCount2c, binding.rowCount3c)
         )
     }
-    private val rowSelectors by lazy { rowSelectorGroups.flatten() }
     private val editRows by lazy {
         listOf(binding.firstEditRow, binding.expandedEditRow, binding.thirdEditRow)
     }
@@ -77,7 +76,6 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     private fun setVisibleRowCount(count: Int, persist: Boolean = true) {
-        val oldCount = visibleRowCount
         val scrollView = findScrollView()
         val oldScrollY = scrollView?.scrollY ?: 0
         val cardRect = Rect(0, 0, width, height)
