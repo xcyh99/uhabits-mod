@@ -42,18 +42,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private val calendarViews by lazy {
         listOf(binding.chart, binding.expandedChart, binding.thirdChart)
     }
-    private val rowSelectorGroups by lazy {
-        listOf(
-            listOf(binding.rowCount1a, binding.rowCount2a, binding.rowCount3a),
-            listOf(binding.rowCount1b, binding.rowCount2b, binding.rowCount3b),
-            listOf(binding.rowCount1c, binding.rowCount2c, binding.rowCount3c)
-        )
-    }
-    private val editRows by lazy {
-        listOf(binding.firstEditRow, binding.expandedEditRow, binding.thirdEditRow)
-    }
-    private val calendars = arrayOfNulls<HistoryChart>(3)
-    private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 1).coerceIn(1, 3)
+    private val rowSelectors = mutableListOf<TextView>()
+    private val calendars = arrayOfNulls<HistoryChart>(8)
+    private var maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+    private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 3).coerceIn(1, maxRowCount)
     private var syncingOffsets = false
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
@@ -66,11 +58,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             }
             view.onDataDrawn = { syncCalendarRows(index) }
         }
-        rowSelectorGroups.forEach { group ->
-            group.forEachIndexed { index, selector ->
-                selector.setOnClickListener { setVisibleRowCount(index + 1) }
-            }
-        }
+        rebuildRowSelectors()
         setVisibleRowCount(visibleRowCount, persist = false)
     }
 
@@ -79,17 +67,16 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         val oldScrollY = scrollView?.scrollY ?: 0
         val cardContentTop = scrollView?.let { contentTopInScroll(it) } ?: 0
         val oldLocalY = oldScrollY - cardContentTop
-        val oldVisibleCalendarRow = (0..2).firstOrNull { index ->
+        val oldVisibleCalendarRow = calendarViews.indices.firstOrNull { index ->
             oldLocalY >= calendarViews[index].top &&
-                oldLocalY <= editRows[index].bottom
+                oldLocalY <= calendarViews[index].bottom
         }
 
-        visibleRowCount = count.coerceIn(1, 3)
+        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        visibleRowCount = count.coerceIn(1, maxRowCount)
         if (persist) preferences.edit().putInt(KEY_ROW_COUNT, visibleRowCount).apply()
         calendarViews.forEachIndexed { index, view ->
-            val visible = index < visibleRowCount
-            view.visibility = if (visible) View.VISIBLE else View.GONE
-            editRows[index].visibility = if (visible) View.VISIBLE else View.GONE
+            view.visibility = if (index < visibleRowCount) View.VISIBLE else View.GONE
         }
         updateRowSelectorStyles()
         post {
@@ -126,25 +113,17 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     private fun updateRowSelectorStyles() {
-        rowSelectorGroups.forEach { group ->
-            group.forEachIndexed { index, selector ->
-                val selected = index + 1 == visibleRowCount
-                selector.setTextColor(if (selected) projectColor else Color.WHITE)
-                selector.background = if (selected) {
-                    GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(Color.TRANSPARENT)
-                        setStroke(dp(1), projectColor)
-                    }
-                } else {
-                    null
+        rowSelectors.forEachIndexed { index, selector ->
+            val selected = index + 1 == visibleRowCount
+            selector.setTextColor(if (selected) projectColor else Color.WHITE)
+            selector.background = if (selected) {
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.TRANSPARENT)
+                    setStroke(dp(1), projectColor)
                 }
-                selector.contentDescription = if (selected) {
-                    "${index + 1}行日历，已选中"
-                } else {
-                    "${index + 1}行日历"
-                }
-            }
+            } else null
+            selector.contentDescription = if (selected) "${index + 1}行日历，已选中" else "${index + 1}行日历"
         }
     }
 
@@ -206,7 +185,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.whitePreferenceWeight = state.whitePreferenceWeight
         }
 
-        for (index in 0..2) {
+        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        rebuildRowSelectors()
+        visibleRowCount = visibleRowCount.coerceIn(1, maxRowCount)
+        for (index in 0..7) {
             val chart = calendars[index] ?: createCalendar().also {
                 calendars[index] = it
                 calendarViews[index].view = it
@@ -227,12 +209,26 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         binding.edit.setOnClickListener {
             presenter.onClickEditButton(calendars[0]?.dataOffset ?: 0)
         }
-        binding.expandedEdit.setOnClickListener {
-            presenter.onClickEditButton(calendars[1]?.dataOffset ?: 0)
+    }
+
+    private fun rebuildRowSelectors() {
+        val container = binding.rowCountContainer
+        if (rowSelectors.size == maxRowCount) return
+        container.removeAllViews()
+        rowSelectors.clear()
+        for (number in 1..maxRowCount) {
+            val selector = TextView(context).apply {
+                text = number.toString()
+                textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
+                gravity = android.view.Gravity.CENTER
+                setPadding(dp(3), 0, dp(3), 0)
+                minWidth = dp(18)
+                setOnClickListener { setVisibleRowCount(number) }
+            }
+            rowSelectors.add(selector)
+            container.addView(selector, LinearLayout.LayoutParams(-2, -1))
         }
-        binding.thirdEdit.setOnClickListener {
-            presenter.onClickEditButton(calendars[2]?.dataOffset ?: 0)
-        }
+        updateRowSelectorStyles()
     }
 
     private fun dp(value: Int): Int =
@@ -240,5 +236,6 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     companion object {
         private const val KEY_ROW_COUNT = "visible_calendar_rows"
+        private const val KEY_MAX_ROW_COUNT = "max_calendar_rows"
     }
 }
