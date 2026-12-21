@@ -20,10 +20,20 @@ package org.isoron.uhabits.activities.habits.show.views
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.LinearLayout
+import android.widget.Switch
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import org.isoron.uhabits.core.models.Habit
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.habits.edit.formatFrequency
@@ -37,6 +47,16 @@ import org.isoron.uhabits.utils.formatTime
 class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
     private val binding = ShowHabitSubtitleBinding.inflate(LayoutInflater.from(context), this)
+    private val navigationPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var navigationHabits: List<Habit> = emptyList()
+    private var navigationCurrentHabitId: Long = -1L
+    private var navigationCenterIndex = 0
+    private var navigationOnSelect: (Habit) -> Unit = {}
+    private var currentState: SubtitleCardState? = null
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var touchMoved = false
 
     init {
         val fontAwesome = InterfaceUtils.getFontAwesome(context)
@@ -44,10 +64,174 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.frequencyIcon.typeface = fontAwesome
         binding.reminderIcon.typeface = fontAwesome
         binding.categoryIcon.typeface = fontAwesome
+        binding.detailSettings.setOnClickListener { showNavigationSettings() }
+        binding.habitNavigationRow.setOnTouchListener { target, event ->
+            handleNavigationTouch(target, event)
+        }
     }
+
+    fun setHabitNavigation(
+        habits: List<Habit>,
+        currentHabitId: Long,
+        onHabitSelected: (Habit) -> Unit
+    ) {
+        navigationHabits = habits
+        navigationCurrentHabitId = currentHabitId
+        navigationOnSelect = onHabitSelected
+        navigationCenterIndex = habits.indexOfFirst { it.id == currentHabitId }.coerceAtLeast(0)
+        renderHabitNavigation()
+    }
+
+    private fun handleNavigationTouch(target: View, event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchDownX = event.x
+                touchDownY = event.y
+                touchMoved = false
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - touchDownX
+                val dy = event.y - touchDownY
+                if (abs(dx) > touchSlop && abs(dx) > abs(dy)) {
+                    touchMoved = true
+                    target.parent?.requestDisallowInterceptTouchEvent(true)
+                    return true
+                }
+                return touchMoved
+            }
+            MotionEvent.ACTION_UP -> {
+                if (navigationHabits.isNotEmpty()) {
+                    if (touchMoved) {
+                        val slotWidth = (target.width / 5f).coerceAtLeast(1f)
+                        val steps = (abs(event.x - touchDownX) / (slotWidth * 0.65f))
+                            .roundToInt().coerceAtLeast(1)
+                        val direction = if (event.x < touchDownX) 1 else -1
+                        moveNavigationCenter(direction * steps)
+                    } else {
+                        val slotWidth = (target.width / 5f).coerceAtLeast(1f)
+                        val slot = (event.x / slotWidth).toInt().coerceIn(0, 4)
+                        val index = navigationCenterIndex + slot - 2
+                        if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true) &&
+                            index in navigationHabits.indices
+                        ) {
+                            navigationOnSelect(navigationHabits[index])
+                        }
+                    }
+                }
+                target.parent?.requestDisallowInterceptTouchEvent(false)
+                touchMoved = false
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                target.parent?.requestDisallowInterceptTouchEvent(false)
+                touchMoved = false
+                return true
+            }
+        }
+        return touchMoved
+    }
+
+    private fun moveNavigationCenter(delta: Int) {
+        if (navigationHabits.isEmpty()) return
+        val next = (navigationCenterIndex + delta).coerceIn(0, navigationHabits.lastIndex)
+        if (next == navigationCenterIndex) return
+        navigationCenterIndex = next
+        renderHabitNavigation()
+        if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
+            navigationOnSelect(navigationHabits[navigationCenterIndex])
+        }
+    }
+
+    private fun renderHabitNavigation() {
+        val state = currentState ?: return
+        val row = binding.habitNavigationRow
+        row.removeAllViews()
+        repeat(5) { slot ->
+            val index = navigationCenterIndex + slot - 2
+            val habit = navigationHabits.getOrNull(index)
+            val label = TextView(context).apply {
+                gravity = android.view.Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+                setAutoSizeTextTypeUniformWithConfiguration(
+                    9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+                )
+                setPadding(dp(2), dp(4), dp(2), dp(4))
+                isClickable = false
+                isFocusable = false
+                layoutParams = LinearLayout.LayoutParams(0, dp(34), 1f).apply {
+                    marginStart = dp(1)
+                    marginEnd = dp(1)
+                }
+                if (habit == null) {
+                    text = ""
+                    isEnabled = false
+                } else {
+                    text = habit.name
+                    val habitColor = state.theme.color(habit.color).toInt()
+                    setTextColor(habitColor)
+                    applyColorTextOutline(this, habitColor)
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(4).toFloat()
+                        setColor(
+                            if (habit.id == navigationCurrentHabitId) {
+                                Color.argb(20, Color.red(habitColor), Color.green(habitColor), Color.blue(habitColor))
+                            } else {
+                                Color.TRANSPARENT
+                            }
+                        )
+                        if (habit.id == navigationCurrentHabitId) {
+                            setStroke(dp(1), habitColor)
+                        }
+                    }
+                }
+            }
+            row.addView(label)
+        }
+    }
+
+    private fun showNavigationSettings() {
+        val autoSwitch = Switch(context).apply {
+            text = "滑动到中间自动切换详情"
+            textSize = 13f
+            isChecked = navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)
+            setOnCheckedChangeListener { _, checked ->
+                navigationPreferences.edit().putBoolean(KEY_AUTO_SWITCH, checked).apply()
+            }
+        }
+        val clickSwitch = Switch(context).apply {
+            text = "点击标签切换详情"
+            textSize = 13f
+            isChecked = navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)
+            setOnCheckedChangeListener { _, checked ->
+                navigationPreferences.edit().putBoolean(KEY_CLICK_SWITCH, checked).apply()
+            }
+        }
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(2))
+            addView(autoSwitch, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(clickSwitch, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        AlertDialog.Builder(context)
+            .setTitle("习惯导航设置")
+            .setView(content)
+            .setPositiveButton("完成", null)
+            .show()
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
 
     @SuppressLint("SetTextI18n")
     fun setState(state: SubtitleCardState) {
+        currentState = state
         val habitColor = state.theme.color(state.color).toInt()
         val reminder = state.reminder
         binding.frequencyLabel.text = formatFrequency(
@@ -87,6 +271,12 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             View.VISIBLE
         }
 
+        renderHabitNavigation()
         postInvalidate()
+    }
+
+    companion object {
+        private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
+        private const val KEY_CLICK_SWITCH = "click_to_switch"
     }
 }
