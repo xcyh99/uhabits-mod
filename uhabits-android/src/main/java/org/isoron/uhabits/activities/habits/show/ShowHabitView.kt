@@ -22,6 +22,7 @@ package org.isoron.uhabits.activities.habits.show
 import android.content.Context
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitState
 import org.isoron.uhabits.databinding.ShowHabitBinding
@@ -60,6 +61,14 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             binding.targetCard.visibility = GONE
         }
         binding.linearLayout.applyBottomInset()
+    }
+
+    fun setHabitNavigation(
+        habits: List<Habit>,
+        currentHabitId: Long,
+        onHabitSelected: (Habit) -> Unit
+    ) {
+        binding.subtitleCard.setHabitNavigation(habits, currentHabitId, onHabitSelected)
     }
 
     fun setListener(presenter: ShowHabitPresenter) {
