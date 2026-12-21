@@ -30,4 +30,7 @@ interface View {
 interface DataView : View {
     var dataOffset: Int
     val dataColumnWidth: Double
+    var horizontalPixelOffset: Double
+        get() = 0.0
+        set(value) {}
 }

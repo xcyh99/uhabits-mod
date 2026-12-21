@@ -63,6 +63,7 @@ class HistoryChart(
 
     var squareSpacing = 1.0
     override var dataOffset = 0
+    override var horizontalPixelOffset = 0.0
 
     private var squareSize = 0.0
     private var width = 0.0
@@ -110,7 +111,7 @@ class HistoryChart(
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
         if (width <= 0.0) throw IllegalStateException("onClick must be called after draw(canvas)")
-        val col = ((x - padding) / squareSize).toInt()
+        val col = ((x - padding + horizontalPixelOffset) / squareSize).toInt()
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
         if (x - padding < 0 || row == 0 || row > 7 || col == nColumns) return
@@ -231,7 +232,7 @@ class HistoryChart(
             if (offset < 0) return
             drawSquare(
                 canvas,
-                padding + column * squareSize,
+                padding + column * squareSize - horizontalPixelOffset,
                 padding + (row + 1) * squareSize,
                 squareSize - squareSpacing,
                 squareSize - squareSpacing,
@@ -262,7 +263,7 @@ class HistoryChart(
         canvas.setTextAlign(TextAlign.LEFT)
         canvas.drawText(
             headerText,
-            headerOverflow + padding + column * squareSize,
+            headerOverflow + padding + column * squareSize - horizontalPixelOffset,
             padding + squareSize / 2
         )
 
