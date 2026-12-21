@@ -47,6 +47,7 @@ class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
                 binding.title.setTextColor(androidColor)
+                applyColorTextOutline(binding.title, androidColor)
             }
             binding.scoreView.setColor(androidColor)
         }
