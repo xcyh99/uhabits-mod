@@ -148,6 +148,10 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private fun renderHabitNavigation() {
         val state = currentState ?: return
         val row = binding.habitNavigationRow
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = android.view.Gravity.FILL
+        row.setPadding(0, 0, 0, 0)
+        row.clipToPadding = false
         row.removeAllViews()
         repeat(5) { slot ->
             val index = navigationCenterIndex + slot - 2
@@ -157,35 +161,27 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 includeFontPadding = false
-                setAutoSizeTextTypeUniformWithConfiguration(
-                    9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP
-                )
-                setPadding(dp(2), dp(4), dp(2), dp(4))
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+                setPadding(dp(3), dp(4), dp(3), dp(4))
                 isClickable = false
                 isFocusable = false
-                layoutParams = LinearLayout.LayoutParams(0, dp(34), 1f).apply {
-                    marginStart = dp(1)
-                    marginEnd = dp(1)
-                }
+                layoutParams = LinearLayout.LayoutParams(0, dp(34), 1f)
                 if (habit == null) {
                     text = ""
                     isEnabled = false
+                    background = null
                 } else {
                     text = habit.name
                     val habitColor = state.theme.color(habit.color).toInt()
-                    setTextColor(habitColor)
+                    // Match the habit's existing palette color, with the same solid
+                    // color block and white label treatment used by the habit UI.
+                    setTextColor(Color.WHITE)
                     applyColorTextOutline(this, habitColor)
                     background = GradientDrawable().apply {
                         cornerRadius = dp(4).toFloat()
-                        setColor(
-                            if (habit.id == navigationCurrentHabitId) {
-                                Color.argb(20, Color.red(habitColor), Color.green(habitColor), Color.blue(habitColor))
-                            } else {
-                                Color.TRANSPARENT
-                            }
-                        )
+                        setColor(habitColor)
                         if (habit.id == navigationCurrentHabitId) {
-                            setStroke(dp(1), habitColor)
+                            setStroke(dp(2), Color.WHITE)
                         }
                     }
                 }
