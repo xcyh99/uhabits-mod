@@ -177,6 +177,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         manager: AppWidgetManager,
         widgetIds: IntArray
     ): List<Int> {
+        if (Looper.myLooper() == null) Looper.prepare()
         updateDependencies(context)
         context.setTheme(R.style.WidgetTheme)
         val failedIds = mutableListOf<Int>()
