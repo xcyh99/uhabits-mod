@@ -96,41 +96,30 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 touchDownX = event.rawX
                 touchDownY = event.rawY
                 touchMoved = false
-                target.parent?.requestDisallowInterceptTouchEvent(true)
-                return true
+                return false
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - touchDownX
                 val dy = event.rawY - touchDownY
-                if (!touchMoved && abs(dx) > touchSlop && abs(dx) > abs(dy)) touchMoved = true
-                if (touchMoved) {
-                    scroller.scrollBy((-dx).toInt(), 0)
-                    touchDownX = event.rawX
+                if (!touchMoved && abs(dx) > touchSlop && abs(dx) > abs(dy)) {
+                    touchMoved = true
                     target.parent?.requestDisallowInterceptTouchEvent(true)
                 }
-                return true
+                touchDownX = event.rawX
+                touchDownY = event.rawY
+                // Let HorizontalScrollView perform native, continuous scrolling.
+                return false
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (event.actionMasked == MotionEvent.ACTION_UP && !touchMoved && navigationHabits.isNotEmpty()) {
-                    val index = ((scroller.scrollX + event.x - scroller.paddingLeft) / navigationItemStep)
-                        .toInt().coerceIn(0, navigationHabits.lastIndex)
-                    if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
-                        navigationCenterIndex = index
-                        navigationCurrentHabitId = navigationHabits[index].id ?: navigationCurrentHabitId
-                        updateNavigationSelection()
-                        navigationOnSelect(navigationHabits[index])
-                    }
-                }
+            MotionEvent.ACTION_UP -> {
                 if (touchMoved && navigationHabits.isNotEmpty()) {
                     val index = (scroller.scrollX.toFloat() / navigationItemStep)
                         .roundToInt().coerceIn(0, navigationHabits.lastIndex)
                     scroller.post {
-                        scroller.smoothScrollTo(
-                            (index * navigationItemStep).coerceAtLeast(0), 0
-                        )
+                        scroller.smoothScrollTo((index * navigationItemStep).coerceAtLeast(0), 0)
                         if (index != navigationCenterIndex) {
                             navigationCenterIndex = index
-                            navigationCurrentHabitId = navigationHabits[index].id
+                            navigationCurrentHabitId =
+                                navigationHabits[index].id ?: navigationCurrentHabitId
                             updateNavigationSelection()
                             if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
                                 navigationOnSelect(navigationHabits[index])
@@ -140,10 +129,15 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 }
                 target.parent?.requestDisallowInterceptTouchEvent(false)
                 touchMoved = false
-                return true
+                return false
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                target.parent?.requestDisallowInterceptTouchEvent(false)
+                touchMoved = false
+                return false
             }
         }
-        return true
+        return false
     }
 
     private fun updateNavigationSelection() {
