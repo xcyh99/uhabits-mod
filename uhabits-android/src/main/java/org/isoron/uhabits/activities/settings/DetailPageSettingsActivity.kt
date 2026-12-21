@@ -85,13 +85,13 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         }
 
         divider()
-        sectionTitle("标签栏")
-        root.addView(TextView(this).apply {
-            text = "
-        divider()
         sectionTitle("标题显示")
         settingSwitch("隐藏大字标题", KEY_HIDE_PROJECT_TITLE, false)
-未选中标签颜色透明度"
+
+        divider()
+        sectionTitle("标签栏")
+        root.addView(TextView(this).apply {
+            text = "未选中标签颜色透明度"
             textSize = 14f
             setTextColor(primary)
             setPadding(0, dp(3), 0, dp(2))
