@@ -228,6 +228,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
      * Deep manual recovery. Keep existing widget IDs and ask each provider to
      * rebuild its views in sequence. Launcher final rendering cannot be queried.
      */
+    /**
+     * Simulate the app-side portion of a device restart without touching launcher
+     * state: synchronously rebuild provider RemoteViews, then reload collection data.
+     * Android does not expose an API to restart the launcher or system AppWidgetService.
+     * Existing widget IDs, options, positions, images and preferences are preserved.
+     */
     private fun simulateRestartRefresh() {
         val manager = AppWidgetManager.getInstance(this)
         val handler = Handler(Looper.getMainLooper())
@@ -246,15 +252,34 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         dialog.show()
 
         data class Step(val label: String, val action: () -> Int)
+
         fun providerStep(provider: Class<*>, label: String) = Step(label) {
             val ids = manager.getAppWidgetIds(android.content.ComponentName(this, provider))
-            if (ids.isNotEmpty()) sendBroadcast(Intent(this, provider).apply {
-                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-            })
-            ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH " + label + " ids=" + ids.contentToString() + " request_submitted")
+            if (ids.isEmpty()) {
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH $label no_instances")
+                return@Step 0
+            }
+            if (org.isoron.uhabits.widgets.BaseWidgetProvider::class.java.isAssignableFrom(provider)) {
+                // Wait for app-side RemoteViews construction and updateAppWidget submission.
+                val instance = provider.getDeclaredConstructor().newInstance()
+                    as org.isoron.uhabits.widgets.BaseWidgetProvider
+                val failedIds = instance.refreshNow(this, manager, ids)
+                if (failedIds.isNotEmpty()) {
+                    throw IllegalStateException("视图重建失败的实例：" + failedIds.joinToString(","))
+                }
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH $label ids=" +
+                    ids.contentToString() + " synchronous_views_submitted")
+            } else {
+                sendBroadcast(Intent(this, provider).apply {
+                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                })
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH $label ids=" +
+                    ids.contentToString() + " provider_update_broadcast_sent")
+            }
             ids.size
         }
+
         val steps = listOf(
             providerStep(CheckmarkWidgetProvider::class.java, "打卡组件"),
             providerStep(DaysSinceLastCheckinWidgetProvider::class.java, "距上次打卡"),
@@ -266,60 +291,88 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             providerStep(BatchAddWidgetProvider::class.java, "批量添加"),
             providerStep(PictureShortcutWidgetProvider::class.java, "图片快捷"),
             providerStep(UnmarkedStreakWidgetProvider::class.java, "未打卡最长"),
-            // Use each provider's standard Android APPWIDGET_UPDATE path so
-            // the launcher and provider rebuild the same RemoteViews lifecycle.
             providerStep(BigClockWidgetProvider::class.java, "大字钟"),
             providerStep(DigitalClockWidgetProvider::class.java, "快捷时钟"),
             Step("时间记录") {
                 val ids = manager.getAppWidgetIds(android.content.ComponentName(this, TimeRecordWidgetProvider::class.java))
                 TimeRecordWidgetProvider.updateAll(this)
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH 时间记录 ids=" +
+                    ids.contentToString() + " synchronous_update_submitted")
                 ids.size
             },
             Step("天气组件") {
                 val ids = manager.getAppWidgetIds(android.content.ComponentName(this, WeatherWidgetProvider::class.java))
                 if (ids.isNotEmpty()) {
-                    // First render cached content through onUpdate, then request
-                    // a forced fetch without leaving the widget on its loading view.
                     sendBroadcast(Intent(this, WeatherWidgetProvider::class.java).apply {
                         action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
                         putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
                     })
+                    sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
+                        .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
                 }
-                ComboWidgetTrace.log(this, "RESET_REFRESH 天气组件 ids=" + ids.contentToString() + " standard_update_submitted")
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH 天气组件 ids=" +
+                    ids.contentToString() + " cached_and_forced_refresh_requested")
                 ids.size
+            },
+            Step("组合组件数据服务重载") {
+                val adapters = listOf(
+                    CheckmarkWidgetProvider::class.java to R.id.checkmarkStackWidgetView,
+                    FrequencyWidgetProvider::class.java to R.id.frequencyStackWidgetView,
+                    ScoreWidgetProvider::class.java to R.id.scoreStackWidgetView,
+                    HistoryWidgetProvider::class.java to R.id.historyStackWidgetView,
+                    StreakWidgetProvider::class.java to R.id.streakStackWidgetView,
+                    UnmarkedStreakWidgetProvider::class.java to R.id.streakStackWidgetView,
+                    TargetWidgetProvider::class.java to R.id.targetStackWidgetView
+                )
+                var notifications = 0
+                adapters.forEach { (providerClass, viewId) ->
+                    val ids = manager.getAppWidgetIds(android.content.ComponentName(this, providerClass))
+                    ids.forEach { id ->
+                        listOf(viewId, R.id.multiHabitCollectionView).distinct().forEach { adapterId ->
+                            manager.notifyAppWidgetViewDataChanged(id, adapterId)
+                            notifications++
+                        }
+                    }
+                }
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH collection_data_reload_notifications=$notifications")
+                0
             }
         )
+
         val failures = mutableListOf<String>()
         var count = 0
         var index = 0
-        ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH started providers=" + steps.size)
+        ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH started phases=provider_rebuild+collection_reload providers=" + steps.size)
+
         fun next() {
             if (index >= steps.size) {
-                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH requests_finished instances=" + count + " errors=" + failures.size)
-                status.text = "模拟重启刷新请求已处理。\n涉及组件实例：" + count +
-                    "\n执行异常：" + failures.size +
-                    (if (failures.isEmpty()) "" else "\n异常项目：\n" + failures.joinToString("\n")) +
-                    "\n\n注意：Android 不提供桌面启动器最终绘制成功的可靠回执，请返回桌面检查显示结果。"
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH completed instances=$count errors=\${failures.size}")
+                status.text = "模拟重启刷新流程已处理。\\n涉及组件实例：" + count +
+                    "\\n执行异常：" + failures.size +
+                    (if (failures.isEmpty()) "" else "\\n异常项目：\\n" + failures.joinToString("\\n")) +
+                    "\\n\\n本流程已完成应用侧视图重建和组合组件数据重载请求；Android/华为桌面不允许普通应用强制重启桌面进程，也不提供最终绘制回执。请返回桌面检查显示结果。"
                 dialog.setCancelable(true)
                 return
             }
             val step = steps[index]
             index += 1
-            status.text = "模拟重启刷新中（" + index + "/" + steps.size + "）\n正在处理：" + step.label +
-                "\n\n逐类恢复中，请稍候…"
-            try {
-                count += step.action()
-            } catch (firstError: Exception) {
-                ComboWidgetTrace.logError(this, "SIMULATED_RESTART_REFRESH first attempt " + step.label, firstError)
+            status.text = "模拟重启刷新中（" + index + "/" + steps.size + "）\\n正在处理：" + step.label +
+                "\\n\\n正在重新提交视图并恢复数据加载…"
+            Thread {
                 try {
-                    count += step.action()
-                    ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH retry succeeded " + step.label)
-                } catch (retryError: Exception) {
-                    failures.add(step.label + "：" + (retryError.message ?: retryError.javaClass.simpleName))
-                    ComboWidgetTrace.logError(this, "SIMULATED_RESTART_REFRESH retry failed " + step.label, retryError)
+                    val affected = step.action()
+                    handler.post {
+                        count += affected
+                        handler.postDelayed({ next() }, 900L)
+                    }
+                } catch (firstError: Exception) {
+                    ComboWidgetTrace.logError(this, "SIMULATED_RESTART_REFRESH " + step.label, firstError)
+                    handler.post {
+                        failures.add(step.label + "：" + (firstError.message ?: firstError.javaClass.simpleName))
+                        handler.postDelayed({ next() }, 900L)
+                    }
                 }
-            }
-            handler.postDelayed({ next() }, 900L)
+            }.start()
         }
         next()
     }
