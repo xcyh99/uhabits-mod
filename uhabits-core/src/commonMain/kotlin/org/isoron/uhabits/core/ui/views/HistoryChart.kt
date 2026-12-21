@@ -77,6 +77,10 @@ class HistoryChart(
     override val dataColumnWidth: Double
         get() = squareSpacing + squareSize
 
+    /** Number of week columns currently visible at this chart's measured width. */
+    val visibleColumnCount: Int
+        get() = nColumns
+
     override fun onClick(x: Double, y: Double) {
         onDateClicked(x, y, false)
     }
