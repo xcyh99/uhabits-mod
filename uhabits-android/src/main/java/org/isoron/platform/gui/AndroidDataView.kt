@@ -41,6 +41,7 @@ class AndroidDataView(
     private val detector = GestureDetector(context, this)
     private val scroller = Scroller(context, null, true)
     var onDataOffsetChanged: ((Int) -> Unit)? = null
+    private var pendingDataOffset: Int? = null
 
     private val scrollAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         addUpdateListener(this@AndroidDataView)
@@ -124,6 +125,14 @@ class AndroidDataView(
     fun scrollToDataOffset(offset: Int) {
         val data = view ?: return
         val safeOffset = max(0, offset)
+        // HistoryChart computes its column width on its first draw. Defer
+        // synchronizing the Scroller until that measurement is available.
+        if (data.dataColumnWidth <= 1.0) {
+            data.dataOffset = safeOffset
+            pendingDataOffset = safeOffset
+            postInvalidate()
+            return
+        }
         val columnWidth = (data.dataColumnWidth * canvas.innerDensity).toInt().coerceAtLeast(1)
         val targetX = safeOffset * columnWidth
         scrollAnimator.cancel()
@@ -133,8 +142,15 @@ class AndroidDataView(
         if (data.dataOffset != safeOffset) {
             data.dataOffset = safeOffset
             onDataOffsetChanged?.invoke(safeOffset)
-            postInvalidate()
         }
+        postInvalidate()
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val pending = pendingDataOffset ?: return
+        pendingDataOffset = null
+        scrollToDataOffset(pending)
     }
 
     private fun updateDataOffset() {
