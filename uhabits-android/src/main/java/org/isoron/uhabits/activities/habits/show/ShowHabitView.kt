@@ -31,6 +31,7 @@ import org.isoron.uhabits.utils.applyToolbarInsets
 import org.isoron.uhabits.utils.setupToolbar
 
 class ShowHabitView(context: Context) : FrameLayout(context) {
+    private var lastState: ShowHabitState? = null
     private val binding = ShowHabitBinding.inflate(LayoutInflater.from(context))
 
     init {
@@ -39,28 +40,58 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     }
 
     fun setState(data: ShowHabitState) {
-        setupToolbar(
-            binding.toolbar,
-            title = data.title,
-            color = data.color,
-            theme = data.theme
-        )
-        binding.subtitleCard.setState(data.subtitle)
-        binding.overviewCard.setState(data.overview)
-        binding.notesCard.setState(data.notes)
-        binding.targetCard.setState(data.target)
-        binding.streakCard.setState(data.streaks)
-        binding.unmarkedStreakCard.setState(data.streaks)
-        binding.scoreCard.setState(data.scores)
-        binding.frequencyCard.setState(data.frequency)
-        binding.historyCard.setState(data.history)
-        binding.barCard.setState(data.bar)
-        if (data.isNumerical) {
-            binding.overviewCard.visibility = GONE
-        } else {
-            binding.targetCard.visibility = GONE
+        val previous = lastState
+        if (previous == data) return
+
+        // Keep stable controls and cards untouched when their own state did not change.
+        if (previous == null || previous.title != data.title ||
+            previous.color != data.color || previous.theme != data.theme
+        ) {
+            setupToolbar(
+                binding.toolbar,
+                title = data.title,
+                color = data.color,
+                theme = data.theme
+            )
         }
-        binding.linearLayout.applyBottomInset()
+        if (previous == null || previous.subtitle != data.subtitle) {
+            binding.subtitleCard.setState(data.subtitle)
+        }
+        if (previous == null || previous.overview != data.overview) {
+            binding.overviewCard.setState(data.overview)
+        }
+        if (previous == null || previous.notes != data.notes) {
+            binding.notesCard.setState(data.notes)
+        }
+        if (previous == null || previous.target != data.target) {
+            binding.targetCard.setState(data.target)
+        }
+        if (previous == null || previous.streaks != data.streaks) {
+            binding.streakCard.setState(data.streaks)
+            binding.unmarkedStreakCard.setState(data.streaks)
+        }
+        if (previous == null || previous.scores != data.scores) {
+            binding.scoreCard.setState(data.scores)
+        }
+        if (previous == null || previous.frequency != data.frequency) {
+            binding.frequencyCard.setState(data.frequency)
+        }
+        if (previous == null || previous.history != data.history) {
+            binding.historyCard.setState(data.history)
+        }
+        if (previous == null || previous.bar != data.bar) {
+            binding.barCard.setState(data.bar)
+        }
+        val overviewVisibility = if (data.isNumerical) GONE else VISIBLE
+        val targetVisibility = if (data.isNumerical) VISIBLE else GONE
+        if (binding.overviewCard.visibility != overviewVisibility) {
+            binding.overviewCard.visibility = overviewVisibility
+        }
+        if (binding.targetCard.visibility != targetVisibility) {
+            binding.targetCard.visibility = targetVisibility
+        }
+        if (previous == null) binding.linearLayout.applyBottomInset()
+        lastState = data
     }
 
     fun setHabitNavigation(
