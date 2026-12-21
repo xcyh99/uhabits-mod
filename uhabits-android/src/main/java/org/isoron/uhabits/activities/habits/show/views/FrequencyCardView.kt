@@ -30,6 +30,7 @@ class FrequencyCardView(context: Context, attrs: AttributeSet) : LinearLayout(co
 
     private var binding = ShowHabitFrequencyBinding.inflate(LayoutInflater.from(context), this)
     private var lastState: FrequencyCardState? = null
+    private var hasAppliedTitleStyle = false
 
     fun setState(state: FrequencyCardState) {
         val previous = lastState
@@ -48,9 +49,11 @@ class FrequencyCardView(context: Context, attrs: AttributeSet) : LinearLayout(co
             binding.frequencyChart.setFirstWeekday(state.firstWeekday)
         }
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
-            if (binding.title.currentTextColor != androidColor) {
-                binding.title.setTextColor(androidColor)
+            if (!hasAppliedTitleStyle) {
                 applySectionTitleStyle(binding.title, androidColor)
+                hasAppliedTitleStyle = true
+            } else if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
             }
             binding.frequencyChart.setColor(androidColor)
         }
