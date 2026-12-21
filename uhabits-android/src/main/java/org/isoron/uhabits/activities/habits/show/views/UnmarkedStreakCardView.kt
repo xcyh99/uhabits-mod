@@ -12,6 +12,7 @@ import org.isoron.uhabits.databinding.ShowHabitStreakBinding
 class UnmarkedStreakCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private val binding = ShowHabitStreakBinding.inflate(LayoutInflater.from(context), this)
     private var lastState: StreakCardState? = null
+    private var hasAppliedTitleStyle = false
 
     fun setState(state: StreakCardState) {
         val previous = lastState
@@ -21,8 +22,12 @@ class UnmarkedStreakCardView(context: Context, attrs: AttributeSet) : LinearLayo
             binding.title.setText(R.string.longest_unmarked_streaks)
         }
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
-            binding.title.setTextColor(androidColor)
-            applySectionTitleStyle(binding.title, androidColor)
+            if (!hasAppliedTitleStyle) {
+                applySectionTitleStyle(binding.title, androidColor)
+                hasAppliedTitleStyle = true
+            } else if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
+            }
             binding.streakChart.setColor(androidColor)
             binding.streakChart.setHighlightCurrentStreak(true)
         }
