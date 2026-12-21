@@ -111,7 +111,8 @@ class HistoryChart(
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
         if (width <= 0.0) throw IllegalStateException("onClick must be called after draw(canvas)")
-        val col = ((x - padding - horizontalPixelOffset) / squareSize).toInt()
+        // floor is required here: a partially visible leading column has a negative x index.
+        val col = floor((x - padding - horizontalPixelOffset) / squareSize).toInt()
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
         if (x - padding < 0 || row == 0 || row > 7 || col == nColumns) return
@@ -148,8 +149,13 @@ class HistoryChart(
         lastPrintedMonth = ""
         headerOverflow = 0.0
 
-        // Draw main columns
-        repeat(nColumns) { column ->
+        // During a fractional scroll, the previous week column slides in
+        // from the left. Draw that neighboring column too; the Android view's
+        // viewport clips it naturally, so only the actually exposed pixels show.
+        // It is not an additional layout column and disappears at an exact
+        // whole-column position.
+        val firstDrawnColumn = if (horizontalPixelOffset > 0.0) -1 else 0
+        for (column in firstDrawnColumn until nColumns) {
             val topOffset = topLeftOffset - 7 * column
             val topDate = topLeftDate.plus(7 * column)
             drawColumn(canvas, column, topDate, topOffset)
