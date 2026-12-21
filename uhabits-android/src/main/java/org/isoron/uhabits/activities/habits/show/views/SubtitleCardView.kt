@@ -110,6 +110,16 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (event.actionMasked == MotionEvent.ACTION_UP && !touchMoved && navigationHabits.isNotEmpty()) {
+                    val index = ((scroller.scrollX + event.x) / navigationItemWidth)
+                        .toInt().coerceIn(0, navigationHabits.lastIndex)
+                    if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
+                        navigationCenterIndex = index
+                        navigationCurrentHabitId = navigationHabits[index].id
+                        updateNavigationSelection()
+                        navigationOnSelect(navigationHabits[index])
+                    }
+                }
                 if (touchMoved && navigationHabits.isNotEmpty()) {
                     val itemWidth = navigationItemWidth
                     val centerOffset = (scroller.width - itemWidth) / 2
