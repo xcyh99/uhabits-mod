@@ -8,6 +8,7 @@ object DesktopWidgetRefreshSettings {
     const val MODE_SIMPLE = "simple"
     const val MODE_FULL = "full"
     const val MODE_RESET = "reset"
+    const val MODE_FAULT = "fault"
 
     const val KEY_DAILY_MODE = "daily_mode"
     const val KEY_INSTALL_MODE = "install_mode"
