@@ -11,15 +11,24 @@ import org.isoron.uhabits.databinding.ShowHabitStreakBinding
 
 class UnmarkedStreakCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private val binding = ShowHabitStreakBinding.inflate(LayoutInflater.from(context), this)
+    private var lastState: StreakCardState? = null
 
     fun setState(state: StreakCardState) {
+        val previous = lastState
+        if (previous == state) return
         val androidColor = state.theme.color(state.color).toInt()
-        binding.title.setText(R.string.longest_unmarked_streaks)
-        binding.title.setTextColor(androidColor)
-        applySectionTitleStyle(binding.title, androidColor)
-        binding.streakChart.setColor(androidColor)
-        binding.streakChart.setHighlightCurrentStreak(true)
-        binding.streakChart.setStreaks(state.longestUnmarkedStreaks)
-        postInvalidate()
+        if (binding.title.text.toString() != context.getString(R.string.longest_unmarked_streaks)) {
+            binding.title.setText(R.string.longest_unmarked_streaks)
+        }
+        if (previous == null || previous.color != state.color || previous.theme != state.theme) {
+            binding.title.setTextColor(androidColor)
+            applySectionTitleStyle(binding.title, androidColor)
+            binding.streakChart.setColor(androidColor)
+            binding.streakChart.setHighlightCurrentStreak(true)
+        }
+        if (previous == null || previous.longestUnmarkedStreaks != state.longestUnmarkedStreaks) {
+            binding.streakChart.setStreaks(state.longestUnmarkedStreaks)
+        }
+        lastState = state
     }
 }
