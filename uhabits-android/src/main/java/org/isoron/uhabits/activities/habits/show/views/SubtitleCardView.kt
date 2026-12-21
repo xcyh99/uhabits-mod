@@ -48,6 +48,7 @@ import org.isoron.uhabits.core.models.NumericalHabitType
 import org.isoron.uhabits.core.ui.screens.habits.show.views.SubtitleCardState
 import org.isoron.uhabits.databinding.ShowHabitSubtitleBinding
 import org.isoron.uhabits.utils.InterfaceUtils
+import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.formatTime
 
 class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
@@ -181,17 +182,25 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             val color = state.theme.color(habit.color).toInt()
             val selected = habit.id == navigationCurrentHabitId
             val bg = view.background as? GradientDrawable ?: return@forEachIndexed
-            // Every label uses its own habit color and the same weighted
-            // black/white text-contrast rule as the check-in labels.
-            bg.setColor(color)
+            // Project color identifies the label through its border.
+            // Only the selected label receives the project-color fill.
+            bg.setColor(if (selected) color else navigationUnselectedColor())
             bg.setStroke(dp(if (selected) 2 else 1), color)
             (view as TextView).setTextColor(
-                ColorUtils.getWeightedCheckInTextColor(
-                    color, appPreferences.checkmarkWhiteWeight
-                )
+                if (selected) {
+                    ColorUtils.getWeightedCheckInTextColor(
+                        color, appPreferences.checkmarkWhiteWeight
+                    )
+                } else {
+                    StyledResources(context).getColor(R.attr.contrast100)
+                }
             )
+            if (selected) binding.navigationCenterArrow.setTextColor(color)
         }
     }
+
+    private fun navigationUnselectedColor(): Int =
+        StyledResources(context).getColor(R.attr.contrast0)
 
     private fun moveNavigationCenter(delta: Int) {
         if (navigationHabits.isEmpty()) return
@@ -244,7 +253,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         val row = binding.habitNavigationRow
         val scroller = binding.habitNavigationScroller
         row.orientation = LinearLayout.HORIZONTAL
-        scroller.setPadding(dp(8), 0, dp(8), 0)
+        // The scroll viewport itself reaches both screen edges; no outer 8dp inset.
+        scroller.setPadding(0, 0, 0, 0)
         row.removeAllViews()
         row.setPadding(0, 0, 0, 0)
 
@@ -264,22 +274,28 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     marginEnd = dp(3)
                 }
                 setTextColor(
-                    ColorUtils.getWeightedCheckInTextColor(
-                        color, appPreferences.checkmarkWhiteWeight
-                    )
+                    if (selected) {
+                        ColorUtils.getWeightedCheckInTextColor(
+                            color, appPreferences.checkmarkWhiteWeight
+                        )
+                    } else {
+                        StyledResources(context).getColor(R.attr.contrast100)
+                    }
                 )
                 background = GradientDrawable().apply {
                     cornerRadius = dp(4).toFloat()
-                    setColor(color)
+                    setColor(if (selected) color else navigationUnselectedColor())
                     setStroke(dp(if (selected) 2 else 1), color)
                 }
                 setOnClickListener {
-                    navigationCenterIndex = index
-                    navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
-                    // A tap changes selection immediately; it must not animate
-                    // the strip or move its current horizontal position.
-                    updateNavigationSelection()
+                    // A click only selects when the independent click-switch is enabled.
                     if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
+                        navigationCenterIndex = index
+                        navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
+                        // Center instantly (without a scroll animation) so the fixed arrow
+                        // continues to point at the selected project.
+                        scrollNavigationTo(index, smooth = false)
+                        updateNavigationSelection()
                         navigationOnSelect(habit)
                     }
                 }
@@ -320,18 +336,11 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     val initialIndex = navigationCenterIndex.coerceIn(
                         0, navigationHabits.lastIndex.coerceAtLeast(0)
                     )
-                    val savedScrollX = navigationPreferences.getInt(KEY_SCROLL_X, -1)
-                    if (savedScrollX >= 0) {
-                        scroller.scrollTo(
-                            savedScrollX.coerceAtMost(
-                                (row.width - viewportWidth).coerceAtLeast(0)
-                            ), 0
-                        )
-                    } else {
-                        scrollNavigationTo(initialIndex, smooth = false)
-                    }
-                    // Restore position immediately; project changes never animate
-                    // or jump the navigation strip.
+                    // Always center the currently selected project. A global saved
+                    // scroll offset could belong to another project and misalign the arrow.
+                    scrollNavigationTo(initialIndex, smooth = false)
+                    updateNavigationSelection()
+                    // Project changes reposition instantly; no page/strip transition.
                     isRenderingNavigation = false
                 }
             }
@@ -378,6 +387,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     @SuppressLint("SetTextI18n")
     fun setState(state: SubtitleCardState) {
         currentState = state
+        if (navigationHabits.isNotEmpty()) updateNavigationSelection()
         val habitColor = state.theme.color(state.color).toInt()
         val reminder = state.reminder
         binding.frequencyLabel.text = formatFrequency(
