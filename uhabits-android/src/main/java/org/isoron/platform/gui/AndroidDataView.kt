@@ -41,6 +41,7 @@ class AndroidDataView(
     private val detector = GestureDetector(context, this)
     private val scroller = Scroller(context, null, true)
     var onDataOffsetChanged: ((Int) -> Unit)? = null
+    var onDataDrawn: (() -> Unit)? = null
     private var pendingDataOffset: Int? = null
 
     private val scrollAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -148,6 +149,7 @@ class AndroidDataView(
 
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
+        onDataDrawn?.invoke()
         val pending = pendingDataOffset ?: return
         pendingDataOffset = null
         scrollToDataOffset(pending)
