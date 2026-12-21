@@ -260,13 +260,13 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     marginEnd = dp(3)
                 }
                 setTextColor(
-                    if (selected) ColorUtils.getWeightedCheckInTextColor(
+                    ColorUtils.getWeightedCheckInTextColor(
                         color, appPreferences.checkmarkWhiteWeight
-                    ) else Color.WHITE
+                    )
                 )
                 background = GradientDrawable().apply {
                     cornerRadius = dp(4).toFloat()
-                    setColor(if (selected) color else Color.rgb(48, 48, 48))
+                    setColor(color)
                     setStroke(dp(if (selected) 2 else 1), color)
                 }
                 setOnClickListener {
