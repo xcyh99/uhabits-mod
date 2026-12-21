@@ -42,6 +42,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     init {
         binding.toolbar.applyToolbarInsets()
         addView(binding.root)
+        binding.subtitleCard.setHeaderFreezeContainer(binding.headerFreezeContainer)
         binding.subtitleCard.setProjectTitleClickListener {
             binding.historyCard.returnToToday()
         }
@@ -52,6 +53,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         // Calendar row-count preferences live outside ShowHabitState. Refresh this
         // small control before the equality short-circuit, including after settings.
         binding.historyCard.refreshCalendarSettings()
+        binding.subtitleCard.refreshHeaderFreezeSettings()
         if (previous == data) return
 
         // Keep stable controls and cards untouched when their own state did not change.
