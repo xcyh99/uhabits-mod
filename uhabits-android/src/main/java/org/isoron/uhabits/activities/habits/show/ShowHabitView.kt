@@ -23,6 +23,10 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.appcompat.widget.ActionMenuView
 import android.widget.FrameLayout
 import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.R
@@ -37,16 +41,67 @@ import org.isoron.uhabits.utils.setupToolbar
 
 class ShowHabitView(context: Context) : FrameLayout(context) {
     private var lastState: ShowHabitState? = null
+    private var onTitleClick: (() -> Unit)? = null
     private val binding = ShowHabitBinding.inflate(LayoutInflater.from(context))
 
     init {
         binding.toolbar.applyToolbarInsets()
         addView(binding.root)
         binding.subtitleCard.setHeaderFreezeContainer(binding.headerFreezeContainer)
-        binding.subtitleCard.setProjectTitleClickListener {
-            binding.historyCard.returnToToday()
+        binding.subtitleCard.setProjectTitleClickListener { onTitleClick?.invoke() }
+    }
+
+    fun setTitleClickListener(listener: () -> Unit) {
+        onTitleClick = listener
+        binding.subtitleCard.setProjectTitleClickListener { onTitleClick?.invoke() }
+        installToolbarTitleClickListener()
+    }
+
+    fun returnCalendarToToday() {
+        binding.historyCard.returnToToday()
+    }
+
+    /** Reduce horizontal padding uniformly across toolbar action items. */
+    fun compactToolbarActionSpacing() {
+        binding.toolbar.post {
+            for (index in 0 until binding.toolbar.childCount) {
+                val child = binding.toolbar.getChildAt(index)
+                if (child is ActionMenuView) {
+                    for (itemIndex in 0 until child.childCount) {
+                        val item = child.getChildAt(itemIndex)
+                        item.setPadding(dp(4), item.paddingTop, dp(4), item.paddingBottom)
+                        val params = item.layoutParams
+                        if (params is ViewGroup.MarginLayoutParams) {
+                            params.marginStart = 0
+                            params.marginEnd = 0
+                            item.layoutParams = params
+                        }
+                    }
+                }
+            }
         }
     }
+
+    private fun installToolbarTitleClickListener() {
+        val title = binding.toolbar.title?.toString()?.takeIf { it.isNotEmpty() } ?: return
+        fun findTitle(view: View): TextView? {
+            if (view is TextView && view.text?.toString() == title) return view
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) {
+                    findTitle(view.getChildAt(index))?.let { return it }
+                }
+            }
+            return null
+        }
+        findTitle(binding.toolbar)?.apply {
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onTitleClick?.invoke() }
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
 
     fun setState(data: ShowHabitState) {
         val previous = lastState
@@ -80,6 +135,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
                 (context as? Activity)?.window?.statusBarColor = toolbarColor
             }
         }
+        installToolbarTitleClickListener()
         if (previous == null || previous.subtitle != data.subtitle) {
             binding.subtitleCard.setState(data.subtitle)
         }
