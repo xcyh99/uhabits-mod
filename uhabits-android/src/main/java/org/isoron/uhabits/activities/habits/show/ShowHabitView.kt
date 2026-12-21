@@ -54,6 +54,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         // small control before the equality short-circuit, including after settings.
         binding.historyCard.refreshCalendarSettings()
         binding.subtitleCard.refreshHeaderFreezeSettings()
+        binding.subtitleCard.refreshProjectTitleVisibility()
         if (previous == data) return
 
         // Keep stable controls and cards untouched when their own state did not change.
