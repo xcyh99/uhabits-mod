@@ -34,8 +34,7 @@ class AndroidDataView(
     context: Context,
     attrs: AttributeSet? = null
 ) : AndroidView<DataView>(context, attrs),
-    GestureDetector.OnGestureListener,
-    {
+    GestureDetector.OnGestureListener {
 
     private val detector = GestureDetector(context, this)
     private val scroller = OverScroller(context)
