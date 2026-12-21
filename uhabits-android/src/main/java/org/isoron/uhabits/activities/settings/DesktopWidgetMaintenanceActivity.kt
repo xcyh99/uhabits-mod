@@ -85,7 +85,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         val refreshModeOptions = listOf(
             DesktopWidgetRefreshSettings.MODE_SIMPLE to "简易刷新",
             DesktopWidgetRefreshSettings.MODE_FULL to "完整刷新",
-            DesktopWidgetRefreshSettings.MODE_RESET to "重置刷新",
+            DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART to "模拟重启刷新",
             DesktopWidgetRefreshSettings.MODE_FAULT to "故障刷新"
         )
         val selectedRefreshMode = DesktopWidgetRefreshSettings.mode(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)
@@ -169,8 +169,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 faultRefreshWidgets()
                 return
             }
-            DesktopWidgetRefreshSettings.MODE_RESET -> {
-                resetAllWidgets()
+            DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART, DesktopWidgetRefreshSettings.MODE_RESET -> {
+                simulateRestartRefresh()
                 return
             }
         }
@@ -228,17 +228,17 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
      * Deep manual recovery. Keep existing widget IDs and ask each provider to
      * rebuild its views in sequence. Launcher final rendering cannot be queried.
      */
-    private fun resetAllWidgets() {
+    private fun simulateRestartRefresh() {
         val manager = AppWidgetManager.getInstance(this)
         val handler = Handler(Looper.getMainLooper())
         val status = TextView(this).apply {
             textSize = 13f
             setTextColor(primary())
             setPadding(dp(20), dp(12), dp(20), dp(12))
-            text = "正在准备重置刷新…"
+            text = "正在准备模拟重启刷新…"
         }
         val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("重置刷新")
+            .setTitle("模拟重启刷新")
             .setView(status)
             .setCancelable(false)
             .setNegativeButton("后台继续", null)
@@ -252,7 +252,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
             })
-            ComboWidgetTrace.log(this, "RESET_REFRESH " + label + " ids=" + ids.contentToString() + " request_submitted")
+            ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH " + label + " ids=" + ids.contentToString() + " request_submitted")
             ids.size
         }
         val steps = listOf(
@@ -292,11 +292,11 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         val failures = mutableListOf<String>()
         var count = 0
         var index = 0
-        ComboWidgetTrace.log(this, "RESET_REFRESH started providers=" + steps.size)
+        ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH started providers=" + steps.size)
         fun next() {
             if (index >= steps.size) {
-                ComboWidgetTrace.log(this, "RESET_REFRESH requests_finished instances=" + count + " errors=" + failures.size)
-                status.text = "重置刷新请求已处理。\n涉及组件实例：" + count +
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH requests_finished instances=" + count + " errors=" + failures.size)
+                status.text = "模拟重启刷新请求已处理。\n涉及组件实例：" + count +
                     "\n执行异常：" + failures.size +
                     (if (failures.isEmpty()) "" else "\n异常项目：\n" + failures.joinToString("\n")) +
                     "\n\n注意：Android 不提供桌面启动器最终绘制成功的可靠回执，请返回桌面检查显示结果。"
@@ -305,18 +305,18 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             }
             val step = steps[index]
             index += 1
-            status.text = "重置刷新中（" + index + "/" + steps.size + "）\n正在处理：" + step.label +
+            status.text = "模拟重启刷新中（" + index + "/" + steps.size + "）\n正在处理：" + step.label +
                 "\n\n逐类恢复中，请稍候…"
             try {
                 count += step.action()
             } catch (firstError: Exception) {
-                ComboWidgetTrace.logError(this, "RESET_REFRESH first attempt " + step.label, firstError)
+                ComboWidgetTrace.logError(this, "SIMULATED_RESTART_REFRESH first attempt " + step.label, firstError)
                 try {
                     count += step.action()
-                    ComboWidgetTrace.log(this, "RESET_REFRESH retry succeeded " + step.label)
+                    ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH retry succeeded " + step.label)
                 } catch (retryError: Exception) {
                     failures.add(step.label + "：" + (retryError.message ?: retryError.javaClass.simpleName))
-                    ComboWidgetTrace.logError(this, "RESET_REFRESH retry failed " + step.label, retryError)
+                    ComboWidgetTrace.logError(this, "SIMULATED_RESTART_REFRESH retry failed " + step.label, retryError)
                 }
             }
             handler.postDelayed({ next() }, 900L)
