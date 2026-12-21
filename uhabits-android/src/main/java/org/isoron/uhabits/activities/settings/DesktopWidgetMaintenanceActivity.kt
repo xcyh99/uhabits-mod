@@ -371,12 +371,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             emptySet()
         }
 
-        val queryIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setPackage(packageName)
         val discovered = runCatching {
-            packageManager.queryBroadcastReceivers(
-                queryIntent,
-                android.content.pm.PackageManager.GET_META_DATA
-            )
+            packageManager.getPackageInfo(
+                packageName,
+                android.content.pm.PackageManager.GET_RECEIVERS or
+                    android.content.pm.PackageManager.GET_META_DATA
+            ).receivers?.toList() ?: emptyList()
         }.onFailure {
             ComboWidgetTrace.logError(this, "FAULT_REFRESH manifest receiver discovery", it)
         }.getOrDefault(emptyList())
@@ -398,7 +398,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         )
 
         val entries = discovered.mapNotNull { resolved ->
-            val receiver = resolved.activityInfo ?: return@mapNotNull null
+            val receiver = resolved ?: return@mapNotNull null
             if (receiver.packageName != packageName) return@mapNotNull null
             val metadataResource = receiver.metaData?.getInt("android.appwidget.provider", 0) ?: 0
             if (metadataResource == 0) return@mapNotNull null
@@ -600,16 +600,21 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
 
         fun next() {
             if (index >= entries.size) {
-                val adapterIds = intArrayOf(
-                    R.id.checkmarkStackWidgetView,
-                    R.id.frequencyStackWidgetView,
-                    R.id.scoreStackWidgetView,
-                    R.id.historyStackWidgetView,
-                    R.id.streakStackWidgetView,
-                    R.id.multiHabitCollectionView
+                val adapterViewByProvider = mapOf(
+                    "CheckmarkWidgetProvider" to R.id.checkmarkStackWidgetView,
+                    "FrequencyWidgetProvider" to R.id.frequencyStackWidgetView,
+                    "ScoreWidgetProvider" to R.id.scoreStackWidgetView,
+                    "HistoryWidgetProvider" to R.id.historyStackWidgetView,
+                    "StreakWidgetProvider" to R.id.streakStackWidgetView,
+                    "UnmarkedStreakWidgetProvider" to R.id.streakStackWidgetView,
+                    "TargetWidgetProvider" to R.id.targetStackWidgetView
                 )
                 var notifications = 0
-                entries.filter { it.ids.isNotEmpty() }.forEach { entry ->
+                entries.filter { it.ids.isNotEmpty() && it.type.simpleName in adapterViewByProvider }.forEach { entry ->
+                    val adapterIds = intArrayOf(
+                        adapterViewByProvider.getValue(entry.type.simpleName),
+                        R.id.multiHabitCollectionView
+                    )
                     entry.ids.forEach { id ->
                         adapterIds.forEach { viewId ->
                             runCatching {
@@ -630,25 +635,27 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             val entry = entries[index++]
             status.text = "全量故障刷新（" + index + "/" + entries.size + "）\n正在检查并重建：" +
                 entry.label + "\n实例数：" + entry.ids.size + "\n\n逐个处理，请耐心等待…"
-            try {
-                val result = updateEntry(entry)
-                updateResults.add(entry.label + "：" + result)
-                ComboWidgetTrace.log(this, "FAULT_REFRESH update " + entry.label + ": " + result)
-            } catch (first: Throwable) {
-                ComboWidgetTrace.logError(this, "FAULT_REFRESH first pass " + entry.label, first)
+            Thread {
                 try {
-                    val retryResult = updateEntry(entry)
-                    updateResults.add(entry.label + "：首次异常，完整重试后完成；" + retryResult)
-                    ComboWidgetTrace.log(this, "FAULT_REFRESH retry " + entry.label + ": " + retryResult)
-                } catch (second: Throwable) {
-                    val reason = second.message ?: second.javaClass.simpleName
-                    failures.add(entry.label + "：重试后仍失败（" + reason + "）")
-                    updateResults.add(entry.label + "：两次执行均未完成")
-                    submitFallback(entry, reason)
-                    ComboWidgetTrace.logError(this, "FAULT_REFRESH retry failed " + entry.label, second)
+                    val result = updateEntry(entry)
+                    updateResults.add(entry.label + "：" + result)
+                    ComboWidgetTrace.log(this, "FAULT_REFRESH update " + entry.label + ": " + result)
+                } catch (first: Throwable) {
+                    ComboWidgetTrace.logError(this, "FAULT_REFRESH first pass " + entry.label, first)
+                    try {
+                        val retryResult = updateEntry(entry)
+                        updateResults.add(entry.label + "：首次异常，完整重试后完成；" + retryResult)
+                        ComboWidgetTrace.log(this, "FAULT_REFRESH retry " + entry.label + ": " + retryResult)
+                    } catch (second: Throwable) {
+                        val reason = second.message ?: second.javaClass.simpleName
+                        failures.add(entry.label + "：重试后仍失败（" + reason + "）")
+                        updateResults.add(entry.label + "：两次执行均未完成")
+                        submitFallback(entry, reason)
+                        ComboWidgetTrace.logError(this, "FAULT_REFRESH retry failed " + entry.label, second)
+                    }
                 }
-            }
-            handler.postDelayed({ next() }, 1800L)
+                handler.postDelayed({ next() }, 1800L)
+            }.start()
         }
 
         if (entries.isEmpty()) {
