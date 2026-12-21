@@ -27,7 +27,9 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import androidx.core.view.children
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -49,6 +51,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private val binding = ShowHabitSubtitleBinding.inflate(LayoutInflater.from(context), this)
     private val navigationPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val navigationItemWidth = dp(96)
+    private var navigationLastSelectedIndex = -1
     private var navigationHabits: List<Habit> = emptyList()
     private var navigationCurrentHabitId: Long = -1L
     private var navigationCenterIndex = 0
@@ -65,7 +69,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.reminderIcon.typeface = fontAwesome
         binding.categoryIcon.typeface = fontAwesome
         binding.detailSettings.setOnClickListener { showNavigationSettings() }
-        binding.habitNavigationRow.setOnTouchListener { target, event ->
+        binding.habitNavigationScroller.setOnTouchListener { target, event ->
             handleNavigationTouch(target, event)
         }
     }
@@ -80,54 +84,48 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         navigationOnSelect = onHabitSelected
         navigationCenterIndex = habits.indexOfFirst { it.id == currentHabitId }.coerceAtLeast(0)
         binding.detailSettings.visibility = View.VISIBLE
-        binding.habitNavigationRow.visibility = View.VISIBLE
+        binding.habitNavigationScroller.visibility = View.VISIBLE
         renderHabitNavigation()
     }
 
     private fun handleNavigationTouch(target: View, event: MotionEvent): Boolean {
+        val scroller = binding.habitNavigationScroller
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 touchDownX = event.rawX
-                touchDownY = event.y
+                touchDownY = event.rawY
                 touchMoved = false
+                target.parent?.requestDisallowInterceptTouchEvent(true)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - touchDownX
-                val dy = event.y - touchDownY
-                if (abs(dx) > touchSlop && abs(dx) > abs(dy)) {
-                    touchMoved = true
+                val dy = event.rawY - touchDownY
+                if (!touchMoved && abs(dx) > touchSlop && abs(dx) > abs(dy)) touchMoved = true
+                if (touchMoved) {
+                    scroller.scrollBy((-dx).toInt(), 0)
+                    touchDownX = event.rawX
                     target.parent?.requestDisallowInterceptTouchEvent(true)
                 }
-                if (touchMoved) {
-                    // Follow the finger continuously; do not rebuild the five tabs
-                    // until release, which keeps the drag smooth and avoids jumpy steps.
-                    target.translationX = dx
-                    return true
-                }
-                return touchMoved
+                return true
             }
-            MotionEvent.ACTION_UP -> {
-                if (navigationHabits.isNotEmpty()) {
-                    if (touchMoved) {
-                        val dx = event.x - touchDownX
-                        val slotWidth = (target.width / 5f).coerceAtLeast(1f)
-                        // On release, snap to the nearest tab position in one step.
-                        val steps = if (abs(dx) < slotWidth * 0.35f) 0 else
-                            (abs(dx) / slotWidth).roundToInt().coerceAtLeast(1)
-                        target.translationX = 0f
-                        if (steps > 0) {
-                            val direction = if (dx < 0f) 1 else -1
-                            moveNavigationCenter(direction * steps)
-                        }
-                    } else {
-                        val slotWidth = (target.width / 5f).coerceAtLeast(1f)
-                        val slot = (event.x / slotWidth).toInt().coerceIn(0, 4)
-                        val index = navigationCenterIndex + slot - 2
-                        if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true) &&
-                            index in navigationHabits.indices
-                        ) {
-                            navigationOnSelect(navigationHabits[index])
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (touchMoved && navigationHabits.isNotEmpty()) {
+                    val itemWidth = navigationItemWidth
+                    val centerOffset = (scroller.width - itemWidth) / 2
+                    val index = ((scroller.scrollX + centerOffset).toFloat() / itemWidth)
+                        .roundToInt().coerceIn(0, navigationHabits.lastIndex)
+                    scroller.post {
+                        scroller.smoothScrollTo(
+                            (index * itemWidth - centerOffset).coerceAtLeast(0), 0
+                        )
+                        if (index != navigationCenterIndex) {
+                            navigationCenterIndex = index
+                            navigationCurrentHabitId = navigationHabits[index].id
+                            updateNavigationSelection()
+                            if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
+                                navigationOnSelect(navigationHabits[index])
+                            }
                         }
                     }
                 }
@@ -135,69 +133,88 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 touchMoved = false
                 return true
             }
-            MotionEvent.ACTION_CANCEL -> {
-                target.translationX = 0f
-                target.parent?.requestDisallowInterceptTouchEvent(false)
-                touchMoved = false
-                return true
-            }
         }
-        return touchMoved
+        return true
+    }
+
+    private fun updateNavigationSelection() {
+        val state = currentState ?: return
+        binding.habitNavigationRow.children.forEachIndexed { index, view ->
+            val habit = navigationHabits.getOrNull(index) ?: return@forEachIndexed
+            val color = state.theme.color(habit.color).toInt()
+            val selected = habit.id == navigationCurrentHabitId
+            val bg = view.background as? GradientDrawable ?: return@forEachIndexed
+            bg.setColor(if (selected) color else Color.rgb(48, 48, 48))
+            bg.setStroke(dp(if (selected) 2 else 1), color)
+            if (selected) applyColorTextOutline(view as TextView, color)
+            else (view as TextView).setTextColor(Color.WHITE)
+        }
     }
 
     private fun moveNavigationCenter(delta: Int) {
         if (navigationHabits.isEmpty()) return
         val next = (navigationCenterIndex + delta).coerceIn(0, navigationHabits.lastIndex)
-        if (next == navigationCenterIndex) return
         navigationCenterIndex = next
-        renderHabitNavigation()
+        navigationCurrentHabitId = navigationHabits[next].id
+        val centerOffset = (binding.habitNavigationScroller.width - navigationItemWidth) / 2
+        binding.habitNavigationScroller.smoothScrollTo(
+            (next * navigationItemWidth - centerOffset).coerceAtLeast(0), 0
+        )
+        updateNavigationSelection()
         if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
-            navigationOnSelect(navigationHabits[navigationCenterIndex])
+            navigationOnSelect(navigationHabits[next])
         }
     }
 
     private fun renderHabitNavigation() {
         val state = currentState ?: return
         val row = binding.habitNavigationRow
+        val scroller = binding.habitNavigationScroller
         row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = android.view.Gravity.FILL
-        row.setPadding(0, 0, 0, 0)
-        row.clipToPadding = false
         row.removeAllViews()
-        repeat(5) { slot ->
-            val index = navigationCenterIndex + slot - 2
-            val habit = navigationHabits.getOrNull(index)
+        row.setPadding(0, 0, 0, 0)
+        navigationHabits.forEachIndexed { index, habit ->
+            val color = state.theme.color(habit.color).toInt()
+            val selected = habit.id == navigationCurrentHabitId
             val label = TextView(context).apply {
                 gravity = android.view.Gravity.CENTER
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 includeFontPadding = false
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
-                setPadding(dp(3), dp(4), dp(3), dp(4))
-                isClickable = false
-                isFocusable = false
-                layoutParams = LinearLayout.LayoutParams(0, dp(34), 1f)
-                if (habit == null) {
-                    text = ""
-                    isEnabled = false
-                    background = null
-                } else {
-                    text = habit.name
-                    val habitColor = state.theme.color(habit.color).toInt()
-                    // Match the habit's existing palette color, with the same solid
-                    // color block and white label treatment used by the habit UI.
-                    setTextColor(Color.WHITE)
-                    applyColorTextOutline(this, habitColor)
-                    background = GradientDrawable().apply {
-                        cornerRadius = dp(4).toFloat()
-                        setColor(habitColor)
-                        if (habit.id == navigationCurrentHabitId) {
-                            setStroke(dp(2), Color.WHITE)
-                        }
+                setPadding(dp(5), dp(4), dp(5), dp(4))
+                text = habit.name
+                layoutParams = LinearLayout.LayoutParams(navigationItemWidth, dp(34)).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
+                }
+                setTextColor(Color.WHITE)
+                if (selected) applyColorTextOutline(this, color)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(4).toFloat()
+                    setColor(if (selected) color else Color.rgb(48, 48, 48))
+                    setStroke(dp(if (selected) 2 else 1), color)
+                }
+                setOnClickListener {
+                    if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
+                        navigationCenterIndex = index
+                        navigationCurrentHabitId = habit.id
+                        val centerOffset = (scroller.width - navigationItemWidth) / 2
+                        scroller.smoothScrollTo(
+                            (index * navigationItemWidth - centerOffset).coerceAtLeast(0), 0
+                        )
+                        updateNavigationSelection()
+                        navigationOnSelect(habit)
                     }
                 }
             }
             row.addView(label)
+        }
+        scroller.post {
+            val centerOffset = (scroller.width - navigationItemWidth) / 2
+            scroller.scrollTo(
+                (navigationCenterIndex * navigationItemWidth - centerOffset).coerceAtLeast(0), 0
+            )
         }
     }
 
