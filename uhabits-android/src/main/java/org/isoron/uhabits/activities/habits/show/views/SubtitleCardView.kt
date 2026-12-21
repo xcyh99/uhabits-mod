@@ -196,7 +196,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // selected item receives the project-color fill.
             val fill = if (selected) color else navigationUnselectedFill(color)
             if (bg.color?.defaultColor != fill) bg.setColor(fill)
-            val strokeWidth = dp(if (selected) 2 else 1)
+            val strokeWidth = dp(if (selected) 2 else navigationUnselectedBorderWidth())
             if (bg.strokeWidth != strokeWidth || bg.strokeColor?.defaultColor != color) {
                 bg.setStroke(strokeWidth, color)
             }
@@ -350,6 +350,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         }
     }
 
+    private fun navigationUnselectedBorderWidth(): Int =
+        navigationPreferences.getInt(KEY_UNSELECTED_BORDER_WIDTH, 1).coerceIn(1, 6)
+
     private fun navigationUnselectedFill(projectColor: Int): Int {
         // Preserve the original black base; the project color is only a translucent overlay.
         val transparency = navigationPreferences.getInt(KEY_UNSELECTED_TRANSPARENCY, 70)
@@ -456,5 +459,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         private const val KEY_CLICK_SWITCH = "click_to_switch"
         private const val KEY_SCROLL_X = "navigation_scroll_x"
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
+        private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
     }
 }
