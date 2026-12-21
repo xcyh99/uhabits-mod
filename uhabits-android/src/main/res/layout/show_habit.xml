@@ -30,11 +30,21 @@
         app:popupTheme="?toolbarPopupTheme"
         android:layout_alignParentTop="true" />
 
+    <LinearLayout
+        android:id="@+id/headerFreezeContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/toolbar"
+        android:orientation="vertical"
+        android:background="?windowBackgroundColor"
+        android:visibility="gone"
+        android:clipChildren="false" />
+
     <ScrollView
         android:id="@+id/scrollView"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/toolbar"
+        android:layout_below="@id/headerFreezeContainer"
         android:background="?windowBackgroundColor"
         android:clipToPadding="false">
 
