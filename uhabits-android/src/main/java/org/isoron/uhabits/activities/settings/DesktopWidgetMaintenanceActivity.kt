@@ -35,6 +35,7 @@ import org.isoron.uhabits.widgets.TargetWidgetProvider
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
 import org.isoron.uhabits.widgets.PictureShortcutWidgetProvider
 import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
+import org.isoron.uhabits.activities.settings.WidgetFaultRefreshKeepAliveService
 import org.isoron.uhabits.widgets.ComboWidgetTrace
 import org.isoron.uhabits.widgets.DesktopWidgetRefreshSettings
 import org.isoron.uhabits.widgets.DigitalClockWidgetProvider
@@ -329,6 +330,9 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
      * and retry failures. Existing widget IDs, positions, sizes and settings stay.
      */
     private fun faultRefreshWidgets() {
+        // Keep the process alive with a visible foreground-service notification while the user switches apps.
+        val keepAliveIntent = Intent(this, WidgetFaultRefreshKeepAliveService::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(keepAliveIntent) else startService(keepAliveIntent)
         val manager = AppWidgetManager.getInstance(this)
         val handler = Handler(Looper.getMainLooper())
         val status = TextView(this).apply {
@@ -348,7 +352,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             .setNeutralButton("分享报告") { _, _ ->
                 reportHolder.firstOrNull()?.let { shareFaultRefreshReport(it) }
             }
-            .setNegativeButton("关闭", null)
+            .setNegativeButton("后台运行", null)
             .create()
         dialog.show()
         dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
@@ -621,6 +625,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             }
             reportHolder.clear()
             reportHolder.add(report)
+            runCatching { File(filesDir, "last-fault-refresh-report.txt").writeText(report) }
+            stopService(Intent(this, WidgetFaultRefreshKeepAliveService::class.java))
             status.text = "全量故障刷新处理完毕。\n组件类型：" + entries.size +
                 "\n组件实例：" + totalInstances + "\n异常/未完成：" + failures.size +
                 "\n\n报告已生成。可以查看、分享，或直接关闭。"
@@ -713,9 +719,16 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 addView(content)
                 isFillViewport = true
             })
-            .setPositiveButton("关闭", null)
+            .setPositiveButton("复制报告") { _, _ -> copyFaultRefreshReport(report) }
             .setNeutralButton("分享报告") { _, _ -> shareFaultRefreshReport(report) }
+            .setNegativeButton("关闭", null)
             .show()
+    }
+
+    private fun copyFaultRefreshReport(report: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("十字习惯故障刷新报告", report))
+        Toast.makeText(this, "故障刷新报告已复制，可以直接粘贴到聊天里", Toast.LENGTH_LONG).show()
     }
 
     private fun shareFaultRefreshReport(report: String) {

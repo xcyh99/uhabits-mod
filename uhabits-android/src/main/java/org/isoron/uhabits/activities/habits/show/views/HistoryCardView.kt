@@ -66,6 +66,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
         rebuildRowSelectors()
         setVisibleRowCount(visibleRowCount, persist = false)
+        binding.title.includeFontPadding = false
+        binding.title.gravity = android.view.Gravity.CENTER_VERTICAL
         binding.title.setOnClickListener { returnToToday() }
     }
 
@@ -213,7 +215,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             firstWeekday = state.firstWeekday,
             whitePreferenceWeight = state.whitePreferenceWeight
         ).apply {
-            onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }
+            onWeekdayLabelClick = { this@HistoryCardView.onWeekdayLabelClick?.invoke(index) }
         }
 
         fun updateCalendar(chart: HistoryChart, index: Int) {
@@ -268,6 +270,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 text = number.toString()
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
                 gravity = android.view.Gravity.CENTER
+                includeFontPadding = false
                 setPadding(0, 0, 0, 0)
                 setOnClickListener { setVisibleRowCount(number) }
             }
