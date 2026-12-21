@@ -587,5 +587,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
         private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
+        private const val KEY_HIDDEN_TITLE_SPACE_MODE = "hidden_title_space_mode"
     }
 }
