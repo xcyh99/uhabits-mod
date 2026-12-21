@@ -469,12 +469,42 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     }
 
     fun refreshProjectTitleVisibility() {
+        val title = binding.projectTitle
         val hidden = navigationPreferences.getBoolean(KEY_HIDE_PROJECT_TITLE, false)
-        val hasTitle = binding.projectTitle.text.isNotBlank()
-        val titleVisibility = if (hasTitle && !hidden) View.VISIBLE else View.GONE
-        if (binding.projectTitle.visibility != titleVisibility) {
-            binding.projectTitle.visibility = titleVisibility
+        val hasTitle = title.text.isNotBlank()
+        if (!hasTitle) {
+            title.visibility = View.GONE
+            title.layoutParams = title.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+            return
         }
+        if (!hidden) {
+            title.visibility = View.VISIBLE
+            if (title.layoutParams.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                title.layoutParams = title.layoutParams.apply {
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                }
+            }
+            return
+        }
+
+        val spaceMode = navigationPreferences.getInt(KEY_HIDDEN_TITLE_SPACE_MODE, 0).coerceIn(0, 2)
+        if (spaceMode == 0) {
+            title.visibility = View.GONE
+            title.layoutParams = title.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+            return
+        }
+
+        // Measure the title at its natural wrap-content height, then keep either
+        // half or all of that vertical space while making the text invisible.
+        val availableWidth = (width - paddingLeft - paddingRight).coerceAtLeast(1)
+        title.measure(
+            MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        )
+        val naturalHeight = title.measuredHeight
+        val retainedHeight = if (spaceMode == 1) naturalHeight / 2 else naturalHeight
+        title.layoutParams = title.layoutParams.apply { height = retainedHeight }
+        title.visibility = View.INVISIBLE
     }
 
     @SuppressLint("SetTextI18n")
