@@ -19,10 +19,13 @@
 package org.isoron.uhabits.activities.habits.show.views
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.TextView
 import org.isoron.platform.gui.toInt
 import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
@@ -34,41 +37,95 @@ import java.util.Locale
 class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
     private val binding = ShowHabitHistoryBinding.inflate(LayoutInflater.from(context), this)
-    private var firstCalendar: HistoryChart? = null
-    private var secondCalendar: HistoryChart? = null
-    private var isExpanded = false
+    private val preferences = context.getSharedPreferences("history_calendar_rows", Context.MODE_PRIVATE)
+    private val calendarViews by lazy {
+        listOf(binding.chart, binding.expandedChart, binding.thirdChart)
+    }
+    private val rowSelectors by lazy {
+        listOf(binding.rowCount1, binding.rowCount2, binding.rowCount3)
+    }
+    private val calendars = arrayOfNulls<HistoryChart>(3)
+    private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 1).coerceIn(1, 3)
     private var syncingOffsets = false
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
-    private var onExpandedChanged: ((Boolean) -> Unit)? = null
+    private var projectColor: Int = Color.GREEN
 
     init {
-        binding.chart.onDataOffsetChanged = {
-            if (!syncingOffsets) syncSecondCalendar()
+        calendarViews.forEachIndexed { index, view ->
+            view.onDataOffsetChanged = {
+                if (!syncingOffsets) syncCalendarRows(index)
+            }
+            view.onDataDrawn = { syncCalendarRows(index) }
         }
-        binding.chart.onDataDrawn = { syncSecondCalendar() }
-        binding.expandedChart.onDataOffsetChanged = {
-            if (!syncingOffsets) syncFirstCalendarFromSecond()
+        rowSelectors.forEachIndexed { index, selector ->
+            selector.setOnClickListener { setVisibleRowCount(index + 1) }
+        }
+        setVisibleRowCount(visibleRowCount, persist = false)
+    }
+
+    private fun setVisibleRowCount(count: Int, persist: Boolean = true) {
+        visibleRowCount = count.coerceIn(1, 3)
+        if (persist) preferences.edit().putInt(KEY_ROW_COUNT, visibleRowCount).apply()
+        calendarViews.forEachIndexed { index, view ->
+            val visible = index < visibleRowCount
+            view.visibility = if (visible) View.VISIBLE else View.GONE
+            val editRow = when (index) {
+                0 -> null
+                1 -> binding.expandedEditRow
+                else -> binding.thirdEditRow
+            }
+            editRow?.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        updateRowSelectorStyles()
+        post { syncCalendarRows(0) }
+    }
+
+    private fun updateRowSelectorStyles() {
+        rowSelectors.forEachIndexed { index, selector ->
+            val selected = index + 1 == visibleRowCount
+            selector.setTextColor(if (selected) projectColor else Color.WHITE)
+            selector.background = if (selected) {
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.TRANSPARENT)
+                    setStroke(dp(1), projectColor)
+                }
+            } else {
+                null
+            }
+            selector.contentDescription = if (selected) {
+                "${index + 1}行日历，已选中"
+            } else {
+                "${index + 1}行日历"
+            }
         }
     }
 
-    fun toggleExpanded() {
-        isExpanded = !isExpanded
-        updateExpandedVisibility()
-        onExpandedChanged?.invoke(isExpanded)
-        if (isExpanded) binding.chart.post { syncSecondCalendar() }
-    }
-
-    fun setExpandedChangedListener(listener: (Boolean) -> Unit) {
-        onExpandedChanged = listener
-        listener(isExpanded)
+    private fun syncCalendarRows(sourceIndex: Int) {
+        val source = calendars.getOrNull(sourceIndex) ?: return
+        val visibleColumns = source.visibleColumnCount
+        if (visibleColumns <= 0) return
+        val baseOffset = (source.dataOffset - sourceIndex * visibleColumns).coerceAtLeast(0)
+        syncingOffsets = true
+        try {
+            for (index in 0 until visibleRowCount) {
+                val chart = calendars[index] ?: continue
+                val targetOffset = baseOffset + index * visibleColumns
+                if (chart.dataOffset != targetOffset) {
+                    calendarViews[index].scrollToDataOffset(targetOffset)
+                }
+            }
+        } finally {
+            syncingOffsets = false
+        }
     }
 
     fun setState(state: HistoryCardState) {
-        val previous = lastState
-        if (previous == state) return
+        if (lastState == state) return
 
         val androidColor = state.theme.color(state.color).toInt()
+        projectColor = androidColor
         if (!hasAppliedTitleStyle) {
             binding.title.setTextColor(androidColor)
             applySectionTitleStyle(binding.title, androidColor)
@@ -77,6 +134,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             binding.title.setTextColor(androidColor)
             applyColorTextOutline(binding.title, androidColor)
         }
+        updateRowSelectorStyles()
 
         fun createCalendar() = HistoryChart(
             today = state.today,
@@ -102,70 +160,39 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.whitePreferenceWeight = state.whitePreferenceWeight
         }
 
-        val first = firstCalendar ?: createCalendar().also {
-            firstCalendar = it
-            binding.chart.view = it
+        for (index in 0..2) {
+            val chart = calendars[index] ?: createCalendar().also {
+                calendars[index] = it
+                calendarViews[index].view = it
+            }
+            updateCalendar(chart)
         }
-        val second = secondCalendar ?: createCalendar().also {
-            secondCalendar = it
-            binding.expandedChart.view = it
-        }
-        updateCalendar(first)
-        updateCalendar(second)
-        updateExpandedVisibility()
-        binding.chart.post {
-            syncSecondCalendar()
-            binding.chart.postInvalidate()
-            if (isExpanded) binding.expandedChart.postInvalidate()
+        setVisibleRowCount(visibleRowCount, persist = false)
+        post {
+            syncCalendarRows(0)
+            calendarViews.forEachIndexed { index, view ->
+                if (index < visibleRowCount) view.postInvalidate()
+            }
         }
         lastState = state
     }
 
-    private fun updateExpandedVisibility() {
-        val visibility = if (isExpanded) View.VISIBLE else View.GONE
-        binding.expandedChart.visibility = visibility
-        binding.expandedEditRow.visibility = visibility
-    }
-
-    private fun syncSecondCalendar() {
-        val first = firstCalendar ?: return
-        val second = secondCalendar ?: return
-        val visibleColumns = first.visibleColumnCount
-        if (visibleColumns <= 0) return
-        val targetOffset = first.dataOffset + visibleColumns
-        if (second.dataOffset != targetOffset) {
-            syncingOffsets = true
-            binding.expandedChart.scrollToDataOffset(targetOffset)
-            syncingOffsets = false
-        }
-    }
-
-    private fun syncFirstCalendarFromSecond() {
-        val first = firstCalendar ?: return
-        val second = secondCalendar ?: return
-        val visibleColumns = first.visibleColumnCount
-        if (visibleColumns <= 0) return
-
-        // Keep the lower row immediately before the upper row in time.
-        // Its left edge cannot pass the first row's left edge.
-        val targetSecondOffset = second.dataOffset.coerceAtLeast(visibleColumns)
-        val targetFirstOffset = targetSecondOffset - visibleColumns
-        syncingOffsets = true
-        if (second.dataOffset != targetSecondOffset) {
-            binding.expandedChart.scrollToDataOffset(targetSecondOffset)
-        }
-        if (first.dataOffset != targetFirstOffset) {
-            binding.chart.scrollToDataOffset(targetFirstOffset)
-        }
-        syncingOffsets = false
-    }
-
     fun setListener(presenter: HistoryCardPresenter) {
         binding.edit.setOnClickListener {
-            presenter.onClickEditButton(firstCalendar?.dataOffset ?: 0)
+            presenter.onClickEditButton(calendars[0]?.dataOffset ?: 0)
         }
         binding.expandedEdit.setOnClickListener {
-            presenter.onClickEditButton(secondCalendar?.dataOffset ?: 0)
+            presenter.onClickEditButton(calendars[1]?.dataOffset ?: 0)
         }
+        binding.thirdEdit.setOnClickListener {
+            presenter.onClickEditButton(calendars[2]?.dataOffset ?: 0)
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    companion object {
+        private const val KEY_ROW_COUNT = "visible_calendar_rows"
     }
 }
