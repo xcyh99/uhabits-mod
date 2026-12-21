@@ -31,6 +31,7 @@ import kotlin.math.abs
 
 class OverviewCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private var lastState: OverviewCardState? = null
+    private var hasAppliedTitleStyle = false
 
     private val binding = ShowHabitOverviewBinding.inflate(LayoutInflater.from(context), this)
 
@@ -75,8 +76,12 @@ class OverviewCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         }
 
         if (colorChanged) {
-            binding.title.setTextColor(androidColor)
-            applySectionTitleStyle(binding.title, androidColor)
+            if (!hasAppliedTitleStyle) {
+                applySectionTitleStyle(binding.title, androidColor)
+                hasAppliedTitleStyle = true
+            } else if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
+            }
             binding.totalCountLabel.setTextColor(androidColor)
             applyColorTextOutline(binding.totalCountLabel, androidColor)
         }
