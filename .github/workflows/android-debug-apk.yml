@@ -86,6 +86,7 @@ on:
       - 118.35-tab-click-center-toggle
       - 118.36-detail-header-freeze
       - 118.37-widget-simulated-restart
+      - 120-full-backup-refresh-settings
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
