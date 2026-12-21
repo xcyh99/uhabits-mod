@@ -48,7 +48,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         binding.expandCalendar.setOnClickListener {
             isExpanded = !isExpanded
             updateExpandedVisibility()
-            if (isExpanded) syncSecondCalendar()
+            if (isExpanded) binding.chart.post { syncSecondCalendar() }
         }
     }
 
