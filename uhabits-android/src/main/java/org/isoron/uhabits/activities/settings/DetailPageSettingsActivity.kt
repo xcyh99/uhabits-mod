@@ -56,10 +56,6 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(header)
 
-        divider()
-        sectionTitle("标题显示")
-        settingSwitch("隐藏大字标题", KEY_HIDE_PROJECT_TITLE, false)
-
         fun divider() {
             root.addView(android.view.View(this).apply {
                 setBackgroundColor(if (dark) Color.rgb(75, 78, 85) else Color.rgb(218, 221, 226))
@@ -91,7 +87,11 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         divider()
         sectionTitle("标签栏")
         root.addView(TextView(this).apply {
-            text = "未选中标签颜色透明度"
+            text = "
+        divider()
+        sectionTitle("标题显示")
+        settingSwitch("隐藏大字标题", KEY_HIDE_PROJECT_TITLE, false)
+未选中标签颜色透明度"
             textSize = 14f
             setTextColor(primary)
             setPadding(0, dp(3), 0, dp(2))
