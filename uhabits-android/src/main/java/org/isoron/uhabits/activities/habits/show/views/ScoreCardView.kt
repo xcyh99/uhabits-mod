@@ -42,6 +42,7 @@ class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
 
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
             if (!hasAppliedTitleStyle) {
+                binding.title.setTextColor(androidColor)
                 applySectionTitleStyle(binding.title, androidColor)
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
