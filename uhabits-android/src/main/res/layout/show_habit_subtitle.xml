@@ -34,6 +34,7 @@
         tools:text="Have you worked out today?" />
 
     <LinearLayout
+        android:id="@+id/infoRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
@@ -89,15 +90,56 @@
 
         <TextView
             android:id="@+id/reminderLabel"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:paddingTop="1dp"
             android:textColor="?attr/contrast60"
             android:text=""
             android:layout_marginStart="4dp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:textSize="@dimen/smallTextSize" />
 
+        <LinearLayout
+            android:id="@+id/detailSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="1dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/detailSettingsIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚙"
+                android:textColor="?attr/contrast60"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/detailSettingsLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:text="设置"
+                android:textColor="?attr/contrast60"
+                android:textSize="@dimen/smallTextSize" />
+        </LinearLayout>
+
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/habitNavigationRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="34dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal" />
 
     <LinearLayout
         android:id="@+id/categoryRow"
