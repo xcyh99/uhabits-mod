@@ -193,6 +193,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         sectionTitle("切换方式")
         settingSwitch("滑动到中间自动切换详情", KEY_AUTO_SWITCH, true)
         settingSwitch("点击标签切换详情", KEY_CLICK_SWITCH, true)
+        settingSwitch("点击标签后自动居中", KEY_CLICK_AUTO_CENTER, true)
 
         setContentView(android.widget.ScrollView(this).apply {
             addView(root)
@@ -206,6 +207,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
+        private const val KEY_CLICK_AUTO_CENTER = "click_auto_center"
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
     }
 }
