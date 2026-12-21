@@ -30,6 +30,7 @@ import org.isoron.uhabits.databinding.ShowHabitTargetBinding
 
 class TargetCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private var lastState: TargetCardState? = null
+    private var hasAppliedTitleStyle = false
     private val binding = ShowHabitTargetBinding.inflate(LayoutInflater.from(context), this)
     fun setState(state: TargetCardState) {
         val previous = lastState
@@ -45,8 +46,12 @@ class TargetCardView(context: Context, attrs: AttributeSet) : LinearLayout(conte
             binding.targetChart.setLabels(state.intervals.map { intervalToLabel(resources, it) })
         }
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
-            binding.title.setTextColor(androidColor)
-            applySectionTitleStyle(binding.title, androidColor)
+            if (!hasAppliedTitleStyle) {
+                applySectionTitleStyle(binding.title, androidColor)
+                hasAppliedTitleStyle = true
+            } else if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
+            }
             binding.targetChart.setColor(androidColor)
         }
         lastState = state
