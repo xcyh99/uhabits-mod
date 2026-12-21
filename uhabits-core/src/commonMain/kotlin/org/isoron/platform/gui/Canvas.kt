@@ -59,6 +59,20 @@ interface Canvas {
     fun measureText(text: String): Double
 
     /**
+     * Draws inside a rectangular clip while preserving the caller's canvas state.
+     * Platform implementations must restore the previous clip after [draw].
+     */
+    fun withClipRect(
+        left: Double,
+        top: Double,
+        right: Double,
+        bottom: Double,
+        draw: () -> Unit
+    ) {
+        draw()
+    }
+
+    /**
      * Fills entire canvas with the current color.
      */
     fun fill() {
