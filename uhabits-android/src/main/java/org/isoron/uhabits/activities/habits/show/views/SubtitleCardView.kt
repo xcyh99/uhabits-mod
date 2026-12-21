@@ -58,6 +58,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val navigationHandler = Handler(Looper.getMainLooper())
     private var isRenderingNavigation = false
+    private var navigationRenderGeneration = 0
     private var navigationScrollSettleRunnable: Runnable? = null
     private val navigationItemWidth = dp(60)
     private var navigationLastSelectedIndex = -1
@@ -236,6 +237,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
     private fun renderHabitNavigation() {
         val state = currentState ?: return
+        val renderGeneration = ++navigationRenderGeneration
         isRenderingNavigation = true
         val row = binding.habitNavigationRow
         val scroller = binding.habitNavigationScroller
@@ -284,6 +286,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         }
 
         scroller.post {
+            if (renderGeneration != navigationRenderGeneration) return@post
             val viewportWidth = navigationViewportWidth()
             // Keep five equal-width positions visible: two neighbors on each
             // side of the centered position, with the center arrow fixed in place.
@@ -297,6 +300,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             }
             row.requestLayout()
             row.post {
+                if (renderGeneration != navigationRenderGeneration) return@post
                 val edgeSpace = (
                     viewportWidth / 2 - (itemWidth + dp(6)) / 2
                 ).coerceAtLeast(0)
@@ -310,6 +314,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 row.addView(trailingSpace)
                 row.requestLayout()
                 row.post {
+                    if (renderGeneration != navigationRenderGeneration) return@post
                     val initialIndex = navigationCenterIndex.coerceIn(
                         0, navigationHabits.lastIndex.coerceAtLeast(0)
                     )
@@ -410,7 +415,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             View.VISIBLE
         }
 
-        renderHabitNavigation()
         postInvalidate()
     }
 
