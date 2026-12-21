@@ -33,11 +33,15 @@
         android:textSize="@dimen/regularTextSize"
         tools:text="Have you worked out today?" />
 
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp">
+
     <LinearLayout
         android:id="@+id/infoRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         tools:visibility="visible">
@@ -138,6 +142,21 @@
 
     </LinearLayout>
 
+        <TextView
+            android:id="@+id/navigationCenterArrow"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:text="↓"
+            android:textColor="?attr/contrast60"
+            android:textSize="18sp"
+            android:includeFontPadding="false"
+            android:clickable="false"
+            android:focusable="false"
+            android:elevation="4dp" />
+    </FrameLayout>
+
     <FrameLayout
         android:id="@+id/habitNavigationContainer"
         android:layout_width="match_parent"
@@ -162,19 +181,6 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <TextView
-            android:id="@+id/navigationCenterArrow"
-            android:layout_width="wrap_content"
-            android:layout_height="12dp"
-            android:layout_gravity="top|center_horizontal"
-            android:gravity="center"
-            android:text="⌄"
-            android:textColor="?attr/contrast60"
-            android:textSize="16sp"
-            android:includeFontPadding="false"
-            android:clickable="false"
-            android:focusable="false"
-            android:elevation="4dp" />
     </FrameLayout>
 
     <LinearLayout
