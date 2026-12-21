@@ -72,8 +72,10 @@ class HistoryEditorDialog : AppCompatDialogFragment(), CommandRunner.Listener {
             padding = 10.0
         )
         chart!!.dataOffset = requireArguments().getInt("dataOffset", 0)
-        // The editor uses the same pixel-continuous scrolling and end-of-gesture
-        // 50% snap policy as the stacked calendar on the habit detail page.
+        // The editor uses the same shared AndroidDataView scroll engine as
+        // the detail calendar: continuous pixel movement while dragging/flinging,
+        // then one 50% nearest-column relocation after movement has ended.
+        // No midpoint filtering or per-row decision is performed while moving.
         dataView = AndroidDataView(requireContext(), null)
         dataView.view = chart!!
         dataView.scrollToDataOffset(chart!!.dataOffset)
