@@ -61,6 +61,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private var isRenderingNavigation = false
     private var navigationRenderGeneration = 0
     private var navigationScrollSettleRunnable: Runnable? = null
+    private var navigationSuppressAutoSwitch = false
+    private val navigationResumeAutoSwitch = Runnable { navigationSuppressAutoSwitch = false }
     private val navigationItemWidth = dp(60)
     private var navigationLastSelectedIndex = -1
     private var navigationHabits: List<Habit> = emptyList()
@@ -88,7 +90,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 val centeredIndex = findNavigationItemAtCenter()
                 if (centeredIndex in navigationHabits.indices) {
                     navigationCenterIndex = centeredIndex
-                    if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
+                    if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true) && !navigationSuppressAutoSwitch) {
                         val centeredHabit = navigationHabits[centeredIndex]
                         if (centeredHabit.id != navigationCurrentHabitId) {
                             navigationCurrentHabitId = centeredHabit.id ?: navigationCurrentHabitId
@@ -280,6 +282,12 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
                     updateNavigationSelection()
                     // Selecting a label brings it under the fixed center arrow.
+                    // Suppress intermediate center callbacks during this deliberate glide.
+                    if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
+                        navigationSuppressAutoSwitch = true
+                        navigationHandler.removeCallbacks(navigationResumeAutoSwitch)
+                        navigationHandler.postDelayed(navigationResumeAutoSwitch, 450L)
+                    }
                     scrollNavigationTo(index, smooth = true)
                     navigationOnSelect(habit)
                 }
