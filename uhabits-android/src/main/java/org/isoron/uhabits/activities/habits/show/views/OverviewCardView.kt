@@ -96,4 +96,4 @@ class OverviewCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         if (colorChanged) applyColorTextOutline(binding.yearDiffLabel, androidColor)
         lastState = state
     }
-}}
+}
