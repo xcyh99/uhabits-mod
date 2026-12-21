@@ -51,6 +51,11 @@ class AndroidDataView(
     /** Last physical scroll direction; resolves an exact 50% tie consistently. */
     private var lastScrollDirection = 1
 
+    /** Direction is shared by stacked calendar rows so an exact 50% tie
+     * resolves identically no matter which row receives the next gesture. */
+    val physicalScrollDirection: Int
+        get() = lastScrollDirection
+
     /**
      * Continuous pixel remainder inside the current week column.
      * The whole-column index advances only at a full-column boundary while moving;
@@ -143,8 +148,15 @@ class AndroidDataView(
     fun scrollToDataOffset(offset: Int) = scrollToDataPosition(offset, 0f)
 
     /** Synchronize whole-column offset and fractional pixel remainder. */
-    fun scrollToDataPosition(offset: Int, fractionalPixels: Float) {
+    fun scrollToDataPosition(
+        offset: Int,
+        fractionalPixels: Float,
+        physicalDirection: Int? = null
+    ) {
         val data = view ?: return
+        if (physicalDirection == -1 || physicalDirection == 1) {
+            lastScrollDirection = physicalDirection
+        }
         val safeOffset = max(0, offset)
         val width = columnWidthPx()
         if (width <= 1f) {
@@ -153,14 +165,11 @@ class AndroidDataView(
             postInvalidate()
             return
         }
-        val halfWidth = width / 2f
-        // During movement, retain the raw 0..one-column pixel remainder.
-        // Do not apply the 50% snap threshold until startSnapToColumn().
+        // Keep the raw 0..one-column pixel remainder during all movement.
+        // The 50% threshold is evaluated only by startSnapToColumn() after
+        // the drag/fling has ended; synchronized rows never make their own
+        // midpoint decision.
         val remainder = fractionalPixels.coerceIn(0f, width - 0.001f)
-        if (abs(remainder - halfWidth) <= 0.5f) {
-            // Preserve deterministic tie handling if a synchronized row is exactly halfway.
-            lastScrollDirection = -1
-        }
         pendingDataPosition = null
         scroller.forceFinished(true)
         flingStarted = false
