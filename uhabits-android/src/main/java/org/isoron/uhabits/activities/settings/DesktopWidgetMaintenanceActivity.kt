@@ -423,6 +423,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             )
         }.distinctBy { it.component.flattenToString() }.sortedBy { it.component.className }
 
+        val manifestComponents = entries.map { it.component }.toSet()
+        val systemOnlyComponents = installedComponents.filter { it !in manifestComponents }
         val findings = mutableListOf<String>()
         val updateResults = mutableListOf<String>()
         val failures = mutableListOf<String>()
@@ -440,6 +442,11 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         }.isSuccess
         findings.add("组合组件数据服务 StackWidgetService：" + if (serviceOk) "已注册" else "未确认")
         if (!serviceOk) failures.add("组合组件数据服务：未能确认 StackWidgetService 注册状态")
+        findings.add("系统登记但未匹配到 Manifest Provider 的组件：" +
+            if (systemOnlyComponents.isEmpty()) "无" else systemOnlyComponents.joinToString())
+        if (systemOnlyComponents.isNotEmpty()) {
+            failures.add("系统仍登记有未匹配 Manifest 的 Provider，需进一步检查系统缓存")
+        }
 
         entries.forEach { entry ->
             totalInstances += entry.ids.size
@@ -448,7 +455,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                     entry.component,
                     android.content.pm.PackageManager.GET_META_DATA
                 )
-                (info.metaData?.getInt("android.appwidget.provider", 0) ?: 0) == entry.metadataResource
+                val resourceId = info.metaData?.getInt("android.appwidget.provider", 0) ?: 0
+                resourceId == entry.metadataResource && resources.getResourceTypeName(resourceId) == "xml"
             }.getOrDefault(false)
             val ownershipErrors = entry.ids.filter { id ->
                 runCatching { manager.getAppWidgetInfo(id)?.provider != entry.component }.getOrDefault(true)
