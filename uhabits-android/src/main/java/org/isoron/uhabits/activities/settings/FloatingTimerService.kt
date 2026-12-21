@@ -50,54 +50,8 @@ class FloatingTimerService : Service() {
     private class OutlinedTextView(context: Context) : TextView(context) {
         var outlineColor: Int = Color.BLACK
         var outlineWidthPx: Float = 0f
-            set(value) {
-                if (field != value) {
-                    field = value
-                    requestLayout()
-                    invalidate()
-                }
-            }
-
-        private val inkBounds = Rect()
-
-        private fun measureInkBounds(): Boolean {
-            val value = text?.toString().orEmpty()
-            if (value.isEmpty()) return false
-            paint.getTextBounds(value, 0, value.length, inkBounds)
-            return !inkBounds.isEmpty
-        }
-
-        private fun strokeInset(): Int = kotlin.math.ceil(outlineWidthPx).toInt() + 1
-
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            if (!measureInkBounds()) return
-            val desiredHeight = inkBounds.height() + strokeInset() * 2
-            val compactHeight = resolveSizeAndState(desiredHeight, heightMeasureSpec, 0)
-            setMeasuredDimension(measuredWidth, compactHeight)
-        }
 
         override fun onDraw(canvas: Canvas) {
-            val hasInkBounds = measureInkBounds()
-            val save = canvas.save()
-            if (hasInkBounds) {
-                val inset = strokeInset()
-                val contentHeight = inkBounds.height() + inset * 2
-                val top = when (gravity and Gravity.VERTICAL_GRAVITY_MASK) {
-                    Gravity.TOP -> inset
-                    Gravity.BOTTOM -> height - contentHeight + inset
-                    else -> (height - contentHeight) / 2 + inset
-                }
-                val targetBaseline = top - inkBounds.top
-                val textLayoutHeight = layout?.height ?: 0
-                val verticalOffset = when (gravity and Gravity.VERTICAL_GRAVITY_MASK) {
-                    Gravity.BOTTOM -> height - textLayoutHeight
-                    Gravity.CENTER_VERTICAL -> (height - textLayoutHeight) / 2
-                    else -> 0
-                }
-                val actualBaseline = baseline + verticalOffset
-                canvas.translate(0f, targetBaseline - actualBaseline.toFloat())
-            }
             val fillColor = currentTextColor
             val oldStyle = paint.style
             val oldStrokeWidth = paint.strokeWidth
@@ -115,7 +69,6 @@ class FloatingTimerService : Service() {
             paint.style = oldStyle
             paint.strokeWidth = oldStrokeWidth
             paint.strokeJoin = oldJoin
-            canvas.restoreToCount(save)
         }
     }
 

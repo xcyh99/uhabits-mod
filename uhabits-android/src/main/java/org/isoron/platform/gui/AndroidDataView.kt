@@ -48,14 +48,16 @@ class AndroidDataView(
     private var flingStarted = false
     private var snapping = false
     private var snapTargetPositionPx = 0f
+    /** Last physical scroll direction; resolves an exact 50% tie consistently. */
+    private var lastScrollDirection = 1
 
-    /** Sub-column scroll remainder in physical pixels. */
+    /** Signed remainder around the nearest week-column anchor, in physical pixels. */
     val fractionalOffsetPx: Float
         get() {
             val width = columnWidthPx()
             if (width <= 1f) return 0f
-            val wholeOffset = floor(scrollPositionPx / width)
-            return (scrollPositionPx - wholeOffset * width).coerceIn(0f, width)
+            val anchor = nearestColumnIndex(scrollPositionPx, width)
+            return scrollPositionPx - anchor * width
         }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -84,7 +86,11 @@ class AndroidDataView(
             scroller.forceFinished(true)
             flingStarted = false
             snapping = false
+            val previousPosition = scrollPositionPx
             scrollPositionPx = (scrollPositionPx - dx).coerceAtLeast(0f)
+            if (scrollPositionPx != previousPosition) {
+                lastScrollDirection = if (scrollPositionPx > previousPosition) 1 else -1
+            }
             updateDataOffset()
             postInvalidateOnAnimation()
         }
@@ -95,6 +101,7 @@ class AndroidDataView(
         if (abs(velocityX) <= abs(velocityY) || columnWidthPx() <= 1f) return false
         flingStarted = true
         snapping = false
+        lastScrollDirection = if (velocityX >= 0f) 1 else -1
         scroller.fling(
             scrollPositionPx.roundToInt().coerceAtLeast(0), 0, velocityX.toInt(), 0,
             0, Int.MAX_VALUE, 0, 0
@@ -106,7 +113,11 @@ class AndroidDataView(
     override fun computeScroll() {
         val active = scroller.computeScrollOffset()
         if (active) {
-            scrollPositionPx = scroller.currX.toFloat().coerceAtLeast(0f)
+            val nextPosition = scroller.currX.toFloat().coerceAtLeast(0f)
+            if (nextPosition != scrollPositionPx) {
+                lastScrollDirection = if (nextPosition > scrollPositionPx) 1 else -1
+            }
+            scrollPositionPx = nextPosition
             updateDataOffset()
         }
         if (!active || scroller.isFinished) {
@@ -138,7 +149,12 @@ class AndroidDataView(
             postInvalidate()
             return
         }
-        val remainder = fractionalPixels.coerceIn(0f, (width - 0.01f).coerceAtLeast(0f))
+        val halfWidth = width / 2f
+        val remainder = fractionalPixels.coerceIn(-halfWidth, halfWidth)
+        if (abs(abs(remainder) - halfWidth) <= 0.5f) {
+            // At exactly half a week, the signed side identifies the chosen anchor.
+            lastScrollDirection = if (remainder < 0f) 1 else -1
+        }
         pendingDataPosition = null
         scroller.forceFinished(true)
         flingStarted = false
@@ -172,8 +188,8 @@ class AndroidDataView(
         val data = view ?: return
         val width = columnWidthPx()
         if (width <= 1f) return
-        val newOffset = floor(scrollPositionPx / width).toInt().coerceAtLeast(0)
-        val remainder = (scrollPositionPx - newOffset * width).coerceIn(0f, width)
+        val newOffset = nearestColumnIndex(scrollPositionPx, width)
+        val remainder = scrollPositionPx - newOffset * width
         if (newOffset != data.dataOffset) {
             data.dataOffset = newOffset
             onDataOffsetChanged?.invoke(newOffset)
@@ -181,10 +197,28 @@ class AndroidDataView(
         onScrollPositionChanged?.invoke(newOffset, remainder)
     }
 
+    /**
+     * Select the visible week only after crossing half of its square width.
+     * At an exact tie, retain the most recent physical scroll direction.
+     */
+    private fun nearestColumnIndex(positionPx: Float, width: Float): Int {
+        if (width <= 1f) return 0
+        val raw = positionPx / width
+        val lower = floor(raw).toInt()
+        val fraction = raw - lower
+        val selected = when {
+            fraction < 0.5f -> lower
+            fraction > 0.5f -> lower + 1
+            lastScrollDirection >= 0 -> lower + 1
+            else -> lower
+        }
+        return selected.coerceAtLeast(0)
+    }
+
     private fun startSnapToColumn() {
         val width = columnWidthPx()
         if (width <= 1f) return
-        val target = (scrollPositionPx / width).roundToInt().coerceAtLeast(0) * width
+        val target = nearestColumnIndex(scrollPositionPx, width) * width
         val delta = target.roundToInt() - scrollPositionPx.roundToInt()
         if (abs(delta) <= 1) {
             snapping = false
