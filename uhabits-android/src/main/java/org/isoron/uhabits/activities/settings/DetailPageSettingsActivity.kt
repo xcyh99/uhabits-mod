@@ -88,6 +88,38 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         sectionTitle("标题显示")
         settingSwitch("隐藏大字标题", KEY_HIDE_PROJECT_TITLE, false)
 
+        val refreshScopeTitle = TextView(this).apply {
+            text = "标题点击刷新范围"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(6), 0, dp(2))
+        }
+        root.addView(refreshScopeTitle)
+        val refreshScopeGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+        val calendarOnlyId = View.generateViewId()
+        val allSectionsId = View.generateViewId()
+        val refreshAllByDefault = prefs.getBoolean(KEY_TITLE_REFRESH_ALL, true)
+        refreshScopeGroup.addView(RadioButton(this).apply {
+            id = calendarOnlyId
+            text = "仅刷新日历"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = !refreshAllByDefault
+        }, LinearLayout.LayoutParams(-1, dp(38)))
+        refreshScopeGroup.addView(RadioButton(this).apply {
+            id = allSectionsId
+            text = "刷新全部栏目"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = refreshAllByDefault
+        }, LinearLayout.LayoutParams(-1, dp(38)))
+        refreshScopeGroup.setOnCheckedChangeListener { _, checkedId ->
+            prefs.edit().putBoolean(KEY_TITLE_REFRESH_ALL, checkedId == allSectionsId).apply()
+        }
+        root.addView(refreshScopeGroup)
+
         divider()
         sectionTitle("标签栏")
         root.addView(TextView(this).apply {
@@ -252,5 +284,6 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_HEADER_FREEZE_ROWS = "detail_header_freeze_rows"
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
         private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
+        private const val KEY_TITLE_REFRESH_ALL = "title_click_refresh_all"
     }
 }
