@@ -379,7 +379,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                         }
                         scrollNavigationTo(index, smooth = true)
                     } else {
-                        pointNavigationArrowTo(index)
+                        // Keep the center arrow fixed even when click-centering is disabled.
+                        binding.detailCenterArrow.translationX = 0f
                     }
                     navigationOnSelect(habit)
                 }
