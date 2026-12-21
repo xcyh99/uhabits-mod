@@ -88,6 +88,52 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         sectionTitle("标题显示")
         settingSwitch("隐藏大字标题", KEY_HIDE_PROJECT_TITLE, false)
 
+        val hiddenTitleSpaceTitle = TextView(this).apply {
+            text = "隐藏标题后的空间处理"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(dp(6), dp(4), 0, dp(2))
+        }
+        root.addView(hiddenTitleSpaceTitle)
+        val hiddenTitleSpaceGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+        val normalMoveId = View.generateViewId()
+        val halfMoveId = View.generateViewId()
+        val noMoveId = View.generateViewId()
+        val hiddenTitleSpaceMode = prefs.getInt(KEY_HIDDEN_TITLE_SPACE_MODE, MODE_TITLE_SPACE_NORMAL)
+            .coerceIn(MODE_TITLE_SPACE_NORMAL, MODE_TITLE_SPACE_NONE)
+        hiddenTitleSpaceGroup.addView(RadioButton(this).apply {
+            id = normalMoveId
+            text = "正常上移"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = hiddenTitleSpaceMode == MODE_TITLE_SPACE_NORMAL
+        }, LinearLayout.LayoutParams(-1, dp(36)))
+        hiddenTitleSpaceGroup.addView(RadioButton(this).apply {
+            id = halfMoveId
+            text = "空间上移一半"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = hiddenTitleSpaceMode == MODE_TITLE_SPACE_HALF
+        }, LinearLayout.LayoutParams(-1, dp(36)))
+        hiddenTitleSpaceGroup.addView(RadioButton(this).apply {
+            id = noMoveId
+            text = "空间不上移"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = hiddenTitleSpaceMode == MODE_TITLE_SPACE_NONE
+        }, LinearLayout.LayoutParams(-1, dp(36)))
+        hiddenTitleSpaceGroup.setOnCheckedChangeListener { _, checkedId ->
+            val mode = when (checkedId) {
+                halfMoveId -> MODE_TITLE_SPACE_HALF
+                noMoveId -> MODE_TITLE_SPACE_NONE
+                else -> MODE_TITLE_SPACE_NORMAL
+            }
+            prefs.edit().putInt(KEY_HIDDEN_TITLE_SPACE_MODE, mode).apply()
+        }
+        root.addView(hiddenTitleSpaceGroup)
+
         val refreshScopeTitle = TextView(this).apply {
             text = "标题点击刷新范围"
             textSize = 14f
@@ -303,6 +349,10 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_HEADER_FREEZE_ROWS = "detail_header_freeze_rows"
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
         private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
+        private const val KEY_HIDDEN_TITLE_SPACE_MODE = "hidden_title_space_mode"
+        private const val MODE_TITLE_SPACE_NORMAL = 0
+        private const val MODE_TITLE_SPACE_HALF = 1
+        private const val MODE_TITLE_SPACE_NONE = 2
         private const val KEY_TITLE_REFRESH_ALL = "title_click_refresh_all"
         private const val KEY_TITLE_REFRESH_MODE = "title_click_refresh_mode"
         private const val MODE_REFRESH_CALENDAR = 0
