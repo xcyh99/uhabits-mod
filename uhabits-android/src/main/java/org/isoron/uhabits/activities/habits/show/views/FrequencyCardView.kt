@@ -37,7 +37,7 @@ class FrequencyCardView(context: Context, attrs: AttributeSet) : LinearLayout(co
         val frequencyChanged = previous == null ||
             previous.frequency.keys != state.frequency.keys ||
             state.frequency.any { (date, values) ->
-                val oldValues = previous.frequency[date]
+                val oldValues = previous?.frequency?.get(date)
                 oldValues == null || !oldValues.contentEquals(values)
             }
         if (frequencyChanged) binding.frequencyChart.setFrequency(state.frequency)
