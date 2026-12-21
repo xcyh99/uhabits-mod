@@ -40,14 +40,12 @@ import org.isoron.uhabits.utils.ColorUtils
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.isoron.platform.gui.toInt
-import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.habits.edit.formatFrequency
 import org.isoron.uhabits.activities.habits.list.views.toShortString
 import org.isoron.uhabits.core.models.NumericalHabitType
 import org.isoron.uhabits.core.ui.screens.habits.show.views.SubtitleCardState
 import org.isoron.uhabits.databinding.ShowHabitSubtitleBinding
 import org.isoron.uhabits.utils.InterfaceUtils
-import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.formatTime
 
 class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
@@ -65,6 +63,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private val navigationItemWidth = dp(60)
     private var navigationLastSelectedIndex = -1
     private var navigationHabits: List<Habit> = emptyList()
+    private var navigationRenderedSignature: List<String> = emptyList()
     private var navigationCurrentHabitId: Long = -1L
     private var navigationCenterIndex = 0
     private var navigationOnSelect: (Habit) -> Unit = {}
@@ -108,17 +107,24 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         currentHabitId: Long,
         onHabitSelected: (Habit) -> Unit
     ) {
+        val signature = habits.map { "${it.id}:${it.name}:${it.color}" }
+        val needsRender = signature != navigationRenderedSignature ||
+            binding.habitNavigationRow.childCount == 0
         navigationHabits = habits
         navigationCurrentHabitId = currentHabitId
         navigationOnSelect = onHabitSelected
         navigationCenterIndex = habits.indexOfFirst { it.id == currentHabitId }.coerceAtLeast(0)
         binding.detailSettings.visibility = View.VISIBLE
-        // Keep the row's measured space, but do not expose an empty/half-built
-        // navigation strip while the first frame is being prepared.
-        binding.habitNavigationContainer.visibility = View.INVISIBLE
-        binding.habitNavigationScroller.visibility = View.INVISIBLE
-        binding.navigationCenterArrow.visibility = View.INVISIBLE
-        renderHabitNavigation()
+        if (needsRender) {
+            // Reserve the row's space while preparing its first complete frame.
+            binding.habitNavigationContainer.visibility = View.INVISIBLE
+            binding.habitNavigationScroller.visibility = View.INVISIBLE
+            binding.navigationCenterArrow.visibility = View.INVISIBLE
+            renderHabitNavigation()
+        } else {
+            // Refreshing the detail state must not tear down/recreate the tab strip.
+            updateNavigationSelection()
+        }
     }
 
     private fun handleNavigationTouch(target: View, event: MotionEvent): Boolean {
@@ -245,6 +251,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private fun renderHabitNavigation() {
         val state = currentState ?: return
         val renderGeneration = ++navigationRenderGeneration
+        navigationRenderedSignature = navigationHabits.map { "${it.id}:${it.name}:${it.color}" }
         isRenderingNavigation = true
         val row = binding.habitNavigationRow
         val scroller = binding.habitNavigationScroller
