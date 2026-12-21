@@ -29,14 +29,31 @@ import org.isoron.uhabits.databinding.ShowHabitFrequencyBinding
 class FrequencyCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
     private var binding = ShowHabitFrequencyBinding.inflate(LayoutInflater.from(context), this)
+    private var lastState: FrequencyCardState? = null
 
     fun setState(state: FrequencyCardState) {
+        val previous = lastState
         val androidColor = state.theme.color(state.color).toInt()
-        binding.frequencyChart.setFrequency(state.frequency)
-        binding.frequencyChart.setIsNumerical(state.isNumerical)
-        binding.frequencyChart.setFirstWeekday(state.firstWeekday)
-        binding.title.setTextColor(androidColor)
-        applySectionTitleStyle(binding.title, androidColor)
-        binding.frequencyChart.setColor(androidColor)
+        val frequencyChanged = previous == null ||
+            previous.frequency.keys != state.frequency.keys ||
+            state.frequency.any { (date, values) ->
+                val oldValues = previous.frequency[date]
+                oldValues == null || !oldValues.contentEquals(values)
+            }
+        if (frequencyChanged) binding.frequencyChart.setFrequency(state.frequency)
+        if (previous == null || previous.isNumerical != state.isNumerical) {
+            binding.frequencyChart.setIsNumerical(state.isNumerical)
+        }
+        if (previous == null || previous.firstWeekday != state.firstWeekday) {
+            binding.frequencyChart.setFirstWeekday(state.firstWeekday)
+        }
+        if (previous == null || previous.color != state.color || previous.theme != state.theme) {
+            if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
+                applySectionTitleStyle(binding.title, androidColor)
+            }
+            binding.frequencyChart.setColor(androidColor)
+        }
+        lastState = state
     }
 }
