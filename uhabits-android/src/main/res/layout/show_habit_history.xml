@@ -34,61 +34,34 @@
         android:layout_width="match_parent"
         android:layout_height="160dp"/>
 
-    <LinearLayout
+    <!-- Each row keeps Edit centered at the same x-coordinate; the shared
+         1/2/3 selector is repeated at the far right and controls one state. -->
+    <FrameLayout
         android:id="@+id/firstEditRow"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingTop="0dp"
-        android:paddingBottom="0dp">
+        android:layout_height="wrap_content">
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/edit"
             style="?android:borderlessButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center"
             android:text="@string/edit"
             android:textColor="@color/grey_400"
             android:textSize="@dimen/smallTextSize"/>
 
-        <TextView
-            android:id="@+id/rowCount1"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="1"
-            android:textColor="#FFFFFFFF"
-            android:textSize="14sp"
-            android:clickable="true"
-            android:focusable="true"/>
-
-        <TextView
-            android:id="@+id/rowCount2"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="2"
-            android:textColor="#FFFFFFFF"
-            android:textSize="14sp"
-            android:clickable="true"
-            android:focusable="true"/>
-
-        <TextView
-            android:id="@+id/rowCount3"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="3"
-            android:textColor="#FFFFFFFF"
-            android:textSize="14sp"
-            android:clickable="true"
-            android:focusable="true"/>
-
-    </LinearLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/rowCount1a" style="@style/HistoryRowSelector" android:text="1"/>
+            <TextView android:id="@+id/rowCount2a" style="@style/HistoryRowSelector" android:text="2"/>
+            <TextView android:id="@+id/rowCount3a" style="@style/HistoryRowSelector" android:text="3"/>
+        </LinearLayout>
+    </FrameLayout>
 
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/expandedChart"
@@ -110,7 +83,18 @@
             android:layout_gravity="center"
             android:text="@string/edit"
             android:textColor="@color/grey_400"
-            android:textSize="@dimen/smallTextSize" />
+            android:textSize="@dimen/smallTextSize"/>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/rowCount1b" style="@style/HistoryRowSelector" android:text="1"/>
+            <TextView android:id="@+id/rowCount2b" style="@style/HistoryRowSelector" android:text="2"/>
+            <TextView android:id="@+id/rowCount3b" style="@style/HistoryRowSelector" android:text="3"/>
+        </LinearLayout>
     </FrameLayout>
 
     <org.isoron.platform.gui.AndroidDataView
@@ -133,7 +117,18 @@
             android:layout_gravity="center"
             android:text="@string/edit"
             android:textColor="@color/grey_400"
-            android:textSize="@dimen/smallTextSize" />
+            android:textSize="@dimen/smallTextSize"/>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/rowCount1c" style="@style/HistoryRowSelector" android:text="1"/>
+            <TextView android:id="@+id/rowCount2c" style="@style/HistoryRowSelector" android:text="2"/>
+            <TextView android:id="@+id/rowCount3c" style="@style/HistoryRowSelector" android:text="3"/>
+        </LinearLayout>
     </FrameLayout>
 
 </merge>
