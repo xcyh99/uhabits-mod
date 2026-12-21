@@ -59,7 +59,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private val navigationHandler = Handler(Looper.getMainLooper())
     private var isRenderingNavigation = false
     private var navigationScrollSettleRunnable: Runnable? = null
-    private val navigationItemWidth = dp(96)
+    private val navigationItemWidth = dp(60)
     private var navigationLastSelectedIndex = -1
     private var navigationHabits: List<Habit> = emptyList()
     private var navigationCurrentHabitId: Long = -1L
@@ -178,12 +178,14 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             val color = state.theme.color(habit.color).toInt()
             val selected = habit.id == navigationCurrentHabitId
             val bg = view.background as? GradientDrawable ?: return@forEachIndexed
-            bg.setColor(if (selected) color else Color.rgb(48, 48, 48))
+            // Every label uses its own habit color and the same weighted
+            // black/white text-contrast rule as the check-in labels.
+            bg.setColor(color)
             bg.setStroke(dp(if (selected) 2 else 1), color)
             (view as TextView).setTextColor(
-                if (selected) ColorUtils.getWeightedCheckInTextColor(
+                ColorUtils.getWeightedCheckInTextColor(
                     color, appPreferences.checkmarkWhiteWeight
-                ) else Color.WHITE
+                )
             )
         }
     }
@@ -270,7 +272,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 setOnClickListener {
                     navigationCenterIndex = index
                     navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
-                    scrollNavigationTo(index, smooth = true)
+                    // A tap changes selection immediately; it must not animate
+                    // the strip or move its current horizontal position.
                     updateNavigationSelection()
                     if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
                         navigationOnSelect(habit)
@@ -282,24 +285,49 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
         scroller.post {
             val viewportWidth = navigationViewportWidth()
-            val edgeSpace = (viewportWidth / 2 - dp(51)).coerceAtLeast(0)
-            val leadingSpace = View(context).apply {
-                layoutParams = LinearLayout.LayoutParams(edgeSpace, 1)
+            // Keep five equal-width positions visible: two neighbors on each
+            // side of the centered position, with the center arrow fixed in place.
+            val itemWidth = (
+                (viewportWidth - dp(16) - dp(30)) / 5
+            ).coerceAtLeast(dp(36))
+            row.children.filterIsInstance<TextView>().forEach { label ->
+                val params = label.layoutParams as LinearLayout.LayoutParams
+                params.width = itemWidth
+                label.layoutParams = params
             }
-            val trailingSpace = View(context).apply {
-                layoutParams = LinearLayout.LayoutParams(edgeSpace, 1)
+            row.requestLayout()
+            row.post {
+                val edgeSpace = (
+                    viewportWidth / 2 - (itemWidth + dp(6)) / 2
+                ).coerceAtLeast(0)
+                val leadingSpace = View(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(edgeSpace, 1)
+                }
+                val trailingSpace = View(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(edgeSpace, 1)
+                }
+                row.addView(leadingSpace, 0)
+                row.addView(trailingSpace)
+                row.requestLayout()
+                row.post {
+                    val initialIndex = navigationCenterIndex.coerceIn(
+                        0, navigationHabits.lastIndex.coerceAtLeast(0)
+                    )
+                    val savedScrollX = navigationPreferences.getInt(KEY_SCROLL_X, -1)
+                    if (savedScrollX >= 0) {
+                        scroller.scrollTo(
+                            savedScrollX.coerceAtMost(
+                                (row.width - viewportWidth).coerceAtLeast(0)
+                            ), 0
+                        )
+                    } else {
+                        scrollNavigationTo(initialIndex, smooth = false)
+                    }
+                    // Restore position immediately; project changes never animate
+                    // or jump the navigation strip.
+                    isRenderingNavigation = false
+                }
             }
-            row.addView(leadingSpace, 0)
-            row.addView(trailingSpace)
-            val initialIndex = navigationCenterIndex.coerceIn(0, navigationHabits.lastIndex.coerceAtLeast(0))
-            val savedScrollX = navigationPreferences.getInt(KEY_SCROLL_X, -1)
-            if (savedScrollX >= 0) {
-                scroller.scrollTo(savedScrollX.coerceAtMost((row.width - viewportWidth).coerceAtLeast(0)), 0)
-            } else {
-                scrollNavigationTo(initialIndex, smooth = false)
-            }
-            // Do not interpret the restored project position as a user-driven selection.
-            isRenderingNavigation = false
         }
     }
 
