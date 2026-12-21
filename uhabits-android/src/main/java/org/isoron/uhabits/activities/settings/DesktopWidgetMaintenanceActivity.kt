@@ -466,7 +466,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 runCatching {
                     val options = manager.getAppWidgetOptions(id)
                     options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) <= 0 ||
-                        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) <= 0
+                        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) <= 0
                 }.getOrDefault(true)
             }
             findings.add(
