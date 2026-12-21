@@ -6,6 +6,7 @@
 # B87 build trigger enabled in default workflow
 # 118.14 project navigation + reset refresh build trigger
 # Rebuild after reset-provider retry handling
+# Preserve the established full-refresh label in UI
 # B73 full three-row widget scaling validation
 # B57 build trigger refresh
 name: Android APK (stable signing)
