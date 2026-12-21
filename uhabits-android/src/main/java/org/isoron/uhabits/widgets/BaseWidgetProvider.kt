@@ -176,15 +176,14 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         context: Context,
         manager: AppWidgetManager,
         widgetIds: IntArray
-    ): Pair<Int, Int> {
+    ): List<Int> {
         updateDependencies(context)
         context.setTheme(R.style.WidgetTheme)
-        var submitted = 0
-        var failed = 0
+        val failedIds = mutableListOf<Int>()
         widgetIds.forEach { id ->
-            if (update(context, manager, id)) submitted++ else failed++
+            if (!update(context, manager, id)) failedIds.add(id)
         }
-        return submitted to failed
+        return failedIds
     }
 
     protected fun getHabitsFromWidgetId(widgetId: Int): List<Habit> {
