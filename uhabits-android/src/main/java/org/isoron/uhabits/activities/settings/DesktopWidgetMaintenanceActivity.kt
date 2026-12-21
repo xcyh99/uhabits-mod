@@ -380,15 +380,25 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             setPadding(dp(20), dp(12), dp(20), dp(12))
             text = "正在扫描组件注册信息和实例…"
         }
+        val reportHolder = mutableListOf<String>()
         val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("故障刷新")
             .setView(status)
             .setCancelable(false)
-            .setNegativeButton("后台继续", null)
+            .setPositiveButton("查看报告") { _, _ ->
+                reportHolder.firstOrNull()?.let { showFaultRefreshReport(it) }
+            }
+            .setNeutralButton("分享报告") { _, _ ->
+                reportHolder.firstOrNull()?.let { shareFaultRefreshReport(it) }
+            }
+            .setNegativeButton("关闭", null)
             .create()
         dialog.show()
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).isEnabled = false
 
         val findings = mutableListOf<String>()
+        val updateResults = mutableListOf<String>()
         val failures = mutableListOf<String>()
         var totalInstances = 0
         var index = 0
@@ -418,11 +428,34 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
         fun next() {
             if (index >= entries.size) {
                 ComboWidgetTrace.log(this, "FAULT_REFRESH finished instances=$totalInstances failures=${failures.size}")
-                status.text = "故障刷新处理完毕。\n扫描组件类型：${entries.size}\n涉及组件实例：$totalInstances\n执行异常：${failures.size}\n\n扫描结果：\n" +
-                    findings.joinToString("\n") +
-                    (if (failures.isEmpty()) "" else "\n\n未完成项目：\n" + failures.joinToString("\n")) +
-                    "\n\n说明：系统不向应用提供桌面最终绘制回执。请返回桌面检查；若仍异常，请导出诊断记录。"
+                val report = buildString {
+                    appendLine("十字习惯｜桌面组件故障刷新报告")
+                    appendLine("生成时间：" + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date()))
+                    appendLine("应用版本：${BuildConfig.INTERNAL_VERSION}")
+                    appendLine("设备：${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                    appendLine("系统：Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+                    appendLine("扫描组件类型：${entries.size}")
+                    appendLine("涉及组件实例：$totalInstances")
+                    appendLine("执行异常：${failures.size}")
+                    appendLine()
+                    appendLine("一、注册与实例扫描")
+                    findings.forEach { appendLine(it) }
+                    appendLine()
+                    appendLine("二、刷新执行结果")
+                    updateResults.forEach { appendLine(it) }
+                    appendLine()
+                    appendLine("三、未完成项目")
+                    if (failures.isEmpty()) appendLine("无") else failures.forEach { appendLine(it) }
+                    appendLine()
+                    appendLine("四、说明")
+                    appendLine("本报告记录应用可观测到的注册、实例归属检查及刷新请求提交情况。Android 不向普通应用提供桌面启动器最终绘制成功回执，因此“请求已提交”不等于桌面已成功显示。")
+                }
+                reportHolder.clear()
+                reportHolder.add(report)
+                status.text = "故障刷新处理完毕。\\n扫描组件类型：${entries.size}\\n涉及组件实例：$totalInstances\\n执行异常：${failures.size}\\n\\n报告已生成。你可以查看报告、分享报告，或直接关闭。"
                 dialog.setCancelable(true)
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).isEnabled = true
                 return
             }
             val entry = entries[index++]
@@ -431,20 +464,62 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             try {
                 val currentIds = manager.getAppWidgetIds(component)
                 entry.update(currentIds)
+                updateResults.add("${entry.label}：刷新请求已提交（${currentIds.size} 个实例）")
                 ComboWidgetTrace.log(this, "FAULT_REFRESH update submitted ${entry.label} ids=${currentIds.contentToString()}")
             } catch (first: Exception) {
                 ComboWidgetTrace.logError(this, "FAULT_REFRESH first attempt ${entry.label}", first)
                 try {
-                    entry.update(manager.getAppWidgetIds(component))
+                    val retryIds = manager.getAppWidgetIds(component)
+                    entry.update(retryIds)
+                    updateResults.add("${entry.label}：首次执行异常，重试后刷新请求已提交（${retryIds.size} 个实例）")
                     ComboWidgetTrace.log(this, "FAULT_REFRESH retry submitted ${entry.label}")
                 } catch (second: Exception) {
-                    failures.add("${entry.label}：重试后仍失败（${second.message ?: second.javaClass.simpleName}）")
+                    val reason = second.message ?: second.javaClass.simpleName
+                    failures.add("${entry.label}：重试后仍失败（$reason）")
+                    updateResults.add("${entry.label}：刷新请求失败")
                     ComboWidgetTrace.logError(this, "FAULT_REFRESH retry failed ${entry.label}", second)
                 }
             }
             handler.postDelayed({ next() }, 1400L)
         }
         next()
+    }
+
+    private fun showFaultRefreshReport(report: String) {
+        val content = TextView(this).apply {
+            text = report
+            textSize = 12f
+            setTextColor(primary())
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setTextIsSelectable(true)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("故障刷新报告")
+            .setView(android.widget.ScrollView(this).apply {
+                addView(content)
+                isFillViewport = true
+            })
+            .setPositiveButton("关闭", null)
+            .setNeutralButton("分享报告") { _, _ -> shareFaultRefreshReport(report) }
+            .show()
+    }
+
+    private fun shareFaultRefreshReport(report: String) {
+        runCatching {
+            val file = File(cacheDir, "shizi-fault-refresh-report.txt")
+            file.writeText(report)
+            val uri: Uri = FileProvider.getUriForFile(this, packageName, file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "十字习惯桌面组件故障刷新报告")
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newUri(contentResolver, "故障刷新报告", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "分享故障刷新报告"))
+        }.onFailure {
+            Toast.makeText(this, "生成报告文件失败：${it.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun refreshProvider(provider: Class<*>, label: String) {
