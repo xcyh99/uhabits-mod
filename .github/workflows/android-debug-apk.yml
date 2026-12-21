@@ -90,6 +90,7 @@ on:
       - 119.1-full-backup-refresh-settings
       - 119.2-detail-page-settings
       - 119.3-detail-title-refresh-scope
+      - 119.4-refresh-all-charts
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
