@@ -287,8 +287,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             row.addView(label)
         }
 
-        scroller.post {
-            if (renderGeneration != navigationRenderGeneration) return@post
+        scroller.post renderStart@{
+            if (renderGeneration != navigationRenderGeneration) return@renderStart
             val viewportWidth = navigationViewportWidth()
             // Keep five equal-width positions visible: two neighbors on each
             // side of the centered position, with the center arrow fixed in place.
@@ -301,8 +301,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 label.layoutParams = params
             }
             row.requestLayout()
-            row.post {
-                if (renderGeneration != navigationRenderGeneration) return@post
+            row.post afterItemMeasure@{
+                if (renderGeneration != navigationRenderGeneration) return@afterItemMeasure
                 val edgeSpace = (
                     viewportWidth / 2 - (itemWidth + dp(6)) / 2
                 ).coerceAtLeast(0)
@@ -315,8 +315,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 row.addView(leadingSpace, 0)
                 row.addView(trailingSpace)
                 row.requestLayout()
-                row.post {
-                    if (renderGeneration != navigationRenderGeneration) return@post
+                row.post afterSpacerMeasure@{
+                    if (renderGeneration != navigationRenderGeneration) return@afterSpacerMeasure
                     val initialIndex = navigationCenterIndex.coerceIn(
                         0, navigationHabits.lastIndex.coerceAtLeast(0)
                     )
