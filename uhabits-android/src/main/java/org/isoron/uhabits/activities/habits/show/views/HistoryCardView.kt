@@ -55,7 +55,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
     private var projectColor: Int = Color.GREEN
-    private var onWeekdayLabelClick: (() -> Unit)? = null
+    private var onWeekdayLabelClick: ((Int) -> Unit)? = null
 
     init {
         calendarViews.forEachIndexed { index, view ->
@@ -66,6 +66,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
         rebuildRowSelectors()
         setVisibleRowCount(visibleRowCount, persist = false)
+        binding.title.setOnClickListener { returnToToday() }
     }
 
     private fun setVisibleRowCount(count: Int, persist: Boolean = true) {
@@ -116,6 +117,31 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         getLocationOnScreen(cardLocation)
         scrollView.getLocationOnScreen(scrollLocation)
         return cardLocation[1] - scrollLocation[1] + scrollView.scrollY
+    }
+
+    /** Re-read settings even when the habit's rendered data has not changed. */
+    fun refreshCalendarSettings() {
+        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        if (configuredMaxRows != maxRowCount) {
+            maxRowCount = configuredMaxRows
+            rebuildRowSelectors()
+        }
+        val clampedVisibleRows = visibleRowCount.coerceIn(1, maxRowCount)
+        if (clampedVisibleRows != visibleRowCount) {
+            setVisibleRowCount(clampedVisibleRows)
+        } else {
+            updateRowSelectorStyles()
+        }
+    }
+
+    /** Return every visible calendar block to the current date. */
+    fun returnToToday() {
+        if (calendars[0] == null) return
+        calendarViews[0].scrollToDataOffset(0)
+        syncCalendarRows(0)
+        calendarViews.forEachIndexed { index, view ->
+            if (index < visibleRowCount) view.postInvalidate()
+        }
     }
 
     private fun updateRowSelectorStyles() {
@@ -176,7 +202,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
         updateRowSelectorStyles()
 
-        fun createCalendar() = HistoryChart(
+        fun createCalendar(index: Int) = HistoryChart(
             today = state.today,
             paletteColor = state.color,
             theme = state.theme,
@@ -187,10 +213,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             firstWeekday = state.firstWeekday,
             whitePreferenceWeight = state.whitePreferenceWeight
         ).apply {
-            onWeekdayLabelClick = { onWeekdayLabelClick?.invoke() }
+            onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }
         }
 
-        fun updateCalendar(chart: HistoryChart) {
+        fun updateCalendar(chart: HistoryChart, index: Int) {
             chart.today = state.today
             chart.paletteColor = state.color
             chart.theme = state.theme
@@ -200,18 +226,18 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.notesIndicators = state.notesIndicators
             chart.firstWeekday = state.firstWeekday
             chart.whitePreferenceWeight = state.whitePreferenceWeight
-            chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke() }
+            chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }
         }
 
         maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
         rebuildRowSelectors()
         visibleRowCount = visibleRowCount.coerceIn(1, maxRowCount)
         for (index in 0..7) {
-            val chart = calendars[index] ?: createCalendar().also {
+            val chart = calendars[index] ?: createCalendar(index).also {
                 calendars[index] = it
                 calendarViews[index].view = it
             }
-            updateCalendar(chart)
+            updateCalendar(chart, index)
         }
         setVisibleRowCount(visibleRowCount, persist = false)
         post {
@@ -224,11 +250,11 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     fun setListener(presenter: HistoryCardPresenter) {
-        onWeekdayLabelClick = {
-            presenter.onClickEditButton(calendars[0]?.dataOffset ?: 0)
+        onWeekdayLabelClick = { index ->
+            presenter.onClickEditButton(calendars.getOrNull(index)?.dataOffset ?: 0)
         }
-        calendars.filterNotNull().forEach { chart ->
-            chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke() }
+        calendars.forEachIndexed { index, chart ->
+            chart?.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }
         }
     }
 

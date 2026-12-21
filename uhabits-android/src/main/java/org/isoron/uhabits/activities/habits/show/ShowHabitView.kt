@@ -42,10 +42,16 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     init {
         binding.toolbar.applyToolbarInsets()
         addView(binding.root)
+        binding.subtitleCard.setProjectTitleClickListener {
+            binding.historyCard.returnToToday()
+        }
     }
 
     fun setState(data: ShowHabitState) {
         val previous = lastState
+        // Calendar row-count preferences live outside ShowHabitState. Refresh this
+        // small control before the equality short-circuit, including after settings.
+        binding.historyCard.refreshCalendarSettings()
         if (previous == data) return
 
         // Keep stable controls and cards untouched when their own state did not change.

@@ -69,6 +69,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private var navigationCenterIndex = 0
     private var navigationOnSelect: (Habit) -> Unit = {}
     private var currentState: SubtitleCardState? = null
+    private var onProjectTitleClick: (() -> Unit)? = null
     private var touchDownX = 0f
     private var touchDownY = 0f
     private var touchMoved = false
@@ -80,6 +81,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.reminderIcon.typeface = fontAwesome
         binding.categoryIcon.typeface = fontAwesome
         binding.detailSettings.setOnClickListener { context.startActivity(Intent(context, org.isoron.uhabits.activities.settings.DetailPageSettingsActivity::class.java)) }
+        binding.projectTitle.setOnClickListener { onProjectTitleClick?.invoke() }
         binding.habitNavigationScroller.setOnTouchListener { target, event ->
             handleNavigationTouch(target, event)
         }
@@ -374,6 +376,10 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    fun setProjectTitleClickListener(listener: () -> Unit) {
+        onProjectTitleClick = listener
+    }
 
     fun setProjectTitle(title: String, projectColor: Int) {
         if (binding.projectTitle.text.toString() != title) {
