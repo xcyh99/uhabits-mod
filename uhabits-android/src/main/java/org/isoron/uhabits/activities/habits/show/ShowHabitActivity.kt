@@ -255,20 +255,41 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                 )
                 val orderedVisibleHabits = tableState.items.mapNotNull { habitList.getById(it.id) }
                 view.setHabitNavigation(orderedVisibleHabits, habit.id!!) { selected ->
-                    if (selected.id != habit.id) {
-                        startActivity(
-                            IntentFactory().startShowHabitActivity(
-                                this@ShowHabitActivity,
-                                selected.id!!
-                            )
-                        )
-                        // Remove both enter and exit transitions when changing habits.
-                        overridePendingTransition(0, 0)
-                        finish()
-                        overridePendingTransition(0, 0)
-                    }
+                    if (selected.id != habit.id) switchHabitInPlace(selected)
                 }
             }
+        }
+
+        private fun switchHabitInPlace(selected: Habit) {
+            // Keep this Activity and its view tree alive. Replacing the Activity here
+            // caused every fixed detail-page control to disappear and reappear.
+            habit = selected
+            habit.recompute()
+            presenter = ShowHabitPresenter(
+                commandRunner = commandRunner,
+                habit = habit,
+                habitList = habitList,
+                preferences = preferences,
+                screen = this
+            )
+            val menuPresenter = ShowHabitMenuPresenter(
+                commandRunner = commandRunner,
+                habit = habit,
+                habitList = habitList,
+                screen = this,
+                system = HabitsDirFinder(AndroidDirFinder(this@ShowHabitActivity)),
+                taskRunner = (application as HabitsApplication).component.taskRunner
+            )
+            menu = ShowHabitMenu(
+                activity = this@ShowHabitActivity,
+                presenter = menuPresenter,
+                preferences = preferences
+            )
+            view.setListener(presenter)
+            // Keep the selected habit correct if Android later recreates this Activity.
+            setIntent(IntentFactory().startShowHabitActivity(this@ShowHabitActivity, habit.id!!))
+            invalidateOptionsMenu()
+            refresh()
         }
 
         override fun showHistoryEditorDialog(listener: OnDateClickedListener) {
