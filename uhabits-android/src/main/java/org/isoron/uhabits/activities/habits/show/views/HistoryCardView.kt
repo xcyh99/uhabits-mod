@@ -38,7 +38,7 @@ import java.util.Locale
 class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
     private val binding = ShowHabitHistoryBinding.inflate(LayoutInflater.from(context), this)
-    private val preferences = context.getSharedPreferences("history_calendar_rows", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
     private val calendarViews by lazy {
         listOf(
             binding.chart, binding.expandedChart, binding.thirdChart,
@@ -54,6 +54,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
     private var projectColor: Int = Color.GREEN
+    private var onWeekdayLabelClick: (() -> Unit)? = null
 
     init {
         calendarViews.forEachIndexed { index, view ->
@@ -181,7 +182,9 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             notesIndicators = state.notesIndicators,
             firstWeekday = state.firstWeekday,
             whitePreferenceWeight = state.whitePreferenceWeight
-        )
+        ).apply {
+            onWeekdayLabelClick = { onWeekdayLabelClick?.invoke() }
+        }
 
         fun updateCalendar(chart: HistoryChart) {
             chart.today = state.today
@@ -193,6 +196,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.notesIndicators = state.notesIndicators
             chart.firstWeekday = state.firstWeekday
             chart.whitePreferenceWeight = state.whitePreferenceWeight
+            chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke() }
         }
 
         maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
@@ -216,8 +220,11 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     fun setListener(presenter: HistoryCardPresenter) {
-        binding.edit.setOnClickListener {
+        onWeekdayLabelClick = {
             presenter.onClickEditButton(calendars[0]?.dataOffset ?: 0)
+        }
+        calendars.filterNotNull().forEach { chart ->
+            chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke() }
         }
     }
 
@@ -231,12 +238,15 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 text = number.toString()
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
                 gravity = android.view.Gravity.CENTER
-                setPadding(dp(3), 0, dp(3), 0)
-                minWidth = dp(18)
+                setPadding(0, 0, 0, 0)
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
-            container.addView(selector, LinearLayout.LayoutParams(-2, -1))
+            val size = dp(28)
+            val params = LinearLayout.LayoutParams(size, size).apply {
+                marginStart = dp(3)
+            }
+            container.addView(selector, params)
         }
         updateRowSelectorStyles()
     }

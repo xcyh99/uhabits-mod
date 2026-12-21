@@ -81,12 +81,30 @@ class HistoryChart(
     val visibleColumnCount: Int
         get() = nColumns
 
+    /** Called when the user taps the weekday-name column in the calendar. */
+    var onWeekdayLabelClick: (() -> Unit)? = null
+
     override fun onClick(x: Double, y: Double) {
+        if (isWeekdayLabelHit(x, y)) {
+            onWeekdayLabelClick?.invoke()
+            return
+        }
         onDateClicked(x, y, false)
     }
 
     override fun onLongClick(x: Double, y: Double) {
+        if (isWeekdayLabelHit(x, y)) {
+            onWeekdayLabelClick?.invoke()
+            return
+        }
         onDateClicked(x, y, true)
+    }
+
+    private fun isWeekdayLabelHit(x: Double, y: Double): Boolean {
+        if (width <= 0.0 || squareSize <= 0.0) return false
+        val row = ((y - padding) / squareSize).toInt()
+        val weekdayColumnLeft = padding + nColumns * squareSize
+        return x >= weekdayColumnLeft && x <= width - padding && row in 1..7
     }
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
