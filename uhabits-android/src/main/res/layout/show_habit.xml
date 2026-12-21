@@ -52,6 +52,7 @@
                 android:id="@+id/historyCard"
                 style="@style/Card"
                 android:gravity="center"
+                android:paddingTop="0dp"
                 android:paddingBottom="0dp" />
 
             <org.isoron.uhabits.activities.habits.show.views.NotesCardView
