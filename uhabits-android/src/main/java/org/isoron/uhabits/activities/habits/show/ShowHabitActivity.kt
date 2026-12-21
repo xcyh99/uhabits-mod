@@ -47,6 +47,7 @@ import org.isoron.uhabits.core.commands.CreateRepetitionCommand
 import org.isoron.uhabits.core.commands.EditHabitCommand
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitList
+import org.isoron.uhabits.core.models.HabitMatcher
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.callbacks.CheckMarkDialogCallback
@@ -229,11 +230,25 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                         theme = themeSwitcher.currentTheme
                     )
                 )
-                // Reuse the exact filtered and ordered list shown by the main
-                // habit table. Never fall back to the unfiltered list: archived
-                // or otherwise hidden habits must stay hidden in navigation too.
-                val visibleHabits = habitList.getFiltered(habitList.filter).toList()
-                view.setHabitNavigation(visibleHabits, habit.id!!) { selected ->
+                // Mirror the main habit table's persisted visibility and sort
+                // settings. The table uses the same HabitMatcher fields and order
+                // preferences when ListHabitsPresenter builds its visible rows.
+                val matcher = if (preferences.areQuestionMarksEnabled) {
+                    HabitMatcher(
+                        isArchivedAllowed = preferences.showArchived,
+                        isEnteredAllowed = preferences.showCompleted
+                    )
+                } else {
+                    HabitMatcher(
+                        isArchivedAllowed = preferences.showArchived,
+                        isCompletedAllowed = preferences.showCompleted
+                    )
+                }
+                val orderedVisibleHabits = habitList.getFiltered(matcher).apply {
+                    primaryOrder = preferences.defaultPrimaryOrder
+                    secondaryOrder = preferences.defaultSecondaryOrder
+                }.toList()
+                view.setHabitNavigation(orderedVisibleHabits, habit.id!!) { selected ->
                     if (selected.id != habit.id) {
                         startActivity(
                             IntentFactory().startShowHabitActivity(
