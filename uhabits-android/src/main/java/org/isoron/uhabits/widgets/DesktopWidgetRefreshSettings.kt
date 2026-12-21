@@ -7,7 +7,8 @@ object DesktopWidgetRefreshSettings {
     const val PREFS_NAME = "desktop_widget_refresh_settings"
     const val MODE_SIMPLE = "simple"
     const val MODE_FULL = "full"
-    const val MODE_RESET = "reset"
+    const val MODE_RESET = "reset" // Legacy value retained for existing saved preferences.
+    const val MODE_SIMULATED_RESTART = "simulated_restart"
     const val MODE_FAULT = "fault"
 
     const val KEY_DAILY_MODE = "daily_mode"
@@ -19,8 +20,9 @@ object DesktopWidgetRefreshSettings {
 
     fun mode(context: Context, key: String, defaultFull: Boolean): String {
         val fallback = if (defaultFull) MODE_FULL else MODE_SIMPLE
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(key, fallback) ?: fallback
+        return if (key == KEY_MANUAL_MODE && saved == MODE_RESET) MODE_SIMULATED_RESTART else saved
     }
 
     fun isResetRefresh(context: Context, key: String): Boolean =
