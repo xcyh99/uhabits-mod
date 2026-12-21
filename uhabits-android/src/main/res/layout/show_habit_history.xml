@@ -33,35 +33,42 @@
         android:id="@+id/expandedChart"
         android:layout_width="match_parent"
         android:layout_height="160dp"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/thirdChart"
         android:layout_width="match_parent"
         android:layout_height="160dp"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/fourthChart"
         android:layout_width="match_parent"
         android:layout_height="160dp"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/fifthChart"
         android:layout_width="match_parent"
         android:layout_height="160dp"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/sixthChart"
         android:layout_width="match_parent"
         android:layout_height="160dp"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/seventhChart"
         android:layout_width="match_parent"
         android:layout_height="160dp"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/eighthChart"
         android:layout_width="match_parent"
         android:layout_height="160dp"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
 </merge>
