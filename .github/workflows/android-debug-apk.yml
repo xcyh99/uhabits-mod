@@ -453,3 +453,5 @@ jobs:
 # 118.2 master alarm switch gate and unchanged countdown colon
 
 # 118.3 compact page settings with alarm sound and vibration grouped first
+
+# 119.3 detail-title refresh scope build trigger
