@@ -32,9 +32,8 @@ import android.os.Looper
 import androidx.core.view.children
 import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
-import android.widget.Switch
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
+import android.content.Intent
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.utils.ColorUtils
@@ -80,7 +79,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.frequencyIcon.typeface = fontAwesome
         binding.reminderIcon.typeface = fontAwesome
         binding.categoryIcon.typeface = fontAwesome
-        binding.detailSettings.setOnClickListener { showNavigationSettings() }
+        binding.detailSettings.setOnClickListener { context.startActivity(Intent(context, org.isoron.uhabits.activities.settings.DetailPageSettingsActivity::class.java)) }
         binding.habitNavigationScroller.setOnTouchListener { target, event ->
             handleNavigationTouch(target, event)
         }
@@ -114,9 +113,11 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         navigationOnSelect = onHabitSelected
         navigationCenterIndex = habits.indexOfFirst { it.id == currentHabitId }.coerceAtLeast(0)
         binding.detailSettings.visibility = View.VISIBLE
-        binding.habitNavigationContainer.visibility = View.VISIBLE
-        binding.habitNavigationScroller.visibility = View.VISIBLE
-        binding.navigationCenterArrow.visibility = View.VISIBLE
+        // Keep the row's measured space, but do not expose an empty/half-built
+        // navigation strip while the first frame is being prepared.
+        binding.habitNavigationContainer.visibility = View.INVISIBLE
+        binding.habitNavigationScroller.visibility = View.INVISIBLE
+        binding.navigationCenterArrow.visibility = View.INVISIBLE
         renderHabitNavigation()
     }
 
@@ -186,12 +187,12 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             val bg = view.background as? GradientDrawable ?: return@forEachIndexed
             // The project color is always visible as the border. Only the
             // selected item receives the project-color fill.
-            val neutralFill = StyledResources(context).getColor(R.attr.contrast20)
-            bg.setColor(if (selected) color else neutralFill)
+            val fill = if (selected) color else navigationUnselectedFill(color)
+            bg.setColor(fill)
             bg.setStroke(dp(if (selected) 2 else 1), color)
             (view as TextView).setTextColor(
                 ColorUtils.getWeightedCheckInTextColor(
-                    color, appPreferences.checkmarkWhiteWeight
+                    fill, appPreferences.checkmarkWhiteWeight
                 )
             )
         }
@@ -264,14 +265,15 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 setPadding(dp(4), 0, dp(4), 0)
                 text = habit.name
                 layoutParams = LinearLayout.LayoutParams(navigationItemWidth, dp(34))
+                val fill = if (selected) color else navigationUnselectedFill(color)
                 setTextColor(
                     ColorUtils.getWeightedCheckInTextColor(
-                        color, appPreferences.checkmarkWhiteWeight
+                        fill, appPreferences.checkmarkWhiteWeight
                     )
                 )
                 background = GradientDrawable().apply {
                     cornerRadius = dp(4).toFloat()
-                    setColor(if (selected) color else StyledResources(context).getColor(R.attr.contrast20))
+                    setColor(fill)
                     setStroke(dp(if (selected) 2 else 1), color)
                 }
                 setOnClickListener {
@@ -328,43 +330,27 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     // directly beneath the fixed center arrow.
                     scrollNavigationTo(initialIndex, smooth = false)
                     isRenderingNavigation = false
+                    binding.habitNavigationContainer.visibility = View.VISIBLE
+                    binding.habitNavigationScroller.visibility = View.VISIBLE
+                    binding.navigationCenterArrow.visibility = View.VISIBLE
                 }
             }
         }
     }
 
-    private fun showNavigationSettings() {
-        val autoSwitch = Switch(context).apply {
-            text = "滑动到中间自动切换详情"
-            textSize = 13f
-            isChecked = navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)
-            setOnCheckedChangeListener { _, checked ->
-                navigationPreferences.edit().putBoolean(KEY_AUTO_SWITCH, checked).apply()
-            }
-        }
-        val clickSwitch = Switch(context).apply {
-            text = "点击标签切换详情"
-            textSize = 13f
-            isChecked = navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)
-            setOnCheckedChangeListener { _, checked ->
-                navigationPreferences.edit().putBoolean(KEY_CLICK_SWITCH, checked).apply()
-            }
-        }
-        val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(2))
-            addView(autoSwitch, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-            addView(clickSwitch, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-        }
-        AlertDialog.Builder(context)
-            .setTitle("习惯导航设置")
-            .setView(content)
-            .setPositiveButton("完成", null)
-            .show()
+    private fun navigationUnselectedFill(projectColor: Int): Int {
+        // Preserve the original black base; the project color is only a translucent overlay.
+        val transparency = navigationPreferences.getInt(KEY_UNSELECTED_TRANSPARENCY, 70)
+            .coerceIn(0, 100)
+        val overlayAlpha = (100 - transparency) / 100f
+        val base = Color.BLACK
+        fun channel(baseChannel: Int, overlayChannel: Int): Int =
+            (baseChannel * (1f - overlayAlpha) + overlayChannel * overlayAlpha).roundToInt()
+        return Color.rgb(
+            channel(Color.red(base), Color.red(projectColor)),
+            channel(Color.green(base), Color.green(projectColor)),
+            channel(Color.blue(base), Color.blue(projectColor))
+        )
     }
 
     private fun dp(value: Int): Int =
@@ -419,5 +405,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
         private const val KEY_SCROLL_X = "navigation_scroll_x"
+        private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
     }
 }
