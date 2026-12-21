@@ -1,3 +1,8 @@
+## 118.25
+- Keep user-started desktop widget fault recovery alive while switching to another app.
+- Add one-tap copy for the fault-recovery report.
+- Fix the calendar weekday callback receiver and align the calendar title/row-count controls vertically.
+
 ## 117.3
 
 - Add independent percentage-based outer vertical spacing to smart digital clock and fullscreen big-clock digits, separate from dp-based glyph padding.
