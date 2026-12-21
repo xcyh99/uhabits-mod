@@ -229,13 +229,11 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                         theme = themeSwitcher.currentTheme
                     )
                 )
+                // Reuse the exact filtered and ordered list shown by the main
+                // habit table. Never fall back to the unfiltered list: archived
+                // or otherwise hidden habits must stay hidden in navigation too.
                 val visibleHabits = habitList.getFiltered(habitList.filter).toList()
-                val orderedHabits = if (visibleHabits.any { it.id == habit.id }) {
-                    visibleHabits
-                } else {
-                    habitList.toList()
-                }
-                view.setHabitNavigation(orderedHabits, habit.id!!) { selected ->
+                view.setHabitNavigation(visibleHabits, habit.id!!) { selected ->
                     if (selected.id != habit.id) {
                         startActivity(
                             IntentFactory().startShowHabitActivity(
