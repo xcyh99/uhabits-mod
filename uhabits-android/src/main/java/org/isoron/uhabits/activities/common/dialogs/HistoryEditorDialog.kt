@@ -71,6 +71,7 @@ class HistoryEditorDialog : AppCompatDialogFragment(), CommandRunner.Listener {
             onDateClickedListener = onDateClickedListener ?: object : OnDateClickedListener {},
             padding = 10.0
         )
+        chart!!.dataOffset = requireArguments().getInt("dataOffset", 0)
         dataView = AndroidDataView(requireContext(), null)
         dataView.view = chart!!
 
