@@ -32,6 +32,7 @@ import org.isoron.uhabits.databinding.ShowHabitScoreBinding
 class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
     private var lastAppliedSpinnerPosition: Int? = null
     private var lastState: ScoreCardState? = null
+    private var hasAppliedTitleStyle = false
     private var binding = ShowHabitScoreBinding.inflate(LayoutInflater.from(context), this)
 
     fun setState(state: ScoreCardState) {
@@ -40,9 +41,11 @@ class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(contex
         val androidColor = state.theme.color(state.color).toInt()
 
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
-            if (binding.title.currentTextColor != androidColor) {
-                binding.title.setTextColor(androidColor)
+            if (!hasAppliedTitleStyle) {
                 applySectionTitleStyle(binding.title, androidColor)
+                hasAppliedTitleStyle = true
+            } else if (binding.title.currentTextColor != androidColor) {
+                binding.title.setTextColor(androidColor)
             }
             binding.scoreView.setColor(androidColor)
         }
