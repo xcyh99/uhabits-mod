@@ -41,6 +41,13 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
     private var lastState: BarCardState? = null
     private var hasAppliedTitleStyle = false
 
+    fun returnToToday() {
+        val currentChart = chart ?: return
+        if (currentChart.dataOffset == 0) return
+        currentChart.dataOffset = 0
+        binding.chart.postInvalidate()
+    }
+
     fun setState(state: BarCardState) {
         val previous = lastState
         if (previous == state) return
