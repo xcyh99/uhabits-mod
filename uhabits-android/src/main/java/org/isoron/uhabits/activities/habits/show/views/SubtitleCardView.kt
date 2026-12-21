@@ -270,8 +270,10 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 setPadding(dp(4), 0, dp(4), 0)
                 text = habit.name
                 layoutParams = LinearLayout.LayoutParams(navigationItemWidth, dp(34)).apply {
-                    marginStart = dp(3)
-                    marginEnd = dp(3)
+                    // First and last labels touch the viewport edges; only inner
+                    // labels keep the small 3dp breathing gap on each side.
+                    marginStart = if (index == 0) 0 else dp(3)
+                    marginEnd = if (index == navigationHabits.lastIndex) 0 else dp(3)
                 }
                 setTextColor(
                     if (selected) {
@@ -309,7 +311,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // Keep five equal-width positions visible: two neighbors on each
             // side of the centered position, with the center arrow fixed in place.
             val itemWidth = (
-                (viewportWidth - dp(30)) / 5
+                (viewportWidth - dp(24)) / 5
             ).coerceAtLeast(dp(36))
             row.children.filterIsInstance<TextView>().forEach { label ->
                 val params = label.layoutParams as LinearLayout.LayoutParams
