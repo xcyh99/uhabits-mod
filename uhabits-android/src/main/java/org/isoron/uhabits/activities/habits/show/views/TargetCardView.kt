@@ -45,10 +45,8 @@ class TargetCardView(context: Context, attrs: AttributeSet) : LinearLayout(conte
             binding.targetChart.setLabels(state.intervals.map { intervalToLabel(resources, it) })
         }
         if (previous == null || previous.color != state.color || previous.theme != state.theme) {
-            if (binding.title.currentTextColor != androidColor) {
-                binding.title.setTextColor(androidColor)
-                applySectionTitleStyle(binding.title, androidColor)
-            }
+            binding.title.setTextColor(androidColor)
+            applySectionTitleStyle(binding.title, androidColor)
             binding.targetChart.setColor(androidColor)
         }
         lastState = state
