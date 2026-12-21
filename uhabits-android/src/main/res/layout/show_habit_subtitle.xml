@@ -136,21 +136,6 @@
 
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/expandCalendar"
-            android:layout_width="28dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="↓"
-            android:textColor="?attr/contrast60"
-            android:textSize="18sp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="展开连续日历" />
-
     </LinearLayout>
 
     <FrameLayout
