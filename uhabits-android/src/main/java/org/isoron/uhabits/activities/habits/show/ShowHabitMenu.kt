@@ -32,6 +32,7 @@ class ShowHabitMenu(
 ) {
     fun onCreateOptionsMenu(menu: Menu): Boolean {
         activity.menuInflater.inflate(R.menu.show_habit, menu)
+        activity.compactToolbarActionSpacing()
         if (preferences.isDeveloper) {
             menu.findItem(R.id.action_randomize).isVisible = true
         }
