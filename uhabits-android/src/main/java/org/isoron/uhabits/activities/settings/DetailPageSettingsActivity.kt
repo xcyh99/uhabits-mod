@@ -1,0 +1,137 @@
+package org.isoron.uhabits.activities.settings
+
+import android.graphics.Color
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.Switch
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.activities.AndroidThemeSwitcher
+
+/** Unified settings page for the habit detail screen. */
+class DetailPageSettingsActivity : AppCompatActivity() {
+    private val prefs by lazy { getSharedPreferences("detail_habit_navigation", MODE_PRIVATE) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val appPreferences = (application as HabitsApplication).component.preferences
+        AndroidThemeSwitcher(this, appPreferences).apply()
+        super.onCreate(savedInstanceState)
+
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density + .5f).toInt()
+        val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val primary = if (dark) Color.WHITE else Color.BLACK
+        val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
+        val surface = if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
+        val card = if (dark) Color.rgb(42, 45, 51) else Color.WHITE
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(20))
+            setBackgroundColor(surface)
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(this).apply {
+            text = "‹"
+            textSize = 30f
+            setTextColor(primary)
+            gravity = Gravity.CENTER
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(dp(42), dp(48)))
+        header.addView(TextView(this).apply {
+            text = "项目详情页设置"
+            textSize = 19f
+            setTextColor(primary)
+            gravity = Gravity.CENTER_VERTICAL
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        root.addView(header)
+
+        fun divider() {
+            root.addView(android.view.View(this).apply {
+                setBackgroundColor(if (dark) Color.rgb(75, 78, 85) else Color.rgb(218, 221, 226))
+            }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(10)
+            })
+        }
+        fun sectionTitle(text: String) {
+            root.addView(TextView(this).apply {
+                this.text = text
+                textSize = 15f
+                setTextColor(if (dark) 0xFF80CBC4.toInt() else 0xFF00897B.toInt())
+                setPadding(0, dp(4), 0, dp(6))
+            })
+        }
+        fun settingSwitch(text: String, key: String, defaultValue: Boolean) {
+            root.addView(Switch(this).apply {
+                this.text = text
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = prefs.getBoolean(key, defaultValue)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(key, checked).apply()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(44)))
+        }
+
+        divider()
+        sectionTitle("标签栏")
+        root.addView(TextView(this).apply {
+            text = "未选中标签颜色透明度"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        val currentTransparency = prefs.getInt(KEY_UNSELECTED_TRANSPARENCY, 70).coerceIn(0, 100)
+        val valueLabel = TextView(this).apply {
+            text = "$currentTransparency%"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.END
+        }
+        root.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(24)))
+        root.addView(SeekBar(this).apply {
+            max = 100
+            progress = currentTransparency
+            contentDescription = "未选中标签颜色透明度"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    valueLabel.text = "$progress%"
+                    prefs.edit().putInt(KEY_UNSELECTED_TRANSPARENCY, progress).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        root.addView(TextView(this).apply {
+            text = "100%：项目颜色完全透明，保留原底色；0%：项目颜色完全覆盖原底色。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(1), 0, dp(6))
+        })
+
+        divider()
+        sectionTitle("切换方式")
+        settingSwitch("滑动到中间自动切换详情", KEY_AUTO_SWITCH, true)
+        settingSwitch("点击标签切换详情", KEY_CLICK_SWITCH, true)
+
+        setContentView(android.widget.ScrollView(this).apply {
+            addView(root)
+            isFillViewport = true
+            setBackgroundColor(surface)
+        })
+    }
+
+    companion object {
+        private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
+        private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
+        private const val KEY_CLICK_SWITCH = "click_to_switch"
+    }
+}
