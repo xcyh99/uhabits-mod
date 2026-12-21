@@ -146,8 +146,8 @@ class HistoryCardPresenter(
         }
     }
 
-    fun onClickEditButton() {
-        screen.showHistoryEditorDialog(this)
+    fun onClickEditButton(dataOffset: Int = 0) {
+        screen.showHistoryEditorDialog(this, dataOffset)
     }
 
     companion object {
@@ -200,7 +200,7 @@ class HistoryCardPresenter(
     }
 
     interface Screen {
-        fun showHistoryEditorDialog(listener: OnDateClickedListener)
+        fun showHistoryEditorDialog(listener: OnDateClickedListener, dataOffset: Int)
         fun showFeedback()
         fun showNumberPopup(
             value: Double,
