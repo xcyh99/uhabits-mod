@@ -32,6 +32,7 @@ import java.awt.RenderingHints.VALUE_FRACTIONALMETRICS_ON
 import java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON
 import java.awt.font.FontRenderContext
 import java.awt.geom.RoundRectangle2D
+import java.awt.geom.Rectangle2D
 import java.awt.image.BufferedImage
 import kotlin.math.roundToInt
 
@@ -42,6 +43,27 @@ class JavaCanvas(
 
     override fun toImage(): Image {
         return JavaImage(image)
+    }
+
+    override fun withClipRect(
+        left: Double,
+        top: Double,
+        right: Double,
+        bottom: Double,
+        draw: () -> Unit
+    ) {
+        val previousClip = g2d.clip
+        try {
+            g2d.clip(Rectangle2D.Double(
+                toPixel(left).toDouble(),
+                toPixel(top).toDouble(),
+                toPixel(right - left).toDouble(),
+                toPixel(bottom - top).toDouble()
+            ))
+            draw()
+        } finally {
+            g2d.clip = previousClip
+        }
     }
 
     override fun measureText(text: String): Double {
