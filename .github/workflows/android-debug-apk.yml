@@ -80,6 +80,7 @@ on:
       - 118.18-detail-page-layout-fixes
       - 118.19-fault-widget-recovery
       - 118.31-continuous-calendar-scroll
+      - 118.32-calendar-pixel-reveal
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
