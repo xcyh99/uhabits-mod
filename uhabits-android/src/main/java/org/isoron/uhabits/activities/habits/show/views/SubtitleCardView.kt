@@ -174,8 +174,10 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
     private fun updateNavigationSelection() {
         val state = currentState ?: return
-        binding.habitNavigationRow.children.forEachIndexed { index, view ->
-            val habit = navigationHabits.getOrNull(index) ?: return@forEachIndexed
+        navigationHabits.forEachIndexed { index, habit ->
+            // Child zero is the leading centering spacer; labels start at one.
+            val view = binding.habitNavigationRow.getChildAt(index + 1)
+                ?: return@forEachIndexed
             val color = state.theme.color(habit.color).toInt()
             val selected = habit.id == navigationCurrentHabitId
             val bg = view.background as? GradientDrawable ?: return@forEachIndexed
