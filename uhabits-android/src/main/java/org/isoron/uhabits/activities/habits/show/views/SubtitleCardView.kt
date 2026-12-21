@@ -195,17 +195,16 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // The project color is always visible as the border. Only the
             // selected item receives the project-color fill.
             val fill = if (selected) color else navigationUnselectedFill(color)
-            if (bg.color?.defaultColor != fill) bg.setColor(fill)
             val strokeWidth = dp(if (selected) 2 else navigationUnselectedBorderWidth())
-            if (bg.strokeWidth != strokeWidth || bg.strokeColor?.defaultColor != color) {
-                bg.setStroke(strokeWidth, color)
-            }
             val textColor = ColorUtils.getWeightedCheckInTextColor(
                 fill, appPreferences.checkmarkWhiteWeight
             )
-            val label = view as TextView
-            if (label.currentTextColor != textColor) {
-                label.setTextColor(textColor)
+            val styleKey = "$fill:$strokeWidth:$color:$textColor"
+            if (view.tag != styleKey) {
+                bg.setColor(fill)
+                bg.setStroke(strokeWidth, color)
+                (view as TextView).setTextColor(textColor)
+                view.tag = styleKey
             }
         }
     }
@@ -279,16 +278,17 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 text = habit.name
                 layoutParams = LinearLayout.LayoutParams(navigationItemWidth, dp(34))
                 val fill = if (selected) color else navigationUnselectedFill(color)
-                setTextColor(
-                    ColorUtils.getWeightedCheckInTextColor(
-                        fill, appPreferences.checkmarkWhiteWeight
-                    )
+                val strokeWidth = dp(if (selected) 2 else navigationUnselectedBorderWidth())
+                val textColor = ColorUtils.getWeightedCheckInTextColor(
+                    fill, appPreferences.checkmarkWhiteWeight
                 )
+                setTextColor(textColor)
                 background = GradientDrawable().apply {
                     cornerRadius = dp(4).toFloat()
                     setColor(fill)
-                    setStroke(dp(if (selected) 2 else 1), color)
+                    setStroke(strokeWidth, color)
                 }
+                tag = "$fill:$strokeWidth:$color:$textColor"
                 setOnClickListener {
                     if (!navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
                         return@setOnClickListener
