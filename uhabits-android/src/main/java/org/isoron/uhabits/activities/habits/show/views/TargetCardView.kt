@@ -52,6 +52,7 @@ class TargetCardView(context: Context, attrs: AttributeSet) : LinearLayout(conte
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
                 binding.title.setTextColor(androidColor)
+                applyColorTextOutline(binding.title, androidColor)
             }
             binding.targetChart.setColor(androidColor)
         }
