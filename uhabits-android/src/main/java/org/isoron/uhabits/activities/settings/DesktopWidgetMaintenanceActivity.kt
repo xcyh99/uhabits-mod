@@ -12,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -77,9 +79,37 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             minHeight = dp(46)
             setOnClickListener { action() }
         }
-        root.addView(heading("桌面组件刷新"))
-        root.addView(note("按下方设置的刷新方式执行。重置刷新耗时较长，会逐类恢复组件视图与数据连接，但不会删除组件实例或改变其位置、尺寸和配置。"))
-        root.addView(actionButton("按设置刷新全部桌面组件") { refreshAllWidgets() },
+        root.addView(heading("组件刷新"))
+        root.addView(note("直接选择一种刷新模式并执行。故障刷新最彻底、耗时最长，会逐个检查组件注册、实例归属和更新过程；不会删除组件实例或改变桌面位置、尺寸及有效配置。"))
+        val refreshModeOptions = listOf(
+            RefreshSettings.MODE_SIMPLE to "简易刷新",
+            RefreshSettings.MODE_FULL to "完整刷新",
+            RefreshSettings.MODE_RESET to "重置刷新",
+            RefreshSettings.MODE_FAULT to "故障刷新"
+        )
+        val selectedRefreshMode = RefreshSettings.mode(this, RefreshSettings.KEY_MANUAL_MODE, true)
+        val refreshModeGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            refreshModeOptions.forEachIndexed { index, pair ->
+                addView(RadioButton(this@DesktopWidgetMaintenanceActivity).apply {
+                    id = 4100 + index
+                    text = pair.second
+                    textSize = 14f
+                    setTextColor(primary())
+                    setPadding(dp(4), dp(5), dp(4), dp(5))
+                    isChecked = pair.first == selectedRefreshMode
+                }, LinearLayout.LayoutParams(-1, dp(42)))
+            }
+            setOnCheckedChangeListener { _, checkedId ->
+                val mode = refreshModeOptions.getOrNull(checkedId - 4100)?.first
+                if (mode != null) getSharedPreferences(RefreshSettings.PREFS_NAME, MODE_PRIVATE)
+                    .edit().putString(RefreshSettings.KEY_MANUAL_MODE, mode).apply()
+            }
+        }
+        root.addView(refreshModeGroup, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(8)
+        })
+        root.addView(actionButton("执行所选刷新") { refreshAllWidgets() },
             LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(10) })
 
         root.addView(heading("诊断记录"))
@@ -128,9 +158,15 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
     }
 
     private fun refreshAllWidgets() {
-        if (DesktopWidgetRefreshSettings.isResetRefresh(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE)) {
-            resetAllWidgets()
-            return
+        when (DesktopWidgetRefreshSettings.mode(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)) {
+            DesktopWidgetRefreshSettings.MODE_FAULT -> {
+                faultRefreshWidgets()
+                return
+            }
+            DesktopWidgetRefreshSettings.MODE_RESET -> {
+                resetAllWidgets()
+                return
+            }
         }
         val app = application as HabitsApplication
         val manager = AppWidgetManager.getInstance(this)
@@ -278,6 +314,135 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 }
             }
             handler.postDelayed({ next() }, 900L)
+        }
+        next()
+    }
+
+    /**
+     * Deep fault recovery: inspect this app's registered providers and every known
+     * widget instance, then rebuild each provider in sequence without deleting IDs.
+     * Android does not expose launcher-side final rendering acknowledgements.
+     */
+    private fun faultRefreshWidgets() {
+        val manager = AppWidgetManager.getInstance(this)
+        val handler = Handler(Looper.getMainLooper())
+        val installedComponents = runCatching {
+            manager.installedProviders.mapNotNull { it.provider }
+                .filter { it.packageName == packageName }.toSet()
+        }.getOrElse {
+            ComboWidgetTrace.logError(this, "FAULT_REFRESH provider registry scan", it)
+            emptySet()
+        }
+
+        data class ProviderEntry(
+            val type: Class<*>,
+            val label: String,
+            val update: (IntArray) -> Unit
+        )
+        fun broadcast(type: Class<*>, ids: IntArray) {
+            if (ids.isNotEmpty()) sendBroadcast(Intent(this, type).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            })
+        }
+        val entries = listOf(
+            ProviderEntry(CheckmarkWidgetProvider::class.java, "打卡组件") { ids -> broadcast(CheckmarkWidgetProvider::class.java, ids) },
+            ProviderEntry(DaysSinceLastCheckinWidgetProvider::class.java, "距上次打卡") { ids -> broadcast(DaysSinceLastCheckinWidgetProvider::class.java, ids) },
+            ProviderEntry(HistoryWidgetProvider::class.java, "历史组件") { ids -> broadcast(HistoryWidgetProvider::class.java, ids) },
+            ProviderEntry(ScoreWidgetProvider::class.java, "分数组件") { ids -> broadcast(ScoreWidgetProvider::class.java, ids) },
+            ProviderEntry(StreakWidgetProvider::class.java, "连续组件") { ids -> broadcast(StreakWidgetProvider::class.java, ids) },
+            ProviderEntry(FrequencyWidgetProvider::class.java, "频率组件") { ids -> broadcast(FrequencyWidgetProvider::class.java, ids) },
+            ProviderEntry(TargetWidgetProvider::class.java, "目标组件") { ids -> broadcast(TargetWidgetProvider::class.java, ids) },
+            ProviderEntry(BatchAddWidgetProvider::class.java, "批量添加") { ids -> broadcast(BatchAddWidgetProvider::class.java, ids) },
+            ProviderEntry(PictureShortcutWidgetProvider::class.java, "图片快捷") { ids -> broadcast(PictureShortcutWidgetProvider::class.java, ids) },
+            ProviderEntry(UnmarkedStreakWidgetProvider::class.java, "未打卡最长") { ids -> broadcast(UnmarkedStreakWidgetProvider::class.java, ids) },
+            ProviderEntry(BigClockWidgetProvider::class.java, "大字钟") { ids ->
+                if (ids.isNotEmpty()) BigClockWidgetProvider.updateAll(this)
+            },
+            ProviderEntry(DigitalClockWidgetProvider::class.java, "快捷时钟") { ids ->
+                if (ids.isNotEmpty()) DigitalClockWidgetProvider.updateAll(this, manager, ids)
+            },
+            ProviderEntry(TimeRecordWidgetProvider::class.java, "时间记录") { ids ->
+                if (ids.isNotEmpty()) TimeRecordWidgetProvider.updateAll(this)
+            },
+            ProviderEntry(WeatherWidgetProvider::class.java, "天气组件") { ids ->
+                if (ids.isNotEmpty()) {
+                    broadcast(WeatherWidgetProvider::class.java, ids)
+                    sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
+                        .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+                }
+            }
+        )
+
+        val status = TextView(this).apply {
+            textSize = 13f
+            setTextColor(primary())
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            text = "正在扫描组件注册信息和实例…"
+        }
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("故障刷新")
+            .setView(status)
+            .setCancelable(false)
+            .setNegativeButton("后台继续", null)
+            .create()
+        dialog.show()
+
+        val findings = mutableListOf<String>()
+        val failures = mutableListOf<String>()
+        var totalInstances = 0
+        var index = 0
+        ComboWidgetTrace.log(this, "FAULT_REFRESH started providers=${entries.size} registered=${installedComponents.size}")
+        entries.forEach { entry ->
+            val component = android.content.ComponentName(this, entry.type)
+            val registered = component in installedComponents
+            val ids = runCatching { manager.getAppWidgetIds(component) }.getOrElse {
+                failures.add("${entry.label}：读取实例失败（${it.message ?: it.javaClass.simpleName}）")
+                ComboWidgetTrace.logError(this, "FAULT_REFRESH list ids ${entry.label}", it)
+                intArrayOf()
+            }
+            totalInstances += ids.size
+            val ownershipErrors = ids.filter { id ->
+                runCatching { manager.getAppWidgetInfo(id)?.provider != component }.getOrDefault(true)
+            }
+            val receiverMetadata = runCatching {
+                packageManager.getReceiverInfo(component, android.content.pm.PackageManager.GET_META_DATA)
+            }
+            val metadataOk = receiverMetadata.getOrNull()?.metaData
+                ?.getInt("android.appwidget.provider", 0)?.let { it != 0 } ?: false
+            val scanLine = "${entry.label}：注册=${if (registered) "正常" else "未发现"}，实例=${ids.size}，归属异常=${ownershipErrors.size}，配置元数据=${if (metadataOk) "存在" else "未确认"}"
+            findings.add(scanLine)
+            ComboWidgetTrace.log(this, "FAULT_REFRESH scan ${entry.label} registered=$registered ids=${ids.contentToString()} ownershipErrors=${ownershipErrors} metadataOk=$metadataOk")
+        }
+
+        fun next() {
+            if (index >= entries.size) {
+                ComboWidgetTrace.log(this, "FAULT_REFRESH finished instances=$totalInstances failures=${failures.size}")
+                status.text = "故障刷新处理完毕。\n扫描组件类型：${entries.size}\n涉及组件实例：$totalInstances\n执行异常：${failures.size}\n\n扫描结果：\n" +
+                    findings.joinToString("\n") +
+                    (if (failures.isEmpty()) "" else "\n\n未完成项目：\n" + failures.joinToString("\n")) +
+                    "\n\n说明：系统不向应用提供桌面最终绘制回执。请返回桌面检查；若仍异常，请导出诊断记录。"
+                dialog.setCancelable(true)
+                return
+            }
+            val entry = entries[index++]
+            status.text = "故障刷新中（$index/${entries.size}）\n正在检查并恢复：${entry.label}\n\n逐类扫描、重建视图并等待系统接收…"
+            val component = android.content.ComponentName(this, entry.type)
+            try {
+                val currentIds = manager.getAppWidgetIds(component)
+                entry.update(currentIds)
+                ComboWidgetTrace.log(this, "FAULT_REFRESH update submitted ${entry.label} ids=${currentIds.contentToString()}")
+            } catch (first: Exception) {
+                ComboWidgetTrace.logError(this, "FAULT_REFRESH first attempt ${entry.label}", first)
+                try {
+                    entry.update(manager.getAppWidgetIds(component))
+                    ComboWidgetTrace.log(this, "FAULT_REFRESH retry submitted ${entry.label}")
+                } catch (second: Exception) {
+                    failures.add("${entry.label}：重试后仍失败（${second.message ?: second.javaClass.simpleName}）")
+                    ComboWidgetTrace.logError(this, "FAULT_REFRESH retry failed ${entry.label}", second)
+                }
+            }
+            handler.postDelayed({ next() }, 1400L)
         }
         next()
     }
