@@ -36,6 +36,7 @@ import android.widget.TextView
 import android.content.Intent
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.R
 import org.isoron.uhabits.utils.ColorUtils
 import kotlin.math.abs
 import kotlin.math.roundToInt
