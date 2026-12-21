@@ -19,16 +19,20 @@
 
 package org.isoron.uhabits.activities.habits.show
 
+import android.app.Activity
 import android.content.Context
+import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import android.widget.FrameLayout
 import org.isoron.platform.gui.toInt
+import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitState
 import org.isoron.uhabits.databinding.ShowHabitBinding
 import org.isoron.uhabits.utils.applyBottomInset
 import org.isoron.uhabits.utils.applyToolbarInsets
+import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.setupToolbar
 
 class ShowHabitView(context: Context) : FrameLayout(context) {
@@ -45,15 +49,27 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         if (previous == data) return
 
         // Keep stable controls and cards untouched when their own state did not change.
-        if (previous == null || previous.title != data.title ||
-            previous.color != data.color || previous.theme != data.theme
-        ) {
+        if (previous == null) {
             setupToolbar(
                 binding.toolbar,
                 title = data.title,
                 color = data.color,
                 theme = data.theme
             )
+        } else {
+            if (previous.title != data.title) {
+                binding.toolbar.title = data.title
+            }
+            if (previous.color != data.color || previous.theme != data.theme) {
+                val resources = StyledResources(context)
+                val toolbarColor = if (!resources.getBoolean(R.attr.useHabitColorAsPrimary)) {
+                    resources.getColor(R.attr.colorPrimary)
+                } else {
+                    data.theme.color(data.color).toInt()
+                }
+                binding.toolbar.background = ColorDrawable(toolbarColor)
+                (context as? Activity)?.window?.statusBarColor = toolbarColor
+            }
         }
         if (previous == null || previous.subtitle != data.subtitle) {
             binding.subtitleCard.setState(data.subtitle)
