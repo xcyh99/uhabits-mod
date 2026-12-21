@@ -106,6 +106,16 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         )
 
         view = ShowHabitView(this)
+        view.setTitleClickListener {
+            // Both title locations share this preference. The calendar is always
+            // returned to today; the full-page mode then refreshes every card.
+            view.returnCalendarToToday()
+            if (getSharedPreferences("detail_habit_navigation", MODE_PRIVATE)
+                    .getBoolean("title_click_refresh_all", true)
+            ) {
+                screen.refresh()
+            }
+        }
 
         menuPresenter = ShowHabitMenuPresenter(
             commandRunner = commandRunner,
@@ -129,6 +139,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         )
         view.applyRootViewInsets()
         setContentView(view)
+    }
+
+    fun compactToolbarActionSpacing() {
+        view.compactToolbarActionSpacing()
     }
 
     override fun onCreateOptionsMenu(m: Menu): Boolean {
