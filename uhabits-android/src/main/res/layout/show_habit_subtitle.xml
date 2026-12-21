@@ -139,9 +139,11 @@
     </LinearLayout>
 
     <FrameLayout
+        android:id="@+id/habitNavigationContainer"
         android:layout_width="match_parent"
         android:layout_height="34dp"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="8dp"
+        android:visibility="gone">
 
         <HorizontalScrollView
             android:id="@+id/habitNavigationScroller"
