@@ -27,6 +27,8 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.os.Handler
+import android.os.Looper
 import androidx.core.view.children
 import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
@@ -54,6 +56,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private val navigationPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
     private val appPreferences = (context.applicationContext as HabitsApplication).component.preferences
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val navigationHandler = Handler(Looper.getMainLooper())
+    private var isRenderingNavigation = false
+    private var navigationScrollSettleRunnable: Runnable? = null
     private val navigationItemWidth = dp(96)
     private var navigationLastSelectedIndex = -1
     private var navigationHabits: List<Habit> = emptyList()
@@ -77,6 +82,21 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         }
         binding.habitNavigationScroller.setOnScrollChangeListener { _, scrollX, _, _, _ ->
             navigationPreferences.edit().putInt(KEY_SCROLL_X, scrollX).apply()
+            if (!isRenderingNavigation) {
+                if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
+                    val centeredIndex = findNavigationItemAtCenter()
+                    if (centeredIndex != navigationCenterIndex &&
+                        centeredIndex in navigationHabits.indices
+                    ) {
+                        navigationCenterIndex = centeredIndex
+                        navigationCurrentHabitId =
+                            navigationHabits[centeredIndex].id ?: navigationCurrentHabitId
+                        updateNavigationSelection()
+                        navigationOnSelect(navigationHabits[centeredIndex])
+                    }
+                }
+                scheduleNavigationSettle()
+            }
         }
     }
 
@@ -116,21 +136,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 return false
             }
             MotionEvent.ACTION_UP -> {
-                if (touchMoved && navigationHabits.isNotEmpty()) {
-                    scroller.post {
-                        val index = findNavigationItemAtCenter()
-                        scrollNavigationTo(index, smooth = true)
-                        if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true) &&
-                            index != navigationCenterIndex
-                        ) {
-                            navigationCenterIndex = index
-                            navigationCurrentHabitId =
-                                navigationHabits[index].id ?: navigationCurrentHabitId
-                            updateNavigationSelection()
-                            navigationOnSelect(navigationHabits[index])
-                        }
-                    }
-                }
+                // Keep the platform HorizontalScrollView fling and its native deceleration.
+                // The nearest item is centered after the fling naturally comes to rest.
                 target.parent?.requestDisallowInterceptTouchEvent(false)
                 touchMoved = false
                 return false
@@ -142,6 +149,24 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             }
         }
         return false
+    }
+
+    private fun scheduleNavigationSettle() {
+        navigationScrollSettleRunnable?.let(navigationHandler::removeCallbacks)
+        val settle = Runnable {
+            if (navigationHabits.isEmpty()) return@Runnable
+            val index = findNavigationItemAtCenter()
+            val row = binding.habitNavigationRow
+            val child = row.getChildAt(index + 1) ?: return@Runnable
+            val targetX = (child.left + child.width / 2 - navigationViewportWidth() / 2)
+                .coerceAtLeast(0)
+            if (abs(targetX - binding.habitNavigationScroller.scrollX) > dp(2)) {
+                // Smoothly settle only after native inertial scrolling has stopped.
+                binding.habitNavigationScroller.smoothScrollTo(targetX, 0)
+            }
+        }
+        navigationScrollSettleRunnable = settle
+        navigationHandler.postDelayed(settle, 180L)
     }
 
     private fun updateNavigationSelection() {
@@ -207,6 +232,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
     private fun renderHabitNavigation() {
         val state = currentState ?: return
+        isRenderingNavigation = true
         val row = binding.habitNavigationRow
         val scroller = binding.habitNavigationScroller
         row.orientation = LinearLayout.HORIZONTAL
@@ -270,6 +296,8 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             } else {
                 scrollNavigationTo(initialIndex, smooth = false)
             }
+            // Do not interpret the restored project position as a user-driven selection.
+            isRenderingNavigation = false
         }
     }
 
