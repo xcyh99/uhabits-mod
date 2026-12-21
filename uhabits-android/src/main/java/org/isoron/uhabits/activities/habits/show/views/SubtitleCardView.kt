@@ -52,7 +52,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private val navigationPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val navigationItemWidth = dp(96)
-    private val navigationItemStep = dp(102)
     private var navigationLastSelectedIndex = -1
     private var navigationHabits: List<Habit> = emptyList()
     private var navigationCurrentHabitId: Long = -1L
@@ -112,10 +111,9 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             }
             MotionEvent.ACTION_UP -> {
                 if (touchMoved && navigationHabits.isNotEmpty()) {
-                    val index = (scroller.scrollX.toFloat() / navigationItemStep)
-                        .roundToInt().coerceIn(0, navigationHabits.lastIndex)
                     scroller.post {
-                        scroller.smoothScrollTo((index * navigationItemStep).coerceAtLeast(0), 0)
+                        val index = findNavigationItemAtCenter()
+                        scrollNavigationTo(index, smooth = true)
                         if (index != navigationCenterIndex) {
                             navigationCenterIndex = index
                             navigationCurrentHabitId =
@@ -159,13 +157,42 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         val next = (navigationCenterIndex + delta).coerceIn(0, navigationHabits.lastIndex)
         navigationCenterIndex = next
         navigationCurrentHabitId = navigationHabits[next].id ?: navigationCurrentHabitId
-        binding.habitNavigationScroller.smoothScrollTo(
-            (next * navigationItemStep).coerceAtLeast(0), 0
-        )
+        scrollNavigationTo(next, smooth = true)
         updateNavigationSelection()
         if (navigationPreferences.getBoolean(KEY_AUTO_SWITCH, true)) {
             navigationOnSelect(navigationHabits[next])
         }
+    }
+
+    private fun navigationViewportWidth(): Int {
+        val scroller = binding.habitNavigationScroller
+        return (scroller.width - scroller.paddingLeft - scroller.paddingRight).coerceAtLeast(0)
+    }
+
+    private fun scrollNavigationTo(index: Int, smooth: Boolean) {
+        val row = binding.habitNavigationRow
+        val child = row.getChildAt(index + 1) ?: return
+        val targetX = (child.left + child.width / 2 - navigationViewportWidth() / 2)
+            .coerceAtLeast(0)
+        if (smooth) binding.habitNavigationScroller.smoothScrollTo(targetX, 0)
+        else binding.habitNavigationScroller.scrollTo(targetX, 0)
+    }
+
+    private fun findNavigationItemAtCenter(): Int {
+        val row = binding.habitNavigationRow
+        if (navigationHabits.isEmpty()) return 0
+        val centerX = binding.habitNavigationScroller.scrollX + navigationViewportWidth() / 2
+        var nearestIndex = 0
+        var nearestDistance = Int.MAX_VALUE
+        navigationHabits.indices.forEach { index ->
+            val child = row.getChildAt(index + 1) ?: return@forEach
+            val distance = abs(child.left + child.width / 2 - centerX)
+            if (distance < nearestDistance) {
+                nearestDistance = distance
+                nearestIndex = index
+            }
+        }
+        return nearestIndex
     }
 
     private fun renderHabitNavigation() {
@@ -173,20 +200,20 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         val row = binding.habitNavigationRow
         val scroller = binding.habitNavigationScroller
         row.orientation = LinearLayout.HORIZONTAL
-        val sideInset = ((scroller.width - navigationItemWidth) / 2).coerceAtLeast(0)
-        scroller.setPadding(sideInset, 0, sideInset, 0)
+        scroller.setPadding(dp(8), 0, dp(8), 0)
         row.removeAllViews()
         row.setPadding(0, 0, 0, 0)
+
         navigationHabits.forEachIndexed { index, habit ->
             val color = state.theme.color(habit.color).toInt()
             val selected = habit.id == navigationCurrentHabitId
             val label = TextView(context).apply {
                 gravity = android.view.Gravity.CENTER
-                maxLines = 1
+                maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 includeFontPadding = false
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
-                setPadding(dp(5), dp(4), dp(5), dp(4))
+                setPadding(dp(4), 0, dp(4), 0)
                 text = habit.name
                 layoutParams = LinearLayout.LayoutParams(navigationItemWidth, dp(34)).apply {
                     marginStart = dp(3)
@@ -203,9 +230,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     if (navigationPreferences.getBoolean(KEY_CLICK_SWITCH, true)) {
                         navigationCenterIndex = index
                         navigationCurrentHabitId = habit.id ?: navigationCurrentHabitId
-                        scroller.smoothScrollTo(
-                            (index * navigationItemStep).coerceAtLeast(0), 0
-                        )
+                        scrollNavigationTo(index, smooth = true)
                         updateNavigationSelection()
                         navigationOnSelect(habit)
                     }
@@ -213,10 +238,19 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             }
             row.addView(label)
         }
+
         scroller.post {
-            val sideInset = ((scroller.width - navigationItemWidth) / 2).coerceAtLeast(0)
-            scroller.setPadding(sideInset, 0, sideInset, 0)
-            scroller.scrollTo((navigationCenterIndex * navigationItemStep).coerceAtLeast(0), 0)
+            val viewportWidth = navigationViewportWidth()
+            val edgeSpace = (viewportWidth / 2 - dp(51)).coerceAtLeast(0)
+            val leadingSpace = View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(edgeSpace, 1)
+            }
+            val trailingSpace = View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(edgeSpace, 1)
+            }
+            row.addView(leadingSpace, 0)
+            row.addView(trailingSpace)
+            scrollNavigationTo(navigationCenterIndex.coerceIn(0, navigationHabits.lastIndex.coerceAtLeast(0)), smooth = false)
         }
     }
 
