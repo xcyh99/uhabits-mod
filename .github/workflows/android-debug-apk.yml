@@ -83,6 +83,7 @@ on:
       - 118.32-calendar-pixel-reveal
       - 118.33-calendar-row-initialization-fix
       - 118.34-detail-top-spacing
+      - 118.35-tab-click-center-toggle
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
