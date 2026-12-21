@@ -111,7 +111,9 @@ class HistoryChart(
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
         if (width <= 0.0) throw IllegalStateException("onClick must be called after draw(canvas)")
-        val col = ((x - padding - horizontalPixelOffset) / squareSize).toInt()
+        // One extra week is drawn on the left during pixel scrolling; map
+        // hit testing back to the visible-column index.
+        val col = ((x - padding - horizontalPixelOffset) / squareSize).toInt() + 1
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
         if (x - padding < 0 || row == 0 || row > 7 || col == nColumns) return
@@ -148,8 +150,12 @@ class HistoryChart(
         lastPrintedMonth = ""
         headerOverflow = 0.0
 
-        // Draw main columns
-        repeat(nColumns) { column ->
+        // Always draw one extra week on both sides. During pixel scrolling,
+        // the canvas clips whatever lies outside the viewport; the chart does
+        // not decide when a partly visible week should appear or disappear.
+        // Once scrolling snaps to an exact week, these extra columns sit fully
+        // outside the viewport and are naturally clipped away.
+        for (column in -1..nColumns) {
             val topOffset = topLeftOffset - 7 * column
             val topDate = topLeftDate.plus(7 * column)
             drawColumn(canvas, column, topDate, topOffset)
