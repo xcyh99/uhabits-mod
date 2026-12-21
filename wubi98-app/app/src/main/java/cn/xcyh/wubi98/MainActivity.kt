@@ -50,7 +50,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildRecognizer() {
-        val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-CN")
+        val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-Hans")
         val model = DigitalInkRecognitionModel.builder(identifier!!).build()
         recognizer = DigitalInkRecognition.getClient(
             DigitalInkRecognizerOptions.builder(model).build()
@@ -163,7 +163,7 @@ class MainActivity : Activity() {
             return
         }
         status.text = "正在准备中文识别模型…"
-        val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-CN")!!
+        val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-Hans")!!
         val model = DigitalInkRecognitionModel.builder(identifier).build()
         RemoteModelManager.getInstance()
             .download(model, DownloadConditions.Builder().build())
