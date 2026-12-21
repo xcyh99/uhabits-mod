@@ -265,9 +265,15 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 "\n\n逐类恢复中，请稍候…"
             try {
                 count += step.action()
-            } catch (error: Exception) {
-                failures.add(step.label + "：" + (error.message ?: error.javaClass.simpleName))
-                ComboWidgetTrace.logError(this, "RESET_REFRESH " + step.label, error)
+            } catch (firstError: Exception) {
+                ComboWidgetTrace.logError(this, "RESET_REFRESH first attempt " + step.label, firstError)
+                try {
+                    count += step.action()
+                    ComboWidgetTrace.log(this, "RESET_REFRESH retry succeeded " + step.label)
+                } catch (retryError: Exception) {
+                    failures.add(step.label + "：" + (retryError.message ?: retryError.javaClass.simpleName))
+                    ComboWidgetTrace.logError(this, "RESET_REFRESH retry failed " + step.label, retryError)
+                }
             }
             handler.postDelayed({ next() }, 900L)
         }
