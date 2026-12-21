@@ -184,9 +184,19 @@ abstract class ScrollableChart : View, GestureDetector.OnGestureListener, Animat
     }
 
     fun reset() {
-        scroller.finalX = 0
+        if (scroller.currX == 0 && scroller.currY == 0 && dataOffset == 0) return
+        scrollAnimator.cancel()
+        scroller.forceFinished(true)
+        scroller.startScroll(
+            scroller.currX,
+            scroller.currY,
+            -scroller.currX,
+            -scroller.currY,
+            0
+        )
         scroller.computeScrollOffset()
         updateDataOffset()
+        postInvalidate()
     }
 
     private fun updateDataOffset() {
