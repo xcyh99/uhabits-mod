@@ -72,6 +72,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private var touchDownX = 0f
     private var touchDownY = 0f
     private var touchMoved = false
+    private var onCalendarExpand: (() -> Unit)? = null
 
     init {
         val fontAwesome = InterfaceUtils.getFontAwesome(context)
@@ -80,6 +81,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.reminderIcon.typeface = fontAwesome
         binding.categoryIcon.typeface = fontAwesome
         binding.detailSettings.setOnClickListener { context.startActivity(Intent(context, org.isoron.uhabits.activities.settings.DetailPageSettingsActivity::class.java)) }
+        binding.expandCalendar.setOnClickListener { onCalendarExpand?.invoke() }
         binding.habitNavigationScroller.setOnTouchListener { target, event ->
             handleNavigationTouch(target, event)
         }
@@ -120,7 +122,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // Reserve the row's space while preparing its first complete frame.
             binding.habitNavigationContainer.visibility = View.INVISIBLE
             binding.habitNavigationScroller.visibility = View.INVISIBLE
-            binding.navigationCenterArrow.visibility = View.INVISIBLE
             renderHabitNavigation()
         } else {
             // Refreshing the detail state must not tear down/recreate the tab strip.
@@ -316,9 +317,14 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // Keep five equal-width positions visible: two neighbors on each
             // side of the centered position, with the center arrow fixed in place.
             val itemWidth = (viewportWidth / 5).coerceAtLeast(dp(36))
+            val cardGap = dp(2)
             row.children.filterIsInstance<TextView>().forEach { label ->
                 val params = label.layoutParams as LinearLayout.LayoutParams
-                params.width = itemWidth
+                // Keep each five-position slot the same width while leaving
+                // a very narrow visible gap between neighboring cards.
+                params.width = (itemWidth - cardGap).coerceAtLeast(dp(1))
+                params.marginStart = cardGap / 2
+                params.marginEnd = cardGap - params.marginStart
                 label.layoutParams = params
             }
             row.requestLayout()
@@ -345,7 +351,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                     isRenderingNavigation = false
                     binding.habitNavigationContainer.visibility = View.VISIBLE
                     binding.habitNavigationScroller.visibility = View.VISIBLE
-                    binding.navigationCenterArrow.visibility = View.VISIBLE
                 }
             }
         }
@@ -372,6 +377,14 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
+    fun setCalendarExpandListener(listener: () -> Unit) {
+        onCalendarExpand = listener
+    }
+
+    fun setCalendarExpanded(expanded: Boolean) {
+        binding.expandCalendar.text = if (expanded) "↑" else "↓"
+    }
+
     fun setProjectTitle(title: String, projectColor: Int) {
         if (binding.projectTitle.text.toString() != title) {
             binding.projectTitle.text = title
@@ -382,9 +395,6 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         val titleVisibility = if (title.isBlank()) View.GONE else View.VISIBLE
         if (binding.projectTitle.visibility != titleVisibility) {
             binding.projectTitle.visibility = titleVisibility
-        }
-        if (binding.navigationCenterArrow.currentTextColor != projectColor) {
-            binding.navigationCenterArrow.setTextColor(projectColor)
         }
     }
 
