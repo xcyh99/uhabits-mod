@@ -98,6 +98,11 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 if (abs(dx) > touchSlop && abs(dx) > abs(dy)) {
                     touchMoved = true
                     target.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                if (touchMoved) {
+                    // Follow the finger continuously; do not rebuild the five tabs
+                    // until release, which keeps the drag smooth and avoids jumpy steps.
+                    target.translationX = dx
                     return true
                 }
                 return touchMoved
@@ -105,11 +110,16 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             MotionEvent.ACTION_UP -> {
                 if (navigationHabits.isNotEmpty()) {
                     if (touchMoved) {
+                        val dx = event.x - touchDownX
                         val slotWidth = (target.width / 5f).coerceAtLeast(1f)
-                        val steps = (abs(event.x - touchDownX) / (slotWidth * 0.65f))
-                            .roundToInt().coerceAtLeast(1)
-                        val direction = if (event.x < touchDownX) 1 else -1
-                        moveNavigationCenter(direction * steps)
+                        // On release, snap to the nearest tab position in one step.
+                        val steps = if (abs(dx) < slotWidth * 0.35f) 0 else
+                            (abs(dx) / slotWidth).roundToInt().coerceAtLeast(1)
+                        target.translationX = 0f
+                        if (steps > 0) {
+                            val direction = if (dx < 0f) 1 else -1
+                            moveNavigationCenter(direction * steps)
+                        }
                     } else {
                         val slotWidth = (target.width / 5f).coerceAtLeast(1f)
                         val slot = (event.x / slotWidth).toInt().coerceIn(0, 4)
@@ -126,6 +136,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                target.translationX = 0f
                 target.parent?.requestDisallowInterceptTouchEvent(false)
                 touchMoved = false
                 return true
