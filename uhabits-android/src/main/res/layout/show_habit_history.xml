@@ -29,18 +29,17 @@
         android:layout_height="wrap_content"
         android:gravity="end|center_vertical"
         android:orientation="horizontal">
-        <androidx.appcompat.widget.AppCompatButton
+        <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/edit"
             style="?android:borderlessButtonStyle"
-            android:layout_width="wrap_content"
+            android:layout_width="30dp"
             android:layout_height="30dp"
             android:minHeight="0dp"
             android:minWidth="0dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/edit"
-            android:textColor="@color/grey_400"
-            android:textSize="@dimen/smallTextSize" />
+            android:padding="3dp"
+            android:contentDescription="@string/edit"
+            android:src="@drawable/ic_action_edit_dark"
+            android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
     <org.isoron.platform.gui.AndroidDataView
