@@ -4,6 +4,8 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
@@ -195,6 +197,40 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         settingSwitch("点击标签切换详情", KEY_CLICK_SWITCH, true)
         settingSwitch("点击标签后自动居中", KEY_CLICK_AUTO_CENTER, true)
 
+        divider()
+        sectionTitle("顶部锁定范围")
+        val selectedFreezeRows = prefs.getInt(KEY_HEADER_FREEZE_ROWS, 2).coerceIn(2, 3)
+        val freezeRowsGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+        val twoRowsId = View.generateViewId()
+        val threeRowsId = View.generateViewId()
+        freezeRowsGroup.addView(RadioButton(this).apply {
+            id = twoRowsId
+            text = "锁定上两行"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = selectedFreezeRows == 2
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        freezeRowsGroup.addView(RadioButton(this).apply {
+            id = threeRowsId
+            text = "锁定上三行"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = selectedFreezeRows == 3
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        freezeRowsGroup.setOnCheckedChangeListener { _, checkedId ->
+            val rows = if (checkedId == threeRowsId) 3 else 2
+            prefs.edit().putInt(KEY_HEADER_FREEZE_ROWS, rows).apply()
+        }
+        root.addView(freezeRowsGroup)
+        root.addView(TextView(this).apply {
+            text = "锁定开关位于详情页第一行；这里选择固定前两行或前三行。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(1), 0, dp(6))
+        })
+
         setContentView(android.widget.ScrollView(this).apply {
             addView(root)
             isFillViewport = true
@@ -208,6 +244,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
         private const val KEY_CLICK_SWITCH = "click_to_switch"
         private const val KEY_CLICK_AUTO_CENTER = "click_auto_center"
+        private const val KEY_HEADER_FREEZE_ROWS = "detail_header_freeze_rows"
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
     }
 }
