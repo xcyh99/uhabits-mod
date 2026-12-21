@@ -82,6 +82,7 @@ class OverviewCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
                 hasAppliedTitleStyle = true
             } else if (binding.title.currentTextColor != androidColor) {
                 binding.title.setTextColor(androidColor)
+                applyColorTextOutline(binding.title, androidColor)
             }
             binding.totalCountLabel.setTextColor(androidColor)
             applyColorTextOutline(binding.totalCountLabel, androidColor)
