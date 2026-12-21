@@ -40,7 +40,11 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private val binding = ShowHabitHistoryBinding.inflate(LayoutInflater.from(context), this)
     private val preferences = context.getSharedPreferences("history_calendar_rows", Context.MODE_PRIVATE)
     private val calendarViews by lazy {
-        listOf(binding.chart, binding.expandedChart, binding.thirdChart)
+        listOf(
+            binding.chart, binding.expandedChart, binding.thirdChart,
+            binding.fourthChart, binding.fifthChart, binding.sixthChart,
+            binding.seventhChart, binding.eighthChart
+        )
     }
     private val rowSelectors = mutableListOf<TextView>()
     private val calendars = arrayOfNulls<HistoryChart>(8)
