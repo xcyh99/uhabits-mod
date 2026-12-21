@@ -195,13 +195,17 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
             // The project color is always visible as the border. Only the
             // selected item receives the project-color fill.
             val fill = if (selected) color else navigationUnselectedFill(color)
-            bg.setColor(fill)
-            bg.setStroke(dp(if (selected) 2 else 1), color)
-            (view as TextView).setTextColor(
-                ColorUtils.getWeightedCheckInTextColor(
-                    fill, appPreferences.checkmarkWhiteWeight
-                )
+            if (bg.color?.defaultColor != fill) bg.setColor(fill)
+            val strokeWidth = dp(if (selected) 2 else 1)
+            if (bg.strokeWidth != strokeWidth || bg.strokeColor?.defaultColor != color) {
+                bg.setStroke(strokeWidth, color)
+            }
+            val textColor = ColorUtils.getWeightedCheckInTextColor(
+                fill, appPreferences.checkmarkWhiteWeight
             )
+            if ((view as TextView).currentTextColor != textColor) {
+                view.setTextColor(textColor)
+            }
         }
     }
 
@@ -382,47 +386,69 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
 
     @SuppressLint("SetTextI18n")
     fun setState(state: SubtitleCardState) {
+        val previous = currentState
+        if (previous == state) return
         currentState = state
         val habitColor = state.theme.color(state.color).toInt()
         val reminder = state.reminder
-        binding.frequencyLabel.text = formatFrequency(
+
+        val frequency = formatFrequency(
             state.frequency.numerator,
             state.frequency.denominator,
             resources
         )
-        binding.questionLabel.setTextColor(habitColor)
-        applyColorTextOutline(binding.questionLabel, habitColor)
-        binding.questionLabel.text = state.question
-        binding.reminderLabel.text = if (reminder != null) {
+        if (binding.frequencyLabel.text.toString() != frequency) {
+            binding.frequencyLabel.text = frequency
+        }
+        val colorChanged = previous == null || previous.color != state.color ||
+            previous.theme != state.theme
+        if (colorChanged && binding.questionLabel.currentTextColor != habitColor) {
+            binding.questionLabel.setTextColor(habitColor)
+            applyColorTextOutline(binding.questionLabel, habitColor)
+        }
+        if (binding.questionLabel.text.toString() != state.question) {
+            binding.questionLabel.text = state.question
+        }
+        val reminderText = if (reminder != null) {
             formatTime(context, reminder.hour, reminder.minute)
         } else {
             resources.getString(R.string.reminder_off)
         }
-        binding.targetText.text = "${state.targetValue.toShortString()} ${state.unit}"
+        if (binding.reminderLabel.text.toString() != reminderText) {
+            binding.reminderLabel.text = reminderText
+        }
+        val targetText = "${state.targetValue.toShortString()} ${state.unit}"
+        if (binding.targetText.text.toString() != targetText) {
+            binding.targetText.text = targetText
+        }
 
-        binding.questionLabel.visibility = View.VISIBLE
-        binding.targetIcon.visibility = View.VISIBLE
-        binding.targetText.visibility = View.VISIBLE
+        val questionVisibility = if (state.question.isEmpty()) View.GONE else View.VISIBLE
+        if (binding.questionLabel.visibility != questionVisibility) {
+            binding.questionLabel.visibility = questionVisibility
+        }
+        val targetVisibility = if (state.isNumerical) View.VISIBLE else View.GONE
+        if (binding.targetIcon.visibility != targetVisibility) {
+            binding.targetIcon.visibility = targetVisibility
+        }
+        if (binding.targetText.visibility != targetVisibility) {
+            binding.targetText.visibility = targetVisibility
+        }
         if (state.isNumerical) {
-            binding.targetIcon.text = when (state.targetType) {
+            val targetIcon = when (state.targetType) {
                 NumericalHabitType.AT_LEAST -> resources.getString(R.string.fa_arrow_circle_up)
                 else -> resources.getString(R.string.fa_arrow_circle_down)
             }
-        } else {
-            binding.targetIcon.visibility = View.GONE
-            binding.targetText.visibility = View.GONE
+            if (binding.targetIcon.text.toString() != targetIcon) {
+                binding.targetIcon.text = targetIcon
+            }
         }
-        if (state.question.isEmpty()) {
-            binding.questionLabel.visibility = View.GONE
+        if (binding.categoryLabel.text.toString() != state.category) {
+            binding.categoryLabel.text = state.category
         }
-        binding.categoryLabel.text = state.category
-        binding.categoryRow.visibility = if (state.category.isBlank()) {
-            View.GONE
-        } else {
-            View.VISIBLE
+        val categoryVisibility = if (state.category.isBlank()) View.GONE else View.VISIBLE
+        if (binding.categoryRow.visibility != categoryVisibility) {
+            binding.categoryRow.visibility = categoryVisibility
         }
-
-        postInvalidate()
     }
 
     companion object {
