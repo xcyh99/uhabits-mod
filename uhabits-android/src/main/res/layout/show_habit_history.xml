@@ -34,22 +34,61 @@
         android:layout_width="match_parent"
         android:layout_height="160dp"/>
 
-    <FrameLayout
+    <LinearLayout
+        android:id="@+id/firstEditRow"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingTop="0dp"
+        android:paddingBottom="0dp">
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/edit"
             style="?android:borderlessButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_action_edit_light"
             android:text="@string/edit"
             android:textColor="@color/grey_400"
             android:textSize="@dimen/smallTextSize"/>
 
-    </FrameLayout>
+        <TextView
+            android:id="@+id/rowCount1"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="1"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:clickable="true"
+            android:focusable="true"/>
+
+        <TextView
+            android:id="@+id/rowCount2"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="2"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:clickable="true"
+            android:focusable="true"/>
+
+        <TextView
+            android:id="@+id/rowCount3"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="3"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:clickable="true"
+            android:focusable="true"/>
+
+    </LinearLayout>
 
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/expandedChart"
@@ -65,6 +104,29 @@
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/expandedEdit"
+            style="?android:borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/edit"
+            android:textColor="@color/grey_400"
+            android:textSize="@dimen/smallTextSize" />
+    </FrameLayout>
+
+    <org.isoron.platform.gui.AndroidDataView
+        android:id="@+id/thirdChart"
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:visibility="gone"/>
+
+    <FrameLayout
+        android:id="@+id/thirdEditRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/thirdEdit"
             style="?android:borderlessButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
