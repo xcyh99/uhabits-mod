@@ -364,6 +364,22 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
+    fun setProjectTitle(title: String, projectColor: Int) {
+        if (binding.projectTitle.text.toString() != title) {
+            binding.projectTitle.text = title
+        }
+        if (binding.projectTitle.currentTextColor != projectColor) {
+            binding.projectTitle.setTextColor(projectColor)
+        }
+        val titleVisibility = if (title.isBlank()) View.GONE else View.VISIBLE
+        if (binding.projectTitle.visibility != titleVisibility) {
+            binding.projectTitle.visibility = titleVisibility
+        }
+        if (binding.navigationCenterArrow.currentTextColor != projectColor) {
+            binding.navigationCenterArrow.setTextColor(projectColor)
+        }
+    }
+
     @SuppressLint("SetTextI18n")
     fun setState(state: SubtitleCardState) {
         currentState = state
