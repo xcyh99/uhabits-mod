@@ -79,11 +79,11 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         }
         fun modeLabel(key: String, defaultFull: Boolean): String = when (RefreshSettings.mode(this, key, defaultFull)) {
             RefreshSettings.MODE_RESET -> "重置刷新"
-            RefreshSettings.MODE_FULL -> "完全刷新"
+            RefreshSettings.MODE_FULL -> "完整刷新"
             else -> "简易刷新"
         }
         fun chooseMode(title: String, key: String, defaultFull: Boolean, allowReset: Boolean = false) {
-            val options = if (allowReset) arrayOf("简易刷新", "完全刷新", "重置刷新") else arrayOf("简易刷新", "完全刷新")
+            val options = if (allowReset) arrayOf("简易刷新", "完整刷新", "重置刷新") else arrayOf("简易刷新", "完整刷新")
             val currentMode = RefreshSettings.mode(this, key, defaultFull)
             val selected = when (currentMode) {
                 RefreshSettings.MODE_RESET -> 2
@@ -132,7 +132,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         }
 
         root.addView(heading("刷新方式"))
-        root.addView(note("四种场景分别设置。简易刷新尽量只更新组合组件数据；完全刷新重新建立组合组件视图和数据连接；重置刷新仅用于手动故障恢复，会逐类重新提交全部组件，并保留现有组件实例。"))
+        root.addView(note("四种场景分别设置。简易刷新尽量只更新组合组件数据；完整刷新重新建立组合组件视图和数据连接；重置刷新仅用于手动故障恢复，会逐类重新提交全部组件，并保留现有组件实例。"))
         row("日常自动刷新", "APP日常更新习惯数据时使用", modeLabel(RefreshSettings.KEY_DAILY_MODE, false)) {
             chooseMode("日常自动刷新方式", RefreshSettings.KEY_DAILY_MODE, false)
         }
