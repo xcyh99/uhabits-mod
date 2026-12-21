@@ -145,8 +145,8 @@
         <TextView
             android:id="@+id/detailCenterArrow"
             android:layout_width="wrap_content"
-            android:layout_height="14dp"
-            android:layout_gravity="bottom|center_horizontal"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="▼"
