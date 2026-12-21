@@ -100,23 +100,42 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         }
         val calendarOnlyId = View.generateViewId()
         val allSectionsId = View.generateViewId()
-        val refreshAllByDefault = prefs.getBoolean(KEY_TITLE_REFRESH_ALL, true)
+        val noActionId = View.generateViewId()
+        val refreshMode = if (prefs.contains(KEY_TITLE_REFRESH_MODE)) {
+            prefs.getInt(KEY_TITLE_REFRESH_MODE, MODE_REFRESH_ALL)
+        } else if (prefs.getBoolean(KEY_TITLE_REFRESH_ALL, true)) {
+            MODE_REFRESH_ALL
+        } else {
+            MODE_REFRESH_CALENDAR
+        }
         refreshScopeGroup.addView(RadioButton(this).apply {
             id = calendarOnlyId
             text = "仅刷新日历"
             textSize = 14f
             setTextColor(primary)
-            isChecked = !refreshAllByDefault
+            isChecked = refreshMode == MODE_REFRESH_CALENDAR
         }, LinearLayout.LayoutParams(-1, dp(38)))
         refreshScopeGroup.addView(RadioButton(this).apply {
             id = allSectionsId
             text = "刷新全部栏目"
             textSize = 14f
             setTextColor(primary)
-            isChecked = refreshAllByDefault
+            isChecked = refreshMode == MODE_REFRESH_ALL
+        }, LinearLayout.LayoutParams(-1, dp(38)))
+        refreshScopeGroup.addView(RadioButton(this).apply {
+            id = noActionId
+            text = "不操作"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = refreshMode == MODE_NO_ACTION
         }, LinearLayout.LayoutParams(-1, dp(38)))
         refreshScopeGroup.setOnCheckedChangeListener { _, checkedId ->
-            prefs.edit().putBoolean(KEY_TITLE_REFRESH_ALL, checkedId == allSectionsId).apply()
+            val mode = when (checkedId) {
+                calendarOnlyId -> MODE_REFRESH_CALENDAR
+                noActionId -> MODE_NO_ACTION
+                else -> MODE_REFRESH_ALL
+            }
+            prefs.edit().putInt(KEY_TITLE_REFRESH_MODE, mode).apply()
         }
         root.addView(refreshScopeGroup)
 
@@ -285,5 +304,9 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
         private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
         private const val KEY_TITLE_REFRESH_ALL = "title_click_refresh_all"
+        private const val KEY_TITLE_REFRESH_MODE = "title_click_refresh_mode"
+        private const val MODE_REFRESH_CALENDAR = 0
+        private const val MODE_REFRESH_ALL = 1
+        private const val MODE_NO_ACTION = 2
     }
 }
