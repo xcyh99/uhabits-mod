@@ -452,7 +452,7 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 }
                 reportHolder.clear()
                 reportHolder.add(report)
-                status.text = "故障刷新处理完毕。\\n扫描组件类型：${entries.size}\\n涉及组件实例：$totalInstances\\n执行异常：${failures.size}\\n\\n报告已生成。你可以查看报告、分享报告，或直接关闭。"
+                status.text = "故障刷新处理完毕。\n扫描组件类型：${entries.size}\n涉及组件实例：$totalInstances\n执行异常：${failures.size}\n\n报告已生成。你可以查看报告、分享报告，或直接关闭。"
                 dialog.setCancelable(true)
                 dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled = true
                 dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).isEnabled = true
