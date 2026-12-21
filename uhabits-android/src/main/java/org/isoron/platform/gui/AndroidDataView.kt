@@ -40,6 +40,8 @@ class AndroidDataView(
 
     private val detector = GestureDetector(context, this)
     private val scroller = Scroller(context, null, true)
+    var onDataOffsetChanged: ((Int) -> Unit)? = null
+
     private val scrollAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         addUpdateListener(this@AndroidDataView)
     }
@@ -122,6 +124,7 @@ class AndroidDataView(
             newDataOffset = max(0, newDataOffset)
             if (newDataOffset != v.dataOffset) {
                 v.dataOffset = newDataOffset
+                onDataOffsetChanged?.invoke(newDataOffset)
                 postInvalidate()
             }
         }
