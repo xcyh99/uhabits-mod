@@ -37,6 +37,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private var firstCalendar: HistoryChart? = null
     private var secondCalendar: HistoryChart? = null
     private var isExpanded = false
+    private var hasAppliedTitleStyle = false
 
     init {
         binding.chart.onDataOffsetChanged = { syncSecondCalendar() }
@@ -52,8 +53,13 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     fun setState(state: HistoryCardState) {
         val androidColor = state.theme.color(state.color).toInt()
-        binding.title.setTextColor(androidColor)
-        applySectionTitleStyle(binding.title, androidColor)
+        if (!hasAppliedTitleStyle) {
+            applySectionTitleStyle(binding.title, androidColor)
+            hasAppliedTitleStyle = true
+        } else {
+            // Change only the color; keep the title's measured position and typography.
+            binding.title.setTextColor(androidColor)
+        }
 
         fun createCalendar() = HistoryChart(
             today = state.today,
@@ -67,14 +73,35 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             whitePreferenceWeight = state.whitePreferenceWeight
         )
 
-        firstCalendar = createCalendar()
-        secondCalendar = createCalendar()
-        binding.chart.view = firstCalendar
-        binding.expandedChart.view = secondCalendar
+        fun updateCalendar(chart: HistoryChart) {
+            chart.today = state.today
+            chart.paletteColor = state.color
+            chart.theme = state.theme
+            chart.dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
+            chart.series = state.series
+            chart.defaultSquare = state.defaultSquare
+            chart.notesIndicators = state.notesIndicators
+            chart.firstWeekday = state.firstWeekday
+            chart.whitePreferenceWeight = state.whitePreferenceWeight
+        }
+
+        val first = firstCalendar ?: createCalendar().also {
+            firstCalendar = it
+            binding.chart.view = it
+        }
+        val second = secondCalendar ?: createCalendar().also {
+            secondCalendar = it
+            binding.expandedChart.view = it
+        }
+        // Reuse both chart objects so a project switch updates their data in place
+        // instead of clearing and reattaching the calendar views.
+        updateCalendar(first)
+        updateCalendar(second)
         binding.expandedChart.visibility = if (isExpanded) View.VISIBLE else View.GONE
         binding.expandCalendar.text = if (isExpanded) "↑" else "↓"
         binding.chart.post { syncSecondCalendar() }
         binding.chart.postInvalidate()
+        if (isExpanded) binding.expandedChart.postInvalidate()
     }
 
     private fun syncSecondCalendar() {
