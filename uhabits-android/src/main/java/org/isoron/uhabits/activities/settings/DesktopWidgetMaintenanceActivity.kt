@@ -346,18 +346,18 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
 
         fun next() {
             if (index >= steps.size) {
-                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH completed instances=$count errors=\${failures.size}")
-                status.text = "模拟重启刷新流程已处理。\\n涉及组件实例：" + count +
-                    "\\n执行异常：" + failures.size +
-                    (if (failures.isEmpty()) "" else "\\n异常项目：\\n" + failures.joinToString("\\n")) +
-                    "\\n\\n本流程已完成应用侧视图重建和组合组件数据重载请求；Android/华为桌面不允许普通应用强制重启桌面进程，也不提供最终绘制回执。请返回桌面检查显示结果。"
+                ComboWidgetTrace.log(this, "SIMULATED_RESTART_REFRESH completed instances=$count errors=${failures.size}")
+                status.text = "模拟重启刷新流程已处理。\n涉及组件实例：" + count +
+                    "\n执行异常：" + failures.size +
+                    (if (failures.isEmpty()) "" else "\n异常项目：\n" + failures.joinToString("\n")) +
+                    "\n\n本流程已完成应用侧视图重建和组合组件数据重载请求；Android/华为桌面不允许普通应用强制重启桌面进程，也不提供最终绘制回执。请返回桌面检查显示结果。"
                 dialog.setCancelable(true)
                 return
             }
             val step = steps[index]
             index += 1
-            status.text = "模拟重启刷新中（" + index + "/" + steps.size + "）\\n正在处理：" + step.label +
-                "\\n\\n正在重新提交视图并恢复数据加载…"
+            status.text = "模拟重启刷新中（" + index + "/" + steps.size + "）\n正在处理：" + step.label +
+                "\n\n正在重新提交视图并恢复数据加载…"
             Thread {
                 try {
                     val affected = step.action()
