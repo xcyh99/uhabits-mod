@@ -33,29 +33,6 @@
         android:textSize="@dimen/regularTextSize"
         tools:text="Have you worked out today?" />
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:layout_marginBottom="4dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:text="习惯导航"
-            android:textColor="?attr/contrast60"
-            android:textSize="@dimen/smallTextSize"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="⌄"
-            android:textColor="?attr/contrast60"
-            android:textSize="20sp" />
-    </FrameLayout>
-
     <LinearLayout
         android:id="@+id/infoRow"
         android:layout_width="match_parent"
@@ -156,6 +133,15 @@
                 android:text="设置"
                 android:textColor="?attr/contrast60"
                 android:textSize="@dimen/smallTextSize" />
+
+            <TextView
+                android:id="@+id/detailNavigationArrow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:text="⌄"
+                android:textColor="?attr/contrast60"
+                android:textSize="18sp" />
         </LinearLayout>
 
     </LinearLayout>
