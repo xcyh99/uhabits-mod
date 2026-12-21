@@ -74,6 +74,7 @@ class HistoryEditorDialog : AppCompatDialogFragment(), CommandRunner.Listener {
         chart!!.dataOffset = requireArguments().getInt("dataOffset", 0)
         dataView = AndroidDataView(requireContext(), null)
         dataView.view = chart!!
+        dataView.scrollToDataOffset(chart!!.dataOffset)
 
         val dialog = Dialog(requireContext()).apply {
             val metrics = resources.displayMetrics
