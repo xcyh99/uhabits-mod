@@ -34,15 +34,40 @@
         android:layout_width="match_parent"
         android:layout_height="160dp"/>
 
-    <androidx.appcompat.widget.AppCompatButton
-        android:id="@+id/edit"
-        style="?android:borderlessButtonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:src="@drawable/ic_action_edit_light"
-        android:text="@string/edit"
-        android:textColor="@color/grey_400"
-        android:textSize="@dimen/smallTextSize"/>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/edit"
+            style="?android:borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_action_edit_light"
+            android:text="@string/edit"
+            android:textColor="@color/grey_400"
+            android:textSize="@dimen/smallTextSize"/>
+
+        <TextView
+            android:id="@+id/expandCalendar"
+            android:layout_width="40dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end|center_vertical"
+            android:gravity="center"
+            android:text="↓"
+            android:textSize="20sp"
+            android:textColor="?attr/contrast60"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="展开连续日历" />
+    </FrameLayout>
+
+    <org.isoron.platform.gui.AndroidDataView
+        android:id="@+id/expandedChart"
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:visibility="gone"/>
 
 </merge>
