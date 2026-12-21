@@ -151,6 +151,12 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     fun setState(state: HistoryCardState) {
+        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        if (configuredMaxRows != maxRowCount) {
+            maxRowCount = configuredMaxRows
+            rebuildRowSelectors()
+            if (visibleRowCount > maxRowCount) setVisibleRowCount(maxRowCount)
+        }
         if (lastState == state) return
 
         val androidColor = state.theme.color(state.color).toInt()
