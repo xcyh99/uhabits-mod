@@ -41,6 +41,12 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
 
     init {
         binding.toolbar.applyToolbarInsets()
+        binding.subtitleCard.setCalendarExpandListener {
+            binding.historyCard.toggleExpanded()
+        }
+        binding.historyCard.setExpandedChangedListener { expanded ->
+            binding.subtitleCard.setCalendarExpanded(expanded)
+        }
         addView(binding.root)
     }
 
