@@ -21,10 +21,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Android SDK, NDK and CMake
-        uses: android-actions/setup-android@v3
       - name: Install native build tools
-        run: sdkmanager "ndk;30.0.14904198" "cmake;3.22.1"
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "ndk;30.0.14904198" "cmake;3.22.1"
       - name: Download NCNN Android runtime
         run: |
           mkdir -p wubi98-app/third_party/ncnn-android
