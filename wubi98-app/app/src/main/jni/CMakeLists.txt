@@ -12,7 +12,7 @@ endif()
 set(ncnn_DIR ${NCNN_ROOT}/lib/cmake/ncnn)
 find_package(ncnn REQUIRED)
 
-set(HCCR_CORE ${CMAKE_CURRENT_LIST_DIR}/../../../../../src/cpp)
+set(HCCR_CORE ${CMAKE_CURRENT_LIST_DIR}/../../../../src/cpp)
 add_library(hccr_jni SHARED
     ${CMAKE_CURRENT_LIST_DIR}/../../../../runtime/src/main/jni/hccr_jni.cc
     ${HCCR_CORE}/preprocess.c
