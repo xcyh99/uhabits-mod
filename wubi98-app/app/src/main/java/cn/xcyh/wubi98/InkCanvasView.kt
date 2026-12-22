@@ -1,6 +1,7 @@
 package cn.xcyh.wubi98
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -13,17 +14,23 @@ class InkCanvasView(context: Context) : View(context) {
     private val strokes = mutableListOf<MutableList<Ink.Point>>()
     private val paths = mutableListOf<Path>()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(35, 45, 60)
+        color = Color.rgb(25, 35, 50)
         style = Paint.Style.STROKE
         strokeWidth = 9f
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    init { setBackgroundColor(Color.WHITE); isFocusable = true }
+
+    init {
+        setBackgroundColor(Color.WHITE)
+        isFocusable = true
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         paths.forEach { canvas.drawPath(it, paint) }
     }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -53,7 +60,15 @@ class InkCanvasView(context: Context) : View(context) {
         }
         return true
     }
-    fun clearInk() { strokes.clear(); paths.clear(); invalidate() }
+
+    fun clearInk() {
+        strokes.clear()
+        paths.clear()
+        invalidate()
+    }
+
+    fun hasInk(): Boolean = strokes.any { it.isNotEmpty() }
+
     fun toInk(): Ink {
         val builder = Ink.builder()
         strokes.filter { it.isNotEmpty() }.forEach { points ->
@@ -63,5 +78,12 @@ class InkCanvasView(context: Context) : View(context) {
         }
         return builder.build()
     }
-    fun hasInk(): Boolean = strokes.any { it.isNotEmpty() }
+
+    fun renderToBitmap(): Bitmap {
+        val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val target = Canvas(bitmap)
+        target.drawColor(Color.WHITE)
+        paths.forEach { target.drawPath(it, paint) }
+        return bitmap
+    }
 }
