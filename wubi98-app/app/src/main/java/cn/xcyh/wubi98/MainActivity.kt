@@ -1,6 +1,7 @@
 package cn.xcyh.wubi98
 
 import android.app.Activity
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -13,12 +14,13 @@ import android.widget.TextView
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognition
-import com.google.mlkit.vision.digitalink.recognition.RecognitionContext
-import com.google.mlkit.vision.digitalink.recognition.WritingArea
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModel
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModelIdentifier
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizer
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions
+import com.google.mlkit.vision.digitalink.recognition.RecognitionContext
+import com.google.mlkit.vision.digitalink.recognition.WritingArea
+import com.shiyu.handwritten.runtime.HCCRRecognizer
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -28,8 +30,11 @@ class MainActivity : Activity() {
     private lateinit var result: TextView
     private lateinit var code: TextView
     private lateinit var keyInfo: TextView
-    private lateinit var recognizer: DigitalInkRecognizer
+    private var localRecognizer: HCCRRecognizer? = null
+    private var onlineRecognizer: DigitalInkRecognizer? = null
+    private var onlineBusy = false
     private val codeMap = HashMap<String, String>()
+
     private val keyNames = mapOf(
         'G' to "王旁青头五夫一", 'F' to "土干十寸未甘雨", 'D' to "大犬戊其古石厂",
         'S' to "木丁西甫", 'A' to "工戈草头右框七", 'H' to "目上卜止虎具头",
@@ -45,17 +50,42 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadCodeTable()
-        buildRecognizer()
         buildScreen()
-        status.text = "首次识别需下载中文手写模型（约20MB）"
+        initLocalRecognizer()
+        initOnlineRecognizerWithoutDownloading()
     }
 
-    private fun buildRecognizer() {
-        val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-Hans")
-        val model = DigitalInkRecognitionModel.builder(identifier!!).build()
-        recognizer = DigitalInkRecognition.getClient(
-            DigitalInkRecognizerOptions.builder(model).build()
-        )
+    private fun initLocalRecognizer() {
+        status.text = "正在加载本地离线模型…"
+        try {
+            HCCRRecognizer.loadNativeLibrary("hccr_jni")
+            localRecognizer = HCCRRecognizer(
+                assets,
+                "model.ncnn.param",
+                "model.ncnn.bin",
+                "charset.json"
+            )
+            status.text = "离线识别已就绪；在线识别可作为备用"
+        } catch (error: Throwable) {
+            localRecognizer = null
+            status.text = "本地模型暂不可用，可尝试在线备用识别：" +
+                (error.localizedMessage ?: error.javaClass.simpleName)
+        }
+    }
+
+    // 只创建识别器，不触发模型下载；在线模型只会在用户主动点“在线备用”时检查/下载。
+    private fun initOnlineRecognizerWithoutDownloading() {
+        try {
+            val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-Hans")
+            if (identifier != null) {
+                val model = DigitalInkRecognitionModel.builder(identifier).build()
+                onlineRecognizer = DigitalInkRecognition.getClient(
+                    DigitalInkRecognizerOptions.builder(model).build()
+                )
+            }
+        } catch (_: Throwable) {
+            onlineRecognizer = null
+        }
     }
 
     private fun buildScreen() {
@@ -64,24 +94,25 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setBackgroundColor(Color.rgb(246, 247, 249))
         }
-        val title = TextView(this).apply {
+        root.addView(TextView(this).apply {
             text = "98五笔拆字查询"
             textSize = 23f
             setTextColor(Color.rgb(30, 40, 55))
             gravity = Gravity.CENTER_VERTICAL
-        }
-        root.addView(title, LinearLayout.LayoutParams(-1, dp(42)))
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+
         status = TextView(this).apply {
             textSize = 12f
             setTextColor(Color.rgb(105, 115, 128))
-            text = "正在准备手写识别…"
+            text = "正在准备识别引擎…"
         }
-        root.addView(status, LinearLayout.LayoutParams(-1, dp(30)))
+        root.addView(status, LinearLayout.LayoutParams(-1, dp(34)))
         root.addView(TextView(this).apply {
             text = "请在下面手写一个汉字"
             textSize = 14f
             setTextColor(Color.DKGRAY)
         })
+
         canvas = InkCanvasView(this)
         val canvasParams = LinearLayout.LayoutParams(-1, dp(230))
         canvasParams.topMargin = dp(8)
@@ -101,12 +132,17 @@ class MainActivity : Activity() {
                 removeCandidatePicker()
             }
         }
-        val recognize = Button(this).apply {
-            text = "识别并查询"
-            setOnClickListener { recognizeHandwriting() }
+        val recognizeOffline = Button(this).apply {
+            text = "离线识别"
+            setOnClickListener { recognizeOffline() }
         }
-        actions.addView(clear, LinearLayout.LayoutParams(0, dp(48), 1f))
-        actions.addView(recognize, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val recognizeOnline = Button(this).apply {
+            text = "在线备用"
+            setOnClickListener { recognizeOnline() }
+        }
+        actions.addView(clear, LinearLayout.LayoutParams(0, dp(48), 0.8f))
+        actions.addView(recognizeOffline, LinearLayout.LayoutParams(0, dp(48), 1.1f))
+        actions.addView(recognizeOnline, LinearLayout.LayoutParams(0, dp(48), 1.1f))
         root.addView(actions)
 
         val scroll = ScrollView(this)
@@ -140,6 +176,137 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun recognizeOffline() {
+        if (!canvas.hasInk()) {
+            status.text = "请先手写一个汉字"
+            return
+        }
+        val engine = localRecognizer
+        if (engine == null) {
+            status.text = "本地模型没有成功加载，请使用“在线备用”"
+            return
+        }
+        var bitmap: Bitmap? = null
+        try {
+            status.text = "正在进行本地离线识别…"
+            bitmap = canvas.renderToBitmap()
+            val width = bitmap.width
+            val height = bitmap.height
+            val pixels = IntArray(width * height)
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+            val gray = ByteArray(width * height)
+            for (i in pixels.indices) {
+                val color = pixels[i]
+                val red = (color shr 16) and 0xff
+                val green = (color shr 8) and 0xff
+                val blue = color and 0xff
+                gray[i] = ((299 * red + 587 * green + 114 * blue) / 1000).toByte()
+            }
+            val input = FloatArray(64 * 64)
+            if (!engine.preprocess(gray, width, height, input)) {
+                status.text = "没有检测到有效笔画，请重新书写"
+                return
+            }
+            val candidates = engine.predict(input, 10)
+                .map { it.text }
+                .filter { it.isNotBlank() && it != "?" }
+                .distinct()
+            if (candidates.isEmpty()) {
+                status.text = "离线识别没有得到候选字，请换一种写法再试"
+            } else {
+                status.text = "本地离线识别完成，请选择候选字"
+                showCandidates(candidates)
+            }
+        } catch (error: Throwable) {
+            status.text = "本地识别异常，应用已保护未退出：" +
+                (error.localizedMessage ?: error.javaClass.simpleName)
+        } finally {
+            bitmap?.recycle()
+        }
+    }
+
+    private fun recognizeOnline() {
+        if (!canvas.hasInk()) {
+            status.text = "请先手写一个汉字"
+            return
+        }
+        if (onlineBusy) return
+        val recognizer = onlineRecognizer
+        if (recognizer == null) {
+            status.text = "在线识别引擎初始化失败"
+            return
+        }
+        val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-Hans")
+        if (identifier == null) {
+            status.text = "当前版本暂不支持中文在线识别模型"
+            return
+        }
+        val model = DigitalInkRecognitionModel.builder(identifier).build()
+        onlineBusy = true
+        status.text = "正在检查在线模型…"
+        try {
+            RemoteModelManager.getInstance().isModelDownloaded(model)
+                .addOnSuccessListener { downloaded ->
+                    if (downloaded) {
+                        runOnlineRecognition(recognizer)
+                    } else {
+                        status.text = "首次使用在线备用识别，需要下载中文模型…"
+                        try {
+                            RemoteModelManager.getInstance()
+                                .download(model, DownloadConditions.Builder().build())
+                                .addOnSuccessListener { runOnlineRecognition(recognizer) }
+                                .addOnFailureListener { error ->
+                                    onlineBusy = false
+                                    status.text = "在线模型下载失败；离线识别仍可使用：" +
+                                        (error.localizedMessage ?: "未知错误")
+                                }
+                        } catch (error: Throwable) {
+                            onlineBusy = false
+                            status.text = "在线模型下载异常：" +
+                                (error.localizedMessage ?: error.javaClass.simpleName)
+                        }
+                    }
+                }
+                .addOnFailureListener { error ->
+                    onlineBusy = false
+                    status.text = "在线模型状态检查失败：" +
+                        (error.localizedMessage ?: "未知错误")
+                }
+        } catch (error: Throwable) {
+            onlineBusy = false
+            status.text = "在线识别初始化异常：" +
+                (error.localizedMessage ?: error.javaClass.simpleName)
+        }
+    }
+
+    private fun runOnlineRecognition(recognizer: DigitalInkRecognizer) {
+        try {
+            status.text = "正在进行在线备用识别…"
+            val context = RecognitionContext.builder()
+                .setWritingArea(WritingArea(canvas.width.toFloat(), canvas.height.toFloat()))
+                .build()
+            recognizer.recognize(canvas.toInk(), context)
+                .addOnSuccessListener { recognition ->
+                    onlineBusy = false
+                    val candidates = recognition.candidates.map { it.text }.distinct().take(10)
+                    if (candidates.isEmpty()) {
+                        status.text = "在线识别没有得到候选字"
+                    } else {
+                        status.text = "在线备用识别完成，请选择候选字"
+                        showCandidates(candidates)
+                    }
+                }
+                .addOnFailureListener { error ->
+                    onlineBusy = false
+                    status.text = "在线识别失败：" + (error.localizedMessage ?: "未知错误")
+                }
+        } catch (error: Throwable) {
+            onlineBusy = false
+            status.text = "在线识别异常：" +
+                (error.localizedMessage ?: error.javaClass.simpleName)
+        }
+    }
+
     private fun loadCodeTable() {
         try {
             assets.open("wubi98.txt").use { stream ->
@@ -154,42 +321,8 @@ class MainActivity : Activity() {
                 }
             }
         } catch (_: Exception) {
-            // The build workflow downloads the published 98-Wubi code table into this asset.
+            // The workflow downloads the 98-Wubi code table into this asset.
         }
-    }
-
-    private fun recognizeHandwriting() {
-        if (!canvas.hasInk()) {
-            status.text = "请先手写一个汉字"
-            return
-        }
-        status.text = "正在准备中文识别模型…"
-        val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-Hans")!!
-        val model = DigitalInkRecognitionModel.builder(identifier).build()
-        RemoteModelManager.getInstance()
-            .download(model, DownloadConditions.Builder().build())
-            .addOnSuccessListener {
-                status.text = "正在识别…"
-                val context = RecognitionContext.builder()
-                    .setWritingArea(WritingArea(canvas.width.toFloat(), canvas.height.toFloat()))
-                    .build()
-                recognizer.recognize(canvas.toInk(), context)
-                    .addOnSuccessListener { recognition ->
-                        val candidates = recognition.candidates.map { it.text }.distinct().take(5)
-                        if (candidates.isEmpty()) {
-                            status.text = "没有识别出来，请写大一些再试"
-                        } else {
-                            status.text = "请选择识别结果"
-                            showCandidates(candidates)
-                        }
-                    }
-                    .addOnFailureListener { error ->
-                        status.text = "识别失败：" + (error.localizedMessage ?: "未知错误")
-                    }
-            }
-            .addOnFailureListener { error ->
-                status.text = "模型下载失败，请检查网络：" + (error.localizedMessage ?: "")
-            }
     }
 
     private fun showCandidates(candidates: List<String>) {
@@ -211,19 +344,20 @@ class MainActivity : Activity() {
             }
             picker.addView(item)
         }
-        val root = (findViewById<View>(android.R.id.content) as ViewGroup).getChildAt(0) as LinearLayout
+        val root = (findViewById<View>(android.R.id.content) as ViewGroup)
+            .getChildAt(0) as LinearLayout
         root.addView(picker, root.childCount - 1)
     }
 
     private fun removeCandidatePicker() {
-        val root = (findViewById<View>(android.R.id.content) as? ViewGroup)?.getChildAt(0) as? LinearLayout ?: return
+        val root = (findViewById<View>(android.R.id.content) as? ViewGroup)
+            ?.getChildAt(0) as? LinearLayout ?: return
         val picker = root.findViewWithTag<View>("candidate_picker")
         if (picker != null) root.removeView(picker)
     }
 
     private fun lookup(char: String) {
-        val cp = char.codePointAt(0)
-        val single = String(Character.toChars(cp))
+        val single = String(Character.toChars(char.codePointAt(0)))
         result.text = "当前汉字：$single"
         val found = codeMap[single]
         if (found == null) {
@@ -235,13 +369,16 @@ class MainActivity : Activity() {
         keyInfo.text = found.mapIndexed { index, key ->
             val name = keyNames[key] ?: "键位"
             "${index + 1}. $key 键：$name"
-        }.joinToString("\n") + "\n\n以上为编码键位提示；准确的字根形体拆分与笔顺展示将在接入专用拆分字库后补齐。"
+        }.joinToString("\n") +
+            "\n\n以上为编码键位提示；准确的字根形体拆分与笔顺展示将在接入专用拆分字库后补齐。"
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        localRecognizer?.close()
+        onlineRecognizer?.close()
         super.onDestroy()
-        if (::recognizer.isInitialized) recognizer.close()
     }
 }
