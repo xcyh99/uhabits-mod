@@ -1,4 +1,4 @@
-/* HCCR 预处理：Android 与训练/参考实现共用。 */
+/* Shared 64x64 preprocessing for Handwritten NCNN model. */
 #ifndef HCCR_PREPROCESS_H
 #define HCCR_PREPROCESS_H
 #include <stdint.h>
