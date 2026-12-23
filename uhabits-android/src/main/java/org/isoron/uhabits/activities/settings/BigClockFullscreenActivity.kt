@@ -763,8 +763,12 @@ class BigClockFullscreenActivity : AppCompatActivity() {
 
     private fun applyGroupTitle() {
         val enabled = state.getBoolean(KEY_GROUP_TITLE_ENABLED, true)
+        val cycleActive = mode == "down" &&
+            state.getBoolean("down_cycle_master_enabled", false) &&
+            (state.getString("down_cycle_mode_${group + 1}", "off") ?: "off") != "off"
+        val downGroupNumber = if (cycleActive) arrayOf("①", "②", "③")[group] else arrayOf("一", "二", "三")[group]
         val label = when (mode) {
-            "down" -> "倒" + arrayOf("一", "二", "三")[group]
+            "down" -> "倒" + downGroupNumber
             "up" -> "正" + arrayOf("一", "二", "三")[group]
             else -> state.getString("clock_city_name_${group + 1}", if (group == 0) "本地时间" else "") ?: ""
         }
