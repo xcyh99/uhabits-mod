@@ -596,7 +596,7 @@ class FloatingTimerService : Service() {
         window.label.setTextColor(textColor)
         val labelEnabled = multi.getBoolean("global_label_enabled", true)
         window.label.visibility = if (labelEnabled) View.VISIBLE else View.GONE
-        val cycleActive = down && big.getBoolean("down_cycle_master_enabled", false) &&
+        val cycleActive = down && big.getBoolean("down_cycle_master_enabled", true) &&
             (big.getString("down_cycle_mode_${group}", "off") ?: "off") != "off"
         val labelGroupNumber = if (cycleActive) arrayOf("①", "②", "③")[groupIndex] else group.toString()
         val labelText = SpannableString((if (isClock) "时" else if (down) "倒" else "正") + "\n" + labelGroupNumber)
