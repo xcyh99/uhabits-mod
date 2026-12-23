@@ -764,7 +764,7 @@ class BigClockFullscreenActivity : AppCompatActivity() {
     private fun applyGroupTitle() {
         val enabled = state.getBoolean(KEY_GROUP_TITLE_ENABLED, true)
         val cycleActive = mode == "down" &&
-            state.getBoolean("down_cycle_master_enabled", false) &&
+            state.getBoolean("down_cycle_master_enabled", true) &&
             (state.getString("down_cycle_mode_${group + 1}", "off") ?: "off") != "off"
         val downGroupNumber = if (cycleActive) arrayOf("①", "②", "③")[group] else arrayOf("一", "二", "三")[group]
         val label = when (mode) {
