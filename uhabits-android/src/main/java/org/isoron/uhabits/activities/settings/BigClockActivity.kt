@@ -582,6 +582,7 @@ class BigClockActivity : AppCompatActivity() {
         val cycleModeKey = "down_cycle_mode_" + suffix
         val cycleCountKey = "down_cycle_count_" + suffix
         val cycleMode = state.getString(cycleModeKey, "off") ?: "off"
+        val cycleCount = state.getInt(cycleCountKey, 0).coerceAtLeast(0)
         val cycleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -598,13 +599,13 @@ class BigClockActivity : AppCompatActivity() {
                 isFocusable = true
                 setOnClickListener { action() }
             }
-        cycleRow.addView(cycleControl("定时循环", cycleMode == "duration") {
+        cycleRow.addView(cycleControl("定时循环 " + cycleCount, cycleMode == "duration") {
             val next = if (cycleMode == "duration") "off" else "duration"
             state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
             rebuildEditor()
         }, LinearLayout.LayoutParams(0, -2, 1f))
         cycleRow.addView(label("第${group + 1}组倒计时", primary), LinearLayout.LayoutParams(0, -2, 2f))
-        cycleRow.addView(cycleControl("定点循环", cycleMode == "point") {
+        cycleRow.addView(cycleControl(cycleCount.toString() + " 定点循环", cycleMode == "point") {
             val next = if (cycleMode == "point") "off" else "point"
             state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
             rebuildEditor()
