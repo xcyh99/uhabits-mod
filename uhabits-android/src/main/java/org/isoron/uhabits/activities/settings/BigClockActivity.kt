@@ -1193,8 +1193,14 @@ class BigClockActivity : AppCompatActivity() {
     private fun targetModeFor(timestamp: Long): String =
         if (timestamp > System.currentTimeMillis()) "down" else "up"
 
-    private fun groupName(mode: String, group: Int): String =
-        (if (mode == "down") "倒" else "正") + listOf("一", "二", "三")[group.coerceIn(0, 2)]
+    private fun groupName(mode: String, group: Int): String {
+        val index = group.coerceIn(0, 2)
+        val cycleActive = mode == "down" &&
+            state.getBoolean("down_cycle_master_enabled", false) &&
+            (state.getString("down_cycle_mode_${index + 1}", "off") ?: "off") != "off"
+        val number = if (cycleActive) arrayOf("①", "②", "③")[index] else arrayOf("一", "二", "三")[index]
+        return (if (mode == "down") "倒" else "正") + number
+    }
 
     private fun showTargetHistory() {
         val history = readHistory("target_time_history")
