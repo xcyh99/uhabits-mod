@@ -89,6 +89,18 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(5))
         })
+        val cycleMasterSwitch = Switch(this).apply {
+            text = "定时和定点循环总开关"
+            textSize = 13f
+            setTextColor(primary)
+            isChecked = state.getBoolean("down_cycle_master_enabled", false)
+        }
+        root.addView(cycleMasterSwitch, LinearLayout.LayoutParams(-1, dp(36)))
+        cycleMasterSwitch.setOnCheckedChangeListener { _, checked ->
+            state.edit().putBoolean("down_cycle_master_enabled", checked).apply()
+            refreshPauseSymbolTargets()
+        }
+
         sectionDivider()
         label("闹钟设置", 14f, 7, 0xFF26A69A.toInt())
         label("声音设置", 12f, 4, 0xFF42A5F5.toInt())
