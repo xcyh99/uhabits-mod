@@ -58,6 +58,7 @@ class BigClockActivity : AppCompatActivity() {
     private var durationFields: List<EditText> = emptyList()
     private var lastFinishedKey = ""
     private var lastMasterSoundEnabled: Boolean? = null
+    private var lastRenderedCycleCount: Int = -1
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -1599,6 +1600,13 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        if (mode == "down") {
+            val cycleCount = state.getInt("down_cycle_count_" + (group + 1), 0)
+            if (cycleCount != lastRenderedCycleCount) {
+                lastRenderedCycleCount = cycleCount
+                if (::editor.isInitialized) rebuildEditor()
+            }
+        }
         val clockMode = mode == "clock"
         clock.visibility = if (clockMode) View.VISIBLE else View.GONE
         value.visibility = if (clockMode) View.GONE else View.VISIBLE
