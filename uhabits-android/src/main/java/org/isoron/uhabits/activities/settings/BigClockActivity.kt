@@ -58,6 +58,7 @@ class BigClockActivity : AppCompatActivity() {
     private var durationFields: List<EditText> = emptyList()
     private var lastFinishedKey = ""
     private var lastMasterSoundEnabled: Boolean? = null
+    private var lastCycleMasterEnabled: Boolean? = null
     private var lastRenderedCycleCount: Int = -1
 
     private val ticker = object : Runnable {
@@ -583,6 +584,7 @@ class BigClockActivity : AppCompatActivity() {
         val cycleModeKey = "down_cycle_mode_" + suffix
         val cycleCountKey = "down_cycle_count_" + suffix
         val cycleMode = state.getString(cycleModeKey, "off") ?: "off"
+        val cycleFeatureEnabled = state.getBoolean("down_cycle_master_enabled", false)
         val cycleCount = state.getInt(cycleCountKey, 0).coerceAtLeast(0)
         val durationCycleCount = if (cycleMode == "duration") cycleCount else 0
         val pointCycleCount = if (cycleMode == "point") cycleCount else 0
@@ -597,18 +599,20 @@ class BigClockActivity : AppCompatActivity() {
                 includeFontPadding = false
                 maxLines = 1
                 gravity = Gravity.CENTER
-                setTextColor(if (selected) 0xFFFF5722.toInt() else 0xFF888888.toInt())
+                setTextColor(if (cycleFeatureEnabled && selected) 0xFFFF5722.toInt() else 0xFF888888.toInt())
                 setPadding(dp(2), dp(8), dp(2), dp(4))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { action() }
+                isEnabled = cycleFeatureEnabled
+                isClickable = cycleFeatureEnabled
+                isFocusable = cycleFeatureEnabled
+                setOnClickListener { if (cycleFeatureEnabled) action() }
             }
         cycleRow.addView(cycleControl("定时循环 " + durationCycleCount, cycleMode == "duration") {
             val next = if (cycleMode == "duration") "off" else "duration"
             state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
             rebuildEditor()
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        cycleRow.addView(label("第${group + 1}组倒计时", primary), LinearLayout.LayoutParams(0, -2, 2f))
+        val groupNumber = if (cycleFeatureEnabled && cycleMode != "off") arrayOf("①", "②", "③")[group] else (group + 1).toString()
+        cycleRow.addView(label("第${groupNumber}组倒计时", primary), LinearLayout.LayoutParams(0, -2, 2f))
         cycleRow.addView(cycleControl(pointCycleCount.toString() + " 定点循环", cycleMode == "point") {
             val next = if (cycleMode == "point") "off" else "point"
             state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
@@ -616,8 +620,8 @@ class BigClockActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         editor.addView(cycleRow, LinearLayout.LayoutParams(-1, -2))
         addCompactButtonRowWithHistory(
-            durationButtonText(), { chooseCountdownDuration() },
-            timePointButtonText("target_at", "设定时间"), { chooseDateTime("target_at", "倒计时目标时间") },
+            cycleFieldText(durationButtonText(), cycleFeatureEnabled && cycleMode == "duration"), { chooseCountdownDuration() },
+            cycleFieldText(timePointButtonText("target_at", "设定时间"), cycleFeatureEnabled && cycleMode == "point"), { chooseDateTime("target_at", "倒计时目标时间") },
             { showTargetHistory() }, 48
         )
         editor.addView(label("可直接设置持续时长，也可指定具体结束日期和时间", secondary))
@@ -666,7 +670,7 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun compactButton(
-        text: String,
+        text: CharSequence,
         emphasized: Boolean = false,
         emphasisColor: Int? = null,
         action: () -> Unit
@@ -695,6 +699,13 @@ class BigClockActivity : AppCompatActivity() {
             }
         }
         setOnClickListener { action() }
+    }
+
+    private fun cycleFieldText(text: String, highlighted: Boolean): CharSequence {
+        if (!highlighted || text.isEmpty()) return text
+        return android.text.SpannableString(text).apply {
+            setSpan(ForegroundColorSpan(0xFFFF5722.toInt()), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 
     private fun durationButtonText(): String {
@@ -1397,7 +1408,7 @@ class BigClockActivity : AppCompatActivity() {
         setOnClickListener { action() }
     }
 
-    private fun addCompactButtonRowWithHistory(firstText: String, firstAction: () -> Unit, secondText: String, secondAction: () -> Unit, historyAction: () -> Unit, height: Int) {
+    private fun addCompactButtonRowWithHistory(firstText: CharSequence, firstAction: () -> Unit, secondText: CharSequence, secondAction: () -> Unit, historyAction: () -> Unit, height: Int) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         row.addView(compactButton(firstText, action = firstAction), LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginEnd = dp(4) })
         val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -1708,7 +1719,12 @@ class BigClockActivity : AppCompatActivity() {
         super.onResume()
         syncCountdownAlarms()
         val masterSoundEnabled = state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false)
-        if (lastMasterSoundEnabled != masterSoundEnabled) rebuildEditor()
+        val cycleMasterEnabled = state.getBoolean("down_cycle_master_enabled", false)
+        if (lastMasterSoundEnabled != masterSoundEnabled || lastCycleMasterEnabled != cycleMasterEnabled) {
+            lastMasterSoundEnabled = masterSoundEnabled
+            lastCycleMasterEnabled = cycleMasterEnabled
+            rebuildEditor()
+        }
         render()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
