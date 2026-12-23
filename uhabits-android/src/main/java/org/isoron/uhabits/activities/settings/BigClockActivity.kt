@@ -609,6 +609,7 @@ class BigClockActivity : AppCompatActivity() {
         cycleRow.addView(cycleControl("定时循环 " + durationCycleCount, cycleMode == "duration") {
             val next = if (cycleMode == "duration") "off" else "duration"
             state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
+            refreshCycleDisplays()
             rebuildEditor()
         }, LinearLayout.LayoutParams(0, -2, 1f))
         val groupNumber = if (cycleFeatureEnabled && cycleMode != "off") arrayOf("①", "②", "③")[group] else (group + 1).toString()
@@ -634,6 +635,14 @@ class BigClockActivity : AppCompatActivity() {
             "重置", { resetCountdown() },
             "校准", { calibrateTimePoint("target_at", true) }
         )
+    }
+
+    private fun refreshCycleDisplays() {
+        BigClockWidgetProvider.updateAll(this)
+        runCatching {
+            startService(android.content.Intent(this, FloatingTimerService::class.java)
+                .setAction(FloatingTimerService.ACTION_REFRESH))
+        }
     }
 
     private fun openFullscreen() {
