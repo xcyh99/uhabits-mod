@@ -593,6 +593,7 @@ class BigClockActivity : AppCompatActivity() {
                 this.text = text
                 textSize = 11f
                 includeFontPadding = false
+                maxLines = 1
                 gravity = Gravity.CENTER
                 setTextColor(if (selected) 0xFFFF5722.toInt() else 0xFF888888.toInt())
                 setPadding(dp(2), dp(8), dp(2), dp(4))
@@ -1563,6 +1564,7 @@ class BigClockActivity : AppCompatActivity() {
         state.edit().putLong(key("base"), originalDuration)
             .putLong(key("anchor"), System.currentTimeMillis())
             .putLong(key("alert_token"), Long.MIN_VALUE)
+            .putInt("down_cycle_count_" + (group + 1), 0)
             .putBoolean(key("running"), false).apply()
         sync()
         rebuildEditor()
