@@ -584,7 +584,7 @@ class BigClockActivity : AppCompatActivity() {
         val cycleModeKey = "down_cycle_mode_" + suffix
         val cycleCountKey = "down_cycle_count_" + suffix
         val cycleMode = state.getString(cycleModeKey, "off") ?: "off"
-        val cycleFeatureEnabled = state.getBoolean("down_cycle_master_enabled", false)
+        val cycleFeatureEnabled = state.getBoolean("down_cycle_master_enabled", true)
         val cycleCount = state.getInt(cycleCountKey, 0).coerceAtLeast(0)
         val durationCycleCount = if (cycleMode == "duration") cycleCount else 0
         val pointCycleCount = if (cycleMode == "point") cycleCount else 0
@@ -1196,7 +1196,7 @@ class BigClockActivity : AppCompatActivity() {
     private fun groupName(mode: String, group: Int): String {
         val index = group.coerceIn(0, 2)
         val cycleActive = mode == "down" &&
-            state.getBoolean("down_cycle_master_enabled", false) &&
+            state.getBoolean("down_cycle_master_enabled", true) &&
             (state.getString("down_cycle_mode_${index + 1}", "off") ?: "off") != "off"
         val number = if (cycleActive) arrayOf("①", "②", "③")[index] else arrayOf("一", "二", "三")[index]
         return (if (mode == "down") "倒" else "正") + number
@@ -1736,7 +1736,7 @@ class BigClockActivity : AppCompatActivity() {
         super.onResume()
         syncCountdownAlarms()
         val masterSoundEnabled = state.getBoolean(BigClockAlarmReceiver.KEY_SOUND_ENABLED, false)
-        val cycleMasterEnabled = state.getBoolean("down_cycle_master_enabled", false)
+        val cycleMasterEnabled = state.getBoolean("down_cycle_master_enabled", true)
         if (lastMasterSoundEnabled != masterSoundEnabled || lastCycleMasterEnabled != cycleMasterEnabled) {
             lastMasterSoundEnabled = masterSoundEnabled
             lastCycleMasterEnabled = cycleMasterEnabled
