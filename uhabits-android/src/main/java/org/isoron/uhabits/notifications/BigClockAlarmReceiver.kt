@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import java.util.Calendar
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.BigClockActivity
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
@@ -199,6 +200,39 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
                     playSound(context)
                 }
                 postCompletionNotification(context, index)
+            }
+            val cycleMode = prefs.getString("down_cycle_mode_" + suffix, "off") ?: "off"
+            if (!alreadyAlerted && cycleMode != "off") {
+                val now = System.currentTimeMillis()
+                val nextTarget: Long
+                val nextDuration: Long
+                if (cycleMode == "duration") {
+                    nextDuration = prefs.getLong("down_duration_" + suffix, 0L).takeIf { it > 0L } ?: base.coerceAtLeast(0L)
+                    if (nextDuration <= 0L) return
+                    nextTarget = now + nextDuration
+                } else {
+                    val calendar = Calendar.getInstance().apply {
+                        timeInMillis = if (targetAt > 0L) targetAt else now
+                        do { add(Calendar.DAY_OF_MONTH, 1) } while (timeInMillis <= now)
+                    }
+                    nextTarget = calendar.timeInMillis
+                    nextDuration = (nextTarget - now).coerceAtLeast(1L)
+                }
+                prefs.edit()
+                    .putInt("down_cycle_count_" + suffix, prefs.getInt("down_cycle_count_" + suffix, 0) + 1)
+                    .putLong("down_target_at_" + suffix, nextTarget)
+                    .putLong("down_base_" + suffix, nextDuration)
+                    .putLong("down_anchor_" + suffix, now)
+                    .putLong("down_alert_token_" + suffix, Long.MIN_VALUE)
+                    .putBoolean("down_running_" + suffix, true)
+                    .apply()
+                schedule(context, index, nextDuration)
+                BigClockWidgetProvider.updateAll(context)
+                runCatching {
+                    context.startService(Intent(context, org.isoron.uhabits.activities.settings.FloatingTimerService::class.java)
+                        .setAction(org.isoron.uhabits.activities.settings.FloatingTimerService.ACTION_REFRESH))
+                }
+                return
             }
             if (afterZero == 0) {
                 prefs.edit().putLong("down_base_" + suffix, 0L)
