@@ -97,7 +97,16 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
         }
         root.addView(cycleMasterSwitch, LinearLayout.LayoutParams(-1, dp(36)))
         cycleMasterSwitch.setOnCheckedChangeListener { _, checked ->
-            state.edit().putBoolean("down_cycle_master_enabled", checked).apply()
+            val edit = state.edit().putBoolean("down_cycle_master_enabled", checked)
+            if (!checked) {
+                // Turning off the master switch cancels every configured cycle,
+                // including each group's completed-cycle counter.
+                for (index in 1..3) {
+                    edit.putString("down_cycle_mode_" + index, "off")
+                    edit.putInt("down_cycle_count_" + index, 0)
+                }
+            }
+            edit.apply()
             refreshPauseSymbolTargets()
         }
 
