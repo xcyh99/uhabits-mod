@@ -202,7 +202,7 @@ class BigClockAlarmReceiver : BroadcastReceiver() {
                 postCompletionNotification(context, index)
             }
             val cycleMode = prefs.getString("down_cycle_mode_" + suffix, "off") ?: "off"
-            val cycleMasterEnabled = prefs.getBoolean("down_cycle_master_enabled", false)
+            val cycleMasterEnabled = prefs.getBoolean("down_cycle_master_enabled", true)
             if (!alreadyAlerted && cycleMasterEnabled && cycleMode != "off") {
                 val now = System.currentTimeMillis()
                 val nextTarget: Long
