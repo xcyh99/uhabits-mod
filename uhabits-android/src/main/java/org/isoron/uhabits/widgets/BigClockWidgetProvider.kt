@@ -447,7 +447,7 @@ class BigClockWidgetProvider : AppWidgetProvider() {
                         symbolSizeSp = if (prefs.getBoolean("pause_symbol_follow_widget", true)) 0 else prefs.getInt("pause_symbol_size_widget", 0),
                         baseSizeSp = if (layoutId == R.layout.widget_big_clock_horizontal) 80 else 88)
                     }
-                    val cycleActive = prefs.getBoolean("down_cycle_master_enabled", false) &&
+                    val cycleActive = prefs.getBoolean("down_cycle_master_enabled", true) &&
                         (prefs.getString("down_cycle_mode_${group + 1}", "off") ?: "off") != "off"
                     val groupNumber = if (cycleActive) arrayOf("①", "②", "③")[group] else (group + 1).toString()
                     views.setTextViewText(R.id.big_clock_city, "第${groupNumber}组倒计时")
