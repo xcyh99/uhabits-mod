@@ -596,7 +596,10 @@ class FloatingTimerService : Service() {
         window.label.setTextColor(textColor)
         val labelEnabled = multi.getBoolean("global_label_enabled", true)
         window.label.visibility = if (labelEnabled) View.VISIBLE else View.GONE
-        val labelText = SpannableString((if (isClock) "时" else if (down) "倒" else "正") + "\n" + group.toString())
+        val cycleActive = down && big.getBoolean("down_cycle_master_enabled", false) &&
+            (big.getString("down_cycle_mode_${group}", "off") ?: "off") != "off"
+        val labelGroupNumber = if (cycleActive) arrayOf("①", "②", "③")[groupIndex] else group.toString()
+        val labelText = SpannableString((if (isClock) "时" else if (down) "倒" else "正") + "\n" + labelGroupNumber)
         val hanziScale = multi.getInt("global_label_hanzi_scale", 55).coerceIn(0, 100)
         val numberScale = multi.getInt("global_label_number_scale", 72).coerceIn(0, 100)
         // Use the original baseline: the Hanzi size is the TextView base size,
