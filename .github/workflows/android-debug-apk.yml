@@ -92,6 +92,7 @@ on:
       - 119.3-detail-title-refresh-scope
       - 119.4-refresh-all-charts
       - 119.5-hidden-title-spacing
+      - 119.6-countdown-cycles
       - 112b8-multi-widget-modes
       - b10-widget-manager-enhanced-flipper
       - b12-manual-card-navigation
