@@ -93,7 +93,7 @@ class BigClockPageSettingsActivity : AppCompatActivity() {
             text = "定时和定点循环总开关"
             textSize = 13f
             setTextColor(primary)
-            isChecked = state.getBoolean("down_cycle_master_enabled", false)
+            isChecked = state.getBoolean("down_cycle_master_enabled", true)
         }
         root.addView(cycleMasterSwitch, LinearLayout.LayoutParams(-1, dp(36)))
         cycleMasterSwitch.setOnCheckedChangeListener { _, checked ->
