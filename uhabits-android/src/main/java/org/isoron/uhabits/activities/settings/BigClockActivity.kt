@@ -600,6 +600,7 @@ class BigClockActivity : AppCompatActivity() {
                 maxLines = 1
                 gravity = Gravity.CENTER
                 setTextColor(if (cycleFeatureEnabled && selected) 0xFFFF5722.toInt() else 0xFF888888.toInt())
+                alpha = if (cycleFeatureEnabled) 1f else 0.38f
                 setPadding(dp(2), dp(8), dp(2), dp(4))
                 isEnabled = cycleFeatureEnabled
                 isClickable = cycleFeatureEnabled
@@ -617,6 +618,7 @@ class BigClockActivity : AppCompatActivity() {
         cycleRow.addView(cycleControl(pointCycleCount.toString() + " 定点循环", cycleMode == "point") {
             val next = if (cycleMode == "point") "off" else "point"
             state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
+            refreshCycleDisplays()
             rebuildEditor()
         }, LinearLayout.LayoutParams(0, -2, 1f))
         editor.addView(cycleRow, LinearLayout.LayoutParams(-1, -2))
