@@ -38,6 +38,7 @@ name: Android APK (stable signing)
 # B50 scroll settings and app version 2.5.0
 # B51 longest unmarked intervals chart and desktop widget
 # B51 nullable date compile-fix validation
+# 119.7 countdown cycle master switch and circled group labels
 
 on:
   workflow_dispatch:
@@ -360,6 +361,7 @@ on:
       - widget-day-count-b87-edge-space
       - weather-111b43
       - weather-citybar-111b18
+      - 119.7-cycle-master-and-circled-groups
   pull_request:
     branches:
       - dev
