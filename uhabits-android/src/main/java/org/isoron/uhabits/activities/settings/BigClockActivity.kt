@@ -578,7 +578,38 @@ class BigClockActivity : AppCompatActivity() {
     }
 
     private fun buildCountdownEditor(primary: Int, secondary: Int) {
-        editor.addView(label("第${group + 1}组倒计时", primary))
+        val suffix = group + 1
+        val cycleModeKey = "down_cycle_mode_" + suffix
+        val cycleCountKey = "down_cycle_count_" + suffix
+        val cycleMode = state.getString(cycleModeKey, "off") ?: "off"
+        val cycleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun cycleControl(text: String, selected: Boolean, action: () -> Unit): TextView =
+            TextView(this).apply {
+                this.text = text
+                textSize = 11f
+                includeFontPadding = false
+                gravity = Gravity.CENTER
+                setTextColor(if (selected) 0xFFFF5722.toInt() else 0xFF888888.toInt())
+                setPadding(dp(2), dp(8), dp(2), dp(4))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            }
+        cycleRow.addView(cycleControl("定时循环", cycleMode == "duration") {
+            val next = if (cycleMode == "duration") "off" else "duration"
+            state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
+            rebuildEditor()
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        cycleRow.addView(label("第${group + 1}组倒计时", primary), LinearLayout.LayoutParams(0, -2, 2f))
+        cycleRow.addView(cycleControl("定点循环", cycleMode == "point") {
+            val next = if (cycleMode == "point") "off" else "point"
+            state.edit().putString(cycleModeKey, next).putInt(cycleCountKey, 0).apply()
+            rebuildEditor()
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        editor.addView(cycleRow, LinearLayout.LayoutParams(-1, -2))
         addCompactButtonRowWithHistory(
             durationButtonText(), { chooseCountdownDuration() },
             timePointButtonText("target_at", "设定时间"), { chooseDateTime("target_at", "倒计时目标时间") },
