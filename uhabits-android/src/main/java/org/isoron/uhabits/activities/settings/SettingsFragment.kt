@@ -1656,10 +1656,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             })
         }
 
-        val previewButton = actionButton(
-            "数据双向同步",
-            "#1565C0"
-        )
 
         val actionRow = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1690,9 +1686,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             addView(fullBackupRow, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
             ).apply { topMargin = dp(10) })
-            addView(previewButton, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
-            ).apply { topMargin = dp(10) })
         }
 
         val dialog = AlertDialog.Builder(requireContext())
@@ -1715,9 +1708,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         }
         fullDownloadButton.setOnClickListener {
             runWebDavFullBackupAction(server, username, password, false)
-        }
-        previewButton.setOnClickListener {
-            runTwoWaySyncPreview(server, username, password, prefs)
         }
         dialog.show()
     }
