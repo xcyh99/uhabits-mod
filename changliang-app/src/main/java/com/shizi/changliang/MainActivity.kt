@@ -274,7 +274,10 @@ class MainActivity : Activity() {
         detail.setTextColor(textColor)
         for (i in 0 until rootView.childCount) {
             val child = rootView.getChildAt(i)
-            if (child is TextView && child !is Button && child !== status && child !== detail) {
+            if (child is Button) {
+                // Keep the "一直亮" action's existing warm-yellow emphasis.
+                child.setTextColor(if (i == 4) Color.rgb(255, 213, 79) else textColor)
+            } else if (child is TextView && child !== status && child !== detail) {
                 child.setTextColor(textColor)
             }
         }
