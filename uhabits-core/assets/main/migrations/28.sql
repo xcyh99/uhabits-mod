@@ -184,3 +184,40 @@ BEGIN
         CAST(strftime('%s','now') AS INTEGER) * 1000
     FROM sync_local_state WHERE singleton_id = 1;
 END;
+
+
+-- Seed the journal once so devices upgraded from older app versions can
+-- contribute their existing habits and check-ins to a shared sync space.
+INSERT INTO sync_operations(device_id, entity_type, entity_key, action, payload_json, created_at)
+SELECT state.device_id, 'habit', COALESCE(h.uuid, CAST(h.id AS TEXT)), 'UPSERT',
+    json_object(
+        'id', h.id, 'uuid', h.uuid, 'name', h.name,
+        'description', h.description, 'question', h.question,
+        'freq_num', h.freq_num, 'freq_den', h.freq_den,
+        'color', h.color, 'position', h.position,
+        'reminder_hour', h.reminder_hour, 'reminder_min', h.reminder_min,
+        'reminder_days', h.reminder_days, 'highlight', h.highlight,
+        'archived', h.archived, 'type', h.type,
+        'target_value', h.target_value, 'target_type', h.target_type,
+        'unit', h.unit, 'category', h.category
+    ),
+    CAST(strftime('%s','now') AS INTEGER) * 1000
+FROM Habits h CROSS JOIN sync_local_state state
+WHERE state.singleton_id = 1;
+
+INSERT INTO sync_operations(device_id, entity_type, entity_key, action, payload_json, created_at)
+SELECT state.device_id, 'entry',
+    COALESCE(h.uuid, CAST(r.habit AS TEXT)) || ':' || CAST(r.timestamp AS TEXT),
+    'UPSERT',
+    json_object(
+        'habit_id', r.habit,
+        'habit_uuid', h.uuid,
+        'timestamp', r.timestamp,
+        'value', r.value,
+        'notes', r.notes
+    ),
+    CAST(strftime('%s','now') AS INTEGER) * 1000
+FROM Repetitions r
+LEFT JOIN Habits h ON h.id = r.habit
+CROSS JOIN sync_local_state state
+WHERE state.singleton_id = 1;
