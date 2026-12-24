@@ -19,6 +19,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.isoron.uhabits.utils.BackupFileName
 import org.isoron.uhabits.utils.DatabaseUtils
 import org.xmlpull.v1.XmlPullParser
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.URL
@@ -161,6 +163,141 @@ class WebDavSync(private val context: Context) {
         } finally {
             file.delete()
         }
+    }
+
+    data class SyncBatchFile(
+        val name: String,
+        val href: String,
+        val deviceId: String,
+        val firstOperationId: Long,
+        val lastOperationId: Long
+    )
+
+    /**
+     * Publishes an immutable operation batch. The deterministic filename makes
+     * retries idempotent: retrying the same sequence range replaces the same
+     * remote object instead of creating duplicate operations.
+     */
+    fun uploadSyncBatch(config: Config, operations: List<IncrementalSyncJournal.Operation>) {
+        require(operations.isNotEmpty()) { "不能上传空的同步批次" }
+        val ordered = operations.sortedBy { it.operationId }
+        val deviceId = ordered.first().deviceId
+        require(deviceId.matches(Regex("[a-f0-9]{32}"))) { "同步设备标识无效" }
+        require(ordered.all { it.deviceId == deviceId }) { "一个同步批次只能包含一台设备的操作" }
+        for (i in 1 until ordered.size) {
+            require(ordered[i].operationId == ordered[i - 1].operationId + 1L) {
+                "同步批次操作序号不连续"
+            }
+        }
+        val first = ordered.first().operationId
+        val last = ordered.last().operationId
+        val batch = JSONObject().apply {
+            put("format_version", 1)
+            put("device_id", deviceId)
+            put("first_operation_id", first)
+            put("last_operation_id", last)
+            put("operations", JSONArray().apply {
+                ordered.forEach { put(it.toJson()) }
+            })
+        }
+        val name = "SYNCLOG_${deviceId}_${first}_${last}.json"
+        val body = batch.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        withClient { client ->
+            request(client, config, "PUT", URL(serverUrl(config), name), body = body).use { response ->
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("增量操作上传失败，HTTP 状态码：${response.code}")
+                }
+            }
+        }
+    }
+
+    /** Lists append-only operation batches belonging to all participating devices. */
+    fun listSyncBatchFiles(config: Config): List<SyncBatchFile> {
+        val result = mutableListOf<SyncBatchFile>()
+        withClient { client ->
+            request(
+                client, config, "PROPFIND", serverUrl(config), "1", propfindBody(true)
+            ).use { response ->
+                val code = response.code
+                val xml = response.body?.bytes() ?: byteArrayOf()
+                if (code != 207 && code != 200) {
+                    throw IllegalStateException("读取增量同步目录失败，HTTP 状态码：$code")
+                }
+                val parser = Xml.newPullParser()
+                parser.setInput(ByteArrayInputStream(xml), "UTF-8")
+                var event = parser.eventType
+                var inResponse = false
+                var href: String? = null
+                var isCollection = false
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    when (event) {
+                        XmlPullParser.START_TAG -> when (parser.name.substringAfter(':')) {
+                            "response" -> {
+                                inResponse = true
+                                href = null
+                                isCollection = false
+                            }
+                            "href" -> if (inResponse) href = parser.nextText()
+                            "collection" -> if (inResponse) isCollection = true
+                        }
+                        XmlPullParser.END_TAG -> if (
+                            parser.name.substringAfter(':') == "response" && inResponse
+                        ) {
+                            val itemHref = href
+                            if (!isCollection && !itemHref.isNullOrBlank()) {
+                                val rawName = Uri.parse(itemHref).lastPathSegment
+                                    ?: itemHref.substringAfterLast('/').trim()
+                                val name = Uri.decode(rawName)
+                                val match = Regex(
+                                    "^SYNCLOG_([a-f0-9]{32})_([0-9]+)_([0-9]+)\\.json$"
+                                ).matchEntire(name)
+                                if (match != null) {
+                                    result += SyncBatchFile(
+                                        name = name,
+                                        href = itemHref,
+                                        deviceId = match.groupValues[1],
+                                        firstOperationId = match.groupValues[2].toLong(),
+                                        lastOperationId = match.groupValues[3].toLong()
+                                    )
+                                }
+                            }
+                            inResponse = false
+                        }
+                    }
+                    event = parser.next()
+                }
+            }
+        }
+        return result.sortedWith(compareBy<SyncBatchFile> { it.deviceId }.thenBy { it.firstOperationId })
+    }
+
+    /** Downloads and validates one immutable operation batch before it is applied locally. */
+    fun downloadSyncBatch(config: Config, remoteFile: SyncBatchFile): List<IncrementalSyncJournal.Operation> {
+        val remoteUrl = URL(serverUrl(config), remoteFile.href)
+        var batch: JSONObject? = null
+        withClient { client ->
+            request(client, config, "GET", remoteUrl).use { response ->
+                if (response.code != 200) {
+                    throw IllegalStateException("增量同步批次下载失败，HTTP 状态码：${response.code}")
+                }
+                val source = response.body?.string()
+                    ?: throw IllegalStateException("云端返回了空的同步批次")
+                batch = JSONObject(source)
+            }
+        }
+        val json = checkNotNull(batch)
+        require(json.getInt("format_version") == 1) { "不支持的同步批次格式" }
+        require(json.getString("device_id") == remoteFile.deviceId) { "同步批次设备标识不匹配" }
+        val operationsJson = json.getJSONArray("operations")
+        val operations = (0 until operationsJson.length()).map { index ->
+            IncrementalSyncJournal.Operation.fromJson(operationsJson.getJSONObject(index))
+        }
+        require(operations.isNotEmpty()) { "云端同步批次没有操作记录" }
+        require(operations.first().operationId == remoteFile.firstOperationId &&
+            operations.last().operationId == remoteFile.lastOperationId
+        ) { "同步批次序号与文件名不匹配" }
+        require(operations.all { it.deviceId == remoteFile.deviceId }) { "同步批次包含其他设备的数据" }
+        return operations
     }
 
     fun listBackupFiles(config: Config): List<RemoteFile> {
