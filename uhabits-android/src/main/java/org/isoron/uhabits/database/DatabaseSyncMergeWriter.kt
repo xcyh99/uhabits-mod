@@ -141,6 +141,16 @@ class DatabaseSyncMergeWriter(
                 }
             }
 
+            removedHabitRows.forEach { row ->
+                val id = row.id ?: error("待删除习惯缺少本机 ID")
+                // Remove any UNKNOWN/legacy repetitions that are not part of
+                // the portable check-in identity set, then remove the habit.
+                db.delete("Repetitions", "habit = ?", arrayOf(id.toString()))
+                check(db.delete("Habits", "id = ?", arrayOf(id.toString())) == 1) {
+                    "删除习惯失败：${row.name}"
+                }
+            }
+
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -187,15 +197,10 @@ class DatabaseSyncMergeWriter(
             val habitIdByUuid = mutableMapOf<String, Long>()
             var nextPosition = (local.habitRows.maxOfOrNull { it.position } ?: -1) + 1
 
-            // Remove habits only after the planner has resolved the deletion
-            // against the common base and any delete-vs-edit conflict.
-            local.habitRows.filter { it.uuid !in targetHabits }.forEach { row ->
-                val id = row.id ?: error("待删除习惯缺少本机 ID")
-                db.delete("Repetitions", "habit = ?", arrayOf(id.toString()))
-                check(db.delete("Habits", "id = ?", arrayOf(id.toString())) == 1) {
-                    "删除习惯失败：${row.name}"
-                }
-            }
+            // Defer physical habit deletion until known check-ins have been
+            // reconciled below. Unknown/legacy rows are removed with the habit
+            // only after the planner has confirmed the habit deletion.
+            val removedHabitRows = local.habitRows.filter { it.uuid !in targetHabits }
 
             for ((uuid, targetHabit) in targetHabits) {
                 val localRow = localRowsByUuid[uuid]
