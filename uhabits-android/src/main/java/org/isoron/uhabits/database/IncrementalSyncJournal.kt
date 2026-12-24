@@ -175,6 +175,7 @@ class IncrementalSyncJournal(
     ): Int {
         require(peerDeviceId.isNotBlank())
         require(operations.all { it.deviceId == peerDeviceId })
+        val localDeviceId = deviceId()
         val ordered = operations.sortedBy { it.operationId }
         val currentCursor = peerCursor(peerDeviceId)
         val firstUnseen = ordered.firstOrNull { it.operationId > currentCursor }
@@ -202,7 +203,8 @@ class IncrementalSyncJournal(
 
                 val localChange = findConcurrentLocalChange(
                     operation,
-                    peerCheckpoint(peerDeviceId)
+                    peerCheckpoint(peerDeviceId),
+                    localDeviceId
                 )
                 val payload = JSONObject(operation.payloadJson)
                 val legacyMatch = if (
@@ -282,14 +284,15 @@ class IncrementalSyncJournal(
 
     private fun findConcurrentLocalChange(
         remote: Operation,
-        checkpoint: Long
+        checkpoint: Long,
+        localDeviceId: String
     ): Triple<String, String, String>? {
         return db.rawQuery(
             """SELECT operation_uuid, action, payload_json FROM sync_operations
                WHERE device_id = ? AND entity_type = ? AND entity_key = ?
                  AND operation_id > ?
                ORDER BY operation_id DESC LIMIT 1""",
-            arrayOf(deviceId(), remote.entityType, remote.entityKey, checkpoint.toString())
+            arrayOf(localDeviceId, remote.entityType, remote.entityKey, checkpoint.toString())
         ).use { cursor ->
             if (cursor.moveToFirst()) {
                 Triple(cursor.getString(0), cursor.getString(1), cursor.getString(2))
