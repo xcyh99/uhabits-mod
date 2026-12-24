@@ -14,6 +14,7 @@ import androidx.preference.PreferenceManager
 import org.isoron.uhabits.core.sync.ThreeWaySyncPlanner
 import org.isoron.uhabits.core.sync.TwoWaySyncResolution
 import org.isoron.uhabits.utils.WebDavCredentialsStore
+import org.isoron.uhabits.utils.DatabaseUtils
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -139,7 +140,7 @@ class WebDavAutoSyncWorker(
                     entriesInserted += merged.entriesInserted
                     entriesUpdated += merged.entriesUpdated
 
-                    val mergedSnapshotFile = DatabaseSyncSafetyBackup(applicationContext).create()
+                    val mergedSnapshotFile = createTemporarySnapshot()
                     try {
                         // Publish the same merged full snapshot to both device
                         // slots before publishing the common base. If an upload
@@ -228,12 +229,12 @@ class WebDavAutoSyncWorker(
                         // Deletions are reflected by comparing before and after
                         // row counts; they are reported separately from inserts.
                         habitsDeleted += (local.habits.size + merged.habitsInserted -
-                            merged.habitSettingsUpdated - target.habits.size).coerceAtLeast(0)
+                            target.habits.size).coerceAtLeast(0)
                         entriesDeleted += (local.entries.size + merged.entriesInserted -
                             target.entries.size).coerceAtLeast(0)
                     }
 
-                    val mergedSnapshotFile = DatabaseSyncSafetyBackup(applicationContext).create()
+                    val mergedSnapshotFile = createTemporarySnapshot()
                     try {
                         transport.uploadAutoSnapshotFile(
                             config, "AUTO_$deviceTag.db", mergedSnapshotFile
@@ -266,6 +267,13 @@ class WebDavAutoSyncWorker(
             saveStatus(error.message ?: "自动同步失败，将稍后重试", null)
             Result.retry()
         }
+    }
+
+    private fun createTemporarySnapshot(): File {
+        val directory = File(applicationContext.cacheDir, "webdav-backup").apply {
+            if (!exists() && !mkdirs()) error("无法创建自动同步临时目录")
+        }
+        return File(DatabaseUtils.saveDatabaseCopy(applicationContext, directory))
     }
 
     private fun hasExistingRecordChanges(
