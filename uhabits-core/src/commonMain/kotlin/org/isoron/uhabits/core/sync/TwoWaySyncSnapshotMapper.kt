@@ -42,7 +42,151 @@ object TwoWaySyncSnapshotMapper {
                 uuid = uuid,
                 matchKey = row.name.trim().lowercase(),
                 displayName = row.name,
-                settingsFingerprint = fingerprint(*settings.values.toTypedArray()),
+                settingsFingerprint = settings.entries.sortedBy { it.key }.joinToString(separator = "") {\n                    "${'
+                settings = settings
+            )
+        }
+    }
+
+    fun entries(
+        habitRows: List<HabitData>,
+        entryRows: List<EntryData>
+    ): List<SyncEntryIdentity> {
+        val uuidByLocalId = habitRows.associate { row ->
+            val id = row.id ?: error("A habit has no local database ID")
+            val uuid = row.uuid?.takeIf { it.isNotBlank() }
+                ?: error("A habit has no UUID; sync must stop rather than guess its identity")
+            id to uuid
+        }
+        return entryRows.mapNotNull { row ->
+            val habitId = row.habitId ?: error("A repetition has no habit ID")
+            val habitUuid = uuidByLocalId[habitId]
+                ?: error("A repetition refers to a habit missing from this snapshot")
+            if (row.value == Entry.UNKNOWN) {
+                null
+            } else {
+                SyncEntryIdentity(
+                    habitUuid = habitUuid,
+                    dayKey = SyncDayKey.fromTimestamp(row.timestamp),
+                    value = row.value,
+                    notes = row.notes
+                )
+            }
+        }
+    }
+
+    private fun fingerprint(vararg parts: String): String =
+        parts.joinToString(separator = "") { "${it.length}:$it" }
+}
+}{it.key.length}:${'
+                settings = settings
+            )
+        }
+    }
+
+    fun entries(
+        habitRows: List<HabitData>,
+        entryRows: List<EntryData>
+    ): List<SyncEntryIdentity> {
+        val uuidByLocalId = habitRows.associate { row ->
+            val id = row.id ?: error("A habit has no local database ID")
+            val uuid = row.uuid?.takeIf { it.isNotBlank() }
+                ?: error("A habit has no UUID; sync must stop rather than guess its identity")
+            id to uuid
+        }
+        return entryRows.mapNotNull { row ->
+            val habitId = row.habitId ?: error("A repetition has no habit ID")
+            val habitUuid = uuidByLocalId[habitId]
+                ?: error("A repetition refers to a habit missing from this snapshot")
+            if (row.value == Entry.UNKNOWN) {
+                null
+            } else {
+                SyncEntryIdentity(
+                    habitUuid = habitUuid,
+                    dayKey = SyncDayKey.fromTimestamp(row.timestamp),
+                    value = row.value,
+                    notes = row.notes
+                )
+            }
+        }
+    }
+
+    private fun fingerprint(vararg parts: String): String =
+        parts.joinToString(separator = "") { "${it.length}:$it" }
+}
+}{it.key}${'
+                settings = settings
+            )
+        }
+    }
+
+    fun entries(
+        habitRows: List<HabitData>,
+        entryRows: List<EntryData>
+    ): List<SyncEntryIdentity> {
+        val uuidByLocalId = habitRows.associate { row ->
+            val id = row.id ?: error("A habit has no local database ID")
+            val uuid = row.uuid?.takeIf { it.isNotBlank() }
+                ?: error("A habit has no UUID; sync must stop rather than guess its identity")
+            id to uuid
+        }
+        return entryRows.mapNotNull { row ->
+            val habitId = row.habitId ?: error("A repetition has no habit ID")
+            val habitUuid = uuidByLocalId[habitId]
+                ?: error("A repetition refers to a habit missing from this snapshot")
+            if (row.value == Entry.UNKNOWN) {
+                null
+            } else {
+                SyncEntryIdentity(
+                    habitUuid = habitUuid,
+                    dayKey = SyncDayKey.fromTimestamp(row.timestamp),
+                    value = row.value,
+                    notes = row.notes
+                )
+            }
+        }
+    }
+
+    private fun fingerprint(vararg parts: String): String =
+        parts.joinToString(separator = "") { "${it.length}:$it" }
+}
+}{it.value.length}:${'
+                settings = settings
+            )
+        }
+    }
+
+    fun entries(
+        habitRows: List<HabitData>,
+        entryRows: List<EntryData>
+    ): List<SyncEntryIdentity> {
+        val uuidByLocalId = habitRows.associate { row ->
+            val id = row.id ?: error("A habit has no local database ID")
+            val uuid = row.uuid?.takeIf { it.isNotBlank() }
+                ?: error("A habit has no UUID; sync must stop rather than guess its identity")
+            id to uuid
+        }
+        return entryRows.mapNotNull { row ->
+            val habitId = row.habitId ?: error("A repetition has no habit ID")
+            val habitUuid = uuidByLocalId[habitId]
+                ?: error("A repetition refers to a habit missing from this snapshot")
+            if (row.value == Entry.UNKNOWN) {
+                null
+            } else {
+                SyncEntryIdentity(
+                    habitUuid = habitUuid,
+                    dayKey = SyncDayKey.fromTimestamp(row.timestamp),
+                    value = row.value,
+                    notes = row.notes
+                )
+            }
+        }
+    }
+
+    private fun fingerprint(vararg parts: String): String =
+        parts.joinToString(separator = "") { "${it.length}:$it" }
+}
+}{it.value}"\n                },
                 settings = settings
             )
         }
