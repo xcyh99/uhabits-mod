@@ -398,6 +398,10 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 showWebDavSettings()
                 return true
             }
+            "cloudAutoSync" -> {
+                startActivity(Intent(requireContext(), CloudSyncActivity::class.java))
+                return true
+            }
             "clearLocalHabitData" -> {
                 confirmClearLocalHabitData()
                 return true
