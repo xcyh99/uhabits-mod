@@ -141,16 +141,6 @@ class DatabaseSyncMergeWriter(
                 }
             }
 
-            removedHabitRows.forEach { row ->
-                val id = row.id ?: error("待删除习惯缺少本机 ID")
-                // Remove any UNKNOWN/legacy repetitions that are not part of
-                // the portable check-in identity set, then remove the habit.
-                db.delete("Repetitions", "habit = ?", arrayOf(id.toString()))
-                check(db.delete("Habits", "id = ?", arrayOf(id.toString())) == 1) {
-                    "删除习惯失败：${row.name}"
-                }
-            }
-
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -281,6 +271,16 @@ class DatabaseSyncMergeWriter(
                         arrayOf(existing.id.toString())
                     ) == 1) { "更新打卡记录失败：${targetEntry.dayKey}" }
                     entriesUpdated++
+                }
+            }
+
+            removedHabitRows.forEach { row ->
+                val id = row.id ?: error("待删除习惯缺少本机 ID")
+                // Remove any UNKNOWN/legacy repetitions that are not part of
+                // the portable check-in identity set, then remove the habit.
+                db.delete("Repetitions", "habit = ?", arrayOf(id.toString()))
+                check(db.delete("Habits", "id = ?", arrayOf(id.toString())) == 1) {
+                    "删除习惯失败：${row.name}"
                 }
             }
 
