@@ -482,13 +482,10 @@ class IncrementalSyncJournal(
                 }
             } ?: error("冲突不存在或已经处理")
             if (keepRemote) {
-                db.execSQL(
-                    "UPDATE sync_runtime_state SET suppress_capture = 1 WHERE singleton_id = 1"
-                )
+                // A user-selected winner is a new local decision, not a silent
+                // replay. Let database triggers append it to this device's
+                // journal so every other peer learns the resolved state.
                 applyOperation(conflict)
-                db.execSQL(
-                    "UPDATE sync_runtime_state SET suppress_capture = 0 WHERE singleton_id = 1"
-                )
             }
             val values = ContentValues().apply {
                 put("status", if (keepRemote) "RESOLVED_REMOTE" else "RESOLVED_LOCAL")
