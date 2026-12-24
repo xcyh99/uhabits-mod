@@ -159,18 +159,31 @@ class IncrementalSyncJournal(
                     operation,
                     peerCheckpoint(peerDeviceId)
                 )
+                val payload = JSONObject(operation.payloadJson)
+                val legacyMatch = if (
+                    operation.entityType == "habit" &&
+                    operation.action == "UPSERT" &&
+                    findHabitId(payload.optString("uuid")) == null
+                ) findPotentialLegacyHabit(payload) else null
+                val missingHabit = operation.entityType == "entry" &&
+                    !hasLocalHabitFor(operation)
                 val requiresManual = conflictMode == SyncConflictMode.MANUAL_CONFIRM
                 val conservativeHold = conflictMode == SyncConflictMode.CONSERVATIVE &&
-                    (operation.entityType == "habit" || !hasLocalHabitFor(operation))
+                    (operation.entityType == "habit" || missingHabit)
+                val effectiveLocalChange = localChange ?: legacyMatch
                 if (localChange != null && localChange.second == operation.action &&
                     localChange.third == operation.payloadJson
                 ) {
                     // Both devices independently produced the same final state.
-                } else if (localChange != null || requiresManual || conservativeHold) {
+                } else if (missingHabit || effectiveLocalChange != null ||
+                    requiresManual || conservativeHold
+                ) {
                     storeConflict(
                         operation = operation,
-                        localOperation = localChange,
+                        localOperation = effectiveLocalChange,
                         kind = when {
+                            missingHabit -> "MISSING_HABIT_DEPENDENCY"
+                            legacyMatch != null -> "LEGACY_HABIT_MATCH"
                             requiresManual -> "MANUAL_CONFIRM"
                             conservativeHold -> "CONSERVATIVE_REVIEW"
                             else -> "CONCURRENT_CHANGE"
@@ -246,8 +259,65 @@ class IncrementalSyncJournal(
             "entry" -> payload.optString("habit_uuid")
             else -> ""
         }
-        return uuid.isNotBlank() && findHabitId(uuid) != null
+        return uuid.isNotBlank() &&
+            (findHabitId(uuid) != null || findHabitAlias(operation.deviceId, uuid) != null)
     }
+
+    private fun findPotentialLegacyHabit(payload: JSONObject): Triple<String, String, String>? {
+        val name = payload.optString("name")
+        if (name.isBlank()) return null
+        val candidates = mutableListOf<JSONObject>()
+        db.rawQuery(
+            """SELECT id, uuid, name, description, question, category, freq_num,
+               freq_den, type, color, position, reminder_hour, reminder_min,
+               reminder_days, highlight, archived, target_value, target_type, unit
+               FROM Habits
+               WHERE name = ? AND category = ? AND freq_num = ? AND freq_den = ?
+                 AND type = ?""",
+            arrayOf(
+                name,
+                payload.optString("category"),
+                payload.optInt("freq_num", 1).toString(),
+                payload.optInt("freq_den", 1).toString(),
+                payload.optInt("type").toString()
+            )
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                candidates += JSONObject().apply {
+                    put("id", cursor.getLong(0))
+                    put("uuid", cursor.getString(1))
+                    put("name", cursor.getString(2))
+                    put("description", cursor.getString(3))
+                    put("question", cursor.getString(4))
+                    put("category", cursor.getString(5))
+                    put("freq_num", cursor.getInt(6))
+                    put("freq_den", cursor.getInt(7))
+                    put("type", cursor.getInt(8))
+                    put("color", cursor.getInt(9))
+                    put("position", cursor.getInt(10))
+                    if (cursor.isNull(11)) putNull("reminder_hour") else put("reminder_hour", cursor.getInt(11))
+                    if (cursor.isNull(12)) putNull("reminder_min") else put("reminder_min", cursor.getInt(12))
+                    put("reminder_days", cursor.getInt(13))
+                    put("highlight", cursor.getInt(14))
+                    put("archived", cursor.getInt(15))
+                    put("target_value", cursor.getDouble(16))
+                    put("target_type", cursor.getInt(17))
+                    put("unit", cursor.getString(18))
+                }
+            }
+        }
+        if (candidates.size != 1) return null
+        val candidate = candidates.single()
+        val localId = candidate.getLong("id")
+        return Triple("legacy:$localId", "UPSERT", candidate.toString())
+    }
+
+    private fun findHabitAlias(peerDeviceId: String, remoteUuid: String): Long? =
+        db.rawQuery(
+            """SELECT local_habit_id FROM sync_habit_aliases
+               WHERE peer_device_id = ? AND remote_habit_uuid = ?""",
+            arrayOf(peerDeviceId, remoteUuid)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
 
     private fun storeConflict(
         operation: Operation,
@@ -285,20 +355,40 @@ class IncrementalSyncJournal(
         try {
             val conflict = db.rawQuery(
                 """SELECT entity_type, entity_key, remote_action, remote_device_id,
-                   remote_operation_id, remote_payload_json
+                   remote_operation_id, remote_payload_json, conflict_kind, local_payload_json
                    FROM sync_conflicts WHERE conflict_id = ? AND status = 'PENDING'""",
                 arrayOf(conflictId)
             ).use { cursor ->
-                if (!cursor.moveToFirst()) null else Operation(
-                    operationId = cursor.getLong(4),
-                    operationUuid = conflictId,
-                    deviceId = cursor.getString(3),
-                    entityType = cursor.getString(0),
-                    entityKey = cursor.getString(1),
-                    action = cursor.getString(2),
-                    payloadJson = cursor.getString(5),
-                    createdAt = System.currentTimeMillis()
-                )
+                if (!cursor.moveToFirst()) null else {
+                    val payload = JSONObject(cursor.getString(5))
+                    val kind = cursor.getString(6)
+                    val localPayload = JSONObject(cursor.getString(7))
+                    if (kind == "LEGACY_HABIT_MATCH") {
+                        val localId = localPayload.getLong("id")
+                        if (keepRemote) payload.put("resolved_local_habit_id", localId)
+                        else {
+                            val alias = ContentValues().apply {
+                                put("peer_device_id", cursor.getString(3))
+                                put("remote_habit_uuid", payload.getString("uuid"))
+                                put("local_habit_id", localId)
+                                put("created_at", System.currentTimeMillis())
+                            }
+                            db.insertWithOnConflict(
+                                "sync_habit_aliases", null, alias, SQLiteDatabase.CONFLICT_REPLACE
+                            )
+                        }
+                    }
+                    Operation(
+                        operationId = cursor.getLong(4),
+                        operationUuid = conflictId,
+                        deviceId = cursor.getString(3),
+                        entityType = cursor.getString(0),
+                        entityKey = cursor.getString(1),
+                        action = cursor.getString(2),
+                        payloadJson = payload.toString(),
+                        createdAt = System.currentTimeMillis()
+                    )
+                }
             } ?: error("冲突不存在或已经处理")
             if (keepRemote) {
                 db.execSQL(
@@ -362,7 +452,7 @@ class IncrementalSyncJournal(
             ?: operation.entityKey.takeIf { it.isNotBlank() }
             ?: error("习惯缺少跨设备唯一标识，已停止合并以保护数据")
         if (operation.action == "DELETE") {
-            val localId = findHabitId(uuid) ?: return
+            val localId = findHabitId(uuid) ?: findHabitAlias(operation.deviceId, uuid) ?: return
             db.delete("Repetitions", "habit = ?", arrayOf(localId.toString()))
             db.delete("Habits", "id = ?", arrayOf(localId.toString()))
             return
@@ -388,7 +478,9 @@ class IncrementalSyncJournal(
             put("uuid", uuid)
             put("category", payload.optString("category"))
         }
-        val localId = findHabitId(uuid)
+        val resolvedLocalId = payload.optLong("resolved_local_habit_id", 0L)
+        val localId = if (resolvedLocalId > 0L) resolvedLocalId
+            else findHabitId(uuid) ?: findHabitAlias(operation.deviceId, uuid)
         if (localId == null) {
             db.insertOrThrow("Habits", null, values)
         } else {
@@ -402,6 +494,7 @@ class IncrementalSyncJournal(
             ?: error("打卡记录缺少习惯 UUID，已停止合并以保护数据")
         val timestamp = payload.getLong("timestamp")
         val habitId = findHabitId(habitUuid)
+            ?: findHabitAlias(operation.deviceId, habitUuid)
             ?: error("找不到打卡记录所属习惯，等待习惯数据同步后重试")
         if (operation.action == "DELETE") {
             db.delete(
