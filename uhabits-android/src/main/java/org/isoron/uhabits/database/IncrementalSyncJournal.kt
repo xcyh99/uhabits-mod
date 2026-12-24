@@ -133,7 +133,11 @@ class IncrementalSyncJournal(
      * Applies one remote device batch atomically. A malformed operation rolls
      * back the complete batch, so the caller can safely retry it.
      */
-    fun applyRemoteBatch(\n        peerDeviceId: String,\n        operations: List<Operation>,\n        conflictMode: SyncConflictMode = SyncConflictMode.SMART_AUTO\n    ): Int {
+    fun applyRemoteBatch(
+        peerDeviceId: String,
+        operations: List<Operation>,
+        conflictMode: SyncConflictMode = SyncConflictMode.SMART_AUTO
+    ): Int {
         require(peerDeviceId.isNotBlank())
         require(operations.all { it.deviceId == peerDeviceId })
         val ordered = operations.sortedBy { it.operationId }
