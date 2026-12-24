@@ -255,6 +255,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             // from racing those writes or reading a mixture of old and new values.
             val snapshotHabit = MemoryModelFactory().buildHabit().apply {
                 copyFrom(requestedHabit)
+                id = requestedHabit.id
                 requestedHabit.originalEntries.getKnown().forEach { originalEntries.add(it) }
             }
 
