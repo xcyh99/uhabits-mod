@@ -14,4 +14,4 @@ BEGIN
         ),
         CAST(strftime('%s','now') AS INTEGER) * 1000
     FROM sync_local_state WHERE singleton_id = 1;
-END;;
+END;
