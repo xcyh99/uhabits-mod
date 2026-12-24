@@ -4,6 +4,7 @@
 - Capture a detached in-memory snapshot of the selected habit on the main thread, then recompute and build its chart state on a background dispatcher; this avoids racing background reads against live check-in/edit mutations.
 - Build the one-day habit-navigation projection from the live list on the main thread, and apply chart results only when the request is still current.
 - Preserve startup, logical-day rollover, and data-edit recomputation paths.
+- Skip redundant cold-start and day-rollover statistics work for empty yes/no habits; numerical habits and habits with source records still use the full recomputation path.
 
 ## 118.25
 - Keep user-started desktop widget fault recovery alive while switching to another app.
