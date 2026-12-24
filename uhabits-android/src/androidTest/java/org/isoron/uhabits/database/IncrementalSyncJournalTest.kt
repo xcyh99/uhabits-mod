@@ -80,6 +80,69 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
     }
 
     @Test
+    fun testConfirmedLegacyMatchAllowsFollowingCheckinsToMerge() {
+        val journal = IncrementalSyncJournal(targetContext)
+        val localHabit = habitList.toList().first()
+        val peer = UUID.randomUUID().toString().replace("-", "")
+        val remoteUuid = UUID.randomUUID().toString().replace("-", "")
+        val now = System.currentTimeMillis()
+        val remoteHabitPayload = JSONObject().apply {
+            put("uuid", remoteUuid)
+            put("name", localHabit.name)
+            put("description", localHabit.description)
+            put("question", localHabit.question)
+            put("freq_num", localHabit.frequency.numerator)
+            put("freq_den", localHabit.frequency.denominator)
+            put("color", localHabit.color.argb)
+            put("position", localHabit.position)
+            put("reminder_hour", JSONObject.NULL)
+            put("reminder_min", JSONObject.NULL)
+            put("reminder_days", 0)
+            put("highlight", 0)
+            put("archived", 0)
+            put("type", localHabit.type.value)
+            put("target_value", localHabit.targetValue)
+            put("target_type", localHabit.targetType.value)
+            put("unit", localHabit.unit)
+            put("category", localHabit.category)
+        }
+        val remoteHabit = IncrementalSyncJournal.Operation(
+            operationId = 1L,
+            operationUuid = UUID.randomUUID().toString().replace("-", ""),
+            deviceId = peer,
+            entityType = "habit",
+            entityKey = remoteUuid,
+            action = "UPSERT",
+            payloadJson = remoteHabitPayload.toString(),
+            createdAt = now
+        )
+        journal.applyRemoteBatch(peer, listOf(remoteHabit))
+        val legacyConflict = journal.pendingConflicts().single()
+        assertEquals("LEGACY_HABIT_MATCH", legacyConflict.optString("conflict_kind"))
+        journal.resolveConflict(legacyConflict.getString("conflict_id"), keepRemote = false)
+
+        val remoteEntry = IncrementalSyncJournal.Operation(
+            operationId = 2L,
+            operationUuid = UUID.randomUUID().toString().replace("-", ""),
+            deviceId = peer,
+            entityType = "entry",
+            entityKey = "$remoteUuid:1790000000000",
+            action = "UPSERT",
+            payloadJson = JSONObject().apply {
+                put("habit_id", 999L)
+                put("habit_uuid", remoteUuid)
+                put("timestamp", 1790000000000L)
+                put("value", 2)
+                put("notes", "legacy alias test")
+            }.toString(),
+            createdAt = now + 1L
+        )
+        assertEquals(1, journal.applyRemoteBatch(peer, listOf(remoteEntry)))
+        assertEquals(2L, journal.peerCursor(peer))
+        assertTrue(journal.pendingConflicts().isEmpty())
+    }
+
+    @Test
     fun testConcurrentEditsAreQueuedInsteadOfOverwritten() {
         val journal = IncrementalSyncJournal(targetContext)
         val habit = fixtures.createEmptyHabit()
