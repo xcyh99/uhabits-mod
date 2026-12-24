@@ -4,6 +4,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -31,23 +34,11 @@ class MainActivity : Activity() {
 
     private val prefs by lazy { getSharedPreferences("long_light_appearance", MODE_PRIVATE) }
     private val defaultBackgroundColor = Color.rgb(128, 128, 128)
-    private val defaultBackgroundAlpha = 100
+    private val defaultBackgroundAlpha = 80
     private val backgroundColor: Int
         get() = prefs.getInt("background_color", defaultBackgroundColor)
     private val backgroundAlpha: Int
         get() = prefs.getInt("background_alpha", defaultBackgroundAlpha)
-
-    // Same 20-color light palette used by the original 十字习惯 color picker,
-    // plus the app's built-in default gray as a directly selectable swatch.
-    private val paletteColors = intArrayOf(
-        0xFFD32F2F.toInt(), 0xFFE64A19.toInt(), 0xFFF57C00.toInt(),
-        0xFFFF8F00.toInt(), 0xFFF9A825.toInt(), 0xFFAFB42B.toInt(),
-        0xFF7CB342.toInt(), 0xFF388E3C.toInt(), 0xFF00897B.toInt(),
-        0xFF00ACC1.toInt(), 0xFF039BE5.toInt(), 0xFF1976D2.toInt(),
-        0xFF303F9F.toInt(), 0xFF5E35B1.toInt(), 0xFF8E24AA.toInt(),
-        0xFFD81B60.toInt(), 0xFF5D4037.toInt(), 0xFF424242.toInt(),
-        0xFF757575.toInt(), 0xFF9E9E9E.toInt(), 0xFF808080.toInt()
-    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -175,46 +166,78 @@ class MainActivity : Activity() {
             textSize = 15f
         }
         content.addView(colorLabel)
-        val grid = GridLayout(this).apply {
-            columnCount = 5
-            rowCount = 5
-            useDefaultMargins = true
-            alignmentMode = GridLayout.ALIGN_BOUNDS
-        }
-        val swatches = mutableListOf<View>()
-        fun refreshSwatches() {
-            swatches.forEachIndexed { index, view ->
-                val drawable = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(paletteColors[index])
-                    setStroke(dp(if (paletteColors[index] == selectedColor) 3 else 1),
-                        if (paletteColors[index] == selectedColor) Color.WHITE else 0x66888888)
+
+        // Continuous color field: drag the selector anywhere on the gradient.
+        val picker = object : View(this) {
+            private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private var bitmap: Bitmap? = null
+            private var markerX = 0.5f
+            private var markerY = 0.5f
+
+            init {
+                val hsv = FloatArray(3)
+                val r = Color.red(selectedColor) / 255f
+                val g = Color.green(selectedColor) / 255f
+                val b = Color.blue(selectedColor) / 255f
+                Color.RGBToHSV((r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt(), hsv)
+                markerX = hsv[0] / 360f
+                markerY = 1f - hsv[1]
+                setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            }
+
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                super.onSizeChanged(w, h, oldw, oldh)
+                if (w <= 0 || h <= 0) return
+                val pixels = IntArray(w * h)
+                val hsv = FloatArray(3)
+                hsv[2] = 1f
+                for (y in 0 until h) {
+                    hsv[1] = 1f - y.toFloat() / (h - 1).coerceAtLeast(1)
+                    for (x in 0 until w) {
+                        hsv[0] = x.toFloat() / (w - 1).coerceAtLeast(1) * 360f
+                        pixels[y * w + x] = Color.HSVToColor(hsv)
+                    }
                 }
-                view.background = drawable
+                bitmap = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+            }
+
+            private fun updateFromTouch(x: Float, y: Float) {
+                markerX = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                markerY = (y / height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                val hsv = floatArrayOf(markerX * 360f, 1f - markerY, 1f)
+                selectedColor = Color.HSVToColor(hsv)
+                invalidate()
+            }
+
+            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                when (event.action) {
+                    android.view.MotionEvent.ACTION_DOWN,
+                    android.view.MotionEvent.ACTION_MOVE,
+                    android.view.MotionEvent.ACTION_UP -> {
+                        updateFromTouch(event.x, event.y)
+                        return true
+                    }
+                }
+                return true
+            }
+
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                bitmap?.let { canvas.drawBitmap(it, 0f, 0f, bitmapPaint) }
+                val x = markerX * width
+                val y = markerY * height
+                markerPaint.style = Paint.Style.STROKE
+                markerPaint.strokeWidth = dp(2).toFloat()
+                markerPaint.color = Color.BLACK
+                canvas.drawCircle(x, y, dp(10).toFloat(), markerPaint)
+                markerPaint.color = Color.WHITE
+                canvas.drawCircle(x, y, dp(8).toFloat(), markerPaint)
             }
         }
-        paletteColors.forEach { color ->
-            val swatch = View(this).apply {
-                contentDescription = "颜色"
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(color)
-                    setStroke(dp(1), 0x66888888)
-                }
-                setOnClickListener {
-                    selectedColor = color
-                    refreshSwatches()
-                }
-            }
-            val size = dp(38)
-            grid.addView(swatch, GridLayout.LayoutParams().apply {
-                width = size
-                height = size
-                setMargins(dp(4), dp(5), dp(4), dp(5))
-            })
-            swatches.add(swatch)
-        }
-        content.addView(grid)
+        content.addView(picker, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(180)
+        ).apply { topMargin = dp(8) })
 
         val alphaTitle = TextView(this).apply {
             text = "透明度：$selectedAlpha%（100% 为完全不透明）"
@@ -240,10 +263,13 @@ class MainActivity : Activity() {
             text = "恢复默认灰底"
             setOnClickListener {
                 selectedColor = defaultBackgroundColor
-                selectedAlpha = defaultBackgroundAlpha
+                selectedAlpha = 80
                 alphaSeek.progress = selectedAlpha
                 alphaTitle.text = "透明度：$selectedAlpha%（100% 为完全不透明）"
-                refreshSwatches()
+                val hsv = FloatArray(3)
+                Color.RGBToHSV(128, 128, 128, hsv)
+                // Re-open the picker at the gray point on the next dialog opening.
+                picker.invalidate()
             }
         }
         content.addView(reset, LinearLayout.LayoutParams(
@@ -262,7 +288,6 @@ class MainActivity : Activity() {
                 applyBackground()
             }
             .show()
-        refreshSwatches()
     }
 
     private fun applyBackground() {
