@@ -146,19 +146,30 @@ class WebDavAutoSyncWorker(
 
                     val mergedSnapshotFile = createTemporarySnapshot()
                     try {
-                        // Publish the same merged full snapshot to both device
-                        // slots before publishing the common base. If an upload
-                        // fails, the base remains absent and the next run safely
-                        // repeats this additive first-contact merge.
+                        // Each device may publish only its own device slot.
+                        // Replacing the remote slot would falsely claim that
+                        // the other device has applied these changes locally.
                         transport.uploadAutoSnapshotFile(
                             config, "AUTO_$deviceTag.db", mergedSnapshotFile
                         )
-                        transport.uploadAutoSnapshotFile(
-                            config, remote.name, mergedSnapshotFile
-                        )
-                        transport.uploadAutoSnapshotFile(
-                            config, baselineName, mergedSnapshotFile
-                        )
+
+                        // Establish the pair's common base only after the
+                        // remote device's actual uploaded snapshot already
+                        // equals this merged local snapshot.
+                        val mergedSnapshot = reader.readRemote(mergedSnapshotFile)
+                        val mergedProjection =
+                            org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection.Snapshot(
+                                mergedSnapshot.habits, mergedSnapshot.entries
+                            )
+                        val remoteProjection =
+                            org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection.Snapshot(
+                                session.remote.habits, session.remote.entries
+                            )
+                        if (mergedProjection == remoteProjection) {
+                            transport.uploadAutoSnapshotFile(
+                                config, baselineName, mergedSnapshotFile
+                            )
+                        }
                     } finally {
                         mergedSnapshotFile.delete()
                     }
@@ -236,25 +247,29 @@ class WebDavAutoSyncWorker(
                             target.entries.size).coerceAtLeast(0)
                     }
 
-                    if (target == localProjection && target == remoteProjection) {
-                        if (target != baseProjection) {
-                            val baselineSnapshot = createTemporarySnapshot()
-                            try {
-                                transport.uploadAutoSnapshotFile(config, baselineName, baselineSnapshot)
-                            } finally {
-                                baselineSnapshot.delete()
-                            }
+                    // Publish this device's actual post-merge database only.
+                    // Never overwrite the other device's slot: its snapshot is
+                    // the only evidence of what that device has really applied.
+                    val mergedSnapshotFile = createTemporarySnapshot()
+                    try {
+                        transport.uploadAutoSnapshotFile(
+                            config, "AUTO_$deviceTag.db", mergedSnapshotFile
+                        )
+                        prefs.edit()
+                            .putString(KEY_LAST_LOCAL_FINGERPRINT, sha256(mergedSnapshotFile))
+                            .apply()
+
+                        // The common base may advance only when the remote
+                        // device's own uploaded snapshot already matches the
+                        // merged result. Otherwise keep the old base so the
+                        // remote device can merge against the same ancestor.
+                        if (target == remoteProjection) {
+                            transport.uploadAutoSnapshotFile(
+                                config, baselineName, mergedSnapshotFile
+                            )
                         }
-                    } else {
-                        val mergedSnapshotFile = createTemporarySnapshot()
-                        try {
-                            transport.uploadAutoSnapshotFile(config, "AUTO_$deviceTag.db", mergedSnapshotFile)
-                            transport.uploadAutoSnapshotFile(config, remote.name, mergedSnapshotFile)
-                            transport.uploadAutoSnapshotFile(config, baselineName, mergedSnapshotFile)
-                            prefs.edit().putString(KEY_LAST_LOCAL_FINGERPRINT, sha256(mergedSnapshotFile)).apply()
-                        } finally {
-                            mergedSnapshotFile.delete()
-                        }
+                    } finally {
+                        mergedSnapshotFile.delete()
                     }
                     pairsCompleted++
                 } finally {
