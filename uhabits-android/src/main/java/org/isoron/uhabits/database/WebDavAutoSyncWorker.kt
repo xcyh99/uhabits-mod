@@ -30,14 +30,15 @@ class WebDavAutoSyncWorker(
     override fun doWork(): Result {
         val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return Result.success()
+        val credentials = WebDavCredentialsStore(applicationContext).load()
+        if (!credentials.server.startsWith("https://") ||
+            credentials.username.isBlank() || credentials.password.isBlank()
+        ) {
+            saveStatus("请先配置 WebDAV 服务器账号和密码")
+            return Result.failure()
+        }
 
         return try {
-            val credentials = WebDavCredentialsStore(applicationContext).load()
-            require(
-                credentials.server.startsWith("https://") &&
-                    credentials.username.isNotBlank() &&
-                    credentials.password.isNotBlank()
-            ) { "请先配置 WebDAV 服务器账号和密码" }
 
             val config = WebDavSync.Config(
                 credentials.server,
@@ -133,9 +134,6 @@ class WebDavAutoSyncWorker(
             }
             saveStatus(status)
             Result.success()
-        } catch (error: IllegalArgumentException) {
-            saveStatus(error.message ?: "自动同步配置或数据不符合要求")
-            Result.failure()
         } catch (error: Exception) {
             saveStatus(error.message ?: "自动同步失败，将在网络恢复后重试")
             Result.retry()
