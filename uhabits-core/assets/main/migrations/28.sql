@@ -108,7 +108,7 @@ SELECT lower(hex(randomblob(16))), state.device_id, 'habit', COALESCE(h.uuid, CA
 FROM Habits h CROSS JOIN sync_local_state state
 WHERE state.singleton_id = 1;
 
-INSERT INTO sync_operations(device_id, entity_type, entity_key, action, payload_json, created_at)
+INSERT INTO sync_operations(operation_uuid, device_id, entity_type, entity_key, action, payload_json, created_at)
 SELECT lower(hex(randomblob(16))), state.device_id, 'entry',
     COALESCE(h.uuid, CAST(r.habit AS TEXT)) || ':' || CAST(r.timestamp AS TEXT),
     'UPSERT',
