@@ -161,10 +161,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
     override fun onResume() {
         super.onResume()
         (application as HabitsApplication).refreshTodayIfNeeded()
-        // Rebuild this habit's derived streak intervals whenever its detail page
-        // becomes active. This prevents a cached interval ending yesterday from
-        // surviving when today's UNKNOWN day should extend it.
-        habit.recompute()
+        // Habit statistics are already recomputed at application startup, when the
+        // logical day changes, and by the commands that modify habit data. Repeating
+        // the full history/streak calculation here made every detail-page return
+        // perform unnecessary synchronous work on the main thread.
         commandRunner.addListener(this)
         supportFragmentManager.findFragmentByTag("historyEditor")?.let {
             (it as HistoryEditorDialog).setOnDateClickedListener(presenter.historyCardPresenter)
@@ -289,7 +289,6 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             // Keep the existing Activity and view tree alive. Recreate only the
             // habit-bound presenters; fixed controls and card views stay attached.
             habit = selected
-            habit.recompute()
 
             presenter = ShowHabitPresenter(
                 commandRunner = commandRunner,
