@@ -3,6 +3,7 @@ package org.isoron.uhabits.database
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import org.isoron.uhabits.core.sync.SyncDayKey
+import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.sync.SyncConflictSide
 import org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection
 import org.isoron.uhabits.core.sync.TwoWaySyncPlan
@@ -145,6 +146,139 @@ class DatabaseSyncMergeWriter(
             db.endTransaction()
         }
 
+        return Result(habitsInserted, settingsUpdated, entriesInserted, entriesUpdated)
+    }
+
+    /**
+     * Applies a resolved three-way full-snapshot result. Unlike the original
+     * additive writer, this method also propagates confirmed edits and
+     * deletions. The caller must provide the exact local snapshot used by the
+     * planner and the remote source rows selected by the merge.
+     */
+    fun applySnapshot(
+        target: TwoWaySyncMergeProjection.Snapshot,
+        expectedLocal: DatabaseSyncSnapshotReader.Snapshot,
+        remote: DatabaseSyncSnapshotReader.Snapshot
+    ): Result {
+        val targetHabits = target.habits.associateBy { it.uuid }
+        val targetEntries = target.entries.associateBy { it.habitUuid to it.dayKey }
+        require(targetHabits.size == target.habits.size) { "合并结果包含重复习惯 UUID" }
+        require(targetEntries.size == target.entries.size) { "合并结果包含重复打卡日期" }
+        require(targetEntries.values.all { it.habitUuid in targetHabits }) {
+            "合并结果包含指向已删除习惯的打卡记录"
+        }
+
+        val db = DatabaseUtils.openDatabase()
+        var habitsInserted = 0
+        var settingsUpdated = 0
+        var entriesInserted = 0
+        var entriesUpdated = 0
+        db.beginTransaction()
+        try {
+            val local = snapshotReader.readLocal()
+            require(local.habits == expectedLocal.habits && local.entries == expectedLocal.entries) {
+                "同步预览后本机数据发生变化，请重新同步"
+            }
+
+            val localIdentityByUuid = local.habits.associateBy { it.uuid }
+            val remoteIdentityByUuid = remote.habits.associateBy { it.uuid }
+            val localRowsByUuid = local.habitRows.associateBy { it.uuid!! }
+            val remoteRowsByUuid = remote.habitRows.associateBy { it.uuid!! }
+            val habitIdByUuid = mutableMapOf<String, Long>()
+            var nextPosition = (local.habitRows.maxOfOrNull { it.position } ?: -1) + 1
+
+            // Remove habits only after the planner has resolved the deletion
+            // against the common base and any delete-vs-edit conflict.
+            local.habitRows.filter { it.uuid !in targetHabits }.forEach { row ->
+                val id = row.id ?: error("待删除习惯缺少本机 ID")
+                db.delete("Repetitions", "habit = ?", arrayOf(id.toString()))
+                check(db.delete("Habits", "id = ?", arrayOf(id.toString())) == 1) {
+                    "删除习惯失败：${row.name}"
+                }
+            }
+
+            for ((uuid, targetHabit) in targetHabits) {
+                val localRow = localRowsByUuid[uuid]
+                val sourceRow = when {
+                    localIdentityByUuid[uuid] == targetHabit -> localRow
+                    remoteIdentityByUuid[uuid] == targetHabit -> remoteRowsByUuid[uuid]
+                    else -> error("无法确定合并习惯的来源：${targetHabit.displayName}")
+                } ?: error("合并习惯缺少数据库行：${targetHabit.displayName}")
+
+                if (localRow == null) {
+                    val values = sourceRow.toContentValues().apply { put("position", nextPosition++) }
+                    val id = db.insertOrThrow("Habits", null, values)
+                    habitIdByUuid[uuid] = id
+                    habitsInserted++
+                } else {
+                    habitIdByUuid[uuid] = localRow.id ?: error("本机习惯缺少数据库 ID")
+                    if (localIdentityByUuid[uuid] != targetHabit) {
+                        val values = sourceRow.toContentValues().apply {
+                            // Position is device-local ordering, not a portable
+                            // field. Keep the current device's arrangement.
+                            remove("position")
+                        }
+                        check(db.update(
+                            "Habits", values, "id = ?",
+                            arrayOf(localRow.id!!.toString())
+                        ) == 1) { "更新习惯设置失败：${targetHabit.displayName}" }
+                        settingsUpdated++
+                    }
+                }
+            }
+
+            val uuidByLocalId = local.habitRows.associate { row ->
+                (row.id ?: error("本机习惯缺少数据库 ID")) to
+                    (row.uuid ?: error("本机习惯缺少 UUID"))
+            }
+            val localKnownRows = mutableMapOf<Pair<String, String>, org.isoron.uhabits.core.database.EntryData>()
+            local.entryRows.forEach { row ->
+                if (row.value == Entry.UNKNOWN) return@forEach
+                val habitId = row.habitId ?: error("本机打卡缺少习惯 ID")
+                val uuid = uuidByLocalId[habitId] ?: error("本机打卡引用了不存在的习惯")
+                localKnownRows[uuid to SyncDayKey.fromTimestamp(row.timestamp)] = row
+            }
+
+            // Propagate resolved deletions of known check-ins. UNKNOWN rows are
+            // intentionally retained because they are not check-in values.
+            localKnownRows.forEach { (key, row) ->
+                if (key !in targetEntries) {
+                    check(db.delete("Repetitions", "id = ?", arrayOf(row.id.toString())) == 1) {
+                        "删除打卡记录失败：${key.second}"
+                    }
+                }
+            }
+
+            for ((key, targetEntry) in targetEntries) {
+                val habitId = habitIdByUuid[key.first]
+                    ?: error("打卡记录找不到对应习惯：${key.first}")
+                val existing = localKnownRows[key]
+                if (existing == null) {
+                    val values = ContentValues().apply {
+                        put("habit", habitId)
+                        put("timestamp", SyncDayKey.toTimestamp(targetEntry.dayKey))
+                        put("value", targetEntry.value)
+                        put("notes", targetEntry.notes)
+                    }
+                    db.insertOrThrow("Repetitions", null, values)
+                    entriesInserted++
+                } else if (existing.value != targetEntry.value || existing.notes != targetEntry.notes) {
+                    val values = ContentValues().apply {
+                        put("value", targetEntry.value)
+                        put("notes", targetEntry.notes)
+                    }
+                    check(db.update(
+                        "Repetitions", values, "id = ?",
+                        arrayOf(existing.id.toString())
+                    ) == 1) { "更新打卡记录失败：${targetEntry.dayKey}" }
+                    entriesUpdated++
+                }
+            }
+
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
         return Result(habitsInserted, settingsUpdated, entriesInserted, entriesUpdated)
     }
 
