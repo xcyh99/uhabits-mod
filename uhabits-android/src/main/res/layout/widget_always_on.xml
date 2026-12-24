@@ -1,5 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/always_on_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="4dp" android:background="@drawable/widget_background">
- <ImageView android:id="@+id/always_on_bulb" android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_bulb_off" android:contentDescription="屏幕长亮开关"/>
- <TextView android:id="@+id/always_on_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="屏幕长亮" android:textSize="11sp" android:textColor="@android:color/white" android:gravity="center"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/always_on_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="4dp"
+    android:background="@drawable/widget_background">
+
+    <ImageView
+        android:id="@+id/always_on_bulb"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:src="@drawable/ic_bulb_off"
+        android:contentDescription="屏幕长亮开关" />
+
+    <TextView
+        android:id="@+id/always_on_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="屏幕长亮"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:textColor="@android:color/white"
+        android:gravity="center" />
+
+    <TextView
+        android:id="@+id/always_on_duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="点击开启"
+        android:textSize="10sp"
+        android:textColor="#FFBDBDBD"
+        android:gravity="center" />
 </LinearLayout>
