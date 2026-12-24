@@ -43,6 +43,24 @@ class HabitsDatabaseOpener(
     override fun onOpen(db: SQLiteDatabase) {
         super.onOpen(db)
         db.disableWriteAheadLogging()
+        installIncrementalSyncTriggers(db)
+    }
+
+    private fun installIncrementalSyncTriggers(db: SQLiteDatabase) {
+        val triggerFiles = listOf(
+            "habit_insert.sql",
+            "habit_update.sql",
+            "habit_delete.sql",
+            "entries_insert.sql",
+            "entries_update.sql",
+            "entries_delete.sql"
+        )
+        for (filename in triggerFiles) {
+            val sql = context.assets.open("sync_triggers/$filename")
+                .bufferedReader()
+                .use { it.readText() }
+            db.execSQL(sql)
+        }
     }
 
     override fun onUpgrade(
