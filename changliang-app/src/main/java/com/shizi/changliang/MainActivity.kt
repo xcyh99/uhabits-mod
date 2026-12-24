@@ -37,14 +37,16 @@ class MainActivity : Activity() {
     private val backgroundAlpha: Int
         get() = prefs.getInt("background_alpha", defaultBackgroundAlpha)
 
+    // Same 20-color light palette used by the original 十字习惯 color picker,
+    // plus the app's built-in default gray as a directly selectable swatch.
     private val paletteColors = intArrayOf(
-        0xFFF44336.toInt(), 0xFFE91E63.toInt(), 0xFF9C27B0.toInt(),
-        0xFF673AB7.toInt(), 0xFF3F51B5.toInt(), 0xFF2196F3.toInt(),
-        0xFF03A9F4.toInt(), 0xFF00BCD4.toInt(), 0xFF009688.toInt(),
-        0xFF4CAF50.toInt(), 0xFF8BC34A.toInt(), 0xFFCDDC39.toInt(),
-        0xFFFFEB3B.toInt(), 0xFFFFC107.toInt(), 0xFFFF9800.toInt(),
-        0xFFFF5722.toInt(), 0xFF795548.toInt(), 0xFF9E9E9E.toInt(),
-        0xFF607D8B.toInt(), 0xFF000000.toInt()
+        0xFFD32F2F.toInt(), 0xFFE64A19.toInt(), 0xFFF57C00.toInt(),
+        0xFFFF8F00.toInt(), 0xFFF9A825.toInt(), 0xFFAFB42B.toInt(),
+        0xFF7CB342.toInt(), 0xFF388E3C.toInt(), 0xFF00897B.toInt(),
+        0xFF00ACC1.toInt(), 0xFF039BE5.toInt(), 0xFF1976D2.toInt(),
+        0xFF303F9F.toInt(), 0xFF5E35B1.toInt(), 0xFF8E24AA.toInt(),
+        0xFFD81B60.toInt(), 0xFF5D4037.toInt(), 0xFF424242.toInt(),
+        0xFF757575.toInt(), 0xFF9E9E9E.toInt(), 0xFF808080.toInt()
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -175,7 +177,7 @@ class MainActivity : Activity() {
         content.addView(colorLabel)
         val grid = GridLayout(this).apply {
             columnCount = 5
-            rowCount = 4
+            rowCount = 5
             useDefaultMargins = true
             alignmentMode = GridLayout.ALIGN_BOUNDS
         }
