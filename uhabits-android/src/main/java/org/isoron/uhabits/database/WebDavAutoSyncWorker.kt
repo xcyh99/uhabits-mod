@@ -47,7 +47,7 @@ class WebDavAutoSyncWorker(
             val transport = WebDavSync(applicationContext)
             transport.test(config)
 
-            val journal = IncrementalSyncJournal()
+            val journal = IncrementalSyncJournal(applicationContext)
             val localDeviceId = journal.deviceId()
             val remoteBatches = transport.listSyncBatchFiles(config)
 
