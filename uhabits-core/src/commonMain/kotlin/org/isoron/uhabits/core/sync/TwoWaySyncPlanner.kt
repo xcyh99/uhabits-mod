@@ -9,7 +9,9 @@ data class SyncHabitIdentity(
     val matchKey: String,
     val displayName: String,
     /** Stable serialization of sync-relevant settings; blank means not supplied. */
-    val settingsFingerprint: String = ""
+    val settingsFingerprint: String = "",
+    /** Individual portable fields allow non-overlapping edits to merge safely. */
+    val settings: Map<String, String> = emptyMap()
 )
 
 data class SyncEntryIdentity(
