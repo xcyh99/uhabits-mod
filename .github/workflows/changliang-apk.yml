@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - dev
+      - 119.8-cloud-auto-sync
       - 119.11-changliang-extract
 
 concurrency:
