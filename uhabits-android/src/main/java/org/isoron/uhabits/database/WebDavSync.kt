@@ -104,12 +104,16 @@ class WebDavSync(private val context: Context) {
         }
     }
 
-    fun upload(config: Config, kind: UploadKind = UploadKind.LOCAL_BACKUP) {
+    fun upload(
+        config: Config,
+        kind: UploadKind = UploadKind.LOCAL_BACKUP,
+        deviceTag: String = BackupFileName.deviceId()
+    ) {
         val dir = File(context.cacheDir, "webdav-backup").apply {
             if (!exists() && !mkdirs()) error("无法创建备份临时目录")
         }
         val file = File(DatabaseUtils.saveDatabaseCopy(context, dir))
-        val remoteName = "WEB_${BackupFileName.deviceId()}_${kind.fileLabel}_${BackupFileName.timestamp()}.db"
+        val remoteName = "WEB_${deviceTag}_${kind.fileLabel}_${BackupFileName.timestamp()}.db"
 
         try {
             withClient { client ->
