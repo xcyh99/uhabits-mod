@@ -33,6 +33,13 @@ class WebDavAutoSyncWorker(
     override fun doWork(): Result {
         val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return Result.success()
+        if (!prefs.getBoolean(KEY_INCREMENTAL_SYNC_READY, false)) {
+            saveStatus(
+                "增量操作同步引擎尚未接入，本版本暂不执行自动同步，避免误用整库快照方式影响多设备数据。手动 WebDAV 备份与恢复不受影响。",
+                null
+            )
+            return Result.success()
+        }
 
         return try {
             val credentials = WebDavCredentialsStore(applicationContext).load()
@@ -158,6 +165,7 @@ class WebDavAutoSyncWorker(
         const val KEY_STATUS = "webdav_auto_sync_status"
         const val KEY_STATUS_TIME = "webdav_auto_sync_status_time"
         const val KEY_CONFLICT_MODE = "webdav_sync_conflict_mode"
+        private const val KEY_INCREMENTAL_SYNC_READY = "webdav_incremental_sync_ready"
         private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
