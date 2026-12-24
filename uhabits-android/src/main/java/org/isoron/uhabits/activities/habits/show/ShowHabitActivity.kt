@@ -49,6 +49,7 @@ import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitMatcher
 import org.isoron.uhabits.core.models.PaletteColor
+import org.isoron.uhabits.core.models.memory.MemoryModelFactory
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.callbacks.CheckMarkDialogCallback
 import org.isoron.uhabits.core.ui.callbacks.NumberPickerCallback
@@ -246,39 +247,50 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         override fun refresh() {
             val requestedHabit = habit
             val generation = ++refreshGeneration
+            val theme = themeSwitcher.currentTheme ?: return
+
+            // Capture every mutable model value on Main before dispatching chart work.
+            // Habit is a mutable object, and its entry lists can be changed by check-in
+            // commands. A detached in-memory copy prevents background chart calculation
+            // from racing those writes or reading a mixture of old and new values.
+            val snapshotHabit = MemoryModelFactory().buildHabit().apply {
+                copyFrom(requestedHabit)
+                requestedHabit.originalEntries.getKnown().forEach { originalEntries.add(it) }
+            }
+
+            // Navigation is a lightweight one-day projection. Build it on Main so the
+            // list and its mutable Habit instances are never traversed from a worker.
+            val matcher = if (preferences.areQuestionMarksEnabled) {
+                HabitMatcher(
+                    isArchivedAllowed = preferences.showArchived,
+                    isEnteredAllowed = preferences.showCompleted
+                )
+            } else {
+                HabitMatcher(
+                    isArchivedAllowed = preferences.showArchived,
+                    isCompletedAllowed = preferences.showCompleted
+                )
+            }
+            val tableState = ListHabitsPresenter.buildState(
+                allHabits = habitList,
+                filter = matcher,
+                primaryOrder = preferences.defaultPrimaryOrder,
+                secondaryOrder = preferences.defaultSecondaryOrder,
+                checkmarkCount = 1,
+                theme = theme
+            )
+            val orderedVisibleHabits = tableState.items.mapNotNull { habitList.getById(it.id) }
+
             scope.launch {
-                // Capture UI-owned values on Main, then build the expensive chart and
-                // navigation states away from the UI thread. Model collections are
-                // synchronized and all habit entries are loaded during application
-                // initialization; no database writes or view operations happen here.
-                val theme = themeSwitcher.currentTheme ?: return@launch
-                val (state, orderedVisibleHabits) = kotlinx.coroutines.withContext(Dispatchers.Default) {
-                    val detailState = ShowHabitPresenter.buildState(
-                        habit = requestedHabit,
+                val state = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                    // Rebuild derived values only on the detached snapshot. This is
+                    // deliberately isolated from the live database-backed Habit.
+                    snapshotHabit.recompute()
+                    ShowHabitPresenter.buildState(
+                        habit = snapshotHabit,
                         preferences = preferences,
                         theme = theme
                     )
-                    // Keep navigation ordering identical to the main habit table.
-                    val matcher = if (preferences.areQuestionMarksEnabled) {
-                        HabitMatcher(
-                            isArchivedAllowed = preferences.showArchived,
-                            isEnteredAllowed = preferences.showCompleted
-                        )
-                    } else {
-                        HabitMatcher(
-                            isArchivedAllowed = preferences.showArchived,
-                            isCompletedAllowed = preferences.showCompleted
-                        )
-                    }
-                    val tableState = ListHabitsPresenter.buildState(
-                        allHabits = habitList,
-                        filter = matcher,
-                        primaryOrder = preferences.defaultPrimaryOrder,
-                        secondaryOrder = preferences.defaultSecondaryOrder,
-                        checkmarkCount = 1,
-                        theme = theme
-                    )
-                    detailState to tableState.items.mapNotNull { habitList.getById(it.id) }
                 }
                 if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
                 view.setState(state)
