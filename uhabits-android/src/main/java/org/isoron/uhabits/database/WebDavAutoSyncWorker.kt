@@ -1,6 +1,7 @@
 package org.isoron.uhabits.database
 
 import android.content.Context
+import androidx.preference.PreferenceManager
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -10,20 +11,16 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import androidx.preference.PreferenceManager
 import org.isoron.uhabits.core.sync.SyncConflictMode
-import org.isoron.uhabits.core.sync.SyncConflictPolicy
-import org.isoron.uhabits.core.sync.TwoWaySyncResolution
 import org.isoron.uhabits.utils.WebDavCredentialsStore
 import java.util.concurrent.TimeUnit
-import java.util.UUID
 
 /**
- * Conservative automatic WebDAV synchronization.
+ * Multi-device, append-only incremental synchronization.
  *
- * The first automatic-sync milestone synchronizes habits and check-in rows.
- * It only applies conflict-free merges. Conflicting edits and legacy UUID
- * matches are deliberately left untouched for the existing manual resolver.
+ * Every device publishes only its own immutable operation batches. Other
+ * devices maintain independent receive cursors and publish causal receipt
+ * vectors. No device uploads or overwrites a shared database snapshot.
  */
 class WebDavAutoSyncWorker(
     appContext: Context,
@@ -33,18 +30,13 @@ class WebDavAutoSyncWorker(
     override fun doWork(): Result {
         val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return Result.success()
-        if (!prefs.getBoolean(KEY_INCREMENTAL_SYNC_READY, false)) {
-            saveStatus(
-                "增量操作同步引擎尚未接入，本版本暂不执行自动同步，避免误用整库快照方式影响多设备数据。手动 WebDAV 备份与恢复不受影响。",
-                null
-            )
-            return Result.success()
-        }
 
         return try {
             val credentials = WebDavCredentialsStore(applicationContext).load()
-            require(credentials.server.startsWith("https://") &&
-                credentials.username.isNotBlank() && credentials.password.isNotBlank()
+            require(
+                credentials.server.startsWith("https://") &&
+                    credentials.username.isNotBlank() &&
+                    credentials.password.isNotBlank()
             ) { "请先配置 WebDAV 服务器账号和密码" }
 
             val config = WebDavSync.Config(
@@ -53,107 +45,89 @@ class WebDavAutoSyncWorker(
                 credentials.password
             )
             val transport = WebDavSync(applicationContext)
-            val remoteFiles = transport.listBackupFiles(config)
-                .filter { it.name.startsWith("AUTO_SYNC_") && it.name.endsWith(".db") }
-            // Automatic snapshots use one stable, replaceable file per device.
-            // Manual timestamped WEB_* backups are deliberately excluded.
-            val latestPerDevice = remoteFiles
-                .groupBy { it.name.removePrefix("AUTO_SYNC_").removeSuffix(".db") }
-                .values
-                .mapNotNull { it.firstOrNull() }
+            transport.test(config)
 
-            if (latestPerDevice.isEmpty()) {
-                DatabaseSyncSafetyBackup(applicationContext).create()
-                transport.uploadAutoSnapshot(config, syncDeviceTag(prefs))
-                saveStatus("云端初始化完成", null)
-                return Result.success()
+            val journal = IncrementalSyncJournal()
+            val localDeviceId = journal.deviceId()
+            val remoteBatches = transport.listSyncBatchFiles(config)
+
+            // Publish this device's append-only stream. The remote high-water
+            // mark makes retries safe if a PUT succeeded but its response was lost.
+            var uploadedThrough = remoteBatches
+                .filter { it.deviceId == localDeviceId }
+                .maxOfOrNull { it.lastOperationId } ?: 0L
+            while (true) {
+                val next = journal.readOperations(uploadedThrough, BATCH_SIZE)
+                if (next.isEmpty()) break
+                transport.uploadSyncBatch(config, next)
+                uploadedThrough = next.last().operationId
             }
 
-            var habitsInserted = 0
-            var entriesInserted = 0
-            var changed = false
-            for (remote in latestPerDevice) {
-                val session = TwoWaySyncPreview(transport).createSession(config, remote)
-                val plan = session.plan
-                val conflictMode = SyncConflictMode.fromStoredValue(
-                    prefs.getString(KEY_CONFLICT_MODE, SyncConflictMode.SMART_AUTO.storedValue)
-                )
-                val policyDecision = SyncConflictPolicy.evaluate(plan, conflictMode)
-                if (policyDecision.additionsRequiringConfirmation > 0) {
-                    val reason = when (conflictMode) {
-                        SyncConflictMode.MANUAL_CONFIRM -> "当前为全部手动确认模式"
-                        SyncConflictMode.CONSERVATIVE -> "保守模式发现新增习惯或关联记录"
-                        SyncConflictMode.SMART_AUTO -> "存在无法安全自动合并的数据"
-                    }
-                    saveStatus(
-                        "$reason：${policyDecision.additionsRequiringConfirmation} 项待确认，自动合并已暂停",
-                        null
-                    )
-                    return Result.success()
-                }
-                if (plan.possibleLegacyMatches.isNotEmpty()) {
-                    saveStatus(
-                        "需要人工确认旧习惯配对（${plan.possibleLegacyMatches.size} 项），自动同步已暂停",
-                        null
-                    )
-                    return Result.success()
-                }
-                if (plan.hasConflicts) {
-                    saveStatus(
-                        "发现数据冲突（打卡 ${plan.conflictingEntries.size} 条，习惯设置 ${plan.conflictingHabitSettings.size} 项），已保护原始云端快照并暂停自动合并",
-                        null
-                    )
-                    return Result.success()
-                }
-                if (plan.totalLocalAdditions == 0 && plan.totalRemoteAdditions == 0) continue
+            val peers = (remoteBatches.map { it.deviceId } +
+                transport.listSyncAckDeviceIds(config))
+                .filter { it != localDeviceId }
+                .distinct()
+                .sorted()
 
-                DatabaseSyncSafetyBackup(applicationContext).create()
-                val resolution = TwoWaySyncResolution.validate(
-                    plan = plan,
-                    entryChoices = emptyList(),
-                    settingsChoices = emptyList(),
-                    legacyPairs = emptyList()
+            val conflictMode = SyncConflictMode.fromStoredValue(
+                prefs.getString(KEY_CONFLICT_MODE, SyncConflictMode.SMART_AUTO.storedValue)
+            )
+            var receivedCount = 0
+
+            for (peerId in peers) {
+                // A peer's receipt vector tells us which local edits it had
+                // already observed. Later local edits may be concurrent.
+                val peerAck = transport.downloadSyncAck(config, peerId)
+                journal.updatePeerAcknowledgement(
+                    peerId,
+                    peerAck?.received?.get(localDeviceId) ?: 0L
                 )
-                val merged = DatabaseSyncMergeWriter().apply(
-                    remote = session.remote,
-                    expectedPlan = plan,
-                    resolution = resolution
-                )
-                habitsInserted += merged.habitsInserted
-                entriesInserted += merged.entriesInserted
-                changed = true
+
+                var cursor = journal.peerCursor(peerId)
+                val batches = remoteBatches
+                    .filter { it.deviceId == peerId && it.lastOperationId > cursor }
+                    .sortedBy { it.firstOperationId }
+
+                for (file in batches) {
+                    val operations = transport.downloadSyncBatch(config, file)
+                        .filter { it.operationId > cursor }
+                    if (operations.isEmpty()) continue
+                    receivedCount += operations.size
+                    journal.applyRemoteBatch(peerId, operations, conflictMode)
+                    cursor = journal.peerCursor(peerId)
+                }
             }
 
-            if (changed) {
-                transport.uploadAutoSnapshot(config, syncDeviceTag(prefs))
-                saveStatus(
-                    "同步完成：新增习惯 ${habitsInserted} 项，新增打卡 ${entriesInserted} 条",
-                    null
-                )
-            } else {
-                saveStatus("已同步，数据一致", null)
+            val conflictCount = journal.pendingConflicts().size
+
+            // Publish receipts only after all downloaded batches were committed.
+            val receipts = peers.associateWith { journal.peerCursor(it) }
+            transport.uploadSyncAck(
+                config = config,
+                deviceId = localDeviceId,
+                received = receipts,
+                latestOperationId = journal.latestOperationId()
+            )
+
+            val status = when {
+                conflictCount > 0 ->
+                    "增量同步完成：接收操作 $receivedCount 条，另有 $conflictCount 项冲突等待处理"
+                receivedCount > 0 ->
+                    "增量同步完成：接收操作 $receivedCount 条"
+                else -> "增量同步完成：本机操作已上传，当前没有新的远端变化"
             }
+            saveStatus(status)
             Result.success()
         } catch (error: IllegalArgumentException) {
-            saveStatus(error.message ?: "自动同步配置或数据不符合要求", null)
+            saveStatus(error.message ?: "自动同步配置或数据不符合要求")
             Result.failure()
         } catch (error: Exception) {
-            saveStatus(error.message ?: "自动同步失败，将稍后重试", null)
+            saveStatus(error.message ?: "自动同步失败，将在网络恢复后重试")
             Result.retry()
         }
     }
 
-    private fun syncDeviceTag(prefs: android.content.SharedPreferences): String {
-        val existing = prefs.getString(KEY_DEVICE_TAG, null)
-        if (!existing.isNullOrBlank()) return existing
-        val created = "SYNC_" + UUID.randomUUID().toString().replace("-", "")
-        check(prefs.edit().putString(KEY_DEVICE_TAG, created).commit()) {
-            "无法保存本设备的云同步标识"
-        }
-        return created
-    }
-
-    private fun saveStatus(message: String, ignored: String?) {
+    private fun saveStatus(message: String) {
         PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
             .putString(KEY_STATUS, message)
             .putLong(KEY_STATUS_TIME, System.currentTimeMillis())
@@ -165,10 +139,9 @@ class WebDavAutoSyncWorker(
         const val KEY_STATUS = "webdav_auto_sync_status"
         const val KEY_STATUS_TIME = "webdav_auto_sync_status_time"
         const val KEY_CONFLICT_MODE = "webdav_sync_conflict_mode"
-        private const val KEY_INCREMENTAL_SYNC_READY = "webdav_incremental_sync_ready"
-        private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
+        private const val BATCH_SIZE = 200
 
         private val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
