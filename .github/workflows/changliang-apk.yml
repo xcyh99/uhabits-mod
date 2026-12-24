@@ -1,0 +1,92 @@
+name: ChangLiang standalone APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 119.11-changliang-extract
+
+concurrency:
+  group: changliang-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run ChangLiang unit tests
+        run: ./gradlew :changliang-app:testDebugUnitTest --no-daemon
+
+      - name: Prepare stable release signing key
+        env:
+          SHIZI_KEYSTORE_BASE64: ${{ secrets.SHIZI_KEYSTORE_BASE64 }}
+          LOOP_STORE_PASSWORD: ${{ secrets.LOOP_STORE_PASSWORD }}
+          LOOP_KEY_ALIAS: ${{ secrets.LOOP_KEY_ALIAS }}
+          LOOP_KEY_PASSWORD: ${{ secrets.LOOP_KEY_PASSWORD }}
+        run: |
+          test -n "$SHIZI_KEYSTORE_BASE64" || (echo "Missing Actions secret: SHIZI_KEYSTORE_BASE64" && exit 1)
+          test -n "$LOOP_STORE_PASSWORD" || (echo "Missing Actions secret: LOOP_STORE_PASSWORD" && exit 1)
+          test -n "$LOOP_KEY_ALIAS" || (echo "Missing Actions secret: LOOP_KEY_ALIAS" && exit 1)
+          test -n "$LOOP_KEY_PASSWORD" || (echo "Missing Actions secret: LOOP_KEY_PASSWORD" && exit 1)
+          echo "$SHIZI_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/shizi-release.jks"
+          echo "LOOP_KEY_STORE=$RUNNER_TEMP/shizi-release.jks" >> "$GITHUB_ENV"
+          echo "LOOP_KEY_ALIAS=$LOOP_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "LOOP_KEY_PASSWORD=$LOOP_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "LOOP_STORE_PASSWORD=$LOOP_STORE_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed ChangLiang release APK
+        run: ./gradlew :changliang-app:assembleRelease --no-daemon
+
+      - name: Verify and name APK
+        run: |
+          APK_PATH="$(find changliang-app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          test -n "$APK_PATH"
+          cp "$APK_PATH" changliang-app/build/outputs/apk/release/ChangLiang_1.0.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose changliang-app/build/outputs/apk/release/ChangLiang_1.0.apk
+
+      - name: Package standalone module and full delivery ZIP
+        run: |
+          mkdir -p dist/package
+          zip -r dist/ChangLiang_1.0_Source.zip changliang-app
+          cp changliang-app/build/outputs/apk/release/ChangLiang_1.0.apk dist/package/
+          cp dist/ChangLiang_1.0_Source.zip dist/package/
+          cp changliang-app/README.md dist/package/README.txt
+          zip -r dist/ChangLiang_1.0_FullPackage.zip dist/package
+
+      - name: Upload full delivery package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChangLiang_1.0_FullPackage
+          path: dist/ChangLiang_1.0_FullPackage.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChangLiang_1.0_APK
+          path: changliang-app/build/outputs/apk/release/ChangLiang_1.0.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChangLiang_1.0_Source
+          path: dist/ChangLiang_1.0_Source.zip
+          if-no-files-found: error
+          retention-days: 30

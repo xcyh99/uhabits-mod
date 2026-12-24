@@ -11,7 +11,7 @@ pluginManagement {
     }
 }
 
-include(":uhabits-android", ":uhabits-core")
+include(":uhabits-android", ":uhabits-core", ":changliang-app")
 dependencyResolutionManagement {
     @Suppress("UnstableApiUsage")
     repositories {
@@ -29,4 +29,3 @@ dependencyResolutionManagement {
     }
 }
 
-include(":uhabits-android", ":uhabits-core")

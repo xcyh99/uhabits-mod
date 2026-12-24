@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">长亮</string>
+    <string name="widget_description">一键开启或关闭屏幕长亮</string>
+</resources>
