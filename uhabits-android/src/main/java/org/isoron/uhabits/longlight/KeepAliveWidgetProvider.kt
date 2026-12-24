@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.TypedValue
 import android.widget.RemoteViews
+import org.isoron.uhabits.R
 
 class KeepAliveWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
