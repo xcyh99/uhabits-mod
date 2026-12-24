@@ -54,17 +54,20 @@ class AlwaysOnWidgetProvider : AppWidgetProvider() {
 
             manager.getAppWidgetIds(component).forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_always_on)
-                views.setTextViewText(R.id.always_on_bulb, "长亮")
-                views.setTextColor(R.id.always_on_bulb, activeColor)
+                views.setImageViewResource(
+                    R.id.always_on_bulb,
+                    if (active) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off
+                )
                 views.setTextViewText(R.id.always_on_label, if (active) "长亮中" else "屏幕长亮")
-                views.setTextColor(R.id.always_on_label, if (active) activeColor else 0xFFFFFFFF.toInt())
+                val stateColor = if (active) activeColor else 0xFF9E9E9E.toInt()
+                views.setTextColor(R.id.always_on_label, stateColor)
                 views.setTextViewText(
                     R.id.always_on_duration,
                     if (!active) "点击开启" else if (minutes <= 0) "一直亮" else "${minutes}分钟"
                 )
                 views.setTextColor(
                     R.id.always_on_duration,
-                    if (active) activeColor else 0xFFBDBDBD.toInt()
+                    stateColor
                 )
 
                 // Give every widget instance a distinct PendingIntent identity.
