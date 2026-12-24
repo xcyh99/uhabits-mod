@@ -12,7 +12,7 @@ import java.util.UUID
  *
  * The immutable database snapshot is uploaded first. The small manifest is
  * updated last, so a failed upload never replaces the previously published
- * version. Every slave restore is staged for the next cold application start.
+ * version. Slaves replace only habits and check-ins in a database transaction.
  */
 class MasterSlaveSyncManager(private val context: Context) {
 
@@ -88,8 +88,17 @@ class MasterSlaveSyncManager(private val context: Context) {
         try {
             webDav.uploadSnapshotFile(config, snapshot, name)
             val next = Manifest(deviceId(), generation, 1L, name, System.currentTimeMillis())
-            webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
-            verifyPublishedManifest(config, next)
+            try {
+                webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
+                verifyPublishedManifest(config, next)
+            } catch (error: Exception) {
+                if (current != null) {
+                    runCatching { webDav.uploadTextFile(config, MANIFEST_FILE, current.toJson()) }
+                } else {
+                    runCatching { webDav.deleteRemoteFile(config, MANIFEST_FILE) }
+                }
+                throw error
+            }
             cacheRole(next)
             markApplied(next)
             return next
@@ -114,8 +123,13 @@ class MasterSlaveSyncManager(private val context: Context) {
                 snapshotName = name,
                 updatedAt = System.currentTimeMillis()
             )
-            webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
-            verifyPublishedManifest(config, next)
+            try {
+                webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
+                verifyPublishedManifest(config, next)
+            } catch (error: Exception) {
+                runCatching { webDav.uploadTextFile(config, MANIFEST_FILE, current.toJson()) }
+                throw error
+            }
             cacheRole(next)
             markApplied(next)
             return next
