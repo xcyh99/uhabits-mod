@@ -1,9 +1,7 @@
 package org.isoron.uhabits.database
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
-import org.isoron.uhabits.core.DATABASE_VERSION
 import org.isoron.uhabits.utils.BackupFileName
 import java.io.File
 import java.io.IOException
@@ -85,7 +83,7 @@ class MasterSlaveSyncManager(private val context: Context) {
             "本设备已经是主机，请使用“发布数据”更新主机版本"
         }
         val generation = (current?.generation ?: 0L) + 1L
-        val snapshot = DatabaseSyncSafetyBackup(context).create()
+        val snapshot = createTransferSnapshot()
         val name = snapshotName(generation, 1L)
         try {
             webDav.uploadSnapshotFile(config, snapshot, name)
@@ -96,7 +94,7 @@ class MasterSlaveSyncManager(private val context: Context) {
             markApplied(next)
             return next
         } finally {
-            // Keep the private safety snapshot as a recoverable local backup.
+            snapshot.delete()
         }
     }
 
@@ -106,20 +104,24 @@ class MasterSlaveSyncManager(private val context: Context) {
         require(current.masterDeviceId == deviceId()) {
             "本设备已不是主机，服务器上的新主机拥有数据发布权"
         }
-        val snapshot = DatabaseSyncSafetyBackup(context).create()
+        val snapshot = createTransferSnapshot()
         val nextRevision = current.revision + 1L
         val name = snapshotName(current.generation, nextRevision)
-        webDav.uploadSnapshotFile(config, snapshot, name)
-        val next = current.copy(
-            revision = nextRevision,
-            snapshotName = name,
-            updatedAt = System.currentTimeMillis()
-        )
-        webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
-        verifyPublishedManifest(config, next)
-        cacheRole(next)
-        markApplied(next)
-        return next
+        try {
+            webDav.uploadSnapshotFile(config, snapshot, name)
+            val next = current.copy(
+                revision = nextRevision,
+                snapshotName = name,
+                updatedAt = System.currentTimeMillis()
+            )
+            webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
+            verifyPublishedManifest(config, next)
+            cacheRole(next)
+            markApplied(next)
+            return next
+        } finally {
+            snapshot.delete()
+        }
     }
 
     fun syncFromMaster(config: WebDavSync.Config): Manifest {
@@ -132,11 +134,11 @@ class MasterSlaveSyncManager(private val context: Context) {
         val downloaded = webDav.downloadToTemporaryFile(config, remote)
         try {
             validateSnapshot(downloaded)
-            // Keep an independent local copy before scheduling the replacement.
+            // Preserve the entire local database, but replace only habits and check-ins.
             DatabaseSyncSafetyBackup(context).create()
-            FullBackupManager(context).prepareDatabaseRestore(downloaded)
+            MasterSlaveDatabaseWriter().apply(downloaded)
             cacheRole(manifest)
-            markPendingRestore(manifest)
+            markApplied(manifest)
             return manifest
         } finally {
             downloaded.delete()
@@ -170,11 +172,11 @@ class MasterSlaveSyncManager(private val context: Context) {
             )
             webDav.uploadTextFile(config, MANIFEST_FILE, restored.toJson())
             try {
-                DatabaseSyncSafetyBackup(context).create()
-                FullBackupManager(context).prepareDatabaseRestore(downloaded)
                 verifyPublishedManifest(config, restored)
+                DatabaseSyncSafetyBackup(context).create()
+                MasterSlaveDatabaseWriter().apply(downloaded)
                 cacheRole(restored)
-                markPendingRestore(restored)
+                markApplied(restored)
                 return restored
             } catch (error: Exception) {
                 // Roll the cloud pointer back if local restore staging fails.
@@ -209,30 +211,10 @@ class MasterSlaveSyncManager(private val context: Context) {
             (manifest.generation == appliedGeneration && manifest.revision > appliedRevision)
     }
 
-    /** Called by HabitsApplication only after the staged database was applied successfully. */
-    fun markPendingRestoreApplied() {
-        val generation = prefs.getLong(KEY_PENDING_GENERATION, -1L)
-        val revision = prefs.getLong(KEY_PENDING_REVISION, -1L)
-        if (generation < 0L || revision < 0L) return
-        prefs.edit()
-            .putLong(KEY_APPLIED_GENERATION, generation)
-            .putLong(KEY_APPLIED_REVISION, revision)
-            .remove(KEY_PENDING_GENERATION)
-            .remove(KEY_PENDING_REVISION)
-            .apply()
-    }
-
     private fun markApplied(manifest: Manifest) {
         prefs.edit()
             .putLong(KEY_APPLIED_GENERATION, manifest.generation)
             .putLong(KEY_APPLIED_REVISION, manifest.revision)
-            .apply()
-    }
-
-    private fun markPendingRestore(manifest: Manifest) {
-        prefs.edit()
-            .putLong(KEY_PENDING_GENERATION, manifest.generation)
-            .putLong(KEY_PENDING_REVISION, manifest.revision)
             .apply()
     }
 
@@ -248,22 +230,16 @@ class MasterSlaveSyncManager(private val context: Context) {
         "${SNAPSHOT_PREFIX}${deviceId()}_G${generation}_R${revision}_${BackupFileName.timestamp()}.db"
 
     private fun validateSnapshot(file: File) {
-        if (!file.isFile || file.length() <= 0L) throw IOException("下载的主机数据库为空")
-        SQLiteDatabase.openDatabase(
-            file.absolutePath,
-            null,
-            SQLiteDatabase.OPEN_READONLY
-        ).use { db ->
-            if (db.version > DATABASE_VERSION) {
-                throw IOException("主机数据库版本高于当前 APP，不能安全同步")
-            }
-            val integrity = db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else ""
-            }
-            if (!integrity.equals("ok", ignoreCase = true)) {
-                throw IOException("主机数据库完整性检查失败：$integrity")
-            }
+        try {
+            DatabaseSyncSnapshotReader().readRemote(file)
+        } catch (error: Exception) {
+            throw IOException(error.message ?: "主机数据快照校验失败", error)
         }
+    }
+
+    private fun createTransferSnapshot(): File {
+        val safetyCopy = DatabaseSyncSafetyBackup(context).create()
+        return MasterSlaveDatabaseSnapshot(context).createFrom(safetyCopy)
     }
 
     companion object {
@@ -274,8 +250,6 @@ class MasterSlaveSyncManager(private val context: Context) {
         private const val KEY_REVISION = "revision"
         private const val KEY_APPLIED_GENERATION = "applied_generation"
         private const val KEY_APPLIED_REVISION = "applied_revision"
-        private const val KEY_PENDING_GENERATION = "pending_generation"
-        private const val KEY_PENDING_REVISION = "pending_revision"
         private const val MANIFEST_FILE = "SHIZI_MASTER_SLAVE_MANIFEST.json"
         private const val SNAPSHOT_PREFIX = "SHIZI_MS_"
         private const val FORMAT_VERSION = 1
