@@ -53,12 +53,19 @@ class WebDavAutoSyncWorker(
 
             // Publish this device's append-only stream. The remote high-water
             // mark makes retries safe if a PUT succeeded but its response was lost.
-            var uploadedThrough = remoteBatches
-                .filter { it.deviceId == localDeviceId }
-                .maxOfOrNull { it.lastOperationId } ?: 0L
+            val ownFiles = remoteBatches.filter { it.deviceId == localDeviceId }
+            var uploadedThrough = ownFiles.maxOfOrNull { it.lastOperationId } ?: 0L
+            ensureBatchCoverage(ownFiles, 0L, uploadedThrough)
+            val localHighWater = journal.latestOperationId()
+            require(uploadedThrough <= localHighWater) {
+                "云端本设备操作序号超出本机记录，请检查设备标识是否重复"
+            }
             while (true) {
                 val next = journal.readOperations(uploadedThrough, BATCH_SIZE)
                 if (next.isEmpty()) break
+                require(next.first().operationId == uploadedThrough + 1L) {
+                    "本机操作日志存在序号缺口，已暂停上传以保护数据"
+                }
                 transport.uploadSyncBatch(config, next)
                 uploadedThrough = next.last().operationId
             }
@@ -78,15 +85,20 @@ class WebDavAutoSyncWorker(
                 // A peer's receipt vector tells us which local edits it had
                 // already observed. Later local edits may be concurrent.
                 val peerAck = transport.downloadSyncAck(config, peerId)
-                journal.updatePeerAcknowledgement(
-                    peerId,
-                    peerAck?.received?.get(localDeviceId) ?: 0L
-                )
+                val acknowledgedLocal = peerAck?.received?.get(localDeviceId) ?: 0L
+                require(acknowledgedLocal <= journal.latestOperationId()) {
+                    "设备 $peerId 确认了本机不存在的操作序号，已暂停同步"
+                }
+                journal.updatePeerAcknowledgement(peerId, acknowledgedLocal)
 
                 var cursor = journal.peerCursor(peerId)
-                val batches = remoteBatches
-                    .filter { it.deviceId == peerId && it.lastOperationId > cursor }
+                val allPeerBatches = remoteBatches
+                    .filter { it.deviceId == peerId }
                     .sortedBy { it.firstOperationId }
+                val peerHighWater = peerAck?.latestOperationId
+                    ?: (allPeerBatches.maxOfOrNull { it.lastOperationId } ?: cursor)
+                ensureBatchCoverage(allPeerBatches, cursor, peerHighWater)
+                val batches = allPeerBatches.filter { it.lastOperationId > cursor }
 
                 for (file in batches) {
                     val operations = transport.downloadSyncBatch(config, file)
@@ -95,6 +107,9 @@ class WebDavAutoSyncWorker(
                     receivedCount += operations.size
                     journal.applyRemoteBatch(peerId, operations, conflictMode)
                     cursor = journal.peerCursor(peerId)
+                }
+                require(cursor >= peerHighWater) {
+                    "设备 $peerId 的操作日志不完整，等待云端补齐后重试"
                 }
             }
 
@@ -124,6 +139,26 @@ class WebDavAutoSyncWorker(
         } catch (error: Exception) {
             saveStatus(error.message ?: "自动同步失败，将在网络恢复后重试")
             Result.retry()
+        }
+    }
+
+    private fun ensureBatchCoverage(
+        batches: List<WebDavSync.SyncBatchFile>,
+        afterOperationId: Long,
+        throughOperationId: Long
+    ) {
+        if (throughOperationId <= afterOperationId) return
+        var expected = afterOperationId + 1L
+        for (batch in batches.sortedBy { it.firstOperationId }) {
+            if (batch.lastOperationId < expected) continue
+            require(batch.firstOperationId <= expected) {
+                "云端操作批次缺失：预期序号 $expected，实际从 ${batch.firstOperationId} 开始"
+            }
+            expected = maxOf(expected, batch.lastOperationId + 1L)
+            if (expected > throughOperationId) return
+        }
+        require(expected > throughOperationId) {
+            "云端操作日志不完整：缺少序号 $expected"
         }
     }
 
