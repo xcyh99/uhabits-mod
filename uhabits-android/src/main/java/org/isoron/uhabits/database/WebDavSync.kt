@@ -163,6 +163,30 @@ class WebDavSync(private val context: Context) {
         }
     }
 
+    /**
+     * Uploads an already validated full database snapshot to a stable automatic
+     * sync filename. This is used for pairwise merged snapshots and their
+     * common-base snapshots; manual backups keep their timestamped behavior.
+     */
+    fun uploadAutoSnapshotFile(config: Config, remoteName: String, snapshotFile: File) {
+        require(remoteName.matches(Regex("AUTO_(SYNC_[A-Za-z0-9_-]{16,64}|BASE_[A-Za-z0-9_-]{16,160})\\.db"))) {
+            "自动同步快照文件名无效"
+        }
+        require(snapshotFile.isFile && snapshotFile.length() > 0L) {
+            "自动同步快照文件不存在或为空"
+        }
+        withClient { client ->
+            val body = snapshotFile.asRequestBody("application/octet-stream".toMediaType())
+            request(
+                client, config, "PUT", URL(serverUrl(config), remoteName), body = body
+            ).use { response ->
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("自动同步快照上传失败，HTTP 状态码：${response.code}")
+                }
+            }
+        }
+    }
+
     fun listBackupFiles(config: Config): List<RemoteFile> {
         var result: List<RemoteFile> = emptyList()
         withClient { client ->
