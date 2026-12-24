@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var minutesInput: EditText
     private var pendingMode: String? = null
     private var pendingDuration: Long = 0L
+    private var pendingStop: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,13 +31,20 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        renderState()
-        val mode = pendingMode
-        if (mode != null && Settings.System.canWrite(this)) {
-            pendingMode = null
-            KeepAliveController.start(this, mode, pendingDuration)
-            renderState()
+        if (Settings.System.canWrite(this)) {
+            KeepAliveController.refreshOrExpire(this)
+            if (pendingStop) {
+                pendingStop = false
+                KeepAliveController.stop(this)
+            } else {
+                val mode = pendingMode
+                if (mode != null) {
+                    pendingMode = null
+                    KeepAliveController.start(this, mode, pendingDuration)
+                }
+            }
         }
+        renderState()
     }
 
     private fun buildScreen() {
@@ -100,6 +108,7 @@ class MainActivity : Activity() {
         }
         addAction(root, "关闭长亮", Color.LTGRAY) {
             if (!Settings.System.canWrite(this)) {
+                pendingStop = true
                 requestWriteSettings(null, 0L)
             } else {
                 KeepAliveController.stop(this)
