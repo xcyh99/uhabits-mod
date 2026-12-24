@@ -7,7 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import org.isoron.habits.R
+import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.settings.AlwaysOnService
 import org.isoron.uhabits.activities.settings.AlwaysOnSettingsActivity
 
