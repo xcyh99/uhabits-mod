@@ -184,7 +184,7 @@ class AlwaysOnActivity : Activity() {
         runCatching {
             startService(Intent(this, AlwaysOnService::class.java).setAction(AlwaysOnService.ACTION_STOP))
         }
-        prefs.edit().putInt(AlwaysOnService.KEY_DURATION, prefs.getInt(AlwaysOnService.KEY_DURATION, 0).coerceAtLeast(0)).apply()
+        prefs.edit().putInt(AlwaysOnService.KEY_DURATION, prefs.getInt(AlwaysOnService.KEY_DURATION, 0)).apply()
         AlwaysOnWidgetProvider.updateAll(this)
     }
 
@@ -237,8 +237,8 @@ class AlwaysOnActivity : Activity() {
             val write = Settings.System.canWrite(this)
             val pm = getSystemService(PowerManager::class.java)
             val battery = Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(packageName)
-            status.text = "修改系统设置：" + if (write) "已授权" else "未授权（长亮必需）" +
-                "\n电池优化豁免：" + if (battery) "已允许" else "未允许（建议开启）"
+            status.text = "修改系统设置：" + (if (write) "已授权" else "未授权（长亮必需）") +
+                "\n电池优化豁免：" + (if (battery) "已允许" else "未允许（建议开启）")
         }
     }
 
