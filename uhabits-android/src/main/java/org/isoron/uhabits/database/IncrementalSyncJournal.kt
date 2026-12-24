@@ -210,7 +210,8 @@ class IncrementalSyncJournal(
                 val legacyMatch = if (
                     operation.entityType == "habit" &&
                     operation.action == "UPSERT" &&
-                    findHabitId(payload.optString("uuid")) == null
+                    findHabitId(payload.optString("uuid")) == null &&
+                    findHabitAlias(peerDeviceId, payload.optString("uuid")) == null
                 ) findPotentialLegacyHabit(payload) else null
                 val missingHabit = operation.entityType == "entry" &&
                     !hasLocalHabitFor(operation)
@@ -287,16 +288,40 @@ class IncrementalSyncJournal(
         checkpoint: Long,
         localDeviceId: String
     ): Triple<String, String, String>? {
+        val localEntityKey = localEntityKeyForRemote(remote)
         return db.rawQuery(
             """SELECT operation_uuid, action, payload_json FROM sync_operations
                WHERE device_id = ? AND entity_type = ? AND entity_key = ?
                  AND operation_id > ?
                ORDER BY operation_id DESC LIMIT 1""",
-            arrayOf(localDeviceId, remote.entityType, remote.entityKey, checkpoint.toString())
+            arrayOf(localDeviceId, remote.entityType, localEntityKey, checkpoint.toString())
         ).use { cursor ->
             if (cursor.moveToFirst()) {
                 Triple(cursor.getString(0), cursor.getString(1), cursor.getString(2))
             } else null
+        }
+    }
+
+    private fun localEntityKeyForRemote(operation: Operation): String {
+        val payload = JSONObject(operation.payloadJson)
+        val remoteHabitUuid = when (operation.entityType) {
+            "habit" -> payload.optString("uuid")
+            "entry" -> payload.optString("habit_uuid")
+            else -> return operation.entityKey
+        }
+        if (remoteHabitUuid.isBlank()) return operation.entityKey
+        val localId = findHabitId(remoteHabitUuid)
+            ?: findHabitAlias(operation.deviceId, remoteHabitUuid)
+            ?: return operation.entityKey
+        val localUuid = db.rawQuery(
+            "SELECT uuid FROM Habits WHERE id = ? LIMIT 1",
+            arrayOf(localId.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            ?: return operation.entityKey
+        return if (operation.entityType == "habit") {
+            localUuid
+        } else {
+            "$localUuid:${payload.getLong("timestamp")}"
         }
     }
 
@@ -503,6 +528,7 @@ class IncrementalSyncJournal(
             val localId = findHabitId(uuid) ?: findHabitAlias(operation.deviceId, uuid) ?: return
             db.delete("Repetitions", "habit = ?", arrayOf(localId.toString()))
             db.delete("Habits", "id = ?", arrayOf(localId.toString()))
+            db.delete("sync_habit_aliases", "local_habit_id = ?", arrayOf(localId.toString()))
             return
         }
         require(operation.action == "UPSERT")
