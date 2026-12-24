@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_master_slave_text"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:padding="0dp"
+    android:text="副"
+    android:textColor="?android:attr/textColorPrimary"
+    android:textSize="40sp"
+    android:autoSizeTextType="uniform"
+    android:autoSizeMinTextSize="10sp"
+    android:autoSizeMaxTextSize="60sp"
+    android:clickable="true"
+    android:focusable="true" />
