@@ -22,6 +22,7 @@ import org.isoron.uhabits.database.MasterSlaveSyncManager
 import org.isoron.uhabits.database.WebDavSync
 import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.WebDavCredentialsStore
+import org.isoron.uhabits.widgets.MasterSlaveWidgetProvider
 
 class MasterSlaveSyncActivity : AppCompatActivity() {
 
