@@ -130,4 +130,61 @@ class ThreeWaySyncPlannerTest {
         }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)
     }
+    @Test
+    fun mergesDifferentHabitFieldsWithoutCreatingAConflict() {
+        fun habitWith(name: String, description: String, color: Int) =
+            SyncHabitIdentity(
+                uuid = "walk",
+                matchKey = name.lowercase(),
+                displayName = name,
+                settingsFingerprint = "",
+                settings = mapOf(
+                    "name" to name,
+                    "description" to description,
+                    "color" to color.toString()
+                )
+            )
+        val base = snapshot(listOf(habitWith("Walk", "", 1)))
+        val local = snapshot(listOf(habitWith("Walk", "Morning walk", 1)))
+        val remote = snapshot(listOf(habitWith("Walk", "", 2)))
+
+        val plan = ThreeWaySyncPlanner.build(base, local, remote)
+
+        assertTrue(plan.canApplyWithoutChoices)
+        val merged = plan.automaticallyMerged.habits.single()
+        assertEquals("Morning walk", merged.settings["description"])
+        assertEquals("2", merged.settings["color"])
+    }
+
+    @Test
+    fun sameHabitFieldConflictRequiresChoiceButKeepsOtherMergedFields() {
+        fun habitWith(description: String, color: Int) =
+            SyncHabitIdentity(
+                uuid = "walk",
+                matchKey = "walk",
+                displayName = "Walk",
+                settingsFingerprint = "",
+                settings = mapOf(
+                    "name" to "Walk",
+                    "description" to description,
+                    "color" to color.toString()
+                )
+            )
+        val base = snapshot(listOf(habitWith("", 1)))
+        val local = snapshot(listOf(habitWith("Local description", 1)))
+        val remote = snapshot(listOf(habitWith("Remote description", 2)))
+
+        val plan = ThreeWaySyncPlanner.build(base, local, remote)
+
+        assertEquals(1, plan.conflicts.size)
+        assertEquals("habit_field", plan.conflicts.single().entity)
+        val resolved = ThreeWaySyncPlanner.resolve(
+            plan, local, remote,
+            listOf(ThreeWaySyncChoice(plan.conflicts.single().id, SyncConflictSide.REMOTE))
+        )
+        val merged = resolved.habits.single()
+        assertEquals("Remote description", merged.settings["description"])
+        assertEquals("2", merged.settings["color"])
+    }
+
 }
