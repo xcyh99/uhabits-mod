@@ -211,6 +211,120 @@ class WebDavSync(private val context: Context) {
         }
     }
 
+    data class SyncAck(
+        val deviceId: String,
+        val received: Map<String, Long>,
+        val latestOperationId: Long,
+        val updatedAt: Long
+    )
+
+    /** Publishes this device's causal receipt vector as one atomic WebDAV object. */
+    fun uploadSyncAck(
+        config: Config,
+        deviceId: String,
+        received: Map<String, Long>,
+        latestOperationId: Long
+    ) {
+        require(deviceId.matches(Regex("[a-f0-9]{32}")))
+        val receipts = JSONObject()
+        received.forEach { (peer, operationId) ->
+            require(peer.matches(Regex("[a-f0-9]{32}")) && operationId >= 0L)
+            receipts.put(peer, operationId)
+        }
+        val json = JSONObject().apply {
+            put("format_version", 1)
+            put("device_id", deviceId)
+            put("latest_operation_id", latestOperationId)
+            put("received", receipts)
+            put("updated_at", System.currentTimeMillis())
+        }
+        val body = json.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        withClient { client ->
+            request(
+                client, config, "PUT", URL(serverUrl(config), "SYNCACK_${deviceId}.json"),
+                body = body
+            ).use { response ->
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("同步确认状态上传失败，HTTP 状态码：${response.code}")
+                }
+            }
+        }
+    }
+
+    /** Reads a peer's causal receipt vector, used to distinguish concurrent edits. */
+    fun downloadSyncAck(config: Config, deviceId: String): SyncAck? {
+        require(deviceId.matches(Regex("[a-f0-9]{32}")))
+        val remote = listSyncAckFiles(config).firstOrNull { it == deviceId } ?: return null
+        val url = URL(serverUrl(config), "SYNCACK_${remote}.json")
+        var source: String? = null
+        withClient { client ->
+            request(client, config, "GET", url).use { response ->
+                if (response.code != 200) {
+                    throw IllegalStateException("读取设备同步确认状态失败，HTTP 状态码：${response.code}")
+                }
+                source = response.body?.string()
+                    ?: throw IllegalStateException("设备同步确认状态为空")
+            }
+        }
+        val json = JSONObject(checkNotNull(source))
+        require(json.getInt("format_version") == 1)
+        require(json.getString("device_id") == deviceId)
+        val receivedJson = json.getJSONObject("received")
+        val received = mutableMapOf<String, Long>()
+        val keys = receivedJson.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            received[key] = receivedJson.getLong(key)
+        }
+        return SyncAck(
+            deviceId = deviceId,
+            received = received,
+            latestOperationId = json.getLong("latest_operation_id"),
+            updatedAt = json.getLong("updated_at")
+        )
+    }
+
+    private fun listSyncAckFiles(config: Config): List<String> {
+        val result = mutableListOf<String>()
+        withClient { client ->
+            request(
+                client, config, "PROPFIND", serverUrl(config), "1", propfindBody(true)
+            ).use { response ->
+                if (response.code != 207 && response.code != 200) {
+                    throw IllegalStateException("读取设备确认状态列表失败，HTTP 状态码：${response.code}")
+                }
+                val parser = Xml.newPullParser()
+                parser.setInput(ByteArrayInputStream(response.body?.bytes() ?: byteArrayOf()), "UTF-8")
+                var event = parser.eventType
+                var inResponse = false
+                var href: String? = null
+                var isCollection = false
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    when (event) {
+                        XmlPullParser.START_TAG -> when (parser.name.substringAfter(':')) {
+                            "response" -> { inResponse = true; href = null; isCollection = false }
+                            "href" -> if (inResponse) href = parser.nextText()
+                            "collection" -> if (inResponse) isCollection = true
+                        }
+                        XmlPullParser.END_TAG -> if (
+                            parser.name.substringAfter(':') == "response" && inResponse
+                        ) {
+                            val rawName = href?.let {
+                                Uri.parse(it).lastPathSegment ?: it.substringAfterLast('/')
+                            }
+                            val name = rawName?.let(Uri::decode).orEmpty()
+                            val match = Regex("^SYNCACK_([a-f0-9]{32})\\.json$").matchEntire(name)
+                            if (!isCollection && match != null) result += match.groupValues[1]
+                            inResponse = false
+                        }
+                    }
+                    event = parser.next()
+                }
+            }
+        }
+        return result.distinct()
+    }
+
     /** Lists append-only operation batches belonging to all participating devices. */
     fun listSyncBatchFiles(config: Config): List<SyncBatchFile> {
         val result = mutableListOf<SyncBatchFile>()
