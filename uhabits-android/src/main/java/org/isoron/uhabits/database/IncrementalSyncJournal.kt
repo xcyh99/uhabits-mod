@@ -109,12 +109,12 @@ class IncrementalSyncJournal(
         if (cursor.moveToFirst()) cursor.getLong(0) else 0L
     }
 
-    /** Marks the end of a complete two-way exchange with this peer. */
-    fun completePeerExchange(peerDeviceId: String) {
+    /** Stores how far this peer confirms it has received our local operation stream. */
+    fun updatePeerAcknowledgement(peerDeviceId: String, acknowledgedLocalOperationId: Long) {
+        require(acknowledgedLocalOperationId >= 0L)
         val values = ContentValues().apply {
             put("peer_device_id", peerDeviceId)
-            put("last_received_operation_id", peerCursor(peerDeviceId))
-            put("local_checkpoint_operation_id", latestOperationId())
+            put("local_checkpoint_operation_id", acknowledgedLocalOperationId)
             put("last_successful_sync_at", System.currentTimeMillis())
         }
         val exists = db.rawQuery(
@@ -124,6 +124,7 @@ class IncrementalSyncJournal(
         if (exists) {
             db.update("sync_peer_cursors", values, "peer_device_id = ?", arrayOf(peerDeviceId))
         } else {
+            values.put("last_received_operation_id", 0L)
             db.insertOrThrow("sync_peer_cursors", null, values)
         }
     }
