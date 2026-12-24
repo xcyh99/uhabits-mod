@@ -82,10 +82,11 @@ class MasterSlaveSyncManager(private val context: Context) {
 
     fun readManifest(config: WebDavSync.Config): Manifest? {
         val raw = webDav.downloadTextFile(config, MANIFEST_FILE)
-        if (raw.isNullOrBlank()) {
+        if (raw == null) {
             prefs.edit().putBoolean(KEY_IS_MASTER, false).apply()
             return null
         }
+        require(raw.isNotBlank()) { "服务器主副机索引为空，历史快照仍保留，请勿直接重新设主机" }
         val manifest = Manifest.fromJson(raw)
         cacheRole(manifest)
         return manifest
