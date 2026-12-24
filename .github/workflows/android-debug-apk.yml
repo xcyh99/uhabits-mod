@@ -45,6 +45,7 @@ on:
   push:
     branches:
       - dev
+      - standalone-always-on-app
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
@@ -395,6 +396,9 @@ jobs:
       - name: Run Android JVM unit tests
         run: ./gradlew :uhabits-android:testDebugUnitTest --no-daemon
 
+      - name: Run standalone long-on app unit tests
+        run: ./gradlew :always-on-app:testDebugUnitTest --no-daemon
+
       - name: Compile Android instrumentation tests
         run: ./gradlew :uhabits-android:assembleDebugAndroidTest --no-daemon
 
@@ -423,6 +427,14 @@ jobs:
         if: github.event_name != 'pull_request'
         run: ./gradlew :uhabits-android:assembleRelease --no-daemon
 
+      - name: Build standalone long-on release APK
+        if: github.event_name != 'pull_request'
+        run: ./gradlew :always-on-app:assembleRelease --no-daemon
+
+      - name: Build standalone long-on debug APK
+        if: github.event_name == 'pull_request'
+        run: ./gradlew :always-on-app:assembleDebug --no-daemon
+
       - name: Build pull-request debug APK
         if: github.event_name == 'pull_request'
         run: ./gradlew :uhabits-android:assembleDebug --no-daemon
@@ -443,6 +455,24 @@ jobs:
         with:
           name: shizi-habits-release
           path: uhabits-android/build/outputs/apk/release/ShiziHabits_*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload standalone long-on release APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-long-on-release
+          path: always-on-app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload standalone long-on debug APK
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-long-on-debug
+          path: always-on-app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
 
