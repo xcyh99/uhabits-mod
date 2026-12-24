@@ -196,10 +196,28 @@ class IncrementalSyncJournal(
             )
             for (operation in ordered) {
                 val alreadyApplied = db.rawQuery(
-                    "SELECT 1 FROM sync_applied_operations WHERE operation_uuid = ?",
-                    arrayOf(operation.operationUuid)
+                    """SELECT 1 WHERE EXISTS (
+                        SELECT 1 FROM sync_applied_operations WHERE operation_uuid = ?
+                    ) OR EXISTS (
+                        SELECT 1 FROM sync_operations WHERE operation_uuid = ?
+                    )""",
+                    arrayOf(operation.operationUuid, operation.operationUuid)
                 ).use { it.moveToFirst() }
-                if (alreadyApplied) continue
+                if (alreadyApplied) {
+                    // A restored database can contain the same original
+                    // operation UUID under a new installation identity.
+                    // Treat its own copied journal entries as already known.
+                    val applied = ContentValues().apply {
+                        put("operation_uuid", operation.operationUuid)
+                        put("source_device_id", peerDeviceId)
+                        put("source_operation_id", operation.operationId)
+                        put("applied_at", System.currentTimeMillis())
+                    }
+                    db.insertWithOnConflict(
+                        "sync_applied_operations", null, applied, SQLiteDatabase.CONFLICT_IGNORE
+                    )
+                    continue
+                }
 
                 val localChange = findConcurrentLocalChange(
                     operation,
