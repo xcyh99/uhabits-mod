@@ -203,16 +203,19 @@ class MasterSlaveSyncManager(private val context: Context) {
                 snapshotName = newName,
                 updatedAt = System.currentTimeMillis()
             )
-            webDav.uploadTextFile(config, MANIFEST_FILE, restored.toJson())
             try {
-                verifyPublishedManifest(config, restored)
+                // Upload the immutable restored snapshot first, but keep the old
+                // manifest authoritative until the local database replacement succeeds.
                 DatabaseSyncSafetyBackup(context).create()
                 MasterSlaveDatabaseWriter().apply(downloaded)
+                webDav.uploadTextFile(config, MANIFEST_FILE, restored.toJson())
+                verifyPublishedManifest(config, restored)
                 cacheRole(restored)
                 markApplied(restored)
                 return restored
             } catch (error: Exception) {
-                // Roll the cloud pointer back if local restore staging fails.
+                // If publishing the restored pointer failed, keep the prior cloud
+                // authority. The local transaction is atomic and the safety copy remains.
                 runCatching { webDav.uploadTextFile(config, MANIFEST_FILE, current.toJson()) }
                 throw error
             }
