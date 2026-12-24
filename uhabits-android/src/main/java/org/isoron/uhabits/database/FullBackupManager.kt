@@ -325,35 +325,6 @@ class FullBackupManager(private val context: Context) {
     }
 
     /**
-     * Stages a database-only snapshot for the existing cold-start restore pipeline.
-     * No app preferences or device-specific modules are included or modified.
-     */
-    @Throws(IOException::class)
-    fun prepareDatabaseRestore(source: File) {
-        if (!source.isFile || source.length() <= 0L) {
-            throw IOException("待恢复的主机数据库为空")
-        }
-        val staging = File(context.filesDir, PENDING_RESTORE_DIR + ".tmp")
-        staging.deleteRecursively()
-        if (!staging.mkdirs()) throw IOException("无法创建数据库同步暂存目录")
-        try {
-            val stagedDatabase = File(staging, "database/uhabits.db")
-            stagedDatabase.parentFile?.mkdirs()
-            source.copyTo(stagedDatabase, overwrite = true)
-            validateDatabaseFile(stagedDatabase)
-            val pending = File(context.filesDir, PENDING_RESTORE_DIR)
-            pending.deleteRecursively()
-            if (!staging.renameTo(pending)) {
-                throw IOException("无法保存待应用的主机数据库")
-            }
-        } catch (error: Exception) {
-            staging.deleteRecursively()
-            if (error is IOException) throw error
-            throw IOException(error.message ?: "数据库同步暂存失败", error)
-        }
-    }
-
-    /**
      * Called by HabitsApplication before opening SQLite. A pre-restore safety
      * copy is retained so a failed restore can be rolled back.
      */
