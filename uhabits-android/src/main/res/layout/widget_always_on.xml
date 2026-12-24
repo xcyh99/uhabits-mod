@@ -5,13 +5,13 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="1dp"
+    android:padding="0dp"
     android:background="@drawable/widget_background">
 
     <ImageView
         android:id="@+id/always_on_bulb"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:src="@drawable/ic_bulb_off"
         android:contentDescription="屏幕长亮开关" />
 
@@ -20,7 +20,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="屏幕长亮"
-        android:textSize="9sp"
+        android:textSize="8sp"
         android:textStyle="bold"
         android:textColor="@android:color/white"
         android:gravity="center"
@@ -31,7 +31,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="点击开启"
-        android:textSize="8sp"
+        android:textSize="7sp"
         android:textColor="#FFBDBDBD"
         android:gravity="center"
         android:includeFontPadding="false" />
