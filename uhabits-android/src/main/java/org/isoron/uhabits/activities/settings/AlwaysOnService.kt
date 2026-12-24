@@ -41,7 +41,7 @@ class AlwaysOnService:Service() {
   if(old!=null && Settings.System.canWrite(this)) runCatching{Settings.System.putInt(contentResolver,SCREEN_OFF_TIMEOUT,old)}
   originalTimeout=null; prefs.edit().putBoolean(KEY_ACTIVE,false).remove("original_timeout").apply()
   AlwaysOnWidgetProvider.updateAll(this)
-  if(Build.VERSION.SDK_INT>=24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+  if(Build.VERSION.SDK_INT>=24) stopForeground(STOP_FOREGROUND_REMOVE) else { @Suppress("DEPRECATION") stopForeground(true) }
   stopSelf()
  }
  override fun onDestroy(){
