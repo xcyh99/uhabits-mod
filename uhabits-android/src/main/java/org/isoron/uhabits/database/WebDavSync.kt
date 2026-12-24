@@ -215,7 +215,8 @@ class WebDavSync(private val context: Context) {
         val deviceId: String,
         val received: Map<String, Long>,
         val latestOperationId: Long,
-        val updatedAt: Long
+        val updatedAt: Long,
+        val deviceName: String
     )
 
     /** Publishes this device's causal receipt vector as one atomic WebDAV object. */
@@ -223,7 +224,8 @@ class WebDavSync(private val context: Context) {
         config: Config,
         deviceId: String,
         received: Map<String, Long>,
-        latestOperationId: Long
+        latestOperationId: Long,
+        deviceName: String
     ) {
         require(deviceId.matches(Regex("[a-f0-9]{32}")))
         val receipts = JSONObject()
@@ -235,6 +237,7 @@ class WebDavSync(private val context: Context) {
             put("format_version", 1)
             put("device_id", deviceId)
             put("latest_operation_id", latestOperationId)
+            put("device_name", deviceName.take(80))
             put("received", receipts)
             put("updated_at", System.currentTimeMillis())
         }
@@ -280,7 +283,8 @@ class WebDavSync(private val context: Context) {
             deviceId = deviceId,
             received = received,
             latestOperationId = json.getLong("latest_operation_id"),
-            updatedAt = json.getLong("updated_at")
+            updatedAt = json.getLong("updated_at"),
+            deviceName = json.optString("device_name", deviceId)
         )
     }
 
