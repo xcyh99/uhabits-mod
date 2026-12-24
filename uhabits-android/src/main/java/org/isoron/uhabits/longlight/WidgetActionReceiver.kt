@@ -4,11 +4,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import org.isoron.uhabits.activities.settings.LongLightActivity
 
 class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (!Settings.System.canWrite(context)) {
-            val launch = Intent(context, MainActivity::class.java)
+            val launch = Intent(context, LongLightActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(launch)
             return
