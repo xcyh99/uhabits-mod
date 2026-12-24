@@ -1,10 +1,13 @@
 package org.isoron.uhabits.database
 
 import android.content.ContentValues
+import android.content.Context
+import android.provider.Settings
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
 import org.isoron.uhabits.core.sync.SyncConflictMode
 import org.isoron.uhabits.utils.DatabaseUtils
+import java.security.MessageDigest
 
 /**
  * Durable per-device operation journal.
@@ -14,6 +17,7 @@ import org.isoron.uhabits.utils.DatabaseUtils
  * applied-operation ledger makes replay idempotent.
  */
 class IncrementalSyncJournal(
+    private val context: Context,
     private val db: SQLiteDatabase = DatabaseUtils.openDatabase()
 ) {
     data class Operation(
@@ -51,12 +55,43 @@ class IncrementalSyncJournal(
         }
     }
 
-    fun deviceId(): String = db.rawQuery(
-        "SELECT device_id FROM sync_local_state WHERE singleton_id = 1",
-        null
-    ).use { cursor ->
-        check(cursor.moveToFirst()) { "本设备同步标识尚未初始化" }
-        cursor.getString(0)
+    fun deviceId(): String {
+        val androidId = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID
+        ).orEmpty()
+        check(androidId.isNotBlank()) { "无法读取本设备的稳定标识，暂时不能启用多设备同步" }
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("shizi-habits-sync:$androidId".toByteArray(Charsets.UTF_8))
+        val installationId = digest.take(16).joinToString("") { "%02x".format(it) }
+
+        db.beginTransaction()
+        try {
+            val storedId = db.rawQuery(
+                "SELECT device_id FROM sync_local_state WHERE singleton_id = 1",
+                null
+            ).use { cursor ->
+                check(cursor.moveToFirst()) { "本设备同步标识尚未初始化" }
+                cursor.getString(0)
+            }
+            if (storedId != installationId) {
+                // A restored database may carry another device's identity.
+                // Rebind its existing journal to this installation while
+                // retaining operation UUIDs for replay deduplication.
+                db.execSQL(
+                    "UPDATE sync_local_state SET device_id = ? WHERE singleton_id = 1",
+                    arrayOf(installationId)
+                )
+                db.execSQL(
+                    "UPDATE sync_operations SET device_id = ? WHERE device_id = ?",
+                    arrayOf(installationId, storedId)
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return installationId
     }
 
     fun latestOperationId(): Long = db.rawQuery(
