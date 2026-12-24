@@ -94,6 +94,7 @@ class MasterSlaveSyncManager(private val context: Context) {
 
     fun becomeMaster(config: WebDavSync.Config): Manifest {
         val current = readManifest(config)
+        if (current != null) findSnapshot(config, current.snapshotName)
         require(current?.masterDeviceId != deviceId()) {
             "本设备已经是主机，请使用“发布数据”更新主机版本"
         }
@@ -128,6 +129,9 @@ class MasterSlaveSyncManager(private val context: Context) {
         require(current.masterDeviceId == deviceId()) {
             "本设备已不是主机，服务器上的新主机拥有数据发布权"
         }
+        // Do not advance the cloud pointer unless the previous immutable
+        // snapshot is still present and can be restored later.
+        findSnapshot(config, current.snapshotName)
         val snapshot = createTransferSnapshot()
         val nextRevision = current.revision + 1L
         val name = snapshotName(current.generation, nextRevision)
