@@ -45,23 +45,17 @@ class WebDavAutoSyncWorker(
             )
             val transport = WebDavSync(applicationContext)
             val remoteFiles = transport.listBackupFiles(config)
-                .filter { it.name.startsWith("WEB_") &&
-                    (it.name.contains("_LOC_") || it.name.contains("_MRG_"))
-                }
-            // Each device keeps immutable snapshots. Merge the newest snapshot
-            // from every device, rather than only the globally newest file;
-            // this prevents two devices uploading at nearly the same time from
-            // silently hiding one another's independent changes.
+                .filter { it.name.startsWith("AUTO_SYNC_") && it.name.endsWith(".db") }
+            // Automatic snapshots use one stable, replaceable file per device.
+            // Manual timestamped WEB_* backups are deliberately excluded.
             val latestPerDevice = remoteFiles
-                .groupBy { file ->
-                    file.name.substringBefore("_LOC_").substringBefore("_MRG_")
-                }
+                .groupBy { it.name.removePrefix("AUTO_SYNC_").removeSuffix(".db") }
                 .values
                 .mapNotNull { it.firstOrNull() }
 
             if (latestPerDevice.isEmpty()) {
                 DatabaseSyncSafetyBackup(applicationContext).create()
-                transport.upload(config, WebDavSync.UploadKind.LOCAL_BACKUP, syncDeviceTag(prefs))
+                transport.uploadAutoSnapshot(config, syncDeviceTag(prefs))
                 saveStatus("云端初始化完成", null)
                 return Result.success()
             }
@@ -106,7 +100,7 @@ class WebDavAutoSyncWorker(
             }
 
             if (changed) {
-                transport.upload(config, WebDavSync.UploadKind.TWO_WAY_MERGED, syncDeviceTag(prefs))
+                transport.uploadAutoSnapshot(config, syncDeviceTag(prefs))
                 saveStatus(
                     "同步完成：新增习惯 ${habitsInserted} 项，新增打卡 ${entriesInserted} 条",
                     null
