@@ -145,7 +145,7 @@ class WebDavSync(private val context: Context) {
             if (!exists() && !mkdirs()) error("无法创建备份临时目录")
         }
         val file = File(DatabaseUtils.saveDatabaseCopy(context, dir))
-        val remoteName = "AUTO_SYNC_$deviceTag.db"
+        val remoteName = "AUTO_$deviceTag.db"
 
         try {
             withClient { client ->
