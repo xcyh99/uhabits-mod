@@ -5,7 +5,6 @@ import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
 import org.isoron.uhabits.core.DATABASE_VERSION
 import org.isoron.uhabits.utils.BackupFileName
-import org.isoron.uhabits.utils.WebDavCredentialsStore
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -94,6 +93,7 @@ class MasterSlaveSyncManager(private val context: Context) {
             webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
             verifyPublishedManifest(config, next)
             cacheRole(next)
+            markApplied(next)
             return next
         } finally {
             // Keep the private safety snapshot as a recoverable local backup.
@@ -118,6 +118,7 @@ class MasterSlaveSyncManager(private val context: Context) {
         webDav.uploadTextFile(config, MANIFEST_FILE, next.toJson())
         verifyPublishedManifest(config, next)
         cacheRole(next)
+        markApplied(next)
         return next
     }
 
@@ -135,6 +136,7 @@ class MasterSlaveSyncManager(private val context: Context) {
             DatabaseSyncSafetyBackup(context).create()
             FullBackupManager(context).prepareDatabaseRestore(downloaded)
             cacheRole(manifest)
+            markPendingRestore(manifest)
             return manifest
         } finally {
             downloaded.delete()
@@ -172,6 +174,7 @@ class MasterSlaveSyncManager(private val context: Context) {
                 FullBackupManager(context).prepareDatabaseRestore(downloaded)
                 verifyPublishedManifest(config, restored)
                 cacheRole(restored)
+                markPendingRestore(restored)
                 return restored
             } catch (error: Exception) {
                 // Roll the cloud pointer back if local restore staging fails.
@@ -196,6 +199,41 @@ class MasterSlaveSyncManager(private val context: Context) {
         if (actual != expected) {
             throw IOException("服务器主机索引与刚发布的版本不一致，请检查网络后再操作")
         }
+    }
+
+    fun needsSync(manifest: Manifest): Boolean {
+        if (manifest.masterDeviceId == deviceId()) return false
+        val appliedGeneration = prefs.getLong(KEY_APPLIED_GENERATION, 0L)
+        val appliedRevision = prefs.getLong(KEY_APPLIED_REVISION, 0L)
+        return manifest.generation > appliedGeneration ||
+            (manifest.generation == appliedGeneration && manifest.revision > appliedRevision)
+    }
+
+    /** Called by HabitsApplication only after the staged database was applied successfully. */
+    fun markPendingRestoreApplied() {
+        val generation = prefs.getLong(KEY_PENDING_GENERATION, -1L)
+        val revision = prefs.getLong(KEY_PENDING_REVISION, -1L)
+        if (generation < 0L || revision < 0L) return
+        prefs.edit()
+            .putLong(KEY_APPLIED_GENERATION, generation)
+            .putLong(KEY_APPLIED_REVISION, revision)
+            .remove(KEY_PENDING_GENERATION)
+            .remove(KEY_PENDING_REVISION)
+            .apply()
+    }
+
+    private fun markApplied(manifest: Manifest) {
+        prefs.edit()
+            .putLong(KEY_APPLIED_GENERATION, manifest.generation)
+            .putLong(KEY_APPLIED_REVISION, manifest.revision)
+            .apply()
+    }
+
+    private fun markPendingRestore(manifest: Manifest) {
+        prefs.edit()
+            .putLong(KEY_PENDING_GENERATION, manifest.generation)
+            .putLong(KEY_PENDING_REVISION, manifest.revision)
+            .apply()
     }
 
     private fun cacheRole(manifest: Manifest) {
@@ -234,6 +272,10 @@ class MasterSlaveSyncManager(private val context: Context) {
         private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_GENERATION = "generation"
         private const val KEY_REVISION = "revision"
+        private const val KEY_APPLIED_GENERATION = "applied_generation"
+        private const val KEY_APPLIED_REVISION = "applied_revision"
+        private const val KEY_PENDING_GENERATION = "pending_generation"
+        private const val KEY_PENDING_REVISION = "pending_revision"
         private const val MANIFEST_FILE = "SHIZI_MASTER_SLAVE_MANIFEST.json"
         private const val SNAPSHOT_PREFIX = "SHIZI_MS_"
         private const val FORMAT_VERSION = 1
