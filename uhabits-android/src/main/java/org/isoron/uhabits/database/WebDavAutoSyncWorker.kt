@@ -58,18 +58,21 @@ class WebDavAutoSyncWorker(
             val otherDevices = deviceSnapshots.filter { it.name != "AUTO_$deviceTag.db" }
 
             if (otherDevices.isEmpty()) {
-                val ownSnapshot = deviceSnapshots.any { it.name == "AUTO_$deviceTag.db" }
-                if (!ownSnapshot) {
-                    val initial = DatabaseSyncSafetyBackup(applicationContext).create()
-                    try {
-                        transport.uploadAutoSnapshotFile(config, "AUTO_$deviceTag.db", initial)
-                    } finally {
-                        initial.delete()
-                    }
-                    saveStatus("本机完整快照已初始化，等待其他设备加入同步", null)
-                } else {
-                    saveStatus("已找到本机快照，当前没有其他设备需要同步", null)
+                // Always refresh this device's own complete snapshot, even
+                // when no peer is currently online. Otherwise local changes
+                // made while alone would never reach a newly connected device.
+                val ownSnapshot = DatabaseSyncSafetyBackup(applicationContext).create()
+                try {
+                    transport.uploadAutoSnapshotFile(config, "AUTO_$deviceTag.db", ownSnapshot)
+                } finally {
+                    ownSnapshot.delete()
                 }
+                saveStatus(
+                    if (deviceSnapshots.any { it.name == "AUTO_$deviceTag.db" })
+                        "本机完整快照已更新，当前没有其他设备需要同步"
+                    else "本机完整快照已初始化，等待其他设备加入同步",
+                    null
+                )
                 return Result.success()
             }
 
@@ -180,6 +183,16 @@ class WebDavAutoSyncWorker(
                         return Result.success()
                     }
 
+                    val pairwisePlan = org.isoron.uhabits.core.sync.TwoWaySyncPlanner.build(
+                        local.habits, remoteSnapshot.habits, local.entries, remoteSnapshot.entries
+                    )
+                    if (pairwisePlan.possibleLegacyMatches.isNotEmpty()) {
+                        saveStatus(
+                            "设备 $remoteTag 有旧习惯需要人工配对（${pairwisePlan.possibleLegacyMatches.size} 项），原数据已保留",
+                            null
+                        )
+                        return Result.success()
+                    }
                     val plan = ThreeWaySyncPlanner.build(
                         base = baseProjection,
                         local = localProjection,
