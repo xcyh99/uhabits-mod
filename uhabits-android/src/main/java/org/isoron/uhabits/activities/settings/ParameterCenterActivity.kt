@@ -59,9 +59,7 @@ class ParameterCenterActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    if (key == "longLight") {
-                        startActivity(Intent(this@ParameterCenterActivity, LongLightActivity::class.java))
-                    } else if (key == "weatherForecast") {
+                    if (key == "weatherForecast") {
                         startActivity(Intent(this@ParameterCenterActivity, org.isoron.uhabits.weather.WeatherDetailActivity::class.java))
                     } else if (key == "desktopWidgetMaintenance") {
                         startActivity(Intent(this@ParameterCenterActivity, DesktopWidgetMaintenanceActivity::class.java))
@@ -105,7 +103,6 @@ class ParameterCenterActivity : AppCompatActivity() {
         item("桌面组件维护", "手动刷新桌面组件；管理诊断记录、复制或分享", "desktopWidgetMaintenance")
         item("组件刷新设置", "设置日常、安装新版和手机重启后的自动刷新方式及延迟时间", "desktopWidgetRefreshSettings")
         item("诊断日志", "记录组件刷新与设置过程；可导出日志或清空旧记录", "comboWidgetTrace")
-        item("长亮", "管理屏幕常亮、定时关闭及1×1桌面开关组件", "longLight")
 
         setContentView(ScrollView(this).apply {
             isFillViewport = true
