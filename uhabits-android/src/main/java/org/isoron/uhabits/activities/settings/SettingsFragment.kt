@@ -227,6 +227,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     "featureShortcuts",
                     "widgetManager",
                     "webDavSync",
+                    "masterSlaveSync",
                     "autoBackup",
                     "clearLocalHabitData",
                     "reminderCustomize",
@@ -396,6 +397,10 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             }
             "webDavSync" -> {
                 showWebDavSettings()
+                return true
+            }
+            "masterSlaveSync" -> {
+                startActivity(Intent(requireContext(), MasterSlaveSyncActivity::class.java))
                 return true
             }
             "clearLocalHabitData" -> {
