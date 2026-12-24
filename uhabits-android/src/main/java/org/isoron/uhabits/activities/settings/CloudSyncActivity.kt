@@ -14,6 +14,8 @@ import androidx.preference.PreferenceManager
 import org.isoron.uhabits.core.sync.SyncConflictMode
 import org.isoron.uhabits.database.WebDavAutoSyncWorker
 import org.isoron.uhabits.database.IncrementalSyncJournal
+import org.isoron.uhabits.database.WebDavSync
+import org.isoron.uhabits.utils.WebDavCredentialsStore
 import org.isoron.uhabits.core.models.sqlite.SQLiteHabitList
 
 class CloudSyncActivity : AppCompatActivity() {
@@ -132,6 +134,13 @@ class CloudSyncActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(-1, -2))
 
+        root.addView(Button(this).apply {
+            text = "查看同步设备"
+            setOnClickListener { showSyncDevices() }
+        }, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(10)
+        })
+
         root.addView(TextView(this).apply {
             text = "自动同步仅交换习惯项目与打卡记录：各设备独立上传增量操作日志，按设备游标补收，删除以明确标记传播；设置、大字钟、时间记录和桌面组件不参与同步。原有手动 WebDAV 备份与恢复保持独立。"
             textSize = 12f
@@ -156,6 +165,56 @@ class CloudSyncActivity : AppCompatActivity() {
         }
     }
 
+
+
+    private fun showSyncDevices() {
+        android.widget.Toast.makeText(this, "正在读取云端设备列表……", android.widget.Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val credentials = WebDavCredentialsStore(applicationContext).load()
+                require(credentials.server.startsWith("https://") &&
+                    credentials.username.isNotBlank() && credentials.password.isNotBlank()
+                ) { "请先配置 WebDAV 账号" }
+                val config = WebDavSync.Config(
+                    credentials.server,
+                    credentials.username,
+                    credentials.password
+                )
+                val transport = WebDavSync(applicationContext)
+                val journal = IncrementalSyncJournal(applicationContext)
+                val localId = journal.deviceId()
+                val ids = (
+                    transport.listSyncBatchFiles(config).map { it.deviceId } +
+                        transport.listSyncAckDeviceIds(config) +
+                        localId
+                    ).distinct().sorted()
+                val lines = ids.map { id ->
+                    val ack = if (id == localId) null else transport.downloadSyncAck(config, id)
+                    val name = if (id == localId) "本设备" else ack?.deviceName ?: "设备"
+                    val lastSync = ack?.updatedAt?.takeIf { it > 0L }?.let {
+                        java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+                            .format(java.util.Date(it))
+                    } ?: if (id == localId) "当前设备" else "尚未发布状态"
+                    "$name\n设备标识：$id\n最近确认：$lastSync"
+                }
+                runOnUiThread {
+                    androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("同步设备（${ids.size}）")
+                        .setMessage(lines.joinToString("\n\n"))
+                        .setPositiveButton("关闭", null)
+                        .show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    android.widget.Toast.makeText(
+                        this,
+                        error.message ?: "读取设备列表失败",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.start()
+    }
 
     private fun showPendingConflicts() {
         try {
