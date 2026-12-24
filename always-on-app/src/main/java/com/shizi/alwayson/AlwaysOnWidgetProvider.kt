@@ -22,6 +22,9 @@ class AlwaysOnWidgetProvider : AppWidgetProvider() {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         } else {
+            if (prefs.getInt(AlwaysOnService.KEY_DURATION, 0) == -1) {
+                prefs.edit().putInt(AlwaysOnService.KEY_DURATION, 0).apply()
+            }
             context.startForegroundService(
                 Intent(context, AlwaysOnService::class.java).setAction(AlwaysOnService.ACTION_START)
             )
@@ -51,7 +54,7 @@ class AlwaysOnWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(
                     R.id.always_on_duration,
                     if (active) if (minutes == 0) "一直亮" else "${minutes}分钟"
-                    else if (minutes == 0) "点击开启" else "${minutes}分钟"
+                    else if (minutes == -1) "已关闭" else if (minutes == 0) "点击开启" else "${minutes}分钟"
                 )
                 views.setTextColor(R.id.always_on_duration, if (active) ACTIVE_COLOR else SUB_TEXT)
                 val toggle = Intent(context, AlwaysOnWidgetProvider::class.java).setAction(ACTION_TOGGLE)
