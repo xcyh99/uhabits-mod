@@ -2,6 +2,11 @@ package org.isoron.uhabits.database
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
+import android.os.Handler
+import android.os.Looper
+import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.core.models.sqlite.SQLiteHabitList
+import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
 import org.isoron.uhabits.core.sync.SyncDayKey
 import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.sync.SyncConflictSide
@@ -146,6 +151,7 @@ class DatabaseSyncMergeWriter(
             db.endTransaction()
         }
 
+        refreshInMemoryModels()
         return Result(habitsInserted, settingsUpdated, entriesInserted, entriesUpdated)
     }
 
@@ -288,7 +294,23 @@ class DatabaseSyncMergeWriter(
         } finally {
             db.endTransaction()
         }
+        refreshInMemoryModels()
         return Result(habitsInserted, settingsUpdated, entriesInserted, entriesUpdated)
+    }
+
+    /**
+     * Sync writes directly to SQLite, bypassing the in-memory Habit/Entry caches.
+     * Reload on the main thread so an already-open second device immediately
+     * displays the merged check-ins instead of waiting for an app restart.
+     */
+    private fun refreshInMemoryModels() {
+        Handler(Looper.getMainLooper()).post {
+            val app = HabitsApplication.component
+            val list = app.habitList as? SQLiteHabitList ?: return@post
+            list.reload()
+            list.toList().forEach { it.recompute() }
+            TimeRecordWidgetProvider.updateAll(app.appContext)
+        }
     }
 
     private fun ContentValues.applyPortableSettings(settings: Map<String, String>) {
