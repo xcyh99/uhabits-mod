@@ -209,7 +209,6 @@ class IncrementalSyncJournal(
                 val payload = JSONObject(operation.payloadJson)
                 val legacyMatch = if (
                     operation.entityType == "habit" &&
-                    operation.action == "UPSERT" &&
                     findHabitId(payload.optString("uuid")) == null &&
                     findHabitAlias(peerDeviceId, payload.optString("uuid")) == null
                 ) findPotentialLegacyHabit(payload) else null
@@ -231,6 +230,7 @@ class IncrementalSyncJournal(
                         localOperation = effectiveLocalChange,
                         kind = when {
                             missingHabit -> "MISSING_HABIT_DEPENDENCY"
+                            legacyMatch != null && operation.action == "DELETE" -> "LEGACY_HABIT_DELETE"
                             legacyMatch != null -> "LEGACY_HABIT_MATCH"
                             requiresManual -> "MANUAL_CONFIRM"
                             conservativeHold -> "CONSERVATIVE_REVIEW"
@@ -436,7 +436,7 @@ class IncrementalSyncJournal(
                     val payload = JSONObject(cursor.getString(5))
                     val kind = cursor.getString(6)
                     val localPayload = JSONObject(cursor.getString(7))
-                    if (kind == "LEGACY_HABIT_MATCH") {
+                    if (kind == "LEGACY_HABIT_MATCH" || kind == "LEGACY_HABIT_DELETE") {
                         val localId = localPayload.getLong("id")
                         if (keepRemote) payload.put("resolved_local_habit_id", localId)
                         else {
