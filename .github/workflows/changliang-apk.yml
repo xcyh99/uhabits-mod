@@ -58,10 +58,22 @@ jobs:
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose changliang-app/build/outputs/apk/release/ChangLiang_1.0.apk
 
-      - name: Package standalone module source
+      - name: Package standalone module and full delivery ZIP
         run: |
-          mkdir -p dist
+          mkdir -p dist/package
           zip -r dist/ChangLiang_1.0_Source.zip changliang-app
+          cp changliang-app/build/outputs/apk/release/ChangLiang_1.0.apk dist/package/
+          cp dist/ChangLiang_1.0_Source.zip dist/package/
+          cp changliang-app/README.md dist/package/README.txt
+          zip -r dist/ChangLiang_1.0_FullPackage.zip dist/package
+
+      - name: Upload full delivery package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChangLiang_1.0_FullPackage
+          path: dist/ChangLiang_1.0_FullPackage.zip
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
