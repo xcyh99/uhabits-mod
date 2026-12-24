@@ -131,6 +131,38 @@ class WebDavSync(private val context: Context) {
         }
     }
 
+    /**
+     * Uploads the current automatic-sync snapshot to one stable file per device.
+     * Repeated PUT requests replace that device's previous snapshot instead of
+     * creating an unbounded timestamped backup history. Manual backups continue
+     * to use upload() and retain their existing timestamped filenames.
+     */
+    fun uploadAutoSnapshot(config: Config, deviceTag: String) {
+        require(deviceTag.matches(Regex("SYNC_[A-Za-z0-9_-]{16,64}"))) {
+            "自动同步设备标识无效"
+        }
+        val dir = File(context.cacheDir, "webdav-backup").apply {
+            if (!exists() && !mkdirs()) error("无法创建备份临时目录")
+        }
+        val file = File(DatabaseUtils.saveDatabaseCopy(context, dir))
+        val remoteName = "AUTO_SYNC_$deviceTag.db"
+
+        try {
+            withClient { client ->
+                val body = file.asRequestBody("application/octet-stream".toMediaType())
+                request(
+                    client, config, "PUT", URL(serverUrl(config), remoteName), body = body
+                ).use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("自动同步上传失败，HTTP 状态码：${response.code}")
+                    }
+                }
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
     fun listBackupFiles(config: Config): List<RemoteFile> {
         var result: List<RemoteFile> = emptyList()
         withClient { client ->
