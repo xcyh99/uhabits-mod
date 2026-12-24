@@ -33,7 +33,6 @@ import org.isoron.uhabits.inject.HabitsApplicationComponent
 import org.isoron.uhabits.inject.create
 import org.isoron.uhabits.utils.DatabaseUtils
 import org.isoron.uhabits.database.FullBackupManager
-import org.isoron.uhabits.database.MasterSlaveSyncManager
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
 import org.isoron.uhabits.utils.WebDavCredentialsStore
 import org.isoron.uhabits.widgets.WidgetUpdater
@@ -64,9 +63,6 @@ class HabitsApplication : Application() {
 
         // Apply a staged full restore before SQLite opens the live database.
         runCatching { FullBackupManager(context).applyPendingRestoreIfPresent() }
-            .onSuccess { restored ->
-                if (restored) MasterSlaveSyncManager(context).markPendingRestoreApplied()
-            }
             .onFailure { Log.e("HabitsApplication", "Pending full backup restore failed", it) }
 
         try {
