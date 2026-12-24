@@ -1,6 +1,7 @@
 package org.isoron.uhabits.database
 
 import android.content.Context
+import android.os.Build
 import androidx.preference.PreferenceManager
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -122,7 +123,11 @@ class WebDavAutoSyncWorker(
                 config = config,
                 deviceId = localDeviceId,
                 received = receipts,
-                latestOperationId = journal.latestOperationId()
+                latestOperationId = journal.latestOperationId(),
+                deviceName = listOf(Build.MANUFACTURER, Build.MODEL)
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .joinToString(" ")
             )
 
             val status = when {
