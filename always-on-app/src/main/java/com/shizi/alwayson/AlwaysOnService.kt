@@ -98,7 +98,7 @@ class AlwaysOnService : Service() {
 
         if (minutes > 0) handler.postDelayed(finishTask, minutes * 60_000L)
         AlwaysOnWidgetProvider.updateAll(this)
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private fun createNotificationChannel() {
