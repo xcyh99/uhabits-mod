@@ -2,8 +2,8 @@ CREATE TRIGGER IF NOT EXISTS sync_habits_update
 AFTER UPDATE ON Habits
 WHEN (SELECT suppress_capture FROM sync_runtime_state WHERE singleton_id = 1) = 0
 BEGIN
-    INSERT INTO sync_operations(device_id, entity_type, entity_key, action, payload_json, created_at)
-    SELECT device_id, 'habit', COALESCE(NEW.uuid, CAST(NEW.id AS TEXT)), 'UPSERT',
+    INSERT INTO sync_operations(operation_uuid, device_id, entity_type, entity_key, action, payload_json, created_at)
+    SELECT lower(hex(randomblob(16))), device_id, 'habit', COALESCE(NEW.uuid, CAST(NEW.id AS TEXT)), 'UPSERT',
         json_object(
             'id', NEW.id, 'uuid', NEW.uuid, 'name', NEW.name,
             'description', NEW.description, 'question', NEW.question,
