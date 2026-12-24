@@ -119,6 +119,12 @@ class WebDavAutoSyncWorker(
                         saveStatus("全部手动确认模式：设备 $remoteTag 存在数据差异，自动合并已暂停", null)
                         return Result.success()
                     }
+                    if (mode == MODE_CONSERVATIVE &&
+                        (plan.totalLocalAdditions > 0 || plan.totalRemoteAdditions > 0)
+                    ) {
+                        saveStatus("保守保护模式：首次连接尚无共同基准快照，无法安全判断修改与删除，已暂停合并", null)
+                        return Result.success()
+                    }
 
                     DatabaseSyncSafetyBackup(applicationContext).create()
                     val merged = writer.apply(
