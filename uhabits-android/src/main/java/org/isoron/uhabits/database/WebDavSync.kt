@@ -254,7 +254,7 @@ class WebDavSync(private val context: Context) {
     /** Reads a peer's causal receipt vector, used to distinguish concurrent edits. */
     fun downloadSyncAck(config: Config, deviceId: String): SyncAck? {
         require(deviceId.matches(Regex("[a-f0-9]{32}")))
-        val remote = listSyncAckFiles(config).firstOrNull { it == deviceId } ?: return null
+        val remote = listSyncAckDeviceIds(config).firstOrNull { it == deviceId } ?: return null
         val url = URL(serverUrl(config), "SYNCACK_${remote}.json")
         var source: String? = null
         withClient { client ->
@@ -284,7 +284,7 @@ class WebDavSync(private val context: Context) {
         )
     }
 
-    private fun listSyncAckFiles(config: Config): List<String> {
+    fun listSyncAckDeviceIds(config: Config): List<String> {
         val result = mutableListOf<String>()
         withClient { client ->
             request(
