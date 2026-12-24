@@ -54,23 +54,22 @@ internal object KeepAliveController {
         cancelAlarm(context)
         val p = prefs(context)
         val hasOriginal = p.getBoolean(KEY_HAS_ORIGINAL, false)
-        var restored = true
-        if (hasOriginal && Settings.System.canWrite(context)) {
+        if (hasOriginal) {
+            if (!Settings.System.canWrite(context)) return false
             val original = p.getInt(KEY_ORIGINAL_TIMEOUT, 30_000).coerceAtLeast(1)
-            restored = Settings.System.putInt(
+            val restored = Settings.System.putInt(
                 context.contentResolver,
                 Settings.System.SCREEN_OFF_TIMEOUT,
                 original
             )
-        } else if (hasOriginal) {
-            restored = false
+            if (!restored) return false
         }
         p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF)
             .putLong(KEY_END_AT, 0L)
             .putBoolean(KEY_HAS_ORIGINAL, false)
             .remove(KEY_ORIGINAL_TIMEOUT).apply()
         updateWidget(context)
-        return restored
+        return true
     }
 
     fun refreshOrExpire(context: Context) {
