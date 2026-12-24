@@ -11,7 +11,7 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
 
     @Test
     fun testLocalHabitMutationsAreCapturedByDatabaseTriggers() {
-        val journal = IncrementalSyncJournal()
+        val journal = IncrementalSyncJournal(targetContext)
         val before = journal.latestOperationId()
         fixtures.createEmptyHabit()
         val operations = journal.readOperations(before)
@@ -20,7 +20,7 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
 
     @Test
     fun testRemoteOperationReplayIsIdempotentAndDoesNotEcho() {
-        val journal = IncrementalSyncJournal()
+        val journal = IncrementalSyncJournal(targetContext)
         val peer = UUID.randomUUID().toString().replace("-", "")
         val habitUuid = UUID.randomUUID().toString().replace("-", "")
         val payload = JSONObject().apply {
@@ -69,7 +69,7 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
 
     @Test
     fun testConcurrentEditsAreQueuedInsteadOfOverwritten() {
-        val journal = IncrementalSyncJournal()
+        val journal = IncrementalSyncJournal(targetContext)
         val habit = fixtures.createEmptyHabit()
         val uuid = habit.uuid!!
         val peer = UUID.randomUUID().toString().replace("-", "")
