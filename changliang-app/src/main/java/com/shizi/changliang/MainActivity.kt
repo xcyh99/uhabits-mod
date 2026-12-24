@@ -33,7 +33,7 @@ class MainActivity : Activity() {
     private var pendingStop: Boolean = false
 
     private val prefs by lazy { getSharedPreferences("long_light_appearance", MODE_PRIVATE) }
-    private val defaultBackgroundColor = Color.rgb(128, 128, 128)
+    private val defaultBackgroundColor = Color.rgb(32, 37, 43)
     private val defaultBackgroundAlpha = 80
     private val backgroundColor: Int
         get() = prefs.getInt("background_color", defaultBackgroundColor)
@@ -202,6 +202,15 @@ class MainActivity : Activity() {
                 bitmap = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
             }
 
+            fun setSelectedColor(color: Int) {
+                val hsv = FloatArray(3)
+                Color.colorToHSV(color, hsv)
+                markerX = hsv[0] / 360f
+                markerY = 1f - hsv[1]
+                selectedColor = color
+                invalidate()
+            }
+
             private fun updateFromTouch(x: Float, y: Float) {
                 markerX = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
                 markerY = (y / height.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -260,16 +269,13 @@ class MainActivity : Activity() {
         content.addView(alphaSeek)
 
         val reset = Button(this).apply {
-            text = "恢复默认灰底"
+            text = "恢复默认"
             setOnClickListener {
                 selectedColor = defaultBackgroundColor
-                selectedAlpha = 80
+                selectedAlpha = defaultBackgroundAlpha
+                picker.setSelectedColor(defaultBackgroundColor)
                 alphaSeek.progress = selectedAlpha
                 alphaTitle.text = "透明度：$selectedAlpha%（100% 为完全不透明）"
-                val hsv = FloatArray(3)
-                Color.RGBToHSV(128, 128, 128, hsv)
-                // Re-open the picker at the gray point on the next dialog opening.
-                picker.invalidate()
             }
         }
         content.addView(reset, LinearLayout.LayoutParams(
