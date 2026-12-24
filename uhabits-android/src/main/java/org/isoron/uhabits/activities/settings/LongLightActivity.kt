@@ -20,6 +20,10 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
+import org.isoron.uhabits.longlight.KeepAliveController
+import org.isoron.uhabits.longlight.KeepAlivePolicy
+import org.isoron.uhabits.longlight.KeepAliveWidgetProvider
+import org.isoron.uhabits.longlight.ColorPickerView
 
 class LongLightActivity : Activity() {
     private lateinit var status: TextView
@@ -220,9 +224,9 @@ class LongLightActivity : Activity() {
             text = "熄屏自动关闭长亮"
             textSize = 15f
             setTextColor(palette.primary)
-            isChecked = KeepAliveController.autoStopOnScreenOff(this@MainActivity)
+            isChecked = KeepAliveController.autoStopOnScreenOff(this@LongLightActivity)
             setOnCheckedChangeListener { _, checked ->
-                KeepAliveController.setAutoStopOnScreenOff(this@MainActivity, checked)
+                KeepAliveController.setAutoStopOnScreenOff(this@LongLightActivity, checked)
             }
         }
         screenOffSetting.addView(screenOffSwitch, matchWrap())
