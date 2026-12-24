@@ -11,17 +11,20 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.preference.PreferenceManager
+import org.isoron.uhabits.core.sync.ThreeWaySyncPlanner
 import org.isoron.uhabits.core.sync.TwoWaySyncResolution
 import org.isoron.uhabits.utils.WebDavCredentialsStore
-import java.util.concurrent.TimeUnit
+import java.io.File
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /**
- * Conservative automatic WebDAV synchronization.
+ * Full-snapshot, device-to-device WebDAV synchronization.
  *
- * The first automatic-sync milestone synchronizes habits and check-in rows.
- * It only applies conflict-free merges. Conflicting edits and legacy UUID
- * matches are deliberately left untouched for the existing manual resolver.
+ * Each device keeps one replaceable full database snapshot. A pair-specific
+ * full common-base snapshot enables three-way comparison, so an absent row
+ * can be recognized as a deletion rather than mistaken for "not synced yet".
+ * No incremental operation journal or database trigger is used.
  */
 class WebDavAutoSyncWorker(
     appContext: Context,
@@ -44,70 +47,198 @@ class WebDavAutoSyncWorker(
                 credentials.password
             )
             val transport = WebDavSync(applicationContext)
-            val remoteFiles = transport.listBackupFiles(config)
-                .filter { it.name.startsWith("AUTO_SYNC_") && it.name.endsWith(".db") }
-            // Automatic snapshots use one stable, replaceable file per device.
-            // Manual timestamped WEB_* backups are deliberately excluded.
-            val latestPerDevice = remoteFiles
-                .groupBy { it.name.removePrefix("AUTO_SYNC_").removeSuffix(".db") }
-                .values
-                .mapNotNull { it.firstOrNull() }
+            val reader = DatabaseSyncSnapshotReader()
+            val writer = DatabaseSyncMergeWriter()
+            val deviceTag = syncDeviceTag(prefs)
+            val mode = prefs.getString(KEY_CONFLICT_MODE, MODE_SMART) ?: MODE_SMART
+            val allRemoteFiles = transport.listBackupFiles(config)
+            val deviceSnapshots = allRemoteFiles.filter {
+                it.name.startsWith("AUTO_SYNC_") && it.name.endsWith(".db")
+            }.distinctBy { it.name }
+            val otherDevices = deviceSnapshots.filter { it.name != "AUTO_$deviceTag.db" }
 
-            if (latestPerDevice.isEmpty()) {
-                DatabaseSyncSafetyBackup(applicationContext).create()
-                transport.uploadAutoSnapshot(config, syncDeviceTag(prefs))
-                saveStatus("云端初始化完成", null)
+            if (otherDevices.isEmpty()) {
+                val ownSnapshot = deviceSnapshots.any { it.name == "AUTO_$deviceTag.db" }
+                if (!ownSnapshot) {
+                    val initial = DatabaseSyncSafetyBackup(applicationContext).create()
+                    try {
+                        transport.uploadAutoSnapshotFile(config, "AUTO_$deviceTag.db", initial)
+                    } finally {
+                        initial.delete()
+                    }
+                    saveStatus("本机完整快照已初始化，等待其他设备加入同步", null)
+                } else {
+                    saveStatus("已找到本机快照，当前没有其他设备需要同步", null)
+                }
                 return Result.success()
             }
 
             var habitsInserted = 0
+            var habitsUpdated = 0
+            var habitsDeleted = 0
             var entriesInserted = 0
-            var changed = false
-            for (remote in latestPerDevice) {
-                val session = TwoWaySyncPreview(transport).createSession(config, remote)
-                val plan = session.plan
-                if (plan.possibleLegacyMatches.isNotEmpty()) {
-                    saveStatus(
-                        "需要人工确认旧习惯配对（${plan.possibleLegacyMatches.size} 项），自动同步已暂停",
-                        null
-                    )
-                    return Result.success()
-                }
-                if (plan.hasConflicts) {
-                    saveStatus(
-                        "发现数据冲突（打卡 ${plan.conflictingEntries.size} 条，习惯设置 ${plan.conflictingHabitSettings.size} 项），已保护原始云端快照并暂停自动合并",
-                        null
-                    )
-                    return Result.success()
-                }
-                if (plan.totalLocalAdditions == 0 && plan.totalRemoteAdditions == 0) continue
+            var entriesUpdated = 0
+            var entriesDeleted = 0
+            var pairsCompleted = 0
 
-                DatabaseSyncSafetyBackup(applicationContext).create()
-                val resolution = TwoWaySyncResolution.validate(
-                    plan = plan,
-                    entryChoices = emptyList(),
-                    settingsChoices = emptyList(),
-                    legacyPairs = emptyList()
-                )
-                val merged = DatabaseSyncMergeWriter().apply(
-                    remote = session.remote,
-                    expectedPlan = plan,
-                    resolution = resolution
-                )
-                habitsInserted += merged.habitsInserted
-                entriesInserted += merged.entriesInserted
-                changed = true
+            for (remote in otherDevices) {
+                val remoteTag = remote.name.removePrefix("AUTO_").removeSuffix(".db")
+                require(remoteTag.matches(Regex("SYNC_[A-Za-z0-9_-]{16,64}"))) {
+                    "云端设备快照名称无效，已停止同步"
+                }
+                val pairTag = listOf(deviceTag, remoteTag).sorted().joinToString("_")
+                val baselineName = "AUTO_BASE_$pairTag.db"
+                val baselineFileInfo = allRemoteFiles.firstOrNull { it.name == baselineName }
+
+                if (baselineFileInfo == null) {
+                    // First contact for this device pair: use a conservative
+                    // two-way union. There is no common ancestor yet, so
+                    // deletions cannot safely be inferred.
+                    val session = TwoWaySyncPreview(transport).createSession(config, remote)
+                    val plan = session.plan
+                    if (plan.possibleLegacyMatches.isNotEmpty()) {
+                        saveStatus(
+                            "设备 $remoteTag 有旧习惯需要人工配对（${plan.possibleLegacyMatches.size} 项），原数据已保留",
+                            null
+                        )
+                        return Result.success()
+                    }
+                    if (plan.hasConflicts) {
+                        saveStatus(
+                            "设备 $remoteTag 存在真实冲突（打卡 ${plan.conflictingEntries.size} 条，习惯设置 ${plan.conflictingHabitSettings.size} 项），已暂停并保留双方快照",
+                            null
+                        )
+                        return Result.success()
+                    }
+                    if (mode == MODE_MANUAL &&
+                        (plan.totalLocalAdditions > 0 || plan.totalRemoteAdditions > 0)
+                    ) {
+                        saveStatus("全部手动确认模式：设备 $remoteTag 存在数据差异，自动合并已暂停", null)
+                        return Result.success()
+                    }
+
+                    DatabaseSyncSafetyBackup(applicationContext).create()
+                    val merged = writer.apply(
+                        remote = session.remote,
+                        expectedPlan = plan,
+                        resolution = TwoWaySyncResolution.validate(
+                            plan, emptyList(), emptyList(), emptyList()
+                        )
+                    )
+                    habitsInserted += merged.habitsInserted
+                    habitsUpdated += merged.habitSettingsUpdated
+                    entriesInserted += merged.entriesInserted
+                    entriesUpdated += merged.entriesUpdated
+
+                    val mergedSnapshotFile = DatabaseSyncSafetyBackup(applicationContext).create()
+                    try {
+                        // Publish the same merged full snapshot to both device
+                        // slots before publishing the common base. If an upload
+                        // fails, the base remains absent and the next run safely
+                        // repeats this additive first-contact merge.
+                        transport.uploadAutoSnapshotFile(
+                            config, "AUTO_$deviceTag.db", mergedSnapshotFile
+                        )
+                        transport.uploadAutoSnapshotFile(
+                            config, remote.name, mergedSnapshotFile
+                        )
+                        transport.uploadAutoSnapshotFile(
+                            config, baselineName, mergedSnapshotFile
+                        )
+                    } finally {
+                        mergedSnapshotFile.delete()
+                    }
+                    pairsCompleted++
+                    continue
+                }
+
+                val baselineTemp = transport.downloadToTemporaryFile(config, baselineFileInfo)
+                val remoteTemp = transport.downloadToTemporaryFile(config, remote)
+                try {
+                    val base = reader.readRemote(baselineTemp)
+                    val local = reader.readLocal()
+                    val remoteSnapshot = reader.readRemote(remoteTemp)
+                    val baseProjection = org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection.Snapshot(
+                        base.habits, base.entries
+                    )
+                    val localProjection = org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection.Snapshot(
+                        local.habits, local.entries
+                    )
+                    val remoteProjection = org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection.Snapshot(
+                        remoteSnapshot.habits, remoteSnapshot.entries
+                    )
+
+                    if (mode == MODE_MANUAL && localProjection != remoteProjection) {
+                        saveStatus("全部手动确认模式：设备 $remoteTag 与本机存在数据差异，自动合并已暂停", null)
+                        return Result.success()
+                    }
+                    if (mode == MODE_CONSERVATIVE &&
+                        (hasExistingRecordChanges(baseProjection, localProjection) ||
+                            hasExistingRecordChanges(baseProjection, remoteProjection))
+                    ) {
+                        saveStatus("保守保护模式：设备 $remoteTag 存在既有数据修改或删除，已暂停自动合并", null)
+                        return Result.success()
+                    }
+
+                    val plan = ThreeWaySyncPlanner.build(
+                        base = baseProjection,
+                        local = localProjection,
+                        remote = remoteProjection
+                    )
+                    if (plan.conflicts.isNotEmpty()) {
+                        val first = plan.conflicts.first()
+                        saveStatus(
+                            "设备 $remoteTag 有 ${plan.conflicts.size} 项真实冲突：${first.reason}；双方原始快照均保留，等待处理",
+                            null
+                        )
+                        return Result.success()
+                    }
+
+                    val target = plan.automaticallyMerged
+                    if (target != localProjection) {
+                        DatabaseSyncSafetyBackup(applicationContext).create()
+                        val merged = writer.applySnapshot(
+                            target = target,
+                            expectedLocal = local,
+                            remote = remoteSnapshot
+                        )
+                        habitsInserted += merged.habitsInserted
+                        habitsUpdated += merged.habitSettingsUpdated
+                        entriesInserted += merged.entriesInserted
+                        entriesUpdated += merged.entriesUpdated
+                        // Deletions are reflected by comparing before and after
+                        // row counts; they are reported separately from inserts.
+                        habitsDeleted += (local.habits.size + merged.habitsInserted -
+                            merged.habitSettingsUpdated - target.habits.size).coerceAtLeast(0)
+                        entriesDeleted += (local.entries.size + merged.entriesInserted -
+                            target.entries.size).coerceAtLeast(0)
+                    }
+
+                    val mergedSnapshotFile = DatabaseSyncSafetyBackup(applicationContext).create()
+                    try {
+                        transport.uploadAutoSnapshotFile(
+                            config, "AUTO_$deviceTag.db", mergedSnapshotFile
+                        )
+                        transport.uploadAutoSnapshotFile(
+                            config, remote.name, mergedSnapshotFile
+                        )
+                        transport.uploadAutoSnapshotFile(
+                            config, baselineName, mergedSnapshotFile
+                        )
+                    } finally {
+                        mergedSnapshotFile.delete()
+                    }
+                    pairsCompleted++
+                } finally {
+                    baselineTemp.delete()
+                    remoteTemp.delete()
+                }
             }
 
-            if (changed) {
-                transport.uploadAutoSnapshot(config, syncDeviceTag(prefs))
-                saveStatus(
-                    "同步完成：新增习惯 ${habitsInserted} 项，新增打卡 ${entriesInserted} 条",
-                    null
-                )
-            } else {
-                saveStatus("已同步，数据一致", null)
-            }
+            saveStatus(
+                "完整快照同步完成：设备对 $pairsCompleted 组；习惯新增 $habitsInserted、修改 $habitsUpdated、删除 $habitsDeleted；打卡新增 $entriesInserted、修改 $entriesUpdated、删除 $entriesDeleted",
+                null
+            )
             Result.success()
         } catch (error: IllegalArgumentException) {
             saveStatus(error.message ?: "自动同步配置或数据不符合要求", null)
@@ -116,6 +247,17 @@ class WebDavAutoSyncWorker(
             saveStatus(error.message ?: "自动同步失败，将稍后重试", null)
             Result.retry()
         }
+    }
+
+    private fun hasExistingRecordChanges(
+        base: org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection.Snapshot,
+        current: org.isoron.uhabits.core.sync.TwoWaySyncMergeProjection.Snapshot
+    ): Boolean {
+        val currentHabits = current.habits.associateBy { it.uuid }
+        val currentEntries = current.entries.associateBy { it.habitUuid to it.dayKey }
+        if (base.habits.any { currentHabits[it.uuid] != it }) return true
+        if (base.entries.any { currentEntries[it.habitUuid to it.dayKey] != it }) return true
+        return false
     }
 
     private fun syncDeviceTag(prefs: android.content.SharedPreferences): String {
@@ -139,6 +281,10 @@ class WebDavAutoSyncWorker(
         const val KEY_ENABLED = "webdav_auto_sync_enabled"
         const val KEY_STATUS = "webdav_auto_sync_status"
         const val KEY_STATUS_TIME = "webdav_auto_sync_status_time"
+        const val KEY_CONFLICT_MODE = "webdav_sync_conflict_mode"
+        const val MODE_SMART = "smart"
+        const val MODE_MANUAL = "manual"
+        const val MODE_CONSERVATIVE = "conservative"
         private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
