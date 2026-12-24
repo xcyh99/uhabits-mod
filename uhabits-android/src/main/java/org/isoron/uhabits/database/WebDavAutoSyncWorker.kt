@@ -17,6 +17,7 @@ import org.isoron.uhabits.utils.WebDavCredentialsStore
 import org.isoron.uhabits.utils.DatabaseUtils
 import java.io.File
 import java.util.UUID
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -59,21 +60,22 @@ class WebDavAutoSyncWorker(
             val otherDevices = deviceSnapshots.filter { it.name != "AUTO_$deviceTag.db" }
 
             if (otherDevices.isEmpty()) {
-                // Always refresh this device's own complete snapshot, even
-                // when no peer is currently online. Otherwise local changes
-                // made while alone would never reach a newly connected device.
+                // Publish the first snapshot, then skip uploads while the local database is unchanged.
                 val ownSnapshot = DatabaseSyncSafetyBackup(applicationContext).create()
                 try {
-                    transport.uploadAutoSnapshotFile(config, "AUTO_$deviceTag.db", ownSnapshot)
+                    val fingerprint = sha256(ownSnapshot)
+                    val previous = prefs.getString(KEY_LAST_LOCAL_FINGERPRINT, null)
+                    val remoteOwnExists = deviceSnapshots.any { it.name == "AUTO_$deviceTag.db" }
+                    if (!remoteOwnExists || fingerprint != previous) {
+                        transport.uploadAutoSnapshotFile(config, "AUTO_$deviceTag.db", ownSnapshot)
+                        prefs.edit().putString(KEY_LAST_LOCAL_FINGERPRINT, fingerprint).apply()
+                        saveStatus("本机数据有变化，完整快照已上传；当前没有其他设备需要同步", null)
+                    } else {
+                        saveStatus("检查完成：本机数据没有变化，无需上传", null)
+                    }
                 } finally {
                     ownSnapshot.delete()
                 }
-                saveStatus(
-                    if (deviceSnapshots.any { it.name == "AUTO_$deviceTag.db" })
-                        "本机完整快照已更新，当前没有其他设备需要同步"
-                    else "本机完整快照已初始化，等待其他设备加入同步",
-                    null
-                )
                 return Result.success()
             }
 
@@ -226,27 +228,31 @@ class WebDavAutoSyncWorker(
                         habitsUpdated += merged.habitSettingsUpdated
                         entriesInserted += merged.entriesInserted
                         entriesUpdated += merged.entriesUpdated
-                        // Deletions are reflected by comparing before and after
-                        // row counts; they are reported separately from inserts.
                         habitsDeleted += (local.habits.size + merged.habitsInserted -
                             target.habits.size).coerceAtLeast(0)
                         entriesDeleted += (local.entries.size + merged.entriesInserted -
                             target.entries.size).coerceAtLeast(0)
                     }
 
-                    val mergedSnapshotFile = createTemporarySnapshot()
-                    try {
-                        transport.uploadAutoSnapshotFile(
-                            config, "AUTO_$deviceTag.db", mergedSnapshotFile
-                        )
-                        transport.uploadAutoSnapshotFile(
-                            config, remote.name, mergedSnapshotFile
-                        )
-                        transport.uploadAutoSnapshotFile(
-                            config, baselineName, mergedSnapshotFile
-                        )
-                    } finally {
-                        mergedSnapshotFile.delete()
+                    if (target == localProjection && target == remoteProjection) {
+                        if (target != baseProjection) {
+                            val baselineSnapshot = createTemporarySnapshot()
+                            try {
+                                transport.uploadAutoSnapshotFile(config, baselineName, baselineSnapshot)
+                            } finally {
+                                baselineSnapshot.delete()
+                            }
+                        }
+                    } else {
+                        val mergedSnapshotFile = createTemporarySnapshot()
+                        try {
+                            transport.uploadAutoSnapshotFile(config, "AUTO_$deviceTag.db", mergedSnapshotFile)
+                            transport.uploadAutoSnapshotFile(config, remote.name, mergedSnapshotFile)
+                            transport.uploadAutoSnapshotFile(config, baselineName, mergedSnapshotFile)
+                            prefs.edit().putString(KEY_LAST_LOCAL_FINGERPRINT, sha256(mergedSnapshotFile)).apply()
+                        } finally {
+                            mergedSnapshotFile.delete()
+                        }
                     }
                     pairsCompleted++
                 } finally {
@@ -267,6 +273,19 @@ class WebDavAutoSyncWorker(
             saveStatus(error.message ?: "自动同步失败，将稍后重试", null)
             Result.retry()
         }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun createTemporarySnapshot(): File {
@@ -329,6 +348,7 @@ class WebDavAutoSyncWorker(
             }
         }
         private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
+        private const val KEY_LAST_LOCAL_FINGERPRINT = "webdav_auto_sync_last_local_fingerprint"
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
 
