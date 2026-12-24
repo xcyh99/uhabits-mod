@@ -315,6 +315,19 @@ class WebDavAutoSyncWorker(
         const val MODE_SMART = "smart"
         const val MODE_MANUAL = "manual"
         const val MODE_CONSERVATIVE = "conservative"
+        const val KEY_FOREGROUND_SPEED = "webdav_foreground_sync_speed"
+        const val SPEED_FAST = "fast"
+        const val SPEED_BALANCED = "balanced"
+        const val SPEED_ECO = "eco"
+
+        fun foregroundIntervalMillis(context: Context): Long {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            return when (prefs.getString(KEY_FOREGROUND_SPEED, SPEED_BALANCED)) {
+                SPEED_FAST -> TimeUnit.SECONDS.toMillis(15)
+                SPEED_ECO -> TimeUnit.MINUTES.toMillis(5)
+                else -> TimeUnit.MINUTES.toMillis(1)
+            }
+        }
         private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
