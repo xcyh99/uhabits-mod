@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS sync_peer_cursors (
     last_successful_sync_at INTEGER NOT NULL DEFAULT 0
 );
 
+ALTER TABLE sync_peer_cursors ADD COLUMN local_checkpoint_operation_id INTEGER NOT NULL DEFAULT 0;
+
 CREATE TABLE IF NOT EXISTS sync_conflicts (
     conflict_id TEXT PRIMARY KEY,
     entity_type TEXT NOT NULL,
