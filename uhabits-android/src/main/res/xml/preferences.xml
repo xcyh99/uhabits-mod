@@ -60,6 +60,12 @@
                 android:summary="@string/webdav_sync_summary"
                 app:iconSpaceReserved="false" />
 
+        <Preference
+                android:key="masterSlaveSync"
+                android:title="主副机管理"
+                android:summary="设置唯一主机，手动发布与接收习惯和打卡数据，并管理历史版本。"
+                app:iconSpaceReserved="false" />
+
     </PreferenceCategory>
 
 <PreferenceCategory
