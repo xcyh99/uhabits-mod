@@ -202,11 +202,14 @@ class DatabaseSyncMergeWriter(
                 val sourceRow = when {
                     localIdentityByUuid[uuid] == targetHabit -> localRow
                     remoteIdentityByUuid[uuid] == targetHabit -> remoteRowsByUuid[uuid]
-                    else -> error("无法确定合并习惯的来源：${targetHabit.displayName}")
+                    else -> remoteRowsByUuid[uuid] ?: localRow
                 } ?: error("合并习惯缺少数据库行：${targetHabit.displayName}")
 
                 if (localRow == null) {
-                    val values = sourceRow.toContentValues().apply { put("position", nextPosition++) }
+                    val values = sourceRow.toContentValues().apply {
+                        applyPortableSettings(targetHabit.settings)
+                        put("position", nextPosition++)
+                    }
                     val id = db.insertOrThrow("Habits", null, values)
                     habitIdByUuid[uuid] = id
                     habitsInserted++
@@ -214,6 +217,7 @@ class DatabaseSyncMergeWriter(
                     habitIdByUuid[uuid] = localRow.id ?: error("本机习惯缺少数据库 ID")
                     if (localIdentityByUuid[uuid] != targetHabit) {
                         val values = sourceRow.toContentValues().apply {
+                            applyPortableSettings(targetHabit.settings)
                             // Position is device-local ordering, not a portable
                             // field. Keep the current device's arrangement.
                             remove("position")
@@ -280,6 +284,32 @@ class DatabaseSyncMergeWriter(
             db.endTransaction()
         }
         return Result(habitsInserted, settingsUpdated, entriesInserted, entriesUpdated)
+    }
+
+    private fun ContentValues.applyPortableSettings(settings: Map<String, String>) {
+        if (settings.isEmpty()) return
+        settings["name"]?.let { put("name", it) }
+        settings["description"]?.let { put("description", it) }
+        settings["question"]?.let { put("question", it) }
+        settings["freqNum"]?.toIntOrNull()?.let { put("freq_num", it) }
+        settings["freqDen"]?.toIntOrNull()?.let { put("freq_den", it) }
+        settings["color"]?.toIntOrNull()?.let { put("color", it) }
+        settings["reminderHour"]?.let {
+            if (it == "null") putNull("reminder_hour")
+            else put("reminder_hour", it.toIntOrNull() ?: error("提醒小时字段无效"))
+        }
+        settings["reminderMin"]?.let {
+            if (it == "null") putNull("reminder_min")
+            else put("reminder_min", it.toIntOrNull() ?: error("提醒分钟字段无效"))
+        }
+        settings["reminderDays"]?.toIntOrNull()?.let { put("reminder_days", it) }
+        settings["highlight"]?.toIntOrNull()?.let { put("highlight", it) }
+        settings["archived"]?.toIntOrNull()?.let { put("archived", it) }
+        settings["type"]?.toIntOrNull()?.let { put("type", it) }
+        settings["targetValue"]?.toDoubleOrNull()?.let { put("target_value", it) }
+        settings["targetType"]?.toIntOrNull()?.let { put("target_type", it) }
+        settings["unit"]?.let { put("unit", it) }
+        settings["category"]?.let { put("category", it) }
     }
 
     private fun org.isoron.uhabits.core.database.HabitData.toContentValues() =
