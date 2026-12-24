@@ -19,6 +19,7 @@
 
 package org.isoron.uhabits
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.util.Log
@@ -33,6 +34,7 @@ import org.isoron.uhabits.inject.HabitsApplicationComponent
 import org.isoron.uhabits.inject.create
 import org.isoron.uhabits.utils.DatabaseUtils
 import org.isoron.uhabits.database.FullBackupManager
+import org.isoron.uhabits.database.WebDavAutoSyncWorker
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
 import org.isoron.uhabits.utils.WebDavCredentialsStore
 import org.isoron.uhabits.widgets.WidgetUpdater
@@ -48,10 +50,38 @@ class HabitsApplication : Application() {
     private lateinit var widgetUpdater: WidgetUpdater
     private lateinit var reminderScheduler: ReminderScheduler
     private lateinit var notificationTray: NotificationTray
+    private val syncHandler = Handler(Looper.getMainLooper())
+    private var startedActivityCount = 0
+    private var foregroundSyncRunning = false
 
+    private val foregroundSyncTick = object : Runnable {
+        override fun run() {
+            if (!foregroundSyncRunning) return
+            val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this@HabitsApplication)
+            if (prefs.getBoolean(WebDavAutoSyncWorker.KEY_ENABLED, false)) {
+                WebDavAutoSyncWorker.syncNow(this@HabitsApplication)
+            }
+            syncHandler.postDelayed(this, WebDavAutoSyncWorker.foregroundIntervalMillis(this@HabitsApplication))
+        }
+    }
     override fun onCreate() {
         super.onCreate()
         context = this
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                startedActivityCount++
+                if (startedActivityCount == 1) startForegroundSync()
+            }
+            override fun onActivityStopped(activity: Activity) {
+                startedActivityCount = (startedActivityCount - 1).coerceAtLeast(0)
+                if (startedActivityCount == 0) stopForegroundSync()
+            }
+        })
 
         // Migrate any legacy plaintext WebDAV credentials into Android Keystore-backed storage.
         runCatching { WebDavCredentialsStore(context).load() }
@@ -117,6 +147,21 @@ class HabitsApplication : Application() {
     }
 
 
+    private fun startForegroundSync() {
+        if (foregroundSyncRunning) return
+        foregroundSyncRunning = true
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        if (prefs.getBoolean(WebDavAutoSyncWorker.KEY_ENABLED, false)) {
+            WebDavAutoSyncWorker.syncNow(this)
+        }
+        syncHandler.removeCallbacks(foregroundSyncTick)
+        syncHandler.postDelayed(foregroundSyncTick, WebDavAutoSyncWorker.foregroundIntervalMillis(this))
+    }
+
+    private fun stopForegroundSync() {
+        foregroundSyncRunning = false
+        syncHandler.removeCallbacks(foregroundSyncTick)
+    }
     /**
      * Refreshes the app-wide logical date after returning from background.
      * Derived habit statistics must be recomputed when the logical day changes;
