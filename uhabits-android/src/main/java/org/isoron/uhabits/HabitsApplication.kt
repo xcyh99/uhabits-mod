@@ -54,7 +54,7 @@ class HabitsApplication : Application() {
     private lateinit var reminderScheduler: ReminderScheduler
     private lateinit var notificationTray: NotificationTray
     private val syncHandler = Handler(Looper.getMainLooper())
-    private var startedActivityCount = 0
+    private var resumedActivityCount = 0
     private var foregroundSyncRunning = false
 
     private val foregroundSyncTick = object : Runnable {
@@ -72,18 +72,18 @@ class HabitsApplication : Application() {
         context = this
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-            override fun onActivityResumed(activity: Activity) = Unit
-            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) {
+                resumedActivityCount++
+                if (resumedActivityCount == 1) startForegroundSync()
+            }
+            override fun onActivityPaused(activity: Activity) {
+                resumedActivityCount = (resumedActivityCount - 1).coerceAtLeast(0)
+                if (resumedActivityCount == 0) stopForegroundSync()
+            }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
-            override fun onActivityStarted(activity: Activity) {
-                startedActivityCount++
-                if (startedActivityCount == 1) startForegroundSync()
-            }
-            override fun onActivityStopped(activity: Activity) {
-                startedActivityCount = (startedActivityCount - 1).coerceAtLeast(0)
-                if (startedActivityCount == 0) stopForegroundSync()
-            }
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
         })
 
         // Migrate any legacy plaintext WebDAV credentials into Android Keystore-backed storage.
