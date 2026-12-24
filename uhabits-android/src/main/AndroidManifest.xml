@@ -222,6 +222,10 @@
             android:exported="false"
             android:label="桌面组合组件管理" />
         <activity
+            android:name="org.isoron.uhabits.activities.settings.CloudSyncActivity"
+            android:exported="false"
+            android:label="云同步" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.ComponentCenterActivity"
             android:exported="false"
             android:label="组件中心" />
