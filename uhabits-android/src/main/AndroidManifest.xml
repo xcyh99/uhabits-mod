@@ -19,6 +19,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -696,6 +697,28 @@
             android:name="org.isoron.uhabits.activities.settings.DesktopWidgetRefreshSettingsActivity"
             android:exported="false"
             android:label="组件刷新设置" />
+    
+        <activity android:name="org.isoron.uhabits.activities.settings.LongLightActivity" android:exported="false" android:label="长亮" />
+        <service android:name="org.isoron.uhabits.longlight.KeepAliveScreenService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="用户主动开启屏幕长亮，并在熄屏时自动关闭长亮" />
+        </service>
+        <receiver android:name="org.isoron.uhabits.longlight.KeepAliveReceiver" android:enabled="true" android:exported="false">
+            <intent-filter>
+                <action android:name="org.isoron.uhabits.longlight.ACTION_REFRESH_OR_EXPIRE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name="org.isoron.uhabits.longlight.WidgetActionReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.shizi.changliang.ACTION_TOGGLE" />
+                <action android:name="com.shizi.changliang.ACTION_STOP" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name="org.isoron.uhabits.longlight.KeepAliveWidgetProvider" android:exported="true" android:label="长亮">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_longlight_info" />
+        </receiver>
+
     </application>
 
 </manifest>
