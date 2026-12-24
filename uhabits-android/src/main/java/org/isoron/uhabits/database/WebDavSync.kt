@@ -305,4 +305,19 @@ class WebDavSync(private val context: Context) {
         return result
     }
 
+
+    fun deleteRemoteFile(config: Config, remoteName: String) {
+        require(remoteName.matches(Regex("[A-Za-z0-9_.-]{1,180}"))) {
+            "云端文件名无效"
+        }
+        withClient { client ->
+            request(client, config, "DELETE", URL(serverUrl(config), Uri.encode(remoteName)))
+                .use { response ->
+                    if (response.code != 404 && !response.isSuccessful) {
+                        throw IllegalStateException("删除云端索引失败，HTTP 状态码：${response.code}")
+                    }
+                }
+        }
+    }
+
 }
