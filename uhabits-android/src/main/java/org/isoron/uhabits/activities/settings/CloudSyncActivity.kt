@@ -158,7 +158,7 @@ class CloudSyncActivity : AppCompatActivity() {
 
     private fun showPendingConflicts() {
         try {
-            val journal = IncrementalSyncJournal()
+            val journal = IncrementalSyncJournal(this)
             val conflicts = journal.pendingConflicts()
             if (conflicts.isEmpty()) {
                 android.widget.Toast.makeText(this, "目前没有待处理冲突", android.widget.Toast.LENGTH_SHORT).show()
