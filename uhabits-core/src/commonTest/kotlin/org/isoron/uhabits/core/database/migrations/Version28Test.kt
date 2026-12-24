@@ -5,7 +5,6 @@ import org.isoron.platform.io.Database
 import org.isoron.platform.io.format
 import org.isoron.platform.io.migrateTo
 import org.isoron.platform.io.query
-import org.isoron.platform.io.run
 import org.isoron.uhabits.core.BaseUnitTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,4 +60,5 @@ class Version28Test : BaseUnitTest() {
             "SELECT COUNT(*) FROM sync_operations WHERE entity_type = 'entry' AND action = 'UPSERT'"
         ) { journalEntryCount = it.getInt(0) }
         assertEquals(entryCount, journalEntryCount)
-    }}
+    }
+}
