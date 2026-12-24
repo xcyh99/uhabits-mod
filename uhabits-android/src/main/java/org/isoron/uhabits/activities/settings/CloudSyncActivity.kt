@@ -14,6 +14,7 @@ import androidx.preference.PreferenceManager
 import org.isoron.uhabits.core.sync.SyncConflictMode
 import org.isoron.uhabits.database.WebDavAutoSyncWorker
 import org.isoron.uhabits.database.IncrementalSyncJournal
+import org.isoron.uhabits.core.models.sqlite.SQLiteHabitList
 
 class CloudSyncActivity : AppCompatActivity() {
     private lateinit var status: TextView
@@ -132,7 +133,7 @@ class CloudSyncActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(TextView(this).apply {
-            text = "冲突处理策略已提供三种模式。真正的多设备增量同步还需要接入操作日志、设备游标和删除标记；在这套增量引擎完成前，本版本暂不执行自动同步，避免误用整库快照方式影响设备数据。原有手动 WebDAV 备份与恢复不受影响。"
+            text = "自动同步仅交换习惯项目与打卡记录：各设备独立上传增量操作日志，按设备游标补收，删除以明确标记传播；设置、大字钟、时间记录和桌面组件不参与同步。原有手动 WebDAV 备份与恢复保持独立。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(18), 0, 0)
@@ -204,6 +205,7 @@ class CloudSyncActivity : AppCompatActivity() {
             .setPositiveButton("采用另一设备版本") { _, _ ->
                 try {
                     journal.resolveConflict(conflict.getString("conflict_id"), keepRemote = true)
+                    refreshHabitData()
                     android.widget.Toast.makeText(this, "已采用另一设备版本", android.widget.Toast.LENGTH_SHORT).show()
                     refreshStatus()
                 } catch (error: Exception) {
@@ -214,6 +216,7 @@ class CloudSyncActivity : AppCompatActivity() {
             dialog.setNegativeButton("保留本机版本") { _, _ ->
                 try {
                     journal.resolveConflict(conflict.getString("conflict_id"), keepRemote = false)
+                    refreshHabitData()
                     android.widget.Toast.makeText(this, "已保留本机版本", android.widget.Toast.LENGTH_SHORT).show()
                     refreshStatus()
                 } catch (error: Exception) {
@@ -224,6 +227,12 @@ class CloudSyncActivity : AppCompatActivity() {
             dialog.setNegativeButton("暂不处理", null)
         }
         dialog.show()
+    }
+
+    private fun refreshHabitData() {
+        val habitList = (application as org.isoron.uhabits.HabitsApplication)
+            .component.habitList
+        (habitList as? SQLiteHabitList)?.reload()
     }
 
     private fun refreshConflictModeSummary() {
