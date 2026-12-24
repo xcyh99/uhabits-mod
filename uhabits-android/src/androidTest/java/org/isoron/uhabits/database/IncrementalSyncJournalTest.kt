@@ -75,7 +75,7 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
         val peer = UUID.randomUUID().toString().replace("-", "")
         val before = journal.latestOperationId()
         habit.name = "local concurrent edit"
-        habitList.update(habit)
+        habitList.update(listOf(habit))
 
         val remotePayload = JSONObject().apply {
             put("uuid", uuid)
@@ -84,7 +84,7 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
             put("question", habit.question)
             put("freq_num", habit.frequency.numerator)
             put("freq_den", habit.frequency.denominator)
-            put("color", habit.color.color)
+            put("color", habit.color.argb)
             put("position", habit.position)
             put("reminder_hour", JSONObject.NULL)
             put("reminder_min", JSONObject.NULL)
