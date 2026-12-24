@@ -10,29 +10,32 @@
 
     <ImageView
         android:id="@+id/always_on_bulb"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:src="@drawable/ic_bulb_off"
-        android:contentDescription="屏幕长亮开关" />
+        android:contentDescription="屏幕长亮开关"
+        android:scaleType="fitCenter" />
 
     <TextView
         android:id="@+id/always_on_label"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="屏幕长亮"
-        android:textSize="8sp"
+        android:textSize="11sp"
         android:textStyle="bold"
         android:textColor="@android:color/white"
         android:gravity="center"
-        android:includeFontPadding="false" />
+        android:includeFontPadding="false"
+        android:maxLines="1" />
 
     <TextView
         android:id="@+id/always_on_duration"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="点击开启"
-        android:textSize="7sp"
+        android:textSize="9sp"
         android:textColor="#FFBDBDBD"
         android:gravity="center"
-        android:includeFontPadding="false" />
+        android:includeFontPadding="false"
+        android:maxLines="1" />
 </LinearLayout>
