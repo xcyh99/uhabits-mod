@@ -362,6 +362,7 @@ on:
       - weather-111b43
       - weather-citybar-111b18
       - 119.7-cycle-master-and-circled-groups
+      - 119.8-cloud-auto-sync
   pull_request:
     branches:
       - dev
