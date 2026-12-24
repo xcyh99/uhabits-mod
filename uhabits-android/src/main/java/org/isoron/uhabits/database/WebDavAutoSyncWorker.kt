@@ -19,6 +19,7 @@ import java.io.File
 import java.util.UUID
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Full-snapshot, device-to-device WebDAV synchronization.
@@ -36,6 +37,7 @@ class WebDavAutoSyncWorker(
     override fun doWork(): Result {
         val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return Result.success()
+        if (!SYNC_LOCK.tryLock()) return Result.retry()
 
         return try {
             val credentials = WebDavCredentialsStore(applicationContext).load()
@@ -272,6 +274,8 @@ class WebDavAutoSyncWorker(
         } catch (error: Exception) {
             saveStatus(error.message ?: "自动同步失败，将稍后重试", null)
             Result.retry()
+        } finally {
+            SYNC_LOCK.unlock()
         }
     }
 
@@ -349,6 +353,7 @@ class WebDavAutoSyncWorker(
         }
         private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
         private const val KEY_LAST_LOCAL_FINGERPRINT = "webdav_auto_sync_last_local_fingerprint"
+        private val SYNC_LOCK = ReentrantLock()
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
 
