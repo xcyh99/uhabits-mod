@@ -185,6 +185,12 @@
                 android:summary="查看天气主页、未来天气及逐小时天气信息。"
                 app:iconSpaceReserved="false" />
 
+        <Preference
+                android:key="cloudAutoSync"
+                android:title="云同步"
+                android:summary="通过 InfiniCLOUD WebDAV 在多台设备间自动同步习惯数据。"
+                app:iconSpaceReserved="false" />
+
 
 
 
