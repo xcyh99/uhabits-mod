@@ -14,6 +14,7 @@ import androidx.preference.PreferenceManager
 import org.isoron.uhabits.core.sync.TwoWaySyncResolution
 import org.isoron.uhabits.utils.WebDavCredentialsStore
 import java.util.concurrent.TimeUnit
+import java.util.UUID
 
 /**
  * Conservative automatic WebDAV synchronization.
@@ -60,7 +61,7 @@ class WebDavAutoSyncWorker(
 
             if (latestPerDevice.isEmpty()) {
                 DatabaseSyncSafetyBackup(applicationContext).create()
-                transport.upload(config, WebDavSync.UploadKind.LOCAL_BACKUP)
+                transport.upload(config, WebDavSync.UploadKind.LOCAL_BACKUP, syncDeviceTag(prefs))
                 saveStatus("云端初始化完成", null)
                 return Result.success()
             }
@@ -105,7 +106,7 @@ class WebDavAutoSyncWorker(
             }
 
             if (changed) {
-                transport.upload(config, WebDavSync.UploadKind.TWO_WAY_MERGED)
+                transport.upload(config, WebDavSync.UploadKind.TWO_WAY_MERGED, syncDeviceTag(prefs))
                 saveStatus(
                     "同步完成：新增习惯 ${habitsInserted} 项，新增打卡 ${entriesInserted} 条",
                     null
@@ -123,6 +124,16 @@ class WebDavAutoSyncWorker(
         }
     }
 
+    private fun syncDeviceTag(prefs: android.content.SharedPreferences): String {
+        val existing = prefs.getString(KEY_DEVICE_TAG, null)
+        if (!existing.isNullOrBlank()) return existing
+        val created = "SYNC_" + UUID.randomUUID().toString().replace("-", "")
+        check(prefs.edit().putString(KEY_DEVICE_TAG, created).commit()) {
+            "无法保存本设备的云同步标识"
+        }
+        return created
+    }
+
     private fun saveStatus(message: String, ignored: String?) {
         PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
             .putString(KEY_STATUS, message)
@@ -134,6 +145,7 @@ class WebDavAutoSyncWorker(
         const val KEY_ENABLED = "webdav_auto_sync_enabled"
         const val KEY_STATUS = "webdav_auto_sync_status"
         const val KEY_STATUS_TIME = "webdav_auto_sync_status_time"
+        private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
 
