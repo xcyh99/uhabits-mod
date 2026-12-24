@@ -247,37 +247,41 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             val requestedHabit = habit
             val generation = ++refreshGeneration
             scope.launch {
-                val state = ShowHabitPresenter.buildState(
-                    habit = requestedHabit,
-                    preferences = preferences,
-                    theme = themeSwitcher.currentTheme
-                )
+                // Capture UI-owned values on Main, then build the expensive chart and
+                // navigation states away from the UI thread. Model collections are
+                // synchronized and all habit entries are loaded during application
+                // initialization; no database writes or view operations happen here.
+                val theme = themeSwitcher.currentTheme ?: return@launch
+                val (state, orderedVisibleHabits) = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                    val detailState = ShowHabitPresenter.buildState(
+                        habit = requestedHabit,
+                        preferences = preferences,
+                        theme = theme
+                    )
+                    // Keep navigation ordering identical to the main habit table.
+                    val matcher = if (preferences.areQuestionMarksEnabled) {
+                        HabitMatcher(
+                            isArchivedAllowed = preferences.showArchived,
+                            isEnteredAllowed = preferences.showCompleted
+                        )
+                    } else {
+                        HabitMatcher(
+                            isArchivedAllowed = preferences.showArchived,
+                            isCompletedAllowed = preferences.showCompleted
+                        )
+                    }
+                    val tableState = ListHabitsPresenter.buildState(
+                        allHabits = habitList,
+                        filter = matcher,
+                        primaryOrder = preferences.defaultPrimaryOrder,
+                        secondaryOrder = preferences.defaultSecondaryOrder,
+                        checkmarkCount = 1,
+                        theme = theme
+                    )
+                    detailState to tableState.items.mapNotNull { habitList.getById(it.id) }
+                }
                 if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
                 view.setState(state)
-                // Ask the same presenter used by the main habit table for its
-                // final row sequence. Navigation consumes only those resulting IDs;
-                // it does not implement its own sort or category ordering.
-                val matcher = if (preferences.areQuestionMarksEnabled) {
-                    HabitMatcher(
-                        isArchivedAllowed = preferences.showArchived,
-                        isEnteredAllowed = preferences.showCompleted
-                    )
-                } else {
-                    HabitMatcher(
-                        isArchivedAllowed = preferences.showArchived,
-                        isCompletedAllowed = preferences.showCompleted
-                    )
-                }
-                val tableState = ListHabitsPresenter.buildState(
-                    allHabits = habitList,
-                    filter = matcher,
-                    primaryOrder = preferences.defaultPrimaryOrder,
-                    secondaryOrder = preferences.defaultSecondaryOrder,
-                    checkmarkCount = 1,
-                    theme = themeSwitcher.currentTheme!!
-                )
-                if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
-                val orderedVisibleHabits = tableState.items.mapNotNull { habitList.getById(it.id) }
                 val currentHabitId = requestedHabit.id!!
                 view.setHabitNavigation(orderedVisibleHabits, currentHabitId) { selected ->
                     if (selected.id != habit.id) switchHabitInPlace(selected)
