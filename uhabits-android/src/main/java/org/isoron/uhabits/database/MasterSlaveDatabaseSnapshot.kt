@@ -2,7 +2,6 @@ package org.isoron.uhabits.database
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import org.isoron.uhabits.utils.DatabaseUtils
 import java.io.File
 import java.io.IOException
 
