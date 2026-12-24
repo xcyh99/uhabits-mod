@@ -21,7 +21,7 @@ VALUES (1, 0);
 
 CREATE TABLE IF NOT EXISTS sync_operations (
     operation_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    operation_uuid TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+    operation_uuid TEXT NOT NULL UNIQUE,
     device_id TEXT NOT NULL,
     entity_type TEXT NOT NULL CHECK (entity_type IN ('habit', 'entry')),
     entity_key TEXT NOT NULL,
@@ -91,8 +91,8 @@ ON sync_conflicts(status, created_at);
 
 -- Seed the journal once so devices upgraded from older app versions can
 -- contribute their existing habits and check-ins to a shared sync space.
-INSERT INTO sync_operations(device_id, entity_type, entity_key, action, payload_json, created_at)
-SELECT state.device_id, 'habit', COALESCE(h.uuid, CAST(h.id AS TEXT)), 'UPSERT',
+INSERT INTO sync_operations(operation_uuid, device_id, entity_type, entity_key, action, payload_json, created_at)
+SELECT lower(hex(randomblob(16))), state.device_id, 'habit', COALESCE(h.uuid, CAST(h.id AS TEXT)), 'UPSERT',
     json_object(
         'id', h.id, 'uuid', h.uuid, 'name', h.name,
         'description', h.description, 'question', h.question,
@@ -109,7 +109,7 @@ FROM Habits h CROSS JOIN sync_local_state state
 WHERE state.singleton_id = 1;
 
 INSERT INTO sync_operations(device_id, entity_type, entity_key, action, payload_json, created_at)
-SELECT state.device_id, 'entry',
+SELECT lower(hex(randomblob(16))), state.device_id, 'entry',
     COALESCE(h.uuid, CAST(r.habit AS TEXT)) || ':' || CAST(r.timestamp AS TEXT),
     'UPSERT',
     json_object(
