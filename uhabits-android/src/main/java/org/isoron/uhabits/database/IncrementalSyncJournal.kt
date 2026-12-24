@@ -177,8 +177,14 @@ class IncrementalSyncJournal(
         require(operations.all { it.deviceId == peerDeviceId })
         val ordered = operations.sortedBy { it.operationId }
         val currentCursor = peerCursor(peerDeviceId)
-        require(ordered.isEmpty() || ordered.first().operationId <= currentCursor + 1L) {
+        val firstUnseen = ordered.firstOrNull { it.operationId > currentCursor }
+        require(firstUnseen == null || firstUnseen.operationId == currentCursor + 1L) {
             "远端操作批次存在序号缺口"
+        }
+        for (index in 1 until ordered.size) {
+            require(ordered[index].operationId == ordered[index - 1].operationId + 1L) {
+                "远端同步批次内部存在序号缺口"
+            }
         }
 
         var appliedCount = 0
