@@ -21,7 +21,7 @@ object WidgetCatalog {
     fun discover(context: Context): List<Entry> {
         val manager = AppWidgetManager.getInstance(context)
         val packageManager = context.packageManager
-        return manager.installedProviders
+        val discovered = manager.installedProviders
             .mapNotNull { info ->
                 val component = info.provider ?: return@mapNotNull null
                 if (component.packageName != context.packageName) return@mapNotNull null
@@ -36,6 +36,24 @@ object WidgetCatalog {
                     configureActivity = info.configure
                 )
             }
+            .toMutableList()
+
+        // Keep the long-light widget visible in the in-app batch picker even on
+        // launchers/Android builds that omit it from installedProviders.
+        val longLightProvider = ComponentName(
+            context,
+            org.isoron.uhabits.longlight.KeepAliveWidgetProvider::class.java
+        )
+        if (discovered.none { it.provider == longLightProvider }) {
+            discovered += Entry(
+                title = "长亮",
+                provider = longLightProvider,
+                installedCount = manager.getAppWidgetIds(longLightProvider).size,
+                configureActivity = null
+            )
+        }
+
+        return discovered
             .distinctBy { it.provider }
             .sortedBy { it.title }
     }
