@@ -43,59 +43,76 @@ class WebDavAutoSyncWorker(
                 credentials.password
             )
             val transport = WebDavSync(applicationContext)
-            val remote = transport.listBackupFiles(config)
+            val remoteFiles = transport.listBackupFiles(config)
                 .filter { it.name.startsWith("WEB_") &&
                     (it.name.contains("_LOC_") || it.name.contains("_MRG_"))
                 }
-                .firstOrNull()
+            // Each device keeps immutable snapshots. Merge the newest snapshot
+            // from every device, rather than only the globally newest file;
+            // this prevents two devices uploading at nearly the same time from
+            // silently hiding one another's independent changes.
+            val latestPerDevice = remoteFiles
+                .groupBy { file ->
+                    file.name.substringBefore("_LOC_").substringBefore("_MRG_")
+                }
+                .values
+                .mapNotNull { it.firstOrNull() }
 
-            if (remote == null) {
+            if (latestPerDevice.isEmpty()) {
                 DatabaseSyncSafetyBackup(applicationContext).create()
                 transport.upload(config, WebDavSync.UploadKind.LOCAL_BACKUP)
                 saveStatus("云端初始化完成", null)
                 return Result.success()
             }
 
-            val session = TwoWaySyncPreview(transport).createSession(config, remote)
-            val plan = session.plan
-            if (plan.possibleLegacyMatches.isNotEmpty()) {
-                saveStatus(
-                    "需要人工确认旧习惯配对（${plan.possibleLegacyMatches.size} 项），自动同步已暂停",
-                    null
+            var habitsInserted = 0
+            var entriesInserted = 0
+            var changed = false
+            for (remote in latestPerDevice) {
+                val session = TwoWaySyncPreview(transport).createSession(config, remote)
+                val plan = session.plan
+                if (plan.possibleLegacyMatches.isNotEmpty()) {
+                    saveStatus(
+                        "需要人工确认旧习惯配对（${plan.possibleLegacyMatches.size} 项），自动同步已暂停",
+                        null
+                    )
+                    return Result.success()
+                }
+                if (plan.hasConflicts) {
+                    saveStatus(
+                        "发现数据冲突（打卡 ${plan.conflictingEntries.size} 条，习惯设置 ${plan.conflictingHabitSettings.size} 项），已保护原始云端快照并暂停自动合并",
+                        null
+                    )
+                    return Result.success()
+                }
+                if (plan.totalLocalAdditions == 0 && plan.totalRemoteAdditions == 0) continue
+
+                DatabaseSyncSafetyBackup(applicationContext).create()
+                val resolution = TwoWaySyncResolution.validate(
+                    plan = plan,
+                    entryChoices = emptyList(),
+                    settingsChoices = emptyList(),
+                    legacyPairs = emptyList()
                 )
-                return Result.success()
-            }
-            if (plan.hasConflicts) {
-                saveStatus(
-                    "发现数据冲突（打卡 ${plan.conflictingEntries.size} 条，习惯设置 ${plan.conflictingHabitSettings.size} 项），已保护双方数据并暂停自动合并",
-                    null
+                val merged = DatabaseSyncMergeWriter().apply(
+                    remote = session.remote,
+                    expectedPlan = plan,
+                    resolution = resolution
                 )
-                return Result.success()
+                habitsInserted += merged.habitsInserted
+                entriesInserted += merged.entriesInserted
+                changed = true
             }
 
-            val hasChanges = plan.totalLocalAdditions > 0 || plan.totalRemoteAdditions > 0
-            if (!hasChanges) {
+            if (changed) {
+                transport.upload(config, WebDavSync.UploadKind.TWO_WAY_MERGED)
+                saveStatus(
+                    "同步完成：新增习惯 ${habitsInserted} 项，新增打卡 ${entriesInserted} 条",
+                    null
+                )
+            } else {
                 saveStatus("已同步，数据一致", null)
-                return Result.success()
             }
-
-            DatabaseSyncSafetyBackup(applicationContext).create()
-            val resolution = TwoWaySyncResolution.validate(
-                plan = plan,
-                entryChoices = emptyList(),
-                settingsChoices = emptyList(),
-                legacyPairs = emptyList()
-            )
-            val merged = DatabaseSyncMergeWriter().apply(
-                remote = session.remote,
-                expectedPlan = plan,
-                resolution = resolution
-            )
-            transport.upload(config, WebDavSync.UploadKind.TWO_WAY_MERGED)
-            saveStatus(
-                "同步完成：新增习惯 ${merged.habitsInserted} 项，新增打卡 ${merged.entriesInserted} 条",
-                null
-            )
             Result.success()
         } catch (error: IllegalArgumentException) {
             saveStatus(error.message ?: "自动同步配置或数据不符合要求", null)
