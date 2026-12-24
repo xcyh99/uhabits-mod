@@ -70,6 +70,11 @@ CREATE TABLE IF NOT EXISTS sync_conflicts (
     resolved_at INTEGER
 );
 
+ALTER TABLE sync_conflicts ADD COLUMN local_action TEXT;
+ALTER TABLE sync_conflicts ADD COLUMN remote_action TEXT;
+ALTER TABLE sync_conflicts ADD COLUMN remote_device_id TEXT;
+ALTER TABLE sync_conflicts ADD COLUMN remote_operation_id INTEGER;
+
 CREATE INDEX IF NOT EXISTS idx_sync_conflicts_status
 ON sync_conflicts(status, created_at);
 
