@@ -1,3 +1,9 @@
+## 121.2 — Performance and responsiveness
+
+- Avoid redundant full habit-statistics recomputation when returning to or switching between habit detail pages.
+- Build habit detail chart state and the matching habit-navigation order on a background dispatcher; apply results on the main thread only when the request is still current.
+- Preserve startup, logical-day rollover, and data-edit recomputation paths.
+
 ## 118.25
 - Keep user-started desktop widget fault recovery alive while switching to another app.
 - Add one-tap copy for the fault-recovery report.
