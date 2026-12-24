@@ -139,15 +139,25 @@ class IncrementalSyncJournal(
             }
             if (ordered.isNotEmpty()) {
                 val lastId = ordered.last().operationId
-                db.execSQL(
-                    """INSERT INTO sync_peer_cursors(
-                        peer_device_id, last_received_operation_id, last_successful_sync_at
-                    ) VALUES (?, ?, ?)
-                    ON CONFLICT(peer_device_id) DO UPDATE SET
-                        last_received_operation_id = MAX(last_received_operation_id, excluded.last_received_operation_id),
-                        last_successful_sync_at = excluded.last_successful_sync_at""",
-                    arrayOf(peerDeviceId, lastId, System.currentTimeMillis())
-                )
+                val cursorValues = ContentValues().apply {
+                    put("peer_device_id", peerDeviceId)
+                    put("last_received_operation_id", lastId)
+                    put("last_successful_sync_at", System.currentTimeMillis())
+                }
+                val cursorExists = db.rawQuery(
+                    "SELECT 1 FROM sync_peer_cursors WHERE peer_device_id = ?",
+                    arrayOf(peerDeviceId)
+                ).use { it.moveToFirst() }
+                if (cursorExists) {
+                    db.update(
+                        "sync_peer_cursors",
+                        cursorValues,
+                        "peer_device_id = ?",
+                        arrayOf(peerDeviceId)
+                    )
+                } else {
+                    db.insertOrThrow("sync_peer_cursors", null, cursorValues)
+                }
             }
             db.execSQL(
                 "UPDATE sync_runtime_state SET suppress_capture = 0 WHERE singleton_id = 1"
