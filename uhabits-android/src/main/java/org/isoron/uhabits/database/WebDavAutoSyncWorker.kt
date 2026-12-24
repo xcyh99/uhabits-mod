@@ -270,8 +270,11 @@ class WebDavAutoSyncWorker(
     }
 
     private fun createTemporarySnapshot(): File {
-        val directory = File(applicationContext.cacheDir, "webdav-backup").apply {
-            if (!exists() && !mkdirs()) error("无法创建自动同步临时目录")
+        val directory = File(
+            applicationContext.cacheDir,
+            "webdav-backup/snapshot-${UUID.randomUUID()}"
+        ).apply {
+            if (!mkdirs()) error("无法创建自动同步临时目录")
         }
         return File(DatabaseUtils.saveDatabaseCopy(applicationContext, directory))
     }
