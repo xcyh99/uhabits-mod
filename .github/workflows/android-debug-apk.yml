@@ -45,6 +45,7 @@ on:
   push:
     branches:
       - dev
+      - 121.1-manual-master-slave-sync
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
