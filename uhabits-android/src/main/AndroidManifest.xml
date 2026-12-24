@@ -306,6 +306,11 @@
             android:label="项目详情页设置" />
 
         <activity
+            android:name="org.isoron.uhabits.activities.settings.MasterSlaveSyncActivity"
+            android:exported="false"
+            android:label="主副机管理" />
+
+        <activity
             android:name="org.isoron.uhabits.activities.settings.SettingsActivity"
             android:label="@string/settings"
             android:launchMode="singleTop">
@@ -417,6 +422,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_score_info" />
+        </receiver>
+
+        <receiver
+            android:name="org.isoron.uhabits.widgets.MasterSlaveWidgetProvider"
+            android:exported="true"
+            android:label="主副机">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_master_slave_info" />
         </receiver>
 
         <receiver
