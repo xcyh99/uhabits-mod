@@ -74,6 +74,21 @@ class SyncConflictPolicyTest {
     }
 
     @Test
+    fun smartModeHoldsAmbiguousLegacyMatchesInsteadOfCreatingDuplicates() {
+        val p = plan(
+            localHabits = listOf(habit("local-1", "same"), habit("local-2", "same")),
+            remoteHabits = listOf(habit("remote-1", "same")),
+            localEntries = listOf(entry("local-1", "2026-12-01", 2)),
+            remoteEntries = listOf(entry("remote-1", "2026-12-02", 2))
+        )
+        assertTrue(p.possibleLegacyMatches.isEmpty())
+        val decision = SyncConflictPolicy.evaluate(p, SyncConflictMode.SMART_AUTO)
+        assertEquals(0, decision.automaticAdditions)
+        assertTrue(decision.additionsRequiringConfirmation > 0)
+        assertTrue(decision.legacyMatchesRequiringChoice > 0)
+    }
+
+    @Test
     fun conflictingEditsAlwaysRequireUserChoiceInEveryMode() {
         val p = plan(
             localEntries = listOf(entry("shared", "2026-12-01", 2)),
