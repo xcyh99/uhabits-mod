@@ -249,4 +249,60 @@ class WebDavSync(private val context: Context) {
             }
         }
     }
+
+    /**
+     * Uploads an immutable database snapshot under a caller-provided, validated name.
+     * Existing snapshots are never overwritten by the master/slave workflow.
+     */
+    fun uploadSnapshotFile(config: Config, source: File, remoteName: String) {
+        require(remoteName.matches(Regex("[A-Za-z0-9_.-]{1,180}"))) {
+            "云端快照文件名无效"
+        }
+        require(source.isFile && source.length() > 0L) { "待上传数据库快照为空" }
+        withClient { client ->
+            val body = source.asRequestBody("application/octet-stream".toMediaType())
+            request(client, config, "PUT", URL(serverUrl(config), Uri.encode(remoteName)), body = body)
+                .use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("主副机快照上传失败，HTTP 状态码：${response.code}")
+                    }
+                }
+        }
+    }
+
+    /** Writes the small authority manifest only after its immutable snapshot exists. */
+    fun uploadTextFile(config: Config, remoteName: String, content: String) {
+        require(remoteName.matches(Regex("[A-Za-z0-9_.-]{1,180}"))) {
+            "云端索引文件名无效"
+        }
+        withClient { client ->
+            val body = content.toRequestBody("application/json; charset=utf-8".toMediaType())
+            request(client, config, "PUT", URL(serverUrl(config), Uri.encode(remoteName)), body = body)
+                .use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("云端主机索引写入失败，HTTP 状态码：${response.code}")
+                    }
+                }
+        }
+    }
+
+    /** Returns null only when the manifest does not exist on the server. */
+    fun downloadTextFile(config: Config, remoteName: String): String? {
+        require(remoteName.matches(Regex("[A-Za-z0-9_.-]{1,180}"))) {
+            "云端索引文件名无效"
+        }
+        var result: String? = null
+        withClient { client ->
+            request(client, config, "GET", URL(serverUrl(config), Uri.encode(remoteName))).use { response ->
+                if (response.code == 404) return@use
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("读取云端主机索引失败，HTTP 状态码：${response.code}")
+                }
+                result = response.body?.string()
+                    ?: throw IllegalStateException("云端主机索引为空")
+            }
+        }
+        return result
+    }
+
 }
