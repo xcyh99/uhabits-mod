@@ -1,6 +1,7 @@
 package org.isoron.uhabits.database
 
 import android.content.Context
+import android.provider.Settings
 import org.json.JSONObject
 import org.isoron.uhabits.utils.BackupFileName
 import java.io.File
@@ -57,10 +58,23 @@ class MasterSlaveSyncManager(private val context: Context) {
     private val webDav = WebDavSync(context)
 
     fun deviceId(): String {
-        val existing = prefs.getString(KEY_DEVICE_ID, null)
-        if (!existing.isNullOrBlank()) return existing
-        val created = UUID.randomUUID().toString()
-        prefs.edit().putString(KEY_DEVICE_ID, created).apply()
+        val androidId = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID
+        ).orEmpty().trim()
+        if (androidId.isNotBlank() && androidId != "9774d56d682e549c") {
+            return "A$androidId"
+        }
+
+        // Keep the fallback identity outside Android Auto Backup so a restored
+        // installation cannot accidentally impersonate the original device.
+        val idFile = File(context.noBackupFilesDir, "master-slave-device-id")
+        if (idFile.isFile) {
+            idFile.readText().trim().takeIf { it.isNotBlank() }?.let { return it }
+        }
+        val created = "U${UUID.randomUUID()}"
+        idFile.parentFile?.mkdirs()
+        idFile.writeText(created)
         return created
     }
 
@@ -259,7 +273,6 @@ class MasterSlaveSyncManager(private val context: Context) {
     companion object {
         const val PREFS_NAME = "master_slave_sync"
         const val KEY_IS_MASTER = "is_master"
-        private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_GENERATION = "generation"
         private const val KEY_REVISION = "revision"
         private const val KEY_APPLIED_GENERATION = "applied_generation"
