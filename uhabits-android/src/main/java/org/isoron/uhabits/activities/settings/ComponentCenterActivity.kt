@@ -96,6 +96,9 @@ class ComponentCenterActivity : AppCompatActivity() {
             startActivity(Intent(this, PictureShortcutWidgetSettingsActivity::class.java))
         }
 
+        card("桌面长亮设置", "设置长亮时长、系统授权、电池优化与后台运行；管理桌面灯泡开关") {
+            startActivity(Intent(this, AlwaysOnSettingsActivity::class.java))
+        }
         card("天气组件设置", "调整桌面天气组件的曲线起伏幅度等显示参数") {
             startActivity(Intent(this, org.isoron.uhabits.weather.WeatherWidgetSettingsActivity::class.java))
         }
