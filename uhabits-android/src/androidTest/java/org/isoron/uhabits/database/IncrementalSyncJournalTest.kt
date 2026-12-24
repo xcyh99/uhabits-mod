@@ -112,6 +112,6 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
         assertTrue(journal.pendingConflicts().any {
             it.optString("conflict_id") == remote.operationUuid
         })
-        assertEquals("local concurrent edit", habitList.getById(habit.id!!).name)
+        assertEquals("local concurrent edit", habitList.getById(habit.id!!)!!.name)
     }
 }
