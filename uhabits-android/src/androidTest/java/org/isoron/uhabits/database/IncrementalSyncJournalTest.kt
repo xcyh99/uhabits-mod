@@ -19,6 +19,18 @@ class IncrementalSyncJournalTest : BaseAndroidTest() {
     }
 
     @Test
+    fun testHabitDeletionCreatesExplicitTombstone() {
+        val journal = IncrementalSyncJournal(targetContext)
+        val before = journal.latestOperationId()
+        val habit = fixtures.createEmptyHabit()
+        habitList.remove(habit)
+        val operations = journal.readOperations(before)
+        assertTrue(operations.any {
+            it.entityType == "habit" && it.entityKey == habit.uuid && it.action == "DELETE"
+        })
+    }
+
+    @Test
     fun testRemoteOperationReplayIsIdempotentAndDoesNotEcho() {
         val journal = IncrementalSyncJournal(targetContext)
         val peer = UUID.randomUUID().toString().replace("-", "")
