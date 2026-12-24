@@ -102,7 +102,7 @@ class CloudSyncActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(TextView(this).apply {
-            text = "说明：后台自动检查间隔约为 15 分钟；打开此页面或手动点击立即同步时，也会触发一次同步。首次启用会将本机习惯数据上传到云端。"
+            text = "当前阶段同步范围：习惯项目与打卡记录。软件设置、时间记录及桌面组件配置尚未纳入自动同步。后台自动检查间隔约为 15 分钟；打开此页面或手动点击立即同步时，也会触发一次同步。首次启用会将本机习惯数据上传到云端。发现冲突时会暂停自动合并，保留原始数据。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(18), 0, 0)
