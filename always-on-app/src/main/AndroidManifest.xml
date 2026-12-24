@@ -31,6 +31,14 @@
                 android:value="用户主动开启屏幕长亮并按时长自动恢复系统息屏时间" />
         </service>
         <receiver
+            android:name=".AlwaysOnRecoveryReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <receiver
             android:name=".AlwaysOnWidgetProvider"
             android:exported="false"
             android:label="长亮">
