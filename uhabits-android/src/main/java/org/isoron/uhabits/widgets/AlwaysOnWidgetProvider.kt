@@ -46,6 +46,7 @@ class AlwaysOnWidgetProvider : AppWidgetProvider() {
                     if (active) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off
                 )
                 views.setTextViewText(R.id.always_on_label, if (active) "长亮中" else "屏幕长亮")
+                views.setTextColor(R.id.always_on_label, if (active) 0xFFFFD600.toInt() else 0xFFFFFFFF.toInt())
                 views.setTextViewText(
                     R.id.always_on_duration,
                     if (!active) "点击开启" else if (minutes <= 0) "一直亮" else "${minutes}分钟"
