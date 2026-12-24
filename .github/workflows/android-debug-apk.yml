@@ -363,6 +363,7 @@ on:
       - weather-citybar-111b18
       - 119.7-cycle-master-and-circled-groups
       - 119.8-cloud-auto-sync
+      - 119.9-screen-always-on-widget
   pull_request:
     branches:
       - dev
