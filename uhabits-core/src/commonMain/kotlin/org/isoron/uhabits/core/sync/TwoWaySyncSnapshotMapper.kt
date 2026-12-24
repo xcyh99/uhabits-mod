@@ -20,29 +20,30 @@ object TwoWaySyncSnapshotMapper {
         }
         return rows.map { row ->
             val uuid = row.uuid!!
+            val settings = linkedMapOf(
+                "name" to row.name,
+                "description" to row.description,
+                "question" to row.question,
+                "freqNum" to row.freqNum.toString(),
+                "freqDen" to row.freqDen.toString(),
+                "color" to row.color.toString(),
+                "reminderHour" to (row.reminderHour?.toString() ?: "null"),
+                "reminderMin" to (row.reminderMin?.toString() ?: "null"),
+                "reminderDays" to row.reminderDays.toString(),
+                "highlight" to row.highlight.toString(),
+                "archived" to row.archived.toString(),
+                "type" to row.type.toString(),
+                "targetValue" to row.targetValue.toString(),
+                "targetType" to row.targetType.toString(),
+                "unit" to row.unit,
+                "category" to row.category
+            )
             SyncHabitIdentity(
                 uuid = uuid,
                 matchKey = row.name.trim().lowercase(),
                 displayName = row.name,
-                settingsFingerprint = fingerprint(
-                    row.name,
-                    row.description,
-                    row.question,
-                    row.freqNum.toString(),
-                    row.freqDen.toString(),
-                    row.color.toString(),
-                    row.position.toString(),
-                    row.reminderHour?.toString().orEmpty(),
-                    row.reminderMin?.toString().orEmpty(),
-                    row.reminderDays.toString(),
-                    row.highlight.toString(),
-                    row.archived.toString(),
-                    row.type.toString(),
-                    row.targetValue.toString(),
-                    row.targetType.toString(),
-                    row.unit,
-                    row.category
-                )
+                settingsFingerprint = fingerprint(*settings.values.toTypedArray()),
+                settings = settings
             )
         }
     }
