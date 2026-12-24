@@ -46,9 +46,23 @@ object SyncConflictPolicy {
         plan: TwoWaySyncPlan,
         mode: SyncConflictMode
     ): SyncConflictPolicyDecision {
-        val ambiguousHabitUuids = plan.possibleLegacyMatches
-            .flatMap { listOf(it.localUuid, it.remoteUuid) }
-            .toSet()
+        val localByMatchKey = plan.localOnlyHabits
+            .filter { it.matchKey.isNotBlank() }
+            .groupBy { it.matchKey }
+        val remoteByMatchKey = plan.remoteOnlyHabits
+            .filter { it.matchKey.isNotBlank() }
+            .groupBy { it.matchKey }
+        val sharedLegacyKeys = localByMatchKey.keys.intersect(remoteByMatchKey.keys)
+        val ambiguousHabitUuids = buildSet {
+            plan.possibleLegacyMatches.forEach {
+                add(it.localUuid)
+                add(it.remoteUuid)
+            }
+            sharedLegacyKeys.forEach { key ->
+                addAll(localByMatchKey[key].orEmpty().map { it.uuid })
+                addAll(remoteByMatchKey[key].orEmpty().map { it.uuid })
+            }
+        }
 
         val allAdditions = plan.totalLocalAdditions + plan.totalRemoteAdditions
         val safeIndependentAdditions =
@@ -74,7 +88,7 @@ object SyncConflictPolicy {
             identicalEntriesToDeduplicate = plan.identicalEntries,
             entryConflictsRequiringChoice = plan.conflictingEntries.size,
             habitSettingsConflictsRequiringChoice = plan.conflictingHabitSettings.size,
-            legacyMatchesRequiringChoice = plan.possibleLegacyMatches.size
+            legacyMatchesRequiringChoice = ambiguousHabitUuids.size
         )
     }
 }
