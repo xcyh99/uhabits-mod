@@ -29,4 +29,3 @@ dependencyResolutionManagement {
     }
 }
 
-include(":uhabits-android", ":uhabits-core")
