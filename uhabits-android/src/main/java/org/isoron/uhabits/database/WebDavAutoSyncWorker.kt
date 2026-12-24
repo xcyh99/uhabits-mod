@@ -82,6 +82,7 @@ class WebDavAutoSyncWorker(
                 prefs.getString(KEY_CONFLICT_MODE, SyncConflictMode.SMART_AUTO.storedValue)
             )
             var receivedCount = 0
+            var safetyBackupCreated = false
 
             for (peerId in peers) {
                 // A peer's receipt vector tells us which local edits it had
@@ -107,6 +108,10 @@ class WebDavAutoSyncWorker(
                         .filter { it.operationId > cursor }
                     if (operations.isEmpty()) continue
                     receivedCount += operations.size
+                    if (!safetyBackupCreated) {
+                        DatabaseSyncSafetyBackup(applicationContext).create()
+                        safetyBackupCreated = true
+                    }
                     journal.applyRemoteBatch(peerId, operations, conflictMode)
                     cursor = journal.peerCursor(peerId)
                 }
