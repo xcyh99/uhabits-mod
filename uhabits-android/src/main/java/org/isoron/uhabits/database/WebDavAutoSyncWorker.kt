@@ -346,7 +346,7 @@ class WebDavAutoSyncWorker(
         fun foregroundIntervalMillis(context: Context): Long {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
             return when (prefs.getString(KEY_FOREGROUND_SPEED, SPEED_BALANCED)) {
-                SPEED_FAST -> TimeUnit.SECONDS.toMillis(15)
+                SPEED_FAST -> TimeUnit.SECONDS.toMillis(5)
                 SPEED_ECO -> TimeUnit.MINUTES.toMillis(5)
                 else -> TimeUnit.MINUTES.toMillis(1)
             }
