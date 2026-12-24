@@ -24,6 +24,9 @@ class MasterSlaveDatabaseWriter(
         val remoteRowsByUuid = remoteRows.associateBy {
             it.uuid ?: error("主机习惯缺少唯一标识")
         }
+        require(remoteRowsByUuid.size == remoteRows.size) {
+            "主机存在重复的习惯 UUID，已停止同步"
+        }
         val remoteHabitIdToUuid = remoteRows.associate {
             (it.id ?: error("主机习惯缺少数据库 ID")) to
                 (it.uuid ?: error("主机习惯缺少唯一标识"))
@@ -34,6 +37,9 @@ class MasterSlaveDatabaseWriter(
             val local = snapshotReader.readLocal()
             val localRowsByUuid = local.habitRows.associateBy {
                 it.uuid ?: error("本机习惯缺少唯一标识，已停止覆盖以保护数据")
+            }
+            require(localRowsByUuid.size == local.habitRows.size) {
+                "本机存在重复的习惯 UUID，已停止覆盖以保护数据"
             }
             val localIdsByUuid = mutableMapOf<String, Long>()
 
