@@ -9,6 +9,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.UUID
 
 /**
  * Creates a consistent, private pre-sync snapshot of the active database.
@@ -27,7 +28,7 @@ class DatabaseSyncSafetyBackup(private val context: Context) {
         }
         val backup = File(
             backupDirectory,
-            "WEB_${BackupFileName.deviceId()}_SAF_${BackupFileName.timestamp()}.db"
+            "WEB_${BackupFileName.deviceId()}_SAF_${BackupFileName.timestamp()}_${UUID.randomUUID()}.db"
         )
         if (!backup.createNewFile()) {
             throw IOException("无法创建唯一的同步安全备份文件")
