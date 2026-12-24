@@ -43,8 +43,14 @@ class MasterSlaveDatabaseWriter(
             }
             val localIdsByUuid = mutableMapOf<String, Long>()
 
-            // Remove all local check-ins first; they will be rebuilt from the
-            // authoritative snapshot after habit IDs have been mapped.
+            // Checkmarks, streaks and scores are derived caches. Clear them
+            // before removing habits; HabitsApplication recomputes them on restart.
+            db.delete("Checkmarks", null, null)
+            db.delete("Streak", null, null)
+            db.delete("Score", null, null)
+
+            // Repetitions are the source check-in records and are rebuilt from
+            // the authoritative snapshot after habit IDs have been mapped.
             db.delete("Repetitions", null, null)
 
             // Update matching habits in place so local database IDs remain stable.
