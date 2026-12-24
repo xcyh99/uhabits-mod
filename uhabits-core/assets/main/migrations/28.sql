@@ -54,6 +54,17 @@ CREATE TABLE IF NOT EXISTS sync_peer_cursors (
 
 ALTER TABLE sync_peer_cursors ADD COLUMN local_checkpoint_operation_id INTEGER NOT NULL DEFAULT 0;
 
+CREATE TABLE IF NOT EXISTS sync_habit_aliases (
+    peer_device_id TEXT NOT NULL,
+    remote_habit_uuid TEXT NOT NULL,
+    local_habit_id INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY(peer_device_id, remote_habit_uuid)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sync_habit_alias_local
+ON sync_habit_aliases(local_habit_id);
+
 CREATE TABLE IF NOT EXISTS sync_conflicts (
     conflict_id TEXT PRIMARY KEY,
     entity_type TEXT NOT NULL,
