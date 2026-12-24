@@ -312,7 +312,7 @@ class WebDavSync(private val context: Context) {
                             val rawName = href?.let {
                                 Uri.parse(it).lastPathSegment ?: it.substringAfterLast('/')
                             }
-                            val name = rawName?.let(Uri::decode).orEmpty()
+                            val name = rawName?.let { Uri.decode(it) }.orEmpty()
                             val match = Regex("^SYNCACK_([a-f0-9]{32})\\.json$").matchEntire(name)
                             if (!isCollection && match != null) result += match.groupValues[1]
                             inResponse = false
