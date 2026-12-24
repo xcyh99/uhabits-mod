@@ -41,6 +41,7 @@ class AlwaysOnService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    @Suppress("DEPRECATION")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopAndRestore()
@@ -92,7 +93,7 @@ class AlwaysOnService : Service() {
 
         val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") registerReceiver(screenReceiver, filter)
+        else registerReceiver(screenReceiver, filter)
         receiverRegistered = true
 
         if (minutes > 0) handler.postDelayed(finishTask, minutes * 60_000L)
@@ -109,6 +110,7 @@ class AlwaysOnService : Service() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun stopAndRestore() {
         handler.removeCallbacks(finishTask)
         if (receiverRegistered) {
@@ -123,10 +125,11 @@ class AlwaysOnService : Service() {
         prefs.edit().putBoolean(KEY_ACTIVE, false).remove("original_timeout").apply()
         AlwaysOnWidgetProvider.updateAll(this)
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
-        else @Suppress("DEPRECATION") stopForeground(true)
+        else stopForeground(true)
         stopSelf()
     }
 
+    @Suppress("DEPRECATION")
     override fun onDestroy() {
         handler.removeCallbacks(finishTask)
         if (receiverRegistered) runCatching { unregisterReceiver(screenReceiver) }
