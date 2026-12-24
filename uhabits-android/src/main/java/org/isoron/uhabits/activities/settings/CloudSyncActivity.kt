@@ -86,7 +86,7 @@ class CloudSyncActivity : AppCompatActivity() {
         val savedSpeed = speedPrefs.getString(WebDavAutoSyncWorker.KEY_FOREGROUND_SPEED, WebDavAutoSyncWorker.SPEED_BALANCED)
             ?: WebDavAutoSyncWorker.SPEED_BALANCED
         val speedOptions = listOf(
-            WebDavAutoSyncWorker.SPEED_FAST to "极速——约每15秒检查一次，资源消耗较高",
+            WebDavAutoSyncWorker.SPEED_FAST to "极速——约每5秒发起一次检查，资源消耗较高",
             WebDavAutoSyncWorker.SPEED_BALANCED to "均衡（默认）——约每1分钟检查一次",
             WebDavAutoSyncWorker.SPEED_ECO to "省资源——约每5分钟检查一次"
         )
