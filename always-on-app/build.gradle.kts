@@ -15,6 +15,24 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (System.getenv("LOOP_KEY_ALIAS") != null) {
+            create("release") {
+                keyAlias = System.getenv("LOOP_KEY_ALIAS")
+                keyPassword = System.getenv("LOOP_KEY_PASSWORD")
+                storeFile = file(System.getenv("LOOP_KEY_STORE"))
+                storePassword = System.getenv("LOOP_STORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (signingConfigs.findByName("release") != null) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
