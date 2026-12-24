@@ -158,8 +158,13 @@ class AlwaysOnActivity : Activity() {
     }
 
     private fun saveDuration(value: Int) {
+        val wasActive = prefs.getBoolean(AlwaysOnService.KEY_ACTIVE, false)
         prefs.edit().putInt(AlwaysOnService.KEY_DURATION, value).apply()
         AlwaysOnWidgetProvider.updateAll(this)
+        if (wasActive) {
+            startService(Intent(this, AlwaysOnService::class.java).setAction(AlwaysOnService.ACTION_STOP))
+            startForegroundService(Intent(this, AlwaysOnService::class.java).setAction(AlwaysOnService.ACTION_START))
+        }
     }
 
     private fun startLongOn() {
