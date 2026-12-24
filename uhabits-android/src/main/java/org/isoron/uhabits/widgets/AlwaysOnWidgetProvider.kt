@@ -38,6 +38,7 @@ class AlwaysOnWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(AlwaysOnService.PREFS, Context.MODE_PRIVATE)
             val active = prefs.getBoolean(AlwaysOnService.KEY_ACTIVE, false)
             val minutes = prefs.getInt(AlwaysOnService.KEY_DURATION, 0)
+            val activeColor = 0xFFFFD600.toInt()
 
             manager.getAppWidgetIds(component).forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_always_on)
@@ -46,10 +47,14 @@ class AlwaysOnWidgetProvider : AppWidgetProvider() {
                     if (active) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off
                 )
                 views.setTextViewText(R.id.always_on_label, if (active) "长亮中" else "屏幕长亮")
-                views.setTextColor(R.id.always_on_label, if (active) 0xFFFFD600.toInt() else 0xFFFFFFFF.toInt())
+                views.setTextColor(R.id.always_on_label, if (active) activeColor else 0xFFFFFFFF.toInt())
                 views.setTextViewText(
                     R.id.always_on_duration,
                     if (!active) "点击开启" else if (minutes <= 0) "一直亮" else "${minutes}分钟"
+                )
+                views.setTextColor(
+                    R.id.always_on_duration,
+                    if (active) activeColor else 0xFFBDBDBD.toInt()
                 )
                 val toggle = Intent(context, AlwaysOnWidgetProvider::class.java).setAction(ACTION_TOGGLE)
                 views.setOnClickPendingIntent(
