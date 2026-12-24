@@ -13,6 +13,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.preference.PreferenceManager
 import org.isoron.uhabits.core.sync.SyncConflictMode
 import org.isoron.uhabits.database.WebDavAutoSyncWorker
+import org.isoron.uhabits.database.IncrementalSyncJournal
 
 class CloudSyncActivity : AppCompatActivity() {
     private lateinit var status: TextView
@@ -86,6 +87,13 @@ class CloudSyncActivity : AppCompatActivity() {
             bottomMargin = dp(18)
         })
 
+        root.addView(Button(this).apply {
+            text = "查看待处理冲突"
+            setOnClickListener { showPendingConflicts() }
+        }, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(18)
+        })
+
         root.addView(TextView(this).apply {
             text = "同步状态"
             textSize = 14f
@@ -145,6 +153,74 @@ class CloudSyncActivity : AppCompatActivity() {
         if (::enabledSwitch.isInitialized && enabledSwitch.isChecked) {
             WebDavAutoSyncWorker.syncNow(this)
         }
+    }
+
+
+    private fun showPendingConflicts() {
+        try {
+            val journal = IncrementalSyncJournal()
+            val conflicts = journal.pendingConflicts()
+            if (conflicts.isEmpty()) {
+                android.widget.Toast.makeText(this, "目前没有待处理冲突", android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            val labels = conflicts.map { item ->
+                val type = if (item.optString("entity_type") == "habit") "习惯" else "打卡"
+                "$type · ${item.optString("entity_key")} · ${item.optString("conflict_kind")}"
+            }.toTypedArray()
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("待处理冲突（${conflicts.size}）")
+                .setItems(labels) { _, index ->
+                    showConflictDetail(journal, conflicts[index])
+                }
+                .setNegativeButton("关闭", null)
+                .show()
+        } catch (error: Exception) {
+            android.widget.Toast.makeText(
+                this,
+                error.message ?: "读取冲突列表失败",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun showConflictDetail(
+        journal: IncrementalSyncJournal,
+        conflict: org.json.JSONObject
+    ) {
+        val local = conflict.optJSONObject("local_payload") ?: org.json.JSONObject()
+        val remote = conflict.optJSONObject("remote_payload") ?: org.json.JSONObject()
+        val message = buildString {
+            append("冲突类型：").append(conflict.optString("conflict_kind")).append("\n")
+            append("数据对象：").append(conflict.optString("entity_type")).append("\n\n")
+            append("【本机版本】\n")
+            append(if (local.length() == 0) "本机没有对应版本" else local.toString(2))
+            append("\n\n【另一设备版本】\n")
+            append(remote.toString(2))
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("冲突详情")
+            .setMessage(message)
+            .setPositiveButton("采用另一设备版本") { _, _ ->
+                try {
+                    journal.resolveConflict(conflict.getString("conflict_id"), keepRemote = true)
+                    android.widget.Toast.makeText(this, "已采用另一设备版本", android.widget.Toast.LENGTH_SHORT).show()
+                    refreshStatus()
+                } catch (error: Exception) {
+                    android.widget.Toast.makeText(this, error.message ?: "处理失败", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("保留本机版本") { _, _ ->
+                try {
+                    journal.resolveConflict(conflict.getString("conflict_id"), keepRemote = false)
+                    android.widget.Toast.makeText(this, "已保留本机版本", android.widget.Toast.LENGTH_SHORT).show()
+                    refreshStatus()
+                } catch (error: Exception) {
+                    android.widget.Toast.makeText(this, error.message ?: "处理失败", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNeutralButton("暂不处理", null)
+            .show()
     }
 
     private fun refreshConflictModeSummary() {
