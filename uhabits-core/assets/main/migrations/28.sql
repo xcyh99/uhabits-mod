@@ -36,6 +36,16 @@ ON sync_operations(device_id, operation_id);
 CREATE INDEX IF NOT EXISTS idx_sync_operations_entity
 ON sync_operations(entity_type, entity_key, operation_id);
 
+CREATE TABLE IF NOT EXISTS sync_applied_operations (
+    operation_uuid TEXT PRIMARY KEY,
+    source_device_id TEXT NOT NULL,
+    source_operation_id INTEGER NOT NULL,
+    applied_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sync_applied_source
+ON sync_applied_operations(source_device_id, source_operation_id);
+
 CREATE TABLE IF NOT EXISTS sync_peer_cursors (
     peer_device_id TEXT PRIMARY KEY,
     last_received_operation_id INTEGER NOT NULL DEFAULT 0,
