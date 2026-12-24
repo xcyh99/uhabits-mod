@@ -27,6 +27,7 @@ import org.isoron.platform.time.setFirstWeekday
 import org.isoron.platform.time.setToday
 import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.database.UnsupportedDatabaseVersionException
+import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.reminders.ReminderScheduler
 import org.isoron.uhabits.core.ui.NotificationTray
 import org.isoron.uhabits.inject.HabitsApplicationComponent
@@ -90,7 +91,7 @@ class HabitsApplication : Application() {
         setFirstWeekday(prefs.firstWeekday)
 
         val habitList = component.habitList
-        for (h in habitList) h.recompute()
+        for (habit in habitList) recomputeHabitStatistics(habit)
 
         widgetUpdater = component.widgetUpdater.apply {
             startListening()
@@ -118,6 +119,19 @@ class HabitsApplication : Application() {
 
 
     /**
+     * Recomputes derived statistics only when the habit has source data or is numerical.
+     * An empty yes/no habit has no computed entries, scores, or streaks to derive; its
+     * default empty model state already represents the correct result. Skipping that
+     * work avoids scanning and rebuilding a 31-day zero-score window for every empty
+     * yes/no habit during cold start and logical-day rollover.
+     */
+    private fun recomputeHabitStatistics(habit: Habit) {
+        if (habit.isNumerical || habit.originalEntries.getKnown().isNotEmpty()) {
+            habit.recompute()
+        }
+    }
+
+    /**
      * Refreshes the app-wide logical date after returning from background.
      * Derived habit statistics must be recomputed when the logical day changes;
      * otherwise charts can remain one day behind while headers show the new date.
@@ -126,7 +140,7 @@ class HabitsApplication : Application() {
         val nextToday = computeToday(component.preferences.midnightDelayHours, 0)
         if (nextToday == getToday()) return false
         setToday(nextToday)
-        component.habitList.toList().forEach { it.recompute() }
+        component.habitList.toList().forEach { recomputeHabitStatistics(it) }
         return true
     }
 
