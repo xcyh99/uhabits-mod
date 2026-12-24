@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -16,6 +18,7 @@ import org.isoron.uhabits.database.WebDavAutoSyncWorker
 class CloudSyncActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var enabledSwitch: SwitchCompat
+    private lateinit var conflictModeGroup: RadioGroup
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +68,55 @@ class CloudSyncActivity : AppCompatActivity() {
         })
 
         root.addView(TextView(this).apply {
+            text = "冲突智能处理"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        root.addView(TextView(this).apply {
+            text = "选择不同设备的数据发生修改或删除时，自动同步采用的处理方式。默认优先安全合并；无法可靠判断时不会静默覆盖。"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        conflictModeGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+        val savedMode = PreferenceManager.getDefaultSharedPreferences(this)
+            .getString(WebDavAutoSyncWorker.KEY_CONFLICT_MODE, WebDavAutoSyncWorker.MODE_SMART)
+            ?: WebDavAutoSyncWorker.MODE_SMART
+        val modeOptions = listOf(
+            WebDavAutoSyncWorker.MODE_SMART to "智能自动处理（默认）——安全变更自动合并，真实冲突暂停",
+            WebDavAutoSyncWorker.MODE_MANUAL to "全部手动确认——只要存在数据差异就暂停",
+            WebDavAutoSyncWorker.MODE_CONSERVATIVE to "保守保护模式——允许新增合并，既有数据修改或删除暂停"
+        )
+        modeOptions.forEachIndexed { index, option ->
+            conflictModeGroup.addView(RadioButton(this).apply {
+                id = 8100 + index
+                tag = option.first
+                text = option.second
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = option.first == savedMode
+                setPadding(0, dp(3), 0, dp(3))
+            })
+        }
+        conflictModeGroup.setOnCheckedChangeListener { group, checkedId ->
+            val selected = group.findViewById<RadioButton>(checkedId)?.tag as? String
+                ?: WebDavAutoSyncWorker.MODE_SMART
+            PreferenceManager.getDefaultSharedPreferences(this).edit()
+                .putString(WebDavAutoSyncWorker.KEY_CONFLICT_MODE, selected)
+                .apply()
+            if (::enabledSwitch.isInitialized && enabledSwitch.isChecked) {
+                WebDavAutoSyncWorker.syncNow(this)
+            }
+        }
+        root.addView(conflictModeGroup, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(18)
+        })
+
+        root.addView(TextView(this).apply {
             text = "同步状态"
             textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -102,7 +154,7 @@ class CloudSyncActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(TextView(this).apply {
-            text = "当前阶段同步范围：习惯项目与打卡记录。软件设置、时间记录及桌面组件配置尚未纳入自动同步。后台自动检查间隔约为 15 分钟；打开此页面或手动点击立即同步时，也会触发一次同步。首次启用会将本机习惯数据上传到云端。发现冲突时会暂停自动合并，保留原始数据。"
+            text = "自动同步使用完整数据库快照，不使用增量操作日志。每台设备保留一份可覆盖的完整快照；设备两两同步时另存一份共同基准快照，用于识别修改和删除。当前自动合并范围为习惯项目与打卡记录；时间记录、软件设置及桌面组件配置暂不参与多设备自动合并。后台自动检查间隔约为 15 分钟；打开此页面或手动点击立即同步时，也会触发一次同步。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(18), 0, 0)
