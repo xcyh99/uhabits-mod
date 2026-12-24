@@ -1,7 +1,8 @@
 ## 121.2 — Performance and responsiveness
 
 - Avoid redundant full habit-statistics recomputation when returning to or switching between habit detail pages.
-- Build habit detail chart state and the matching habit-navigation order on a background dispatcher; apply results on the main thread only when the request is still current.
+- Capture a detached in-memory snapshot of the selected habit on the main thread, then recompute and build its chart state on a background dispatcher; this avoids racing background reads against live check-in/edit mutations.
+- Build the one-day habit-navigation projection from the live list on the main thread, and apply chart results only when the request is still current.
 - Preserve startup, logical-day rollover, and data-edit recomputation paths.
 
 ## 118.25
