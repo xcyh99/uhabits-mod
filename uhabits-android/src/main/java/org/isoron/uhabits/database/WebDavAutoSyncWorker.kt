@@ -11,6 +11,8 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.preference.PreferenceManager
+import org.isoron.uhabits.core.sync.SyncConflictMode
+import org.isoron.uhabits.core.sync.SyncConflictPolicy
 import org.isoron.uhabits.core.sync.TwoWaySyncResolution
 import org.isoron.uhabits.utils.WebDavCredentialsStore
 import java.util.concurrent.TimeUnit
@@ -66,6 +68,22 @@ class WebDavAutoSyncWorker(
             for (remote in latestPerDevice) {
                 val session = TwoWaySyncPreview(transport).createSession(config, remote)
                 val plan = session.plan
+                val conflictMode = SyncConflictMode.fromStoredValue(
+                    prefs.getString(KEY_CONFLICT_MODE, SyncConflictMode.SMART_AUTO.storedValue)
+                )
+                val policyDecision = SyncConflictPolicy.evaluate(plan, conflictMode)
+                if (policyDecision.additionsRequiringConfirmation > 0) {
+                    val reason = when (conflictMode) {
+                        SyncConflictMode.MANUAL_CONFIRM -> "当前为全部手动确认模式"
+                        SyncConflictMode.CONSERVATIVE -> "保守模式发现新增习惯或关联记录"
+                        SyncConflictMode.SMART_AUTO -> "存在无法安全自动合并的数据"
+                    }
+                    saveStatus(
+                        "$reason：${policyDecision.additionsRequiringConfirmation} 项待确认，自动合并已暂停",
+                        null
+                    )
+                    return Result.success()
+                }
                 if (plan.possibleLegacyMatches.isNotEmpty()) {
                     saveStatus(
                         "需要人工确认旧习惯配对（${plan.possibleLegacyMatches.size} 项），自动同步已暂停",
@@ -139,6 +157,7 @@ class WebDavAutoSyncWorker(
         const val KEY_ENABLED = "webdav_auto_sync_enabled"
         const val KEY_STATUS = "webdav_auto_sync_status"
         const val KEY_STATUS_TIME = "webdav_auto_sync_status_time"
+        const val KEY_CONFLICT_MODE = "webdav_sync_conflict_mode"
         private const val KEY_DEVICE_TAG = "webdav_auto_sync_device_tag"
         private const val PERIODIC_NAME = "shizi_webdav_auto_sync"
         private const val IMMEDIATE_NAME = "shizi_webdav_auto_sync_now"
