@@ -19,6 +19,7 @@ class CloudSyncActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var enabledSwitch: SwitchCompat
     private lateinit var conflictModeGroup: RadioGroup
+    private lateinit var foregroundSpeedGroup: RadioGroup
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,6 +68,52 @@ class CloudSyncActivity : AppCompatActivity() {
             bottomMargin = dp(18)
         })
 
+        root.addView(TextView(this).apply {
+            text = "前台智能同步速度"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        root.addView(TextView(this).apply {
+            text = "十字习惯处于前台时，按所选间隔自动检查；没有变化不上传。退出前台后停止高频检查，后台仍保留约15分钟一次的系统补偿任务。"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(6))
+        })
+        foregroundSpeedGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        val speedPrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val savedSpeed = speedPrefs.getString(WebDavAutoSyncWorker.KEY_FOREGROUND_SPEED, WebDavAutoSyncWorker.SPEED_BALANCED)
+            ?: WebDavAutoSyncWorker.SPEED_BALANCED
+        val speedOptions = listOf(
+            WebDavAutoSyncWorker.SPEED_FAST to "极速——约每15秒检查一次，资源消耗较高",
+            WebDavAutoSyncWorker.SPEED_BALANCED to "均衡（默认）——约每1分钟检查一次",
+            WebDavAutoSyncWorker.SPEED_ECO to "省资源——约每5分钟检查一次"
+        )
+        speedOptions.forEachIndexed { index, option ->
+            foregroundSpeedGroup.addView(RadioButton(this).apply {
+                id = 8200 + index
+                tag = option.first
+                text = option.second
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = option.first == savedSpeed
+                setPadding(0, dp(3), 0, dp(3))
+            })
+        }
+        foregroundSpeedGroup.setOnCheckedChangeListener { group, checkedId ->
+            val selected = group.findViewById<RadioButton>(checkedId)?.tag as? String
+                ?: WebDavAutoSyncWorker.SPEED_BALANCED
+            PreferenceManager.getDefaultSharedPreferences(this).edit()
+                .putString(WebDavAutoSyncWorker.KEY_FOREGROUND_SPEED, selected)
+                .apply()
+            if (::enabledSwitch.isInitialized && enabledSwitch.isChecked) {
+                WebDavAutoSyncWorker.syncNow(this)
+            }
+        }
+        root.addView(foregroundSpeedGroup, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(18)
+        })
         root.addView(TextView(this).apply {
             text = "冲突智能处理"
             textSize = 16f
@@ -154,7 +201,7 @@ class CloudSyncActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(TextView(this).apply {
-            text = "自动同步使用完整数据库快照，不使用增量操作日志。每台设备保留一份可覆盖的完整快照；设备两两同步时另存一份共同基准快照，用于识别修改和删除。当前自动合并范围为习惯项目与打卡记录；时间记录、软件设置及桌面组件配置暂不参与多设备自动合并。后台自动检查间隔约为 15 分钟；打开此页面或手动点击立即同步时，也会触发一次同步。"
+            text = "自动同步使用完整数据库快照，不使用增量操作日志。每台设备保留一份可覆盖的完整快照；设备两两同步时另存一份共同基准快照，用于识别修改和删除。当前自动合并范围为习惯项目与打卡记录；时间记录、软件设置及桌面组件配置暂不参与多设备自动合并。前台按上方速度设置自动检查；退出前台后停止高频检查。后台仍由系统约每15分钟执行一次补偿检查；打开APP时也会立即检查。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(18), 0, 0)
