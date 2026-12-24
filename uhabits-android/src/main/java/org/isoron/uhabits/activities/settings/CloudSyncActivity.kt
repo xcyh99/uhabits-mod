@@ -198,7 +198,7 @@ class CloudSyncActivity : AppCompatActivity() {
             append("\n\n【另一设备版本】\n")
             append(remote.toString(2))
         }
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("冲突详情")
             .setMessage(message)
             .setPositiveButton("采用另一设备版本") { _, _ ->
@@ -210,7 +210,8 @@ class CloudSyncActivity : AppCompatActivity() {
                     android.widget.Toast.makeText(this, error.message ?: "处理失败", android.widget.Toast.LENGTH_LONG).show()
                 }
             }
-            .setNegativeButton("保留本机版本") { _, _ ->
+        if (local.length() > 0) {
+            dialog.setNegativeButton("保留本机版本") { _, _ ->
                 try {
                     journal.resolveConflict(conflict.getString("conflict_id"), keepRemote = false)
                     android.widget.Toast.makeText(this, "已保留本机版本", android.widget.Toast.LENGTH_SHORT).show()
@@ -219,8 +220,10 @@ class CloudSyncActivity : AppCompatActivity() {
                     android.widget.Toast.makeText(this, error.message ?: "处理失败", android.widget.Toast.LENGTH_LONG).show()
                 }
             }
-            .setNeutralButton("暂不处理", null)
-            .show()
+        } else {
+            dialog.setNegativeButton("暂不处理", null)
+        }
+        dialog.show()
     }
 
     private fun refreshConflictModeSummary() {
