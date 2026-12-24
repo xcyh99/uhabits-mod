@@ -3,6 +3,7 @@ package org.isoron.uhabits.database
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
+import org.isoron.uhabits.core.sync.SyncConflictMode
 import org.isoron.uhabits.utils.DatabaseUtils
 
 /**
@@ -101,11 +102,37 @@ class IncrementalSyncJournal(
         if (cursor.moveToFirst()) cursor.getLong(0) else 0L
     }
 
+    private fun peerCheckpoint(peerDeviceId: String): Long = db.rawQuery(
+        "SELECT local_checkpoint_operation_id FROM sync_peer_cursors WHERE peer_device_id = ?",
+        arrayOf(peerDeviceId)
+    ).use { cursor ->
+        if (cursor.moveToFirst()) cursor.getLong(0) else 0L
+    }
+
+    /** Marks the end of a complete two-way exchange with this peer. */
+    fun completePeerExchange(peerDeviceId: String) {
+        val values = ContentValues().apply {
+            put("peer_device_id", peerDeviceId)
+            put("last_received_operation_id", peerCursor(peerDeviceId))
+            put("local_checkpoint_operation_id", latestOperationId())
+            put("last_successful_sync_at", System.currentTimeMillis())
+        }
+        val exists = db.rawQuery(
+            "SELECT 1 FROM sync_peer_cursors WHERE peer_device_id = ?",
+            arrayOf(peerDeviceId)
+        ).use { it.moveToFirst() }
+        if (exists) {
+            db.update("sync_peer_cursors", values, "peer_device_id = ?", arrayOf(peerDeviceId))
+        } else {
+            db.insertOrThrow("sync_peer_cursors", null, values)
+        }
+    }
+
     /**
      * Applies one remote device batch atomically. A malformed operation rolls
      * back the complete batch, so the caller can safely retry it.
      */
-    fun applyRemoteBatch(peerDeviceId: String, operations: List<Operation>): Int {
+    fun applyRemoteBatch(\n        peerDeviceId: String,\n        operations: List<Operation>,\n        conflictMode: SyncConflictMode = SyncConflictMode.SMART_AUTO\n    ): Int {
         require(peerDeviceId.isNotBlank())
         require(operations.all { it.deviceId == peerDeviceId })
         val ordered = operations.sortedBy { it.operationId }
@@ -127,7 +154,30 @@ class IncrementalSyncJournal(
                 ).use { it.moveToFirst() }
                 if (alreadyApplied) continue
 
-                applyOperation(operation)
+                val localChange = findConcurrentLocalChange(
+                    operation,
+                    peerCheckpoint(peerDeviceId)
+                )
+                val requiresManual = conflictMode == SyncConflictMode.MANUAL_CONFIRM
+                val conservativeHold = conflictMode == SyncConflictMode.CONSERVATIVE &&
+                    (operation.entityType == "habit" || !hasLocalHabitFor(operation))
+                if (localChange != null && localChange.second == operation.action &&
+                    localChange.third == operation.payloadJson
+                ) {
+                    // Both devices independently produced the same final state.
+                } else if (localChange != null || requiresManual || conservativeHold) {
+                    storeConflict(
+                        operation = operation,
+                        localOperation = localChange,
+                        kind = when {
+                            requiresManual -> "MANUAL_CONFIRM"
+                            conservativeHold -> "CONSERVATIVE_REVIEW"
+                            else -> "CONCURRENT_CHANGE"
+                        }
+                    )
+                } else {
+                    applyOperation(operation)
+                }
                 val applied = ContentValues().apply {
                     put("operation_uuid", operation.operationUuid)
                     put("source_device_id", peerDeviceId)
@@ -169,6 +219,132 @@ class IncrementalSyncJournal(
             db.endTransaction()
         }
         return appliedCount
+    }
+
+    private fun findConcurrentLocalChange(
+        remote: Operation,
+        checkpoint: Long
+    ): Triple<String, String, String>? {
+        return db.rawQuery(
+            """SELECT operation_uuid, action, payload_json FROM sync_operations
+               WHERE device_id = ? AND entity_type = ? AND entity_key = ?
+                 AND operation_id > ?
+               ORDER BY operation_id DESC LIMIT 1""",
+            arrayOf(deviceId(), remote.entityType, remote.entityKey, checkpoint.toString())
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                Triple(cursor.getString(0), cursor.getString(1), cursor.getString(2))
+            } else null
+        }
+    }
+
+    private fun hasLocalHabitFor(operation: Operation): Boolean {
+        val payload = JSONObject(operation.payloadJson)
+        val uuid = when (operation.entityType) {
+            "habit" -> payload.optString("uuid")
+            "entry" -> payload.optString("habit_uuid")
+            else -> ""
+        }
+        return uuid.isNotBlank() && findHabitId(uuid) != null
+    }
+
+    private fun storeConflict(
+        operation: Operation,
+        localOperation: Triple<String, String, String>?,
+        kind: String
+    ) {
+        val values = ContentValues().apply {
+            put("conflict_id", operation.operationUuid)
+            put("entity_type", operation.entityType)
+            put("entity_key", operation.entityKey)
+            if (localOperation != null) {
+                put("local_operation_uuid", localOperation.first)
+                put("local_action", localOperation.second)
+                put("local_payload_json", localOperation.third)
+            } else {
+                putNull("local_operation_uuid")
+                putNull("local_action")
+                put("local_payload_json", "{}")
+            }
+            put("remote_operation_uuid", operation.operationUuid)
+            put("remote_action", operation.action)
+            put("remote_device_id", operation.deviceId)
+            put("remote_operation_id", operation.operationId)
+            put("remote_payload_json", operation.payloadJson)
+            put("conflict_kind", kind)
+            put("status", "PENDING")
+            put("created_at", System.currentTimeMillis())
+        }
+        db.insertWithOnConflict("sync_conflicts", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    /** Resolve a stored conflict without replaying or duplicating its operation. */
+    fun resolveConflict(conflictId: String, keepRemote: Boolean) {
+        db.beginTransaction()
+        try {
+            val conflict = db.rawQuery(
+                """SELECT entity_type, entity_key, remote_action, remote_device_id,
+                   remote_operation_id, remote_payload_json
+                   FROM sync_conflicts WHERE conflict_id = ? AND status = 'PENDING'""",
+                arrayOf(conflictId)
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) null else Operation(
+                    operationId = cursor.getLong(4),
+                    operationUuid = conflictId,
+                    deviceId = cursor.getString(3),
+                    entityType = cursor.getString(0),
+                    entityKey = cursor.getString(1),
+                    action = cursor.getString(2),
+                    payloadJson = cursor.getString(5),
+                    createdAt = System.currentTimeMillis()
+                )
+            } ?: error("冲突不存在或已经处理")
+            if (keepRemote) {
+                db.execSQL(
+                    "UPDATE sync_runtime_state SET suppress_capture = 1 WHERE singleton_id = 1"
+                )
+                applyOperation(conflict)
+                db.execSQL(
+                    "UPDATE sync_runtime_state SET suppress_capture = 0 WHERE singleton_id = 1"
+                )
+            }
+            val values = ContentValues().apply {
+                put("status", if (keepRemote) "RESOLVED_REMOTE" else "RESOLVED_LOCAL")
+                put("resolution", if (keepRemote) "REMOTE" else "LOCAL")
+                put("resolved_at", System.currentTimeMillis())
+            }
+            db.update("sync_conflicts", values, "conflict_id = ?", arrayOf(conflictId))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun pendingConflicts(): List<JSONObject> {
+        val result = mutableListOf<JSONObject>()
+        db.rawQuery(
+            """SELECT conflict_id, entity_type, entity_key, conflict_kind,
+               local_action, local_payload_json, remote_action, remote_payload_json,
+               remote_device_id, created_at
+               FROM sync_conflicts WHERE status = 'PENDING' ORDER BY created_at""",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += JSONObject().apply {
+                    put("conflict_id", cursor.getString(0))
+                    put("entity_type", cursor.getString(1))
+                    put("entity_key", cursor.getString(2))
+                    put("conflict_kind", cursor.getString(3))
+                    put("local_action", cursor.getString(4))
+                    put("local_payload", JSONObject(cursor.getString(5)))
+                    put("remote_action", cursor.getString(6))
+                    put("remote_payload", JSONObject(cursor.getString(7)))
+                    put("remote_device_id", cursor.getString(8))
+                    put("created_at", cursor.getLong(9))
+                }
+            }
+        }
+        return result
     }
 
     private fun applyOperation(operation: Operation) {
