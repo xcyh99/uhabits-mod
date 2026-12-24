@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - 119.11-changliang-extract
+      - changliang-background-customization
 
 concurrency:
   group: changliang-apk-${{ github.ref }}
