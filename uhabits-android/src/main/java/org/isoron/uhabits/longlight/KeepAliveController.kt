@@ -19,7 +19,7 @@ internal object KeepAliveController {
     private const val KEY_LAST_DURATION = "last_duration"
     private const val KEY_AUTO_STOP_SCREEN_OFF = "auto_stop_screen_off"
     private const val REQUEST_ALARM = 701
-    const val ACTION_REFRESH = "com.shizi.changliang.ACTION_REFRESH_OR_EXPIRE"
+    const val ACTION_REFRESH = "org.isoron.uhabits.longlight.ACTION_REFRESH_OR_EXPIRE"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
