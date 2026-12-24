@@ -54,7 +54,6 @@ import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.callbacks.CheckMarkDialogCallback
 import org.isoron.uhabits.core.ui.callbacks.NumberPickerCallback
 import org.isoron.uhabits.core.ui.callbacks.OnConfirmedCallback
-import org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitMenuPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryNote
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitPresenter
@@ -272,15 +271,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                     isCompletedAllowed = preferences.showCompleted
                 )
             }
-            val tableState = ListHabitsPresenter.buildState(
-                allHabits = habitList,
-                filter = matcher,
-                primaryOrder = preferences.defaultPrimaryOrder,
-                secondaryOrder = preferences.defaultSecondaryOrder,
-                checkmarkCount = 1,
-                theme = theme
-            )
-            val orderedVisibleHabits = tableState.items.mapNotNull { habitList.getById(it.id) }
+            val orderedVisibleHabits = habitList.getFiltered(matcher).apply {
+                primaryOrder = preferences.defaultPrimaryOrder
+                secondaryOrder = preferences.defaultSecondaryOrder
+            }.toList()
 
             scope.launch {
                 val state = kotlinx.coroutines.withContext(Dispatchers.Default) {
