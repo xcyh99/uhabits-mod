@@ -42,23 +42,23 @@ class Version28Test : BaseUnitTest() {
     }
 
     @Test
-    fun testHabitUpdatesAreCapturedAsPortableOperations() = runTest {
+    fun testMigrationSeedsExistingHabitsAndEntriesIntoJournal() = runTest {
         initDb()
         migrateTo(28)
 
-        db.run(
-            "UPDATE Habits SET name = name || ' sync-test' WHERE id = (SELECT id FROM Habits LIMIT 1)"
-        )
-
-        var found = false
+        var habitCount = 0
+        db.query("SELECT COUNT(*) FROM Habits") { habitCount = it.getInt(0) }
+        var journalHabitCount = 0
         db.query(
-            "SELECT entity_type, action, payload_json FROM sync_operations ORDER BY operation_id DESC LIMIT 1"
-        ) { stmt ->
-            found = true
-            assertEquals("habit", stmt.getText(0))
-            assertEquals("UPSERT", stmt.getText(1))
-            assertTrue(stmt.getText(2).contains("sync-test"))
-        }
-        assertTrue(found, "Habit update should create an operation journal entry")
-    }
-}
+            "SELECT COUNT(*) FROM sync_operations WHERE entity_type = 'habit' AND action = 'UPSERT'"
+        ) { journalHabitCount = it.getInt(0) }
+        assertEquals(habitCount, journalHabitCount)
+
+        var entryCount = 0
+        db.query("SELECT COUNT(*) FROM Repetitions") { entryCount = it.getInt(0) }
+        var journalEntryCount = 0
+        db.query(
+            "SELECT COUNT(*) FROM sync_operations WHERE entity_type = 'entry' AND action = 'UPSERT'"
+        ) { journalEntryCount = it.getInt(0) }
+        assertEquals(entryCount, journalEntryCount)
+    }}
