@@ -1,4 +1,4 @@
-## 121.3 — WebDAV download and sync
+## 121.4 — WebDAV download and sync
 
 - Keep the existing WebDAV download-only action and add a separate “下载并同步” action after selecting a remote database or full-backup file.
 - For database backups, save the downloaded file in the configured local backup folder and automatically import it through the existing transactional Loop database importer; the temporary copy is deleted when the import task finishes.
