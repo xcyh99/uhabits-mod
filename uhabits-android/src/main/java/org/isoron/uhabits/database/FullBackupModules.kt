@@ -1178,7 +1178,7 @@ internal object FullBackupModuleRegistry {
             // Widget IDs are launcher-local. Their per-instance preferences are
             // exported/restored by HabitWidgetConfigurationsModule, never as global
             // app preferences shared across devices.
-            Regex("^widget-\\d{6}-(habit|display-mode|unmarked-bg-color|unmarked-bg-alpha|history-bg-color|history-bg-alpha)$")
+            Regex("^widget-\\d+-.+$")
                 .matches(key)
 
     private fun jsonPayload(payloads: Map<String, ByteArray>, entry: String): JSONObject {
