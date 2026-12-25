@@ -2322,7 +2322,16 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 onDownloadAndSync?.invoke(files[selectedIndex])
             }
         }, onDownloadAndSync != null)
-        val cancelButton = actionButton("取消", { dialog.dismiss() })
+        // Distinguish the three WebDAV actions by color while keeping the
+        // existing download/sync callbacks and equal-width layout unchanged.
+        downloadButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2E7D32"))
+        downloadButton.setTextColor(Color.WHITE)
+        syncButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1565C0"))
+        syncButton.setTextColor(Color.WHITE)
+        val cancelButton = actionButton("取消", { dialog.dismiss() }).apply {
+            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#D32F2F"))
+            setTextColor(Color.WHITE)
+        }
         listOf(downloadButton, syncButton, cancelButton).forEachIndexed { index, button ->
             buttonRow.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
                 if (index > 0) marginStart = dp(5)
