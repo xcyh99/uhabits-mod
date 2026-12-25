@@ -150,6 +150,43 @@ class ComponentAddActivity : AppCompatActivity() {
         })
 
         root.addView(TextView(this).apply {
+            text = "桌面组件"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(if (dark) Color.WHITE else Color.BLACK)
+            setPadding(dp(2), dp(8), dp(2), dp(6))
+        })
+        root.addView(android.widget.Button(this).apply {
+            text = "添加所选组件"
+            setOnClickListener {
+                val manager = AppWidgetManager.getInstance(this@ComponentAddActivity)
+                if (!manager.isRequestPinAppWidgetSupported) {
+                    Toast.makeText(this@ComponentAddActivity, "当前桌面不支持应用内添加，请到桌面长按空白处添加。", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val selected = entries.indices.filter { checks[it].isChecked }
+                if (selected.isEmpty()) {
+                    Toast.makeText(this@ComponentAddActivity, "请先选择组件", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val accepted = selected.count { index ->
+                    runCatching { manager.requestPinAppWidget(entries[index].provider, null, null) }.getOrDefault(false)
+                }
+                Toast.makeText(this@ComponentAddActivity, "已向桌面发送 $accepted 个添加请求，请逐一确认。", Toast.LENGTH_LONG).show()
+                if (accepted > 0) window.decorView.post { moveTaskToBack(true) }
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        val checks = entries.map { entry ->
+            android.widget.CheckBox(this).apply {
+                text = "${entry.title}（已添加 ${entry.installedCount} 个）"
+                textSize = 15f; setTextColor(if (dark) Color.WHITE else Color.BLACK)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }.also { root.addView(it) }
+        }
+        if (entries.isEmpty()) root.addView(TextView(this).apply {
+            text = "暂未发现已注册的桌面组件。"; setTextColor(if (dark) Color.WHITE else Color.BLACK)
+        })
+        root.addView(TextView(this).apply {
             text = "桌面快捷"
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -192,43 +229,6 @@ class ComponentAddActivity : AppCompatActivity() {
         })
         updateShortcutCount()
 
-        root.addView(TextView(this).apply {
-            text = "桌面组件"
-            textSize = 16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(if (dark) Color.WHITE else Color.BLACK)
-            setPadding(dp(2), dp(8), dp(2), dp(6))
-        })
-        val checks = entries.map { entry ->
-            android.widget.CheckBox(this).apply {
-                text = "${entry.title}（已添加 ${entry.installedCount} 个）"
-                textSize = 15f; setTextColor(if (dark) Color.WHITE else Color.BLACK)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-            }.also { root.addView(it) }
-        }
-        root.addView(android.widget.Button(this).apply {
-            text = "添加所选组件"
-            setOnClickListener {
-                val manager = AppWidgetManager.getInstance(this@ComponentAddActivity)
-                if (!manager.isRequestPinAppWidgetSupported) {
-                    Toast.makeText(this@ComponentAddActivity, "当前桌面不支持应用内添加，请到桌面长按空白处添加。", Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
-                val selected = entries.indices.filter { checks[it].isChecked }
-                if (selected.isEmpty()) {
-                    Toast.makeText(this@ComponentAddActivity, "请先选择组件", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                val accepted = selected.count { index ->
-                    runCatching { manager.requestPinAppWidget(entries[index].provider, null, null) }.getOrDefault(false)
-                }
-                Toast.makeText(this@ComponentAddActivity, "已向桌面发送 $accepted 个添加请求，请逐一确认。", Toast.LENGTH_LONG).show()
-                if (accepted > 0) window.decorView.post { moveTaskToBack(true) }
-            }
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
-        if (entries.isEmpty()) root.addView(TextView(this).apply {
-            text = "暂未发现已注册的桌面组件。"; setTextColor(if (dark) Color.WHITE else Color.BLACK)
-        })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 }
