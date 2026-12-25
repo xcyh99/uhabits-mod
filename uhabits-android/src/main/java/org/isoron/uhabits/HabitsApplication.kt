@@ -128,14 +128,14 @@ class HabitsApplication : Application() {
             StatusBarDaysNotifier.update(this)
         }
 
-        // Refresh automatically in the background after restore. A single early
-        // broadcast can race launcher/RemoteViews startup, so submit the same simple
-        // refresh sequence several times while the durable marker remains present.
-        // This does not require the user to open the main screen or tap manual refresh.
+        // Submit one unified full-rebind refresh after restore and app-component startup.
+        // The delay gives the launcher time to finish its first widget-host registration
+        // after a fresh install. The marker remains if request submission fails, allowing
+        // a later process start to retry without requiring a manual refresh action.
         val restoreRefreshMarker = File(filesDir, "pending_full_restore_widget_refresh")
         if (restoreRefreshMarker.isFile) {
             val refreshHandler = Handler(Looper.getMainLooper())
-            val retryDelaysMs = longArrayOf(2000L, 8000L, 20000L)
+            val retryDelaysMs = longArrayOf(5000L)
 
             fun submitRestoreRefreshAttempt(attemptIndex: Int) {
                 if (!restoreRefreshMarker.isFile) return
@@ -154,10 +154,8 @@ class HabitsApplication : Application() {
                                     "FULL_RESTORE_AUTO_REFRESH attempt=$attemptNumber requestsSubmitted success=$success"
                                 )
                                 if (attemptIndex < retryDelaysMs.lastIndex) {
-                                    // Repeat even after an apparently successful submission:
-                                    // Android exposes no reliable signal that the launcher has
-                                    // finished rendering the updated RemoteViews.
-                                    submitRestoreRefreshAttempt(attemptIndex + 1)
+                                    // Reserved for future bounded retry steps. The current
+                                    // restore flow intentionally submits one unified refresh pass.
                                 } else {
                                     val finalSuccess = success && runCatching {
                                         TimeRecordWidgetProvider.updateAll(this)
