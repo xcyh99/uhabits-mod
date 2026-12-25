@@ -2447,49 +2447,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         }.start()
     }
 
-    private fun downloadRemoteFullBackup(
-        remoteFile: WebDavSync.RemoteFile,
-        config: WebDavSync.Config,
-        appContext: android.content.Context,
-        restoreAfterDownload: Boolean
-    ) {
-        val progress = showWebDavProgressDialog(
-            if (restoreAfterDownload) "下载并同步完整备份" else "完整备份下载",
-            "正在下载并校验完整备份文件……"
-        )
-        Thread {
-            val downloaded = runCatching {
-                WebDavFullBackup(appContext).download(config, remoteFile)
-            }
-            activity?.runOnUiThread {
-                dismissWebDavProgress(progress)
-                if (!isAdded) return@runOnUiThread
-                downloaded.fold(
-                    { uri ->
-                        if (restoreAfterDownload) {
-                            // A full restore replaces the active database and app modules.
-                            // The existing restore confirmation and rollback-safe path is mandatory.
-                            inspectAndConfirmRestore(uri)
-                        } else {
-                            Toast.makeText(
-                                requireContext(),
-                                "完整备份已下载：${uri.lastPathSegment ?: remoteFile.name}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    },
-                    { error ->
-                        Toast.makeText(
-                            requireContext(),
-                            error.message ?: "完整备份下载失败",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                )
-            }
-        }.start()
-    }
-
     private fun updateWeekdayPreference() {
         val weekdayPref = findPreference("pref_first_weekday") as ListPreference
         val currentFirstWeekday = prefs.firstWeekday.daysSinceSunday + 1
