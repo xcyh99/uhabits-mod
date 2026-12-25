@@ -232,46 +232,82 @@ class WidgetUpdater(
     }
 
     /**
-     * Full backup restore replaces SQLite outside CommandRunner. Rebuild every
-     * installed widget provider owned by this package, including custom widgets.
-     * Completion means update broadcasts were issued; Android exposes no callback
-     * for the launcher's final on-screen redraw.
+     * Full backup restore uses the same refresh path as the user's proven
+     * "简易刷新" action in DesktopWidgetMaintenanceActivity. In particular,
+     * multi-habit collection widgets are refreshed through their data adapters
+     * (forceRebindCollections=false), while the other widget families use their
+     * established updateAll/provider-specific entry points.
      */
     fun updateWidgetsAfterFullRestore(onComplete: (Boolean) -> Unit) {
-        taskRunner.execute {
-            var success = false
-            try {
-                val manager = AppWidgetManager.getInstance(context)
-                val providers = manager.installedProviders
-                    .filter { it.provider?.packageName == context.packageName }
-                ComboWidgetTrace.log(
-                    context,
-                    "FULL_RESTORE_WIDGET_REFRESH providers=${providers.size} names=" +
-                        providers.joinToString { it.provider.flattenToShortString() }
-                )
-                providers.forEach { info ->
-                    val component = info.provider ?: return@forEach
-                    val ids = manager.getAppWidgetIds(component)
+        ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH start mode=simple")
+        updateWidgetsWithRefreshMode(
+            null,
+            "full_restore_simple_refresh",
+            false
+        ) {
+            var success = true
+            val manager = AppWidgetManager.getInstance(context)
+
+            fun attempt(label: String, action: () -> Unit) {
+                runCatching(action).onFailure { error ->
+                    success = false
                     ComboWidgetTrace.log(
                         context,
-                        "FULL_RESTORE_WIDGET_PROVIDER provider=${component.flattenToShortString()} ids=${ids.contentToString()}"
+                        "FULL_RESTORE_SIMPLE_REFRESH_FAILED $label ${error.javaClass.simpleName}: ${error.message}"
                     )
-                    if (ids.isNotEmpty()) {
-                        context.sendBroadcast(
-                            Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
-                                setComponent(component)
-                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                            }
-                        )
-                    }
                 }
-                success = true
-            } catch (error: Exception) {
+            }
+
+            attempt("BigClock") {
+                val ids = manager.getAppWidgetIds(ComponentName(context, BigClockWidgetProvider::class.java))
+                BigClockWidgetProvider.updateAll(context)
+                ComboWidgetTrace.log(context, "FULL_RESTORE_SIMPLE_REFRESH BigClock ids=${ids.contentToString()}")
+            }
+            attempt("DigitalClock") {
+                val ids = manager.getAppWidgetIds(ComponentName(context, DigitalClockWidgetProvider::class.java))
+                DigitalClockWidgetProvider.updateAll(context, manager, ids)
+                ComboWidgetTrace.log(context, "FULL_RESTORE_SIMPLE_REFRESH DigitalClock ids=${ids.contentToString()}")
+            }
+            attempt("TimeRecord") {
+                val ids = manager.getAppWidgetIds(ComponentName(context, TimeRecordWidgetProvider::class.java))
+                TimeRecordWidgetProvider.updateAll(context)
+                ComboWidgetTrace.log(context, "FULL_RESTORE_SIMPLE_REFRESH TimeRecord ids=${ids.contentToString()}")
+            }
+
+            fun sendProviderUpdate(provider: Class<*>, label: String) {
+                attempt(label) {
+                    val ids = manager.getAppWidgetIds(ComponentName(context, provider))
+                    if (ids.isNotEmpty()) {
+                        context.sendBroadcast(Intent(context, provider).apply {
+                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                        })
+                    }
+                    ComboWidgetTrace.log(
+                        context,
+                        "FULL_RESTORE_SIMPLE_REFRESH $label ids=${ids.contentToString()} update_requested"
+                    )
+                }
+            }
+
+            sendProviderUpdate(BatchAddWidgetProvider::class.java, "BatchAdd")
+            sendProviderUpdate(PictureShortcutWidgetProvider::class.java, "PictureShortcut")
+            sendProviderUpdate(UnmarkedStreakWidgetProvider::class.java, "UnmarkedStreak")
+            attempt("Weather") {
+                val ids = manager.getAppWidgetIds(
+                    ComponentName(context, org.isoron.uhabits.weather.WeatherWidgetProvider::class.java)
+                )
+                context.sendBroadcast(
+                    Intent(context, org.isoron.uhabits.weather.WeatherWidgetProvider::class.java)
+                        .setAction("org.isoron.habits.action.REFRESH_WEATHER")
+                )
                 ComboWidgetTrace.log(
                     context,
-                    "FULL_RESTORE_WIDGET_REFRESH_FAILED ${error.javaClass.simpleName}: ${error.message}"
+                    "FULL_RESTORE_SIMPLE_REFRESH Weather ids=${ids.contentToString()} refresh_requested"
                 )
             }
+
+            ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH simple_mode_completed success=$success")
             onComplete(success)
         }
     }
