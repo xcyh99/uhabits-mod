@@ -241,15 +241,25 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         if (!marker.isFile || restoreWidgetRefreshScheduled) return
 
         restoreWidgetRefreshScheduled = true
-        appComponent.widgetUpdater.updateWidgetsWithRefreshMode(
-            modifiedHabitId = null,
-            reason = "full_backup_restore_post_resume",
-            forceRebindCollections = true
-        ) {
-            org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(this@ListHabitsActivity)
-            org.isoron.uhabits.notifications.StatusBarDaysNotifier.update(this@ListHabitsActivity)
-            marker.delete()
-            restoreWidgetRefreshScheduled = false
+        appComponent.widgetUpdater.updateWidgetsAfterFullRestore { success ->
+            runOnUiThread {
+                if (success) {
+                    org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(this@ListHabitsActivity)
+                    org.isoron.uhabits.notifications.StatusBarDaysNotifier.update(this@ListHabitsActivity)
+                    marker.delete()
+                    org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                        this@ListHabitsActivity,
+                        "FULL_RESTORE_WIDGET_REFRESH_REQUESTS_SENT markerCleared=true"
+                    )
+                } else {
+                    // Keep the marker so the next foreground resume can retry.
+                    org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                        this@ListHabitsActivity,
+                        "FULL_RESTORE_WIDGET_REFRESH_REQUESTS_FAILED markerRetained=true"
+                    )
+                }
+                restoreWidgetRefreshScheduled = false
+            }
         }
     }
 

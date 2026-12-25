@@ -53,6 +53,7 @@ on:
       - 121.6-webdav-layout-shortcut-management
       - 121.7-webdav-return-drag-layout
       - 121.9-full-restore-widget-shortcut-popup
+      - 121.10-full-restore-widget-webdav-popup-fix
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes

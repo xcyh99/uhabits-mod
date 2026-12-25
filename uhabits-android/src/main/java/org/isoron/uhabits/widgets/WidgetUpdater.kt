@@ -232,6 +232,51 @@ class WidgetUpdater(
     }
 
     /**
+     * Full backup restore replaces SQLite outside CommandRunner. Rebuild every
+     * installed widget provider owned by this package, including custom widgets.
+     * Completion means update broadcasts were issued; Android exposes no callback
+     * for the launcher's final on-screen redraw.
+     */
+    fun updateWidgetsAfterFullRestore(onComplete: (Boolean) -> Unit) {
+        taskRunner.execute {
+            var success = false
+            try {
+                val manager = AppWidgetManager.getInstance(context)
+                val providers = manager.installedProviders
+                    .filter { it.provider?.packageName == context.packageName }
+                ComboWidgetTrace.log(
+                    context,
+                    "FULL_RESTORE_WIDGET_REFRESH providers=${providers.size} names=" +
+                        providers.joinToString { it.provider.flattenToShortString() }
+                )
+                providers.forEach { info ->
+                    val component = info.provider ?: return@forEach
+                    val ids = manager.getAppWidgetIds(component)
+                    ComboWidgetTrace.log(
+                        context,
+                        "FULL_RESTORE_WIDGET_PROVIDER provider=${component.flattenToShortString()} ids=${ids.contentToString()}"
+                    )
+                    if (ids.isNotEmpty()) {
+                        context.sendBroadcast(
+                            Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
+                                setComponent(component)
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                            }
+                        )
+                    }
+                }
+                success = true
+            } catch (error: Exception) {
+                ComboWidgetTrace.log(
+                    context,
+                    "FULL_RESTORE_WIDGET_REFRESH_FAILED ${error.javaClass.simpleName}: ${error.message}"
+                )
+            }
+            onComplete(success)
+        }
+    }
+
+    /**
      * Rebuild every core widget after an APK replacement. Unlike ordinary refreshes,
      * this deliberately rebinds multi-habit collection RemoteViews and adapters because
      * the launcher may still hold references created by the previous app process.

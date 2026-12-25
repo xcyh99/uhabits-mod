@@ -1656,6 +1656,9 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             runTwoWaySyncPreview(server, username, password, prefs)
         }
         dialog.show()
+        if (activity?.intent?.getBooleanExtra(SettingsActivity.EXTRA_RETURN_TO_CALLER, false) == true) {
+            dialog.window?.setWindowAnimations(0)
+        }
     }
 
 
@@ -2248,7 +2251,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     val row = LinearLayout(requireContext()).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(12), dp(9), dp(12), dp(9))
+                        setPadding(dp(10), dp(4), dp(10), dp(4))
                         setBackgroundColor(
                             when {
                                 position == selectedIndex -> selectedRowColor
@@ -2265,7 +2268,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                             if (isChecked) primaryTextColor else secondaryTextColor
                         )
                     }
-                    row.addView(radio, LinearLayout.LayoutParams(dp(40), dp(40)))
+                    row.addView(radio, LinearLayout.LayoutParams(dp(32), dp(32)))
 
                     val textColumn = LinearLayout(requireContext()).apply {
                         orientation = LinearLayout.VERTICAL
@@ -2273,14 +2276,14 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     }
                     val name = TextView(requireContext()).apply {
                         text = file.name
-                        textSize = 14f
+                        textSize = 13f
                         setTextColor(primaryTextColor)
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                         maxLines = 2
                     }
                     val details = TextView(requireContext()).apply {
-                        text = "渠道：WebDAV  ·  ${file.modified ?: "修改时间未知"}  ·  ${formatSize(file.size)}"
-                        textSize = 11f
+                        text = "来源：WebDAV  ·  ${formatSize(file.size)}  ·  ${file.modified ?: "修改时间未知"}"
+                        textSize = 10f
                         setTextColor(secondaryTextColor)
                         maxLines = 1
                     }

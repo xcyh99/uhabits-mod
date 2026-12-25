@@ -20,8 +20,6 @@ package org.isoron.uhabits.activities.settings
 
 import android.os.Bundle
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
@@ -55,6 +53,9 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (intent.getBooleanExtra(EXTRA_RETURN_TO_CALLER, false)) {
+            setTheme(R.style.WebDavOverlayTheme)
+        }
         super.onCreate(savedInstanceState)
         val component = (application as HabitsApplication).component
         val themeSwitcher = AndroidThemeSwitcher(this, component.preferences)
@@ -70,12 +71,12 @@ class SettingsActivity : AppCompatActivity() {
         binding.root.applyRootViewInsets()
         setContentView(binding.root)
 
-        // When WebDAV is launched from the toolbar popup, keep this Activity
-        // transparent so the actual caller page remains visible behind its dialog.
-        // The SettingsFragment is still attached and owns the existing WebDAV flow.
+        // Keep only the overlay Activity content invisible. Its translucent window
+        // reveals the exact caller page; the AlertDialog remains an opaque panel.
         if (intent.getBooleanExtra(EXTRA_RETURN_TO_CALLER, false)) {
-            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             binding.root.alpha = 0f
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            window.setWindowAnimations(0)
         }
     }
 
