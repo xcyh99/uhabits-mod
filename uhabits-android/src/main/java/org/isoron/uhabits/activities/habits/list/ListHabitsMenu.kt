@@ -182,6 +182,7 @@ class ListHabitsMenu(
             activity.startActivity(
                 Intent(activity, SettingsActivity::class.java)
                     .putExtra("open_preference_key", "webDavSync")
+                    .putExtra(SettingsActivity.EXTRA_RETURN_TO_CALLER, true)
             )
             true
         }
@@ -287,9 +288,12 @@ class ListHabitsMenu(
                 ?: return
             fun compact(view: android.view.View, rootItem: Boolean = false) {
                 if (rootItem) {
-                    view.minimumHeight = dp(44)
+                    // Keep a comfortable touch target while trimming the oversized
+                    // vertical padding that made the popup feel too loose.
+                    view.minimumHeight = dp(46)
+                    view.setPadding(view.paddingLeft, dp(2), view.paddingRight, dp(2))
                     view.layoutParams?.let { params ->
-                        params.height = dp(44)
+                        params.height = dp(46)
                         view.layoutParams = params
                     }
                 }
@@ -301,6 +305,14 @@ class ListHabitsMenu(
                     for (i in 0 until view.childCount) compact(view.getChildAt(i))
                 }
             }
+            listView.dividerHeight = 0
+            listView.setPadding(
+                listView.paddingLeft,
+                dp(2),
+                listView.paddingRight,
+                dp(2)
+            )
+            listView.clipToPadding = false
             listView.setOnHierarchyChangeListener(object : android.view.ViewGroup.OnHierarchyChangeListener {
                 override fun onChildViewAdded(parent: android.view.View?, child: android.view.View?) {
                     if (child != null) compact(child, true)
