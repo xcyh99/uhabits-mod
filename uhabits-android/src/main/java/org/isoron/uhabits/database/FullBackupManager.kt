@@ -365,7 +365,7 @@ class FullBackupManager(private val context: Context) {
         try {
             val stagedDatabase = File(pending, "database/uhabits.db")
             validateDatabaseFile(stagedDatabase)
-            migrateStagedDatabase(stagedDatabase)
+            migrateStagedDatabase(stagedDatabase, database)
             validateDatabaseFile(stagedDatabase)
             if (readDatabaseVersion(stagedDatabase) != database.version) {
                 throw IOException("完整备份数据库迁移后仍未与当前数据库版本一致")
@@ -402,7 +402,7 @@ class FullBackupManager(private val context: Context) {
         }
     }
 
-    private fun migrateStagedDatabase(file: File) {
+    private fun migrateStagedDatabase(file: File, liveDatabase: SQLiteDatabase) {
         val db = SQLiteDatabase.openDatabase(
             file.absolutePath, null, SQLiteDatabase.OPEN_READWRITE
         )
@@ -418,6 +418,7 @@ class FullBackupManager(private val context: Context) {
                     context.assets.open("migrations/$filename").bufferedReader().use { it.readText() }
                 }
             }
+            FullBackupHabitIdRemapper().remap(liveDatabase, db)
         } finally {
             db.close()
         }
