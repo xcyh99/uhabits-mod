@@ -20,6 +20,8 @@
 package org.isoron.uhabits
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
 import android.content.Context
 import android.util.Log
 import org.isoron.platform.time.computeToday
@@ -119,13 +121,44 @@ class HabitsApplication : Application() {
         val taskRunner = component.taskRunner
         taskRunner.execute {
             reminderScheduler.scheduleAll()
-            // The launcher keeps widget instances while the app process may be recreated.
-            // A blanket refresh here rebinds every multi-habit RemoteViews collection,
-            // causing the home screen to show a partial stack while cards reload.
-            // ListHabitsActivity.onResume() performs the appropriate refresh when the
-            // user opens the app, including a full refresh if the logical day changed.
+            // Keep the ordinary cold-start path lightweight. Full-restore refresh is
+            // handled separately below, after the database and application component
+            // are ready, using the same simplified updater path as manual refresh.
             TimeRecordWidgetProvider.updateAll(this)
             StatusBarDaysNotifier.update(this)
+        }
+
+        // Do not wait for ListHabitsActivity.onResume/onPostResume: a restored
+        // database must refresh launcher widgets even when the user does not open
+        // the main screen. The marker survives process death, so a failed attempt
+        // is retried on the next app process start.
+        val restoreRefreshMarker = File(filesDir, "pending_full_restore_widget_refresh")
+        if (restoreRefreshMarker.isFile) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!restoreRefreshMarker.isFile) return@postDelayed
+                org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                    this,
+                    "FULL_RESTORE_APP_START_REFRESH scheduled delayMs=2000"
+                )
+                widgetUpdater.updateWidgetsAfterFullRestore { success ->
+                    Handler(Looper.getMainLooper()).post {
+                        if (success) {
+                            TimeRecordWidgetProvider.updateAll(this)
+                            StatusBarDaysNotifier.update(this)
+                            restoreRefreshMarker.delete()
+                            org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                this,
+                                "FULL_RESTORE_APP_START_REFRESH completed markerCleared=true"
+                            )
+                        } else {
+                            org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                this,
+                                "FULL_RESTORE_APP_START_REFRESH failed markerRetained=true"
+                            )
+                        }
+                    }
+                }
+            }, 2000L)
         }
     }
 
