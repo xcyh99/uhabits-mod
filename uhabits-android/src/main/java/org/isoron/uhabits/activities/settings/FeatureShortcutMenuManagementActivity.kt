@@ -172,12 +172,12 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
             }
             row.addView(check, LinearLayout.LayoutParams(dp(34), dp(44)))
             row.addView(TextView(this).apply {
-                text = entry.name
                 textSize = 13f
                 setTextColor(secondary)
                 gravity = Gravity.CENTER
                 width = dp(22)
                 text = (index + 1).toString()
+                tag = "shortcut-position"
             })
             row.addView(TextView(this).apply {
                 val custom = store.getString("feature_shortcut_title_$key", "")?.trim().orEmpty()
