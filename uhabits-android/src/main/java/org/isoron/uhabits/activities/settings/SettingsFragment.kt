@@ -68,6 +68,8 @@ import org.isoron.uhabits.activities.habits.list.RESULT_EXPORT_CSV
 import org.isoron.uhabits.activities.habits.list.RESULT_EXPORT_DB
 import org.isoron.uhabits.activities.habits.list.RESULT_EXPORT_LEGACY_DB
 import org.isoron.uhabits.activities.habits.list.RESULT_IMPORT_DATA
+import org.isoron.uhabits.activities.habits.list.EXTRA_WEB_DAV_IMPORT_FILE
+import org.isoron.uhabits.activities.habits.list.RESULT_IMPORT_DOWNLOADED_DATABASE
 import org.isoron.uhabits.activities.habits.list.RESULT_REPAIR_DB
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
@@ -2140,7 +2142,12 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             Toast.makeText(requireContext(), "服务器目录中没有找到备份文件（.db）", Toast.LENGTH_LONG).show()
             return
         }
-        showRemoteFilePicker(files, "选择要下载的备份", "下载所选文件") { selected ->
+        showRemoteDataDownloadPicker(
+            files,
+            "选择要下载的备份",
+            "下载所选文件",
+            onDownloadAndSync = { selected -> downloadRemoteBackupAndImport(selected, config, appContext) }
+        ) { selected ->
             downloadRemoteBackup(selected, config, appContext)
         }
     }
@@ -2251,6 +2258,214 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 }
             }
             .show()
+    }
+
+private fun showRemoteDataDownloadPicker(
+        files: List<WebDavSync.RemoteFile>,
+        title: String,
+        positiveLabel: String,
+        onDownloadAndSync: ((WebDavSync.RemoteFile) -> Unit)? = null,
+        onSelected: (WebDavSync.RemoteFile) -> Unit
+    ) {
+        var selectedIndex = -1
+        val styled = StyledResources(requireContext())
+        val rowColor = styled.getColor(R.attr.contrast0)
+        val alternateRowColor = styled.getColor(R.attr.contrast20)
+        val selectedRowColor = styled.getColor(R.attr.highlightedBackgroundColor)
+        val primaryTextColor = styled.getColor(R.attr.contrast100)
+        val secondaryTextColor = styled.getColor(R.attr.contrast80)
+        val dividerColor = styled.getColor(R.attr.contrast40)
+        fun formatSize(size: Long?): String {
+            if (size == null) return "大小未知"
+            return when {
+                size >= 1024L * 1024L -> String.format(Locale.getDefault(), "%.2f MB", size / 1048576.0)
+                size >= 1024L -> String.format(Locale.getDefault(), "%.1f KB", size / 1024.0)
+                else -> "$size B"
+            }
+        }
+
+        val list = ListView(requireContext()).apply {
+            choiceMode = ListView.CHOICE_MODE_SINGLE
+            divider = android.graphics.drawable.ColorDrawable(dividerColor)
+            dividerHeight = dp(1)
+            setPadding(0, dp(4), 0, dp(4))
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360))
+            clipToPadding = false
+            adapter = object : BaseAdapter() {
+                override fun getCount() = files.size
+                override fun getItem(position: Int) = files[position]
+                override fun getItemId(position: Int): Long = position.toLong()
+
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val file = files[position]
+                    val row = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(10), dp(4), dp(10), dp(4))
+                        setBackgroundColor(
+                            when {
+                                position == selectedIndex -> selectedRowColor
+                                position % 2 == 0 -> rowColor
+                                else -> alternateRowColor
+                            }
+                        )
+                    }
+                    val radio = RadioButton(requireContext()).apply {
+                        isClickable = false
+                        isFocusable = false
+                        isChecked = position == selectedIndex
+                        buttonTintList = ColorStateList.valueOf(
+                            if (isChecked) primaryTextColor else secondaryTextColor
+                        )
+                    }
+                    row.addView(radio, LinearLayout.LayoutParams(dp(32), dp(32)))
+
+                    val textColumn = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val name = TextView(requireContext()).apply {
+                        text = file.name
+                        textSize = 13f
+                        setTextColor(primaryTextColor)
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        maxLines = 2
+                    }
+                    val details = TextView(requireContext()).apply {
+                        text = "来源：WebDAV  ·  ${formatSize(file.size)}  ·  ${file.modified ?: "修改时间未知"}"
+                        textSize = 10f
+                        setTextColor(secondaryTextColor)
+                        maxLines = 1
+                    }
+                    textColumn.addView(name)
+                    textColumn.addView(details)
+                    row.addView(textColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    return row
+                }
+            }
+            setOnItemClickListener { _, _, position, _ ->
+                selectedIndex = position
+                (adapter as BaseAdapter).notifyDataSetChanged()
+            }
+        }
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .create()
+        val buttonRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(4), dp(12), dp(10))
+        }
+        fun actionButton(label: String, action: () -> Unit, enabled: Boolean = true) =
+            Button(requireContext()).apply {
+                text = label
+                textSize = 12f
+                isAllCaps = false
+                maxLines = 1
+                minWidth = 0
+                minimumWidth = 0
+                isEnabled = enabled
+                setOnClickListener { action() }
+            }
+        val downloadButton = actionButton("下载文件", {
+            if (selectedIndex !in files.indices) {
+                Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+            } else {
+                dialog.dismiss()
+                onSelected(files[selectedIndex])
+            }
+        })
+        val syncButton = actionButton("下载同步", {
+            if (selectedIndex !in files.indices) {
+                Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+            } else {
+                dialog.dismiss()
+                onDownloadAndSync?.invoke(files[selectedIndex])
+            }
+        }, onDownloadAndSync != null)
+        // Distinguish the three WebDAV actions by color while keeping the
+        // existing download/sync callbacks and equal-width layout unchanged.
+        downloadButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2E7D32"))
+        downloadButton.setTextColor(Color.WHITE)
+        syncButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1565C0"))
+        syncButton.setTextColor(Color.WHITE)
+        val cancelButton = actionButton("取消", { dialog.dismiss() }).apply {
+            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#D32F2F"))
+            setTextColor(Color.WHITE)
+        }
+        listOf(downloadButton, syncButton, cancelButton).forEachIndexed { index, button ->
+            buttonRow.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                if (index > 0) marginStart = dp(5)
+            })
+        }
+        val content = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(list)
+            addView(buttonRow)
+        }
+        dialog.setView(content)
+        dialog.show()
+    }
+
+    private fun handOffDownloadedDatabaseForImport(file: java.io.File) {
+        val host = requireActivity()
+        val result = Intent().putExtra(EXTRA_WEB_DAV_IMPORT_FILE, file.absolutePath)
+        if (host.callingActivity != null) {
+            host.setResult(RESULT_IMPORT_DOWNLOADED_DATABASE, result)
+            host.finish()
+        } else {
+            val intent = Intent(
+                requireContext(),
+                org.isoron.uhabits.activities.habits.list.ListHabitsActivity::class.java
+            ).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+                putExtra(EXTRA_WEB_DAV_IMPORT_FILE, file.absolutePath)
+            }
+            startActivity(intent)
+            host.finish()
+        }
+    }
+
+    private fun downloadRemoteBackupAndImport(
+        remoteFile: WebDavSync.RemoteFile,
+        config: WebDavSync.Config,
+        appContext: android.content.Context
+    ) {
+        val progress = showWebDavProgressDialog("下载并同步数据", "正在下载备份并准备自动导入……")
+        Thread {
+            val result = runCatching {
+                WebDavSync(appContext).download(config, remoteFile)
+            }
+            activity?.runOnUiThread {
+                dismissWebDavProgress(progress)
+                if (!isAdded) {
+                    result.getOrNull()?.delete()
+                    return@runOnUiThread
+                }
+                result.fold(
+                    { importedFile ->
+                        Toast.makeText(
+                            requireContext(),
+                            "备份已下载，正在自动导入习惯和打卡记录……",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        handOffDownloadedDatabaseForImport(importedFile)
+                    },
+                    { error ->
+                        Toast.makeText(
+                            requireContext(),
+                            error.message ?: getString(R.string.webdav_operation_failed),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            }
+        }.start()
     }
 
     private fun downloadRemoteBackup(
