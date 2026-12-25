@@ -58,23 +58,13 @@ class GenericImporter(
         return false
     }
 
-    override suspend fun importHabitsFromFile(file: UserFile) =
-        importHabitsFromFile(file, HabitImportMode.MERGE)
-
-    suspend fun importHabitsFromFile(file: UserFile, mode: HabitImportMode) {
+    override suspend fun importHabitsFromFile(file: UserFile) {
         // A backup file belongs to exactly one importer. Continuing through the
         // list makes later importers inspect an already-imported binary database;
         // the CSV importer would read the entire SQLite file as text and can OOM.
         for (importer in importers) {
             if (importer.canHandle(file)) {
-                if (importer === loopDBImporter) {
-                    loopDBImporter.importHabitsFromFile(file, mode)
-                } else {
-                    require(mode == HabitImportMode.MERGE) {
-                        "覆盖恢复只支持十字习惯数据库备份"
-                    }
-                    importer.importHabitsFromFile(file)
-                }
+                importer.importHabitsFromFile(file)
                 return
             }
         }
