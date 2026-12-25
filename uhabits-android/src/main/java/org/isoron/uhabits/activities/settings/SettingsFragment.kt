@@ -1355,27 +1355,36 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         }.start()
     }
 
-    private fun inspectAndConfirmRestore(uri: Uri) {
+    private fun inspectAndConfirmRestore(
+        uri: Uri,
+        temporaryFile: java.io.File? = null
+    ) {
         val appContext = requireContext().applicationContext
         Toast.makeText(requireContext(), "正在检查完整备份…", Toast.LENGTH_SHORT).show()
         Thread {
             val result = runCatching { FullBackupManager(appContext).inspectBackup(uri) }
             activity?.runOnUiThread {
-                if (!isAdded) return@runOnUiThread
+                if (!isAdded) {
+                    temporaryFile?.delete()
+                    return@runOnUiThread
+                }
                 result.fold(
                     { info ->
                         val details = "备份版本：${info.appVersion}\n数据库版本：${info.databaseVersion}\n\n包含内容：\n" +
                             info.entries.sorted().joinToString("\n")
-                        AlertDialog.Builder(requireContext())
+                        val dialog = AlertDialog.Builder(requireContext())
                             .setTitle("确认完整恢复")
                             .setMessage("恢复将替换本机主数据库、时间记录和相关设置。当前数据会先保存一份安全副本。\n\n$details")
-                            .setNegativeButton("取消", null)
+                            .setNegativeButton("取消") { _, _ -> temporaryFile?.delete() }
                             .setPositiveButton("确认恢复") { _, _ ->
-                                prepareAndRestartForRestore(uri, appContext)
+                                prepareAndRestartForRestore(uri, appContext, temporaryFile)
                             }
-                            .show()
+                            .create()
+                        dialog.setOnCancelListener { temporaryFile?.delete() }
+                        dialog.show()
                     },
                     { error ->
+                        temporaryFile?.delete()
                         Toast.makeText(
                             requireContext(),
                             error.message ?: "备份文件检查失败",
@@ -1383,17 +1392,25 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                         ).show()
                     }
                 )
-            }
+            } ?: temporaryFile?.delete()
         }.start()
     }
 
     private fun prepareAndRestartForRestore(
         uri: Uri,
-        appContext: android.content.Context
+        appContext: android.content.Context,
+        temporaryFile: java.io.File? = null
     ) {
         Toast.makeText(requireContext(), "正在准备恢复数据…", Toast.LENGTH_SHORT).show()
         Thread {
-            val result = runCatching { FullBackupManager(appContext).prepareRestore(uri) }
+            val result = try {
+                runCatching { FullBackupManager(appContext).prepareRestore(uri) }
+            } finally {
+                // prepareRestore has copied and validated the archive into the
+                // app's pending-restore staging area, so the downloaded cache file
+                // is no longer needed regardless of success or failure.
+                temporaryFile?.delete()
+            }
             activity?.runOnUiThread {
                 if (!isAdded) return@runOnUiThread
                 result.fold(
@@ -1745,7 +1762,14 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                             if (files.isEmpty()) {
                                 Toast.makeText(requireContext(), "云端没有完整备份文件", Toast.LENGTH_LONG).show()
                             } else {
-                                showRemoteFilePicker(files, "选择云端完整备份", "下载完整备份") { selected ->
+                                showRemoteDataDownloadPicker(
+                                    files,
+                                    "选择云端完整备份",
+                                    "下载文件",
+                                    onDownloadAndSync = { selected ->
+                                        downloadRemoteFullBackupAndRestore(selected, config, transport)
+                                    }
+                                ) { selected ->
                                     val downloadProgress = showWebDavProgressDialog("完整备份下载", "正在下载并校验备份文件……")
                                     Thread {
                                         val downloaded = runCatching { transport.download(config, selected) }
@@ -1772,6 +1796,44 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     )
                 }
             }
+        }.start()
+    }
+
+    private fun downloadRemoteFullBackupAndRestore(
+        remoteFile: WebDavSync.RemoteFile,
+        config: WebDavSync.Config,
+        transport: WebDavFullBackup
+    ) {
+        val progress = showWebDavProgressDialog(
+            "完整备份下载同步",
+            "正在下载并校验完整备份，随后进入原有完整恢复确认流程……"
+        )
+        Thread {
+            val result = runCatching { transport.downloadToTemporaryFile(config, remoteFile) }
+            activity?.runOnUiThread {
+                dismissWebDavProgress(progress)
+                if (!isAdded) {
+                    result.getOrNull()?.delete()
+                    return@runOnUiThread
+                }
+                result.fold(
+                    { file ->
+                        Toast.makeText(
+                            requireContext(),
+                            "完整备份已下载，正在检查备份内容……",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        inspectAndConfirmRestore(Uri.fromFile(file), file)
+                    },
+                    { error ->
+                        Toast.makeText(
+                            requireContext(),
+                            error.message ?: "完整备份下载同步失败",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            } ?: result.getOrNull()?.delete()
         }.start()
     }
 
