@@ -2,11 +2,14 @@ package org.isoron.uhabits.database
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.preference.PreferenceManager
 import android.net.Uri
 import android.os.Build
 import kotlinx.coroutines.runBlocking
 import org.isoron.platform.io.migrateTo
 import org.isoron.platform.io.setVersion
+import org.isoron.platform.utils.StringUtils.Companion.joinLongs
+import org.isoron.platform.utils.StringUtils.Companion.splitLongs
 import org.json.JSONArray
 import org.json.JSONObject
 import org.isoron.uhabits.BuildConfig
@@ -376,6 +379,7 @@ class FullBackupManager(private val context: Context) {
             FullBackupDatabaseMerger().apply(database, stagedDatabase)
 
             modulesToRestore.forEach { module -> module.restore(context, pending) }
+            pruneStaleWidgetHabitLinks(database)
             pending.deleteRecursively()
             return true
         } catch (error: Exception) {
@@ -402,6 +406,38 @@ class FullBackupManager(private val context: Context) {
         }
     }
 
+    /**
+     * Widget IDs are device-local and intentionally excluded from portable backups.
+     * Keep links whose habits survived by UUID, and remove links to habits that
+     * the authoritative backup deleted so widgets cannot retain dangling IDs.
+     */
+    private fun pruneStaleWidgetHabitLinks(database: SQLiteDatabase) {
+        val validHabitIds = database.rawQuery("SELECT id FROM Habits", null).use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+        }
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        val widgetHabitKey = Regex("^widget-[0-9]{6}-habit$")
+        val editor = preferences.edit()
+        var changed = false
+        preferences.all.forEach { (key, rawValue) ->
+            if (!widgetHabitKey.matches(key)) return@forEach
+            val ids = when (rawValue) {
+                is String -> runCatching { splitLongs(rawValue) }.getOrDefault(longArrayOf())
+                is Long -> longArrayOf(rawValue)
+                is Int -> longArrayOf(rawValue.toLong())
+                else -> return@forEach
+            }
+            val retained = ids.filter { it in validHabitIds }.distinct().toLongArray()
+            if (rawValue !is String || !ids.contentEquals(retained)) {
+                if (retained.isEmpty()) editor.remove(key)
+                else editor.putString(key, joinLongs(retained))
+                changed = true
+            }
+        }
+        if (changed && !editor.commit()) {
+            throw IOException("清理失效桌面组件习惯关联失败")
+        }
+    }
     private fun migrateStagedDatabase(file: File, liveDatabase: SQLiteDatabase) {
         val db = SQLiteDatabase.openDatabase(
             file.absolutePath, null, SQLiteDatabase.OPEN_READWRITE
@@ -414,7 +450,7 @@ class FullBackupManager(private val context: Context) {
             wrapped.setVersion(db.version)
             runBlocking {
                 wrapped.migrateTo(DATABASE_VERSION) { version ->
-                    val filename = "migrations/%02d.sql".format(version)
+                    val filename = "%02d.sql".format(version)
                     context.assets.open("migrations/$filename").bufferedReader().use { it.readText() }
                 }
             }
