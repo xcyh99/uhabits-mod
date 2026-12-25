@@ -121,7 +121,7 @@ class HabitsApplication : Application() {
         // the main screen. The marker survives process death, so a failed attempt
         // is retried on the next app process start.
         val restoreRefreshMarker = File(filesDir, "pending_full_restore_widget_refresh")
-        if (restoreRefreshMarker.isFile) scheduleFullRestoreWidgetRefresh()
+        if (restoreRefreshMarker.isFile && !restoredFromFullBackup) scheduleFullRestoreWidgetRefresh()
 
         // The full-backup database is imported only after the live SQLite
         // connection and application models exist. Ordinary downloads keep MERGE;
