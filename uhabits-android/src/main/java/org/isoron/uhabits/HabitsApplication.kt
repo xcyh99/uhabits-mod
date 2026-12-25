@@ -63,8 +63,13 @@ class HabitsApplication : Application() {
         }
 
         // Apply a staged full restore before SQLite opens the live database.
-        runCatching { FullBackupManager(context).applyPendingRestoreIfPresent() }
-            .onFailure { Log.e("HabitsApplication", "Pending full backup restore failed", it) }
+        // Remember whether this cold start replaced the app data so every existing
+        // destination-device widget can be rebuilt against the restored database.
+        val restoredFromFullBackup = runCatching {
+            FullBackupManager(context).applyPendingRestoreIfPresent()
+        }.onFailure {
+            Log.e("HabitsApplication", "Pending full backup restore failed", it)
+        }.getOrDefault(false)
 
         try {
             DatabaseUtils.initializeDatabase(context)
@@ -107,13 +112,22 @@ class HabitsApplication : Application() {
         val taskRunner = component.taskRunner
         taskRunner.execute {
             reminderScheduler.scheduleAll()
-            // The launcher keeps widget instances while the app process may be recreated.
-            // A blanket refresh here rebinds every multi-habit RemoteViews collection,
-            // causing the home screen to show a partial stack while cards reload.
-            // ListHabitsActivity.onResume() performs the appropriate refresh when the
-            // user opens the app, including a full refresh if the logical day changed.
-            TimeRecordWidgetProvider.updateAll(this)
-            StatusBarDaysNotifier.update(this)
+            if (restoredFromFullBackup) {
+                // A portable full restore replaces the database underneath the
+                // destination device's existing launcher instances. Ordinary resume
+                // refresh may skip collection widgets, so force-rebind every core
+                // habit widget now that the restored database and statistics are ready.
+                // Keep the destination widget IDs/layout intact; only rebuild their
+                // RemoteViews and collection adapters against the restored data.
+                widgetUpdater.updateWidgetsAfterPackageReplacement {
+                    TimeRecordWidgetProvider.updateAll(this)
+                    StatusBarDaysNotifier.update(this)
+                }
+            } else {
+                // Avoid rebinding every collection on an ordinary cold start.
+                TimeRecordWidgetProvider.updateAll(this)
+                StatusBarDaysNotifier.update(this)
+            }
         }
     }
 
