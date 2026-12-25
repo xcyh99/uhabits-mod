@@ -127,6 +127,12 @@
                 app:iconSpaceReserved="false" />
 
         <Preference
+                android:key="desktopShortcuts"
+                android:title="桌面快捷"
+                android:summary="创建桌面入口，直接打开功能板块、设置板块或具体功能；支持内置图标和相册图片。"
+                app:iconSpaceReserved="false" />
+
+        <Preference
                 android:key="shortcutManagement"
                 android:title="快捷中心"
                 android:summary="统一管理功能、设置、习惯、应用和系统快捷入口。"
@@ -190,11 +196,6 @@
 
 
 
-        <Preference
-                android:key="desktopShortcuts"
-                android:title="桌面快捷"
-                android:summary="创建桌面入口，直接打开功能板块、设置板块或具体功能；支持内置图标和相册图片。"
-                app:iconSpaceReserved="false" />
 
         <Preference
                 android:key="featureShortcuts"
