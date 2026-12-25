@@ -285,9 +285,14 @@ class ListHabitsMenu(
             val helper = field.get(popup)
             val listView = helper.javaClass.getMethod("getListView").invoke(helper) as? android.widget.ListView
                 ?: return
-            fun compact(view: android.view.View) {
-                view.minimumHeight = dp(44)
-                view.layoutParams = view.layoutParams?.apply { height = dp(44) }
+            fun compact(view: android.view.View, rootItem: Boolean = false) {
+                if (rootItem) {
+                    view.minimumHeight = dp(44)
+                    view.layoutParams?.let { params ->
+                        params.height = dp(44)
+                        view.layoutParams = params
+                    }
+                }
                 if (view is android.widget.TextView) {
                     view.maxLines = 1
                     view.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -298,11 +303,11 @@ class ListHabitsMenu(
             }
             listView.setOnHierarchyChangeListener(object : android.view.ViewGroup.OnHierarchyChangeListener {
                 override fun onChildViewAdded(parent: android.view.View?, child: android.view.View?) {
-                    if (child != null) compact(child)
+                    if (child != null) compact(child, true)
                 }
                 override fun onChildViewRemoved(parent: android.view.View?, child: android.view.View?) {}
             })
-            for (i in 0 until listView.childCount) compact(listView.getChildAt(i))
+            for (i in 0 until listView.childCount) compact(listView.getChildAt(i), true)
         }
     }
 
