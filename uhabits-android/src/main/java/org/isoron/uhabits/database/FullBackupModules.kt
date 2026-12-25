@@ -1063,7 +1063,13 @@ internal object FullBackupModuleRegistry {
     }
 
     private fun isDeviceLocalPreference(key: String): Boolean =
-        key.startsWith("webdav_") || key == "publicBackupFolder" || key == "reminderSound"
+        // WidgetPreferences stores per-instance habit IDs, display modes and
+        // card styling in the default preferences file. These IDs belong to the
+        // source launcher's widget instances and must not cross devices.
+        key.startsWith("widget-") ||
+            key.startsWith("webdav_") ||
+            key == "publicBackupFolder" ||
+            key == "reminderSound"
 
     private fun jsonPayload(payloads: Map<String, ByteArray>, entry: String): JSONObject {
         val bytes = payloads[entry] ?: throw IOException("备份缺少文件：$entry")
