@@ -334,6 +334,9 @@ class FullBackupManager(private val context: Context) {
      * Called by HabitsApplication before opening SQLite. A pre-restore safety
      * copy is retained so a failed restore can be rolled back.
      */
+    fun hasPendingRestore(): Boolean =
+        File(context.filesDir, PENDING_RESTORE_DIR).isDirectory
+
     @Throws(IOException::class)
     fun applyPendingRestoreIfPresent(database: SQLiteDatabase): Boolean {
         val pending = File(context.filesDir, PENDING_RESTORE_DIR)
