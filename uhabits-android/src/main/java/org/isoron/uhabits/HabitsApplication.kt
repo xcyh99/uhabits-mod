@@ -62,8 +62,11 @@ class HabitsApplication : Application() {
         }
 
         // Apply a staged full restore before SQLite opens the live database.
-        runCatching { FullBackupManager(context).applyPendingRestoreIfPresent() }
-            .onFailure { Log.e("HabitsApplication", "Pending full backup restore failed", it) }
+        val restoredPendingFullBackup = runCatching {
+            FullBackupManager(context).applyPendingRestoreIfPresent()
+        }.onFailure {
+            Log.e("HabitsApplication", "Pending full backup restore failed", it)
+        }.getOrDefault(false)
 
         try {
             DatabaseUtils.initializeDatabase(context)
@@ -106,6 +109,14 @@ class HabitsApplication : Application() {
         val taskRunner = component.taskRunner
         taskRunner.execute {
             reminderScheduler.scheduleAll()
+            if (restoredPendingFullBackup) {
+                // The full restore replaced the habit database and rebound local
+                // widget IDs. Force a full RemoteViews/collection rebind now so no
+                // launcher keeps rendering the pre-restore habit selections.
+                widgetUpdater.updateWidgetsWithRefreshMode(
+                    null, "full_backup_restore", true
+                )
+            }
             // The launcher keeps widget instances while the app process may be recreated.
             // A blanket refresh here rebinds every multi-habit RemoteViews collection,
             // causing the home screen to show a partial stack while cards reload.
