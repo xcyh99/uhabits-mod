@@ -92,7 +92,12 @@ internal class FullBackupDatabaseMerger {
             val primaryKey = liveColumns.filter { it.primaryKeyOrder > 0 }
                 .sortedBy { it.primaryKeyOrder }
 
-            if (primaryKey.isEmpty()) {
+            val primaryKeyIsSafeForRowMatching = primaryKey.isNotEmpty() && (
+                (primaryKey.size == 1 && primaryKey.single().type.equals("INTEGER", ignoreCase = true)) ||
+                    primaryKey.all { it.notNull }
+                )
+
+            if (!primaryKeyIsSafeForRowMatching) {
                 // Tables without a primary key cannot be safely matched row by
                 // row. Replace their contents exactly with the backup snapshot.
                 db.execSQL("DELETE FROM main.$quotedTable")
@@ -142,13 +147,18 @@ internal class FullBackupDatabaseMerger {
             buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
         }
 
-    private data class ColumnInfo(val name: String, val primaryKeyOrder: Int)
+    private data class ColumnInfo(
+        val name: String,
+        val primaryKeyOrder: Int,
+        val type: String,
+        val notNull: Boolean
+    )
 
     private fun tableColumns(db: SQLiteDatabase, schema: String, table: String): List<ColumnInfo> =
         db.rawQuery("PRAGMA $schema.table_info(${quoteLiteral(table)})", null).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    add(ColumnInfo(cursor.getString(1), cursor.getInt(5)))
+                    add(ColumnInfo(cursor.getString(1), cursor.getInt(5), cursor.getString(2), cursor.getInt(3) != 0))
                 }
             }
         }
