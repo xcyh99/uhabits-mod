@@ -32,7 +32,8 @@ internal class FullBackupHabitIdRemapper {
 
         var nextId = maxOf(
             liveRows.maxOfOrNull { it.id } ?: 0L,
-            backupRows.maxOfOrNull { it.id } ?: 0L
+            backupRows.maxOfOrNull { it.id } ?: 0L,
+            readHabitSequence(liveDatabase)
         )
         val targets = linkedMapOf<Long, Long>()
         backupRows.forEach { row ->
@@ -100,6 +101,16 @@ internal class FullBackupHabitIdRemapper {
         }
     }
 
+    private fun readHabitSequence(db: SQLiteDatabase): Long {
+        val hasSequence = db.rawQuery(
+            "SELECT 1 FROM main.sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'",
+            null
+        ).use { it.moveToFirst() }
+        if (!hasSequence) return 0L
+        return db.rawQuery(
+            "SELECT seq FROM main.sqlite_sequence WHERE name = 'Habits'", null
+        ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+    }
     private fun readHabits(db: SQLiteDatabase): List<HabitRow> =
         db.rawQuery("SELECT id, uuid FROM Habits ORDER BY id", null).use { cursor ->
             buildList {
