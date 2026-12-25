@@ -65,7 +65,9 @@ class LongLightActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (Settings.System.canWrite(this)) {
-            org.isoron.uhabits.longlight.KeepAliveController.refreshOrExpire(this)
+            // Returning to the screen may update expiry/UI, but must not
+            // reactivate a previous keep-awake session.
+            KeepAliveController.expireIfNeeded(this)
             if (pendingStop) {
                 pendingStop = false
                 KeepAliveController.stop(this)
