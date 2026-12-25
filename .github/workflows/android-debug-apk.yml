@@ -50,6 +50,7 @@ on:
       - 123.1-main-checkin-lock-batch-order
       - 123.2-fix-main-list-lock-placement
       - 123.3-webdav-download-picker-ui
+      - 123.4-fix-floating-clock-display
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
