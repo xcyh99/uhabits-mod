@@ -114,6 +114,52 @@ class WebDavFullBackup(private val context: Context) {
      * Downloads and validates the archive before placing it in the selected local
      * backup folder. Invalid downloads are never left as usable backup files.
      */
+    /**
+     * Downloads a complete archive to the private cache and validates it.
+     * The caller owns the returned file and must delete it after restore/cancel.
+     */
+    fun downloadToTemporaryFile(
+        config: WebDavSync.Config,
+        remoteFile: WebDavSync.RemoteFile
+    ): File {
+        require(Regex("WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3}\\.uhabitsbackup").matches(remoteFile.name)) {
+            "所选完整备份文件名无效"
+        }
+        val tempFile = File.createTempFile("shizi-full-restore-", ".uhabitsbackup", context.cacheDir)
+        try {
+            val remoteUrl = URL(serverUrl(config), remoteFile.href)
+            withClient { client ->
+                request(client, config, "GET", remoteUrl).use { response ->
+                    if (response.code != 200) {
+                        throw IllegalStateException("完整备份下载失败，HTTP：${response.code}")
+                    }
+                    val input = response.body?.byteStream()
+                        ?: throw IllegalStateException("服务器返回了空备份文件")
+                    input.use { source ->
+                        tempFile.outputStream().use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var totalBytes = 0L
+                            while (true) {
+                                val count = source.read(buffer)
+                                if (count < 0) break
+                                totalBytes += count
+                                if (totalBytes > MAX_DOWNLOAD_BYTES) {
+                                    throw IllegalStateException("云端完整备份超过允许的 256 MB")
+                                }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    }
+                }
+            }
+            FullBackupManager(context).inspectBackup(Uri.fromFile(tempFile))
+            return tempFile
+        } catch (error: Exception) {
+            tempFile.delete()
+            throw error
+        }
+    }
+
     fun download(config: WebDavSync.Config, remoteFile: WebDavSync.RemoteFile): String {
         require(Regex("WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3}\\.uhabitsbackup").matches(remoteFile.name)) {
             "所选完整备份文件名无效"
