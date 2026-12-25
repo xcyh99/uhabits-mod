@@ -27,7 +27,6 @@ import org.isoron.platform.io.getVersion
 import org.isoron.platform.io.migrateTo
 import org.isoron.platform.io.query
 import org.isoron.platform.io.querySingle
-import org.isoron.platform.io.run
 import org.isoron.platform.time.LocalDate
 import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.AppScope
@@ -45,8 +44,6 @@ import org.isoron.uhabits.core.utils.isSQLite3File
 /**
  * Class that imports data from database files exported by Loop Habit Tracker.
  */
-enum class HabitImportMode { MERGE, REPLACE }
-
 @Inject
 class LoopDBImporter(
     @AppScope val habitList: HabitList,
@@ -91,10 +88,7 @@ class LoopDBImporter(
         (habitList as? SQLiteHabitList)?.reload()
     }
 
-    override suspend fun importHabitsFromFile(file: UserFile) =
-        importHabitsFromFile(file, HabitImportMode.MERGE)
-
-    suspend fun importHabitsFromFile(file: UserFile, mode: HabitImportMode) {
+    override suspend fun importHabitsFromFile(file: UserFile) {
         val db = opener.open(file.pathString)
         var stage = "打开备份数据库"
         var currentHabit = ""
@@ -113,37 +107,6 @@ class LoopDBImporter(
             stage = "恢复自定义颜色"
             lastImportStage = stage
             restoreShiziCustomColors(db, habitDataList)
-
-            if (mode == HabitImportMode.REPLACE) {
-                stage = "检查备份习惯标识"
-                lastImportStage = stage
-                // A full replacement must match habits by UUID so existing widget
-                // preferences keep pointing at the same local database IDs.
-                val backupUuids = habitDataList.map { it.uuid?.takeIf(String::isNotBlank)
-                    ?: throw IllegalStateException("备份中的习惯缺少UUID，无法安全保留桌面组件关联：${it.name}") }
-                if (backupUuids.size != backupUuids.toSet().size) {
-                    throw IllegalStateException("备份中存在重复习惯UUID，已停止覆盖恢复")
-                }
-                val backupUuidSet = backupUuids.toSet()
-
-                stage = "删除备份中不存在的本机习惯"
-                lastImportStage = stage
-                // Delete only habits absent from the backup. Matching habits retain
-                // their IDs; remove() also clears their own repetition rows.
-                for (existing in habitList.toList()) {
-                    if (existing.uuid !in backupUuidSet) habitList.remove(existing)
-                }
-
-                val targetDb = (modelFactory as? org.isoron.uhabits.core.models.sqlite.SQLModelFactory)?.database
-                val customColorTableExists = targetDb?.querySingle(
-                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ShiziCustomColors'"
-                ) { it.getInt(0) } ?: 0
-                if (customColorTableExists > 0) {
-                    targetDb?.run("DELETE FROM ShiziCustomColors")
-                }
-            }
-
-            val importedHabits = mutableListOf<org.isoron.uhabits.core.models.Habit>()
             for ((index, habitData) in habitDataList.withIndex()) {
                 currentHabit = "${index + 1}/${habitDataList.size} ${habitData.name}"
                 stage = "创建或更新习惯"
@@ -156,18 +119,12 @@ class LoopDBImporter(
                     SQLiteHabitList.copyTo(imported, habit)
                     CreateHabitCommand(modelFactory, habitList, habit).run()
                 } else {
-                    if (mode == HabitImportMode.REPLACE) {
-                        // Replace every old check-in for this habit, but keep its
-                        // database ID so local desktop widget links remain valid.
-                        habit.originalEntries.clear()
-                    }
                     val modified = modelFactory.buildHabit()
                     SQLiteHabitList.copyTo(habitData.copy(id = habit.id), modified)
                     EditHabitCommand(habitList, habit.id!!, modified).run()
                 }
 
                 habit = habitList.getByUUID(habitData.uuid)!!
-                importedHabits.add(habit)
                 val entries = habit.originalEntries
 
                 stage = "读取历史打卡记录"
@@ -212,12 +169,6 @@ class LoopDBImporter(
                 stage = "重新计算习惯数据"
                 lastImportStage = "$stage：$currentHabit"
                 habit.recompute()
-            }
-            if (mode == HabitImportMode.REPLACE && importedHabits.isNotEmpty()) {
-                // The backup's position order is authoritative even when new and
-                // existing habits are interleaved in the imported list.
-                importedHabits.forEachIndexed { index, habit -> habit.position = index }
-                habitList.update(importedHabits)
             }
             // New habits are sorted by add(), and edited habits are sorted by
             // EditHabitCommand. Re-sorting here is only necessary when a newly
