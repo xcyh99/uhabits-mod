@@ -1,3 +1,4 @@
+# 123.11 habit widget restore mapping and pending configuration validation
 # 119.6 countdown cycle validation
 # 119.6 final per-mode counter display validation
 # 116.3 digital clock native/smart layout layers
@@ -55,6 +56,7 @@ on:
       - 123.6-fix-full-restore-widgets
       - 123.7-fix-widget-preference-filter
       - 123.10-fix-full-backup-widget-id
+      - 123.11-fix-habit-widget-restore-mapping
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
