@@ -246,8 +246,8 @@ class WidgetUpdater(
         ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH start mode=full_rebind")
         updateWidgetsWithRefreshMode(
             null,
-            "full_restore_full_rebind",
-            true
+            "full_restore_data_refresh",
+            false
         ) {
             var success = true
             val manager = AppWidgetManager.getInstance(context)
