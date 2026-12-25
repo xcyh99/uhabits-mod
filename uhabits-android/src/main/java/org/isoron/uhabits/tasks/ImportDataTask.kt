@@ -6,7 +6,6 @@ import org.isoron.platform.io.begin
 import org.isoron.platform.io.commit
 import org.isoron.platform.io.run
 import org.isoron.uhabits.core.io.GenericImporter
-import org.isoron.uhabits.core.io.HabitImportMode
 import org.isoron.uhabits.core.models.ModelFactory
 import org.isoron.uhabits.core.models.sqlite.SQLModelFactory
 import org.isoron.uhabits.core.tasks.Task
@@ -15,8 +14,7 @@ class ImportDataTask(
     private val importer: GenericImporter,
     modelFactory: ModelFactory,
     private val file: UserFile,
-    private val listener: Listener,
-    private val importMode: HabitImportMode = HabitImportMode.MERGE
+    private val listener: Listener
 ) : Task {
     private var result = 0
     private var diagnostic: String? = null
@@ -34,7 +32,7 @@ class ImportDataTask(
                 result = NOT_RECOGNIZED
             } else {
                 stage = "读取备份、迁移数据库并写入习惯数据"
-                importer.importHabitsFromFile(file, importMode)
+                importer.importHabitsFromFile(file)
                 result = SUCCESS
             }
 
