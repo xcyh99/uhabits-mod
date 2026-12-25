@@ -144,6 +144,8 @@ class ListHabitsMenu(
             ?.split("|")?.filter { it.isNotBlank() }
         val selected = savedOrder?.takeIf { it.isNotEmpty() }
             ?: prefs.getStringSet("feature_shortcuts", emptySet())?.toList().orEmpty()
+        val hidden = prefs.getStringSet("feature_shortcuts_hidden", emptySet()).orEmpty()
+        val maxCount = prefs.getInt("feature_shortcuts_max_count", 4).coerceIn(1, 30)
         val entriesByKey = FeatureShortcutCatalog.getCachedEntries(activity).associateBy { it.key }
         val iconResources = listOf(
             0,
@@ -156,14 +158,14 @@ class ListHabitsMenu(
             android.R.drawable.ic_menu_recent_history,
             0
         )
-        val available = selected.mapNotNull { key ->
+        val available = selected.asSequence().filter { it !in hidden }.mapNotNull { key ->
             entriesByKey[key]?.let { entry ->
                 val customTitle = prefs.getString("feature_shortcut_title_$key", "")?.trim().orEmpty()
                 val displayTitle: CharSequence = FeatureShortcutCatalog.styledTitle("【${entry.category}】 " + customTitle.ifBlank { entry.name })
                 val iconIndex = prefs.getInt("feature_shortcut_icon_$key", 0)
                 Triple(key, displayTitle, iconIndex)
             }
-        }
+        }.take(maxCount).toList()
         // PopupMenu hides icons by default on some Android versions; request icon display
         // when the launcher/app theme supports it. Text-only entries remain supported.
         runCatching {
