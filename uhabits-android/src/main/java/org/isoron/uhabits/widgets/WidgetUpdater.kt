@@ -242,11 +242,11 @@ class WidgetUpdater(
         // RemoteViews collection adapters may still hold factories/cursors from
         // the previous database, so a data-only notification is insufficient.
         // Force a full RemoteViews + adapter rebind for every core collection.
-        ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH start mode=full_rebind")
+        ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH start mode=data_refresh")
         updateWidgetsWithRefreshMode(
             null,
-            "full_restore_unified_refresh",
-            true
+            "full_restore_data_refresh",
+            false
         ) {
             var success = true
             val manager = AppWidgetManager.getInstance(context)
@@ -310,7 +310,7 @@ class WidgetUpdater(
                 )
             }
 
-            ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH full_rebind_requests_submitted success=$success")
+            ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH data_refresh_requests_submitted success=$success")
             onComplete(success)
         }
     }
