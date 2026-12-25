@@ -113,15 +113,8 @@ class HabitsApplication : Application() {
         notificationTray = component.notificationTray
         notificationTray.startListening()
 
-        val taskRunner = component.taskRunner
-        taskRunner.execute {
-            reminderScheduler.scheduleAll()
-            // Keep the ordinary cold-start path lightweight. Full-restore refresh is
-            // handled separately below, after the database and application component
-            // are ready, using the same simplified updater path as manual refresh.
-            TimeRecordWidgetProvider.updateAll(this)
-            StatusBarDaysNotifier.update(this)
-        }
+        // Keep ordinary startup widget work out of the full-restore transaction.
+        if (!restoredFromFullBackup) scheduleInitialStartupTasks()
 
         // Do not wait for ListHabitsActivity.onResume/onPostResume: a restored
         // database must refresh launcher widgets even when the user does not open
@@ -146,6 +139,7 @@ class HabitsApplication : Application() {
                             runCatching {
                                 FullBackupManager(this).finishPendingRestore(success = true)
                                 restoreRefreshMarker.writeText("pending")
+                                scheduleInitialStartupTasks()
                                 scheduleFullRestoreWidgetRefresh()
                                 Log.i("HabitsApplication", "Full backup business data imported successfully")
                             }.onFailure { error ->
@@ -159,6 +153,7 @@ class HabitsApplication : Application() {
                                     errorMessage = reason
                                 )
                             }
+                            scheduleInitialStartupTasks()
                             Log.e("HabitsApplication", "Full backup business data import failed: $reason")
                         }
                     },
@@ -170,11 +165,20 @@ class HabitsApplication : Application() {
                     success = false,
                     errorMessage = "完整备份暂存数据库不存在或为空"
                 )
+                scheduleInitialStartupTasks()
                 Log.e("HabitsApplication", "Full backup staged database is missing")
             }
         }
     }
 
+
+    private fun scheduleInitialStartupTasks() {
+        component.taskRunner.execute {
+            reminderScheduler.scheduleAll()
+            TimeRecordWidgetProvider.updateAll(this)
+            StatusBarDaysNotifier.update(this)
+        }
+    }
 
     private fun scheduleFullRestoreWidgetRefresh() {
         val marker = File(filesDir, "pending_full_restore_widget_refresh")
