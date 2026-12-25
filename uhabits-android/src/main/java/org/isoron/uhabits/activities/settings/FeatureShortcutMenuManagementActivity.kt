@@ -149,6 +149,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                         }
                         DragEvent.ACTION_DRAG_ENDED -> {
                             background = cardBackground()
+                            persist()
                             rowViews.values.forEach { it.alpha = 1f; it.translationZ = 0f }
                             true
                         }
