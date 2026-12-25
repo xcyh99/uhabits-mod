@@ -78,10 +78,32 @@ internal object FullBackupModuleRegistry {
 
         override fun validate(payloads: Map<String, ByteArray>) {
             val root = jsonPayload(payloads, ENTRY)
+            val records = root.optJSONArray("records")
             if (root.optString("format") != "SHIZI_TIME_RECORDS" ||
-                root.optInt("version", -1) != 1 ||
-                root.optJSONArray("records") == null
+                root.optInt("version", -1) != 1 || records == null
             ) throw IOException("时间记录备份格式不受支持")
+
+            val ids = mutableSetOf<String>()
+            for (index in 0 until records.length()) {
+                val item = records.optJSONObject(index)
+                    ?: throw IOException("时间记录备份包含无效记录")
+                val id = item.optString("id").trim()
+                val title = item.optString("title").trim()
+                val type = item.optString("type")
+                val date = item.optString("date")
+                if (id.isBlank() || title.isBlank() ||
+                    type !in setOf("elapsed", "countdown") ||
+                    !ids.add(id)
+                ) throw IOException("时间记录备份包含重复编号或无效字段")
+                try {
+                    java.time.LocalDate.parse(date)
+                } catch (error: Exception) {
+                    throw IOException("时间记录日期无效：$date", error)
+                }
+                if (item.has("color") && item.opt("color") !is Number) {
+                    throw IOException("时间记录颜色数据无效")
+                }
+            }
         }
 
         override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
