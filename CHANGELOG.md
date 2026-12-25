@@ -1,3 +1,10 @@
+## 121.5 — WebDAV picker and shortcut persistence
+
+- Place the three WebDAV file-picker actions in one horizontal row: “下载文件” on the left, “下载同步” in the center, and “取消” on the right; keep each label on one line.
+- Pin “Web网络备份” as the first shortcut-menu entry.
+- Preserve existing shortcut selections and ordering during preference migrations instead of deleting the legacy shortcut keys.
+- Include the pinned Web backup entry in the saved shortcut order while retaining all other selected entries.
+
 ## 121.4 — WebDAV download and sync
 
 - Keep the existing WebDAV download-only action and add a separate “下载并同步” action after selecting a remote database or full-backup file.
