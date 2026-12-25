@@ -2541,7 +2541,7 @@ private fun showRemoteDataDownloadPicker(
         val progress = showWebDavProgressDialog("下载并同步数据", "正在下载备份并准备自动导入……")
         Thread {
             val result = runCatching {
-                WebDavSync(appContext).download(config, remoteFile)
+                WebDavSync(appContext).downloadToTemporaryFile(config, remoteFile)
             }
             activity?.runOnUiThread {
                 dismissWebDavProgress(progress)
