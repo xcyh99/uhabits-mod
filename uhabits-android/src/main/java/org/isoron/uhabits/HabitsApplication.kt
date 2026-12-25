@@ -28,9 +28,7 @@ import org.isoron.platform.time.computeToday
 import org.isoron.platform.time.setFirstWeekday
 import org.isoron.platform.time.setToday
 import org.isoron.platform.time.getToday
-import org.isoron.platform.io.JavaUserFile
 import org.isoron.uhabits.core.database.UnsupportedDatabaseVersionException
-import org.isoron.uhabits.core.io.HabitImportMode
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.reminders.ReminderScheduler
 import org.isoron.uhabits.core.ui.NotificationTray
@@ -38,7 +36,6 @@ import org.isoron.uhabits.inject.HabitsApplicationComponent
 import org.isoron.uhabits.inject.create
 import org.isoron.uhabits.utils.DatabaseUtils
 import org.isoron.uhabits.database.FullBackupManager
-import org.isoron.uhabits.tasks.ImportDataTask
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
 import org.isoron.uhabits.utils.WebDavCredentialsStore
 import org.isoron.uhabits.widgets.WidgetUpdater
@@ -75,6 +72,14 @@ class HabitsApplication : Application() {
         }.onFailure {
             Log.e("HabitsApplication", "Pending full backup restore failed", it)
         }.getOrDefault(false)
+        if (restoredFromFullBackup) {
+            runCatching {
+                File(context.filesDir, "pending_full_restore_widget_refresh").writeText("pending")
+            }.onFailure {
+                Log.e("HabitsApplication", "Could not persist full-restore widget refresh marker", it)
+            }
+        }
+
         try {
             DatabaseUtils.initializeDatabase(context)
         } catch (e: UnsupportedDatabaseVersionException) {
@@ -113,102 +118,50 @@ class HabitsApplication : Application() {
         notificationTray = component.notificationTray
         notificationTray.startListening()
 
-        // Keep ordinary startup widget work out of the full-restore transaction.
-        if (!restoredFromFullBackup) scheduleInitialStartupTasks()
+        val taskRunner = component.taskRunner
+        taskRunner.execute {
+            reminderScheduler.scheduleAll()
+            // Keep the ordinary cold-start path lightweight. Full-restore refresh is
+            // handled separately below, after the database and application component
+            // are ready, using the same simplified updater path as manual refresh.
+            TimeRecordWidgetProvider.updateAll(this)
+            StatusBarDaysNotifier.update(this)
+        }
 
         // Do not wait for ListHabitsActivity.onResume/onPostResume: a restored
         // database must refresh launcher widgets even when the user does not open
         // the main screen. The marker survives process death, so a failed attempt
         // is retried on the next app process start.
         val restoreRefreshMarker = File(filesDir, "pending_full_restore_widget_refresh")
-        if (restoreRefreshMarker.isFile && !restoredFromFullBackup) scheduleFullRestoreWidgetRefresh()
-
-        // The full-backup database is imported only after the live SQLite
-        // connection and application models exist. Ordinary downloads keep MERGE;
-        // complete restoration explicitly uses REPLACE inside ImportDataTask's
-        // transaction, so model observers receive the same notifications.
-        if (restoredFromFullBackup) {
-            val stagedDatabase = File(filesDir, "full-backup-pending/database/uhabits.db")
-            if (stagedDatabase.isFile && stagedDatabase.length() > 0L) {
-                val task = ImportDataTask(
-                    component.genericImporter,
-                    component.modelFactory,
-                    JavaUserFile(stagedDatabase.toPath()),
-                    ImportDataTask.Listener { result, diagnostic ->
-                        if (result == ImportDataTask.SUCCESS) {
-                            runCatching {
-                                FullBackupManager(this).finishPendingRestore(success = true)
-                                restoreRefreshMarker.writeText("pending")
-                                scheduleInitialStartupTasks()
-                                scheduleFullRestoreWidgetRefresh()
-                                Log.i("HabitsApplication", "Full backup business data imported successfully")
-                            }.onFailure { error ->
-                                Log.e("HabitsApplication", "Could not finalize full restore", error)
-                            }
+        if (restoreRefreshMarker.isFile) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!restoreRefreshMarker.isFile) return@postDelayed
+                org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                    this,
+                    "FULL_RESTORE_APP_START_REFRESH scheduled delayMs=2000"
+                )
+                widgetUpdater.updateWidgetsAfterFullRestore { success ->
+                    Handler(Looper.getMainLooper()).post {
+                        if (success) {
+                            TimeRecordWidgetProvider.updateAll(this)
+                            StatusBarDaysNotifier.update(this)
+                            restoreRefreshMarker.delete()
+                            org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                this,
+                                "FULL_RESTORE_APP_START_REFRESH completed markerCleared=true"
+                            )
                         } else {
-                            val reason = diagnostic ?: "完整备份业务数据导入失败"
-                            runCatching {
-                                FullBackupManager(this).finishPendingRestore(
-                                    success = false,
-                                    errorMessage = reason
-                                )
-                            }
-                            scheduleInitialStartupTasks()
-                            Log.e("HabitsApplication", "Full backup business data import failed: $reason")
+                            org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                this,
+                                "FULL_RESTORE_APP_START_REFRESH failed markerRetained=true"
+                            )
                         }
-                    },
-                    HabitImportMode.REPLACE
-                )
-                component.taskRunner.execute(task)
-            } else {
-                FullBackupManager(this).finishPendingRestore(
-                    success = false,
-                    errorMessage = "完整备份暂存数据库不存在或为空"
-                )
-                scheduleInitialStartupTasks()
-                Log.e("HabitsApplication", "Full backup staged database is missing")
-            }
-        }
-    }
-
-
-    private fun scheduleInitialStartupTasks() {
-        component.taskRunner.execute {
-            reminderScheduler.scheduleAll()
-            TimeRecordWidgetProvider.updateAll(this)
-            StatusBarDaysNotifier.update(this)
-        }
-    }
-
-    private fun scheduleFullRestoreWidgetRefresh() {
-        val marker = File(filesDir, "pending_full_restore_widget_refresh")
-        if (!marker.isFile) marker.writeText("pending")
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (!marker.isFile) return@postDelayed
-            org.isoron.uhabits.widgets.ComboWidgetTrace.log(
-                this,
-                "FULL_RESTORE_APP_START_REFRESH scheduled delayMs=2000"
-            )
-            widgetUpdater.updateWidgetsAfterFullRestore { success ->
-                Handler(Looper.getMainLooper()).post {
-                    if (success) {
-                        TimeRecordWidgetProvider.updateAll(this)
-                        StatusBarDaysNotifier.update(this)
-                        marker.delete()
-                        org.isoron.uhabits.widgets.ComboWidgetTrace.log(
-                            this,
-                            "FULL_RESTORE_APP_START_REFRESH completed markerCleared=true"
-                        )
-                    } else {
-                        org.isoron.uhabits.widgets.ComboWidgetTrace.log(
-                            this,
-                            "FULL_RESTORE_APP_START_REFRESH failed markerRetained=true"
-                        )
                     }
                 }
-            }
-        }, 2000L)
+            }, 2000L)
+        }
     }
+
 
     /**
      * Recomputes derived statistics only when the habit has source data or is numerical.
