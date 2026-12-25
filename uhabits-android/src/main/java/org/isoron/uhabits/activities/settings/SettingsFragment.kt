@@ -68,6 +68,8 @@ import org.isoron.uhabits.activities.habits.list.RESULT_EXPORT_CSV
 import org.isoron.uhabits.activities.habits.list.RESULT_EXPORT_DB
 import org.isoron.uhabits.activities.habits.list.RESULT_EXPORT_LEGACY_DB
 import org.isoron.uhabits.activities.habits.list.RESULT_IMPORT_DATA
+import org.isoron.uhabits.activities.habits.list.RESULT_IMPORT_DOWNLOADED_DATABASE
+import org.isoron.uhabits.activities.habits.list.EXTRA_WEB_DAV_IMPORT_FILE
 import org.isoron.uhabits.activities.habits.list.RESULT_REPAIR_DB
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
@@ -2400,6 +2402,35 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         }.start()
     }
 
+    /**
+     * SettingsFragment is hosted by SettingsActivity, not ListHabitsActivity.
+     * Return the downloaded file to the main screen through the existing
+     * startActivityForResult route; when SettingsActivity was opened directly,
+     * launch the main activity with the same one-shot import handoff.
+     */
+    private fun handOffDownloadedDatabaseForImport(file: java.io.File) {
+        val host = requireActivity()
+        val result = Intent().putExtra(EXTRA_WEB_DAV_IMPORT_FILE, file.absolutePath)
+        if (host.callingActivity != null) {
+            host.setResult(RESULT_IMPORT_DOWNLOADED_DATABASE, result)
+            host.finish()
+        } else {
+            val intent = Intent(
+                requireContext(),
+                org.isoron.uhabits.activities.habits.list.ListHabitsActivity::class.java
+            ).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+                putExtra(EXTRA_WEB_DAV_IMPORT_FILE, file.absolutePath)
+            }
+            startActivity(intent)
+            host.finish()
+        }
+    }
+
     private fun downloadRemoteBackupAndImport(
         remoteFile: WebDavSync.RemoteFile,
         config: WebDavSync.Config,
@@ -2418,22 +2449,12 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 }
                 result.fold(
                     { importedFile ->
-                        val host = activity as? org.isoron.uhabits.activities.habits.list.ListHabitsActivity
-                        if (host == null) {
-                            importedFile.delete()
-                            Toast.makeText(
-                                requireContext(),
-                                "备份已下载到本地，但当前页面无法启动自动导入",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } else {
-                            Toast.makeText(
-                                requireContext(),
-                                "备份已下载，正在自动导入习惯和打卡记录……",
-                                Toast.LENGTH_LONG
-                            ).show()
-                            host.screen.importDownloadedDatabase(importedFile)
-                        }
+                        Toast.makeText(
+                            requireContext(),
+                            "备份已下载，正在自动导入习惯和打卡记录……",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        handOffDownloadedDatabaseForImport(importedFile)
                     },
                     { error ->
                         Toast.makeText(
