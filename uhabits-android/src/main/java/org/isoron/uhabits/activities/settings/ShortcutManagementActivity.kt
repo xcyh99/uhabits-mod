@@ -49,8 +49,8 @@ class ShortcutManagementActivity : AppCompatActivity() {
         item("快捷入口管理", "选择哪些内部功能、项目和外部应用出现在各处的添加候选菜单中。") {
             startActivity(Intent(this, ShortcutEntryManagementActivity::class.java))
         }
-        item("快捷菜单管理", "管理十字习惯 APP 内部弹出的快捷菜单；原「快捷入口设置」功能保留。") {
-            startActivity(Intent(this, SettingsActivity::class.java).putExtra("open_preference_key", "featureShortcuts"))
+        item("快捷菜单管理", "管理APP四宫格快捷菜单：显示、排序、添加、删除、改名和显示方式。") {
+            startActivity(Intent(this, FeatureShortcutMenuManagementActivity::class.java))
         }
         item("桌面快捷管理", "创建、编辑、排序和删除已经添加到手机桌面的快捷方式。") {
             startActivity(Intent(this, DesktopShortcutActivity::class.java))
