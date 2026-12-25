@@ -158,13 +158,7 @@ class FloatingTimerService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
         when (intent?.action) {
-            ACTION_HIDE -> {
-                val id = intent.getStringExtra(EXTRA_ID)
-                val mode = intent.getStringExtra(EXTRA_MODE)
-                val group = intent.getIntExtra(EXTRA_GROUP, 0)
-                val target = if (!id.isNullOrBlank()) id else findOrCreateForSelection(mode, group)
-                hideWindow(target)
-            }
+            ACTION_HIDE -> intent.getStringExtra(EXTRA_ID)?.let { hideWindow(it) }
             ACTION_REMOVE -> intent.getStringExtra(EXTRA_ID)?.let { removeConfig(it) }
             ACTION_REFRESH -> refreshWindows()
             ACTION_TOGGLE_VISIBILITY -> {
