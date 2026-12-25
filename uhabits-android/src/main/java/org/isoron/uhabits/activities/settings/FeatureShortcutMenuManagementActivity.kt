@@ -212,10 +212,12 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setOnLongClickListener {
                     val clip = ClipData.newPlainText("shortcut-key", key)
                     // Use the complete row as the drag shadow, not the small handle.
-                    row.alpha = .42f
-                    row.translationZ = dp(8).toFloat()
-                    startDragAndDrop(clip, View.DragShadowBuilder(row), key, 0)
-                    true
+                    val started = startDragAndDrop(clip, View.DragShadowBuilder(row), key, 0)
+                    if (started) {
+                        row.alpha = .42f
+                        row.translationZ = dp(8).toFloat()
+                    }
+                    started
                 }
             }, LinearLayout.LayoutParams(dp(34), dp(44)))
             rowViews[key] = row
