@@ -178,7 +178,15 @@ class ListHabitsMenu(
 
         // Fixed destinations are outside the user-managed list and never consume its count.
         // WebDAV must always be the first row; shortcut configuration follows it.
-        popup.menu.add("Web网络备份").setOnMenuItemClickListener {
+        val webDavTitle = android.text.SpannableString("Web网络备份").apply {
+            setSpan(
+                android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(46, 125, 50)),
+                0,
+                length,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        popup.menu.add(webDavTitle).setOnMenuItemClickListener {
             activity.startActivity(
                 Intent(activity, SettingsActivity::class.java)
                     .putExtra("open_preference_key", "webDavSync")
@@ -290,10 +298,10 @@ class ListHabitsMenu(
                 if (rootItem) {
                     // Keep a comfortable touch target while trimming the oversized
                     // vertical padding that made the popup feel too loose.
-                    view.minimumHeight = dp(46)
-                    view.setPadding(view.paddingLeft, dp(2), view.paddingRight, dp(2))
+                    view.minimumHeight = dp(44)
+                    view.setPadding(view.paddingLeft, dp(1), view.paddingRight, dp(1))
                     view.layoutParams?.let { params ->
-                        params.height = dp(46)
+                        params.height = dp(44)
                         view.layoutParams = params
                     }
                 }
