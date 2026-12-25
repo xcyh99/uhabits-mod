@@ -55,6 +55,7 @@ on:
       - 121.9-full-restore-widget-shortcut-popup
       - 121.10-full-restore-widget-webdav-popup-fix
       - 121.11-full-restore-simple-widget-refresh
+      - 121.12-original-full-backup
       - 121.12-full-restore-app-start-delayed-refresh
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
