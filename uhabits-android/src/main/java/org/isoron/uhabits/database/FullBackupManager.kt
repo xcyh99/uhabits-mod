@@ -272,7 +272,10 @@ class FullBackupManager(private val context: Context) {
         if (!staging.mkdirs()) throw IOException("无法创建恢复暂存目录")
 
         try {
-            val restorableEntries = setOf("database/uhabits.db") + FullBackupModuleRegistry.allEntries
+            // Diagnostic build: restore only the main SQLite database. Keep every
+            // non-database backup module out of the pending restore so applyPendingRestoreIfPresent()
+            // cannot import source-device widget IDs or other device-local settings.
+            val restorableEntries = setOf("database/uhabits.db")
             var totalBytes = 0L
             ZipInputStream(BufferedInputStream(input)).use { zip ->
                 var entry = zip.nextEntry
