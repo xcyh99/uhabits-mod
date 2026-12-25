@@ -329,7 +329,12 @@ internal object FullBackupModuleRegistry {
                             configs.put(JSONObject()
                                 .put("sourceWidgetId", widgetId)
                                 .put("providerClass", provider.className)
-                                .put("habitIds", ids))
+                                .put("habitIds", ids)
+                                .put("displayMode", widgetPreferences.getWidgetDisplayMode(widgetId))
+                                .put("unmarkedBgColor", widgetPreferences.getUnmarkedCardBackgroundColor(widgetId) ?: JSONObject.NULL)
+                                .put("unmarkedBgAlpha", widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId))
+                                .put("historyBgColor", widgetPreferences.getHistoryCardBackgroundColor(widgetId) ?: JSONObject.NULL)
+                                .put("historyBgAlpha", widgetPreferences.getHistoryCardBackgroundAlpha(widgetId)))
                         }
                     }
                 }
@@ -377,16 +382,58 @@ internal object FullBackupModuleRegistry {
 
         override fun restore(context: Context, restoreRoot: File) {
             val array = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONArray("configs")
-            val restored = (0 until array.length()).map { index ->
-                val item = array.getJSONObject(index)
-                val ids = item.getJSONArray("habitIds")
-                WidgetRestoreStore.Config(
-                    sourceWidgetId = item.getInt("sourceWidgetId"),
-                    providerClass = item.getString("providerClass"),
-                    habitIds = (0 until ids.length()).map { ids.getLong(it) }
-                )
+            val manager = android.appwidget.AppWidgetManager.getInstance(context)
+            val widgetPreferences = org.isoron.uhabits.core.preferences.WidgetPreferences(
+                org.isoron.uhabits.preferences.SharedPreferencesStorage(context)
+            )
+            val restored = (0 until array.length()).map { index -> array.getJSONObject(index) }
+            val pending = mutableListOf<WidgetRestoreStore.Config>()
+
+            // Widget IDs belong to the launcher on each device. Rebind the backed-up
+            // habit selections to the target device's already-installed instances,
+            // matching within each provider by stable sorted order rather than copying
+            // source-device widget preference keys into unrelated target IDs.
+            restored.groupBy { it.getString("providerClass") }.forEach { (providerClass, sourceConfigs) ->
+                val targetIds = manager.getAppWidgetIds(
+                    android.content.ComponentName(context, providerClass)
+                ).sorted()
+                val orderedConfigs = sourceConfigs.sortedBy { it.getInt("sourceWidgetId") }
+
+                targetIds.forEachIndexed { index, targetId ->
+                    widgetPreferences.removeWidget(targetId)
+                    val item = orderedConfigs.getOrNull(index) ?: return@forEachIndexed
+                    val habitIds = item.getJSONArray("habitIds")
+                    widgetPreferences.addWidget(
+                        targetId,
+                        LongArray(habitIds.length()) { habitIds.getLong(it) }
+                    )
+                    widgetPreferences.setWidgetDisplayMode(targetId, item.optInt("displayMode", 0))
+                    widgetPreferences.setUnmarkedCardBackgroundColor(
+                        targetId,
+                        if (item.isNull("unmarkedBgColor")) null else item.optInt("unmarkedBgColor")
+                    )
+                    widgetPreferences.setUnmarkedCardBackgroundAlpha(
+                        targetId, item.optInt("unmarkedBgAlpha", 255)
+                    )
+                    widgetPreferences.setHistoryCardBackgroundColor(
+                        targetId,
+                        if (item.isNull("historyBgColor")) null else item.optInt("historyBgColor")
+                    )
+                    widgetPreferences.setHistoryCardBackgroundAlpha(
+                        targetId, item.optInt("historyBgAlpha", 255)
+                    )
+                }
+
+                orderedConfigs.drop(targetIds.size).forEach { item ->
+                    val ids = item.getJSONArray("habitIds")
+                    pending.add(WidgetRestoreStore.Config(
+                        sourceWidgetId = item.getInt("sourceWidgetId"),
+                        providerClass = providerClass,
+                        habitIds = (0 until ids.length()).map { ids.getLong(it) }
+                    ))
+                }
             }
-            WidgetRestoreStore.replaceType(context, "habit", restored)
+            WidgetRestoreStore.replaceType(context, "habit", pending)
         }
 
         override fun rollback(context: Context, safetyRoot: File) {
@@ -1125,7 +1172,14 @@ internal object FullBackupModuleRegistry {
     }
 
     private fun isDeviceLocalPreference(key: String): Boolean =
-        key.startsWith("webdav_") || key == "publicBackupFolder" || key == "reminderSound"
+        key.startsWith("webdav_") ||
+            key == "publicBackupFolder" ||
+            key == "reminderSound" ||
+            // Widget IDs are launcher-local. Their per-instance preferences are
+            // exported/restored by HabitWidgetConfigurationsModule, never as global
+            // app preferences shared across devices.
+            Regex("^widget-\\d{6}-(habit|display-mode|unmarked-bg-color|unmarked-bg-alpha|history-bg-color|history-bg-alpha)$")
+                .matches(key)
 
     private fun jsonPayload(payloads: Map<String, ByteArray>, entry: String): JSONObject {
         val bytes = payloads[entry] ?: throw IOException("备份缺少文件：$entry")
