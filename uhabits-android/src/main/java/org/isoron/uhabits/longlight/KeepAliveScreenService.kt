@@ -60,13 +60,20 @@ class KeepAliveScreenService : Service() {
                 registerReceiver(screenOffReceiver, filter)
             }
             receiverRegistered = true
+            val powerManager = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            if (!powerManager.isInteractive && KeepAliveController.isActive(this)) {
+                KeepAliveController.stop(this)
+            }
         } catch (_: Exception) {
             KeepAliveController.stop(this)
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!KeepAliveController.isActive(this) || !KeepAliveController.autoStopOnScreenOff(this)) {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        if (!powerManager.isInteractive ||
+            !KeepAliveController.isActive(this) ||
+            !KeepAliveController.autoStopOnScreenOff(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
