@@ -1320,13 +1320,15 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     }
 
     private fun saveShortcutOrder(selected: List<String>, store: SharedPreferences) {
+        // Web backup is a fixed first-row shortcut; preserve every other user choice/order.
+        val pinnedSelection = (listOf("webDavSync") + selected.filterNot { it == "webDavSync" }).distinct()
         store.edit()
-            .putString("feature_shortcuts_order", selected.joinToString("|"))
-            .putStringSet("feature_shortcuts", selected.toSet())
+            .putString("feature_shortcuts_order", pinnedSelection.joinToString("|"))
+            .putStringSet("feature_shortcuts", pinnedSelection.toSet())
             .apply()
         Toast.makeText(
             requireContext(),
-            getString(R.string.shortcut_settings_saved, selected.size),
+            getString(R.string.shortcut_settings_saved, pinnedSelection.size),
             Toast.LENGTH_SHORT
         ).show()
         // Shortcut configuration is launched as a focused task from the
@@ -2360,22 +2362,37 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         val dialogBuilder = AlertDialog.Builder(requireContext())
             .setTitle(title)
             .setView(list)
-            .setNegativeButton("取消", null)
-            .setPositiveButton(positiveLabel) { _, _ ->
-                if (selectedIndex !in files.indices) {
-                    Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
-                } else {
-                    onSelected(files[selectedIndex])
-                }
-            }
+
         if (onDownloadAndSync != null) {
-            dialogBuilder.setNeutralButton("下载并同步") { _, _ ->
-                if (selectedIndex !in files.indices) {
-                    Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
-                } else {
-                    onDownloadAndSync(files[selectedIndex])
+            // Android places NEGATIVE / NEUTRAL / POSITIVE buttons left / center / right.
+            // Keep the labels short so all three stay on one line on phone-sized screens.
+            dialogBuilder
+                .setNegativeButton("下载文件") { _, _ ->
+                    if (selectedIndex !in files.indices) {
+                        Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+                    } else {
+                        onSelected(files[selectedIndex])
+                    }
                 }
-            }
+                .setNeutralButton("下载同步") { _, _ ->
+                    if (selectedIndex !in files.indices) {
+                        Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+                    } else {
+                        onDownloadAndSync(files[selectedIndex])
+                    }
+                }
+                .setPositiveButton("取消", null)
+        } else {
+            // The two-way merge picker keeps its separate action and cancel layout.
+            dialogBuilder
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(positiveLabel) { _, _ ->
+                    if (selectedIndex !in files.indices) {
+                        Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+                    } else {
+                        onSelected(files[selectedIndex])
+                    }
+                }
         }
         dialogBuilder.show()
     }
