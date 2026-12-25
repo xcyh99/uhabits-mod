@@ -61,6 +61,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     private val scope = CoroutineScope(Dispatchers.Main)
 
     private var permissionAlreadyRequested = false
+    private var restoreWidgetRefreshScheduled = false
     private val permissionLauncher =
         registerForActivityResult(RequestPermission()) { isGranted: Boolean ->
             if (isGranted) {
@@ -211,23 +212,11 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         // This also recovers if the OS cleared or deferred a previous alarm.
         appComponent.widgetUpdater.scheduleStartDayWidgetUpdate()
 
-        // A full restore replaces SQLite outside CommandRunner, so no command
-        // callbacks are emitted for WidgetUpdater. Refresh only after this Activity
-        // is foregrounded, rather than sending launcher updates too early from
-        // Application.onCreate().
-        val restoreRefreshMarker = java.io.File(filesDir, "pending_full_restore_widget_refresh")
-        val restoreRefreshPending = restoreRefreshMarker.isFile
-        if (restoreRefreshPending) {
-            appComponent.widgetUpdater.updateWidgetsWithRefreshMode(
-                modifiedHabitId = null,
-                reason = "full_backup_restore_activity_resumed",
-                forceRebindCollections = true
-            ) {
-                org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(this@ListHabitsActivity)
-                org.isoron.uhabits.notifications.StatusBarDaysNotifier.update(this@ListHabitsActivity)
-                restoreRefreshMarker.delete()
-            }
-        }
+        // A full restore replaces SQLite outside CommandRunner. Its one-shot
+        // widget refresh is deferred to onPostResume, after the caller Activity
+        // is fully foregrounded. Skip the ordinary resume refresh for this pass.
+        val restoreRefreshPending =
+            java.io.File(filesDir, "pending_full_restore_widget_refresh").isFile
 
         taskRunner.run {
             try {
@@ -239,6 +228,24 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
                 Log.e("ListHabitsActivity", "TaskRunner failed", e)
             }
         }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        val marker = java.io.File(filesDir, "pending_full_restore_widget_refresh")
+        if (!marker.isFile || restoreWidgetRefreshScheduled) return
+
+        restoreWidgetRefreshScheduled = true
+        appComponent.widgetUpdater.updateWidgetsWithRefreshMode(
+            modifiedHabitId = null,
+            reason = "full_backup_restore_post_resume",
+            forceRebindCollections = true
+        ) {
+            org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(this@ListHabitsActivity)
+            org.isoron.uhabits.notifications.StatusBarDaysNotifier.update(this@ListHabitsActivity)
+            marker.delete()
+            restoreWidgetRefreshScheduled = false
+        }
+    }
         if (prefs.theme == THEME_DARK && prefs.isPureBlackEnabled != pureBlack) {
             restartWithFade(ListHabitsActivity::class.java)
         }
