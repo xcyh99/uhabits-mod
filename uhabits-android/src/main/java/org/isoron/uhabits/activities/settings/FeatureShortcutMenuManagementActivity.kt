@@ -24,6 +24,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
     private val store by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private val order = mutableListOf<String>()
     private lateinit var list: LinearLayout
+    private lateinit var countSummary: TextView
     private var maxCount = 4
     private var primary = Color.BLACK
     private var secondary = Color.DKGRAY
@@ -72,6 +73,12 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
             setTextColor(secondary)
             setPadding(dp(2), dp(8), dp(2), dp(10))
         })
+        countSummary = TextView(this).apply {
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), dp(2), dp(2), dp(8))
+        }
+        root.addView(countSummary)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ScrollView(this).apply { isFillViewport = true; addView(list) },
             LinearLayout.LayoutParams(-1, 0, 1f))
@@ -175,8 +182,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 contentDescription = "长按拖动排序"
                 setOnLongClickListener {
                     val clip = ClipData.newPlainText("shortcut-key", key)
-                    if (android.os.Build.VERSION.SDK_INT >= 24) startDragAndDrop(clip, View.DragShadowBuilder(this), key, 0)
-                    else @Suppress("DEPRECATION") startDrag(clip, View.DragShadowBuilder(this), key, 0)
+                    startDragAndDrop(clip, View.DragShadowBuilder(this), key, 0)
                     true
                 }
             }, LinearLayout.LayoutParams(dp(34), dp(44)))
@@ -192,7 +198,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
         label?.text = "当前勾选 $visible 项；菜单最多显示 $maxCount 项"
     }
 
-    private fun findCountSummary(): TextView? = null
+    private fun findCountSummary(): TextView? = countSummary
 
     private fun addEntry() {
         val existing = order.toSet()
