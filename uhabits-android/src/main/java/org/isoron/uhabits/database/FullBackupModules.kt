@@ -343,10 +343,19 @@ internal object FullBackupModuleRegistry {
                 .forEach { item ->
                     val ids = JSONArray()
                     item.habitIds.forEach { ids.put(it) }
+                    // Pending restore entries are still part of the portable backup.
+                    // Preserve every per-instance option here as well as for live widgets;
+                    // otherwise making a second backup before resolving an ambiguous
+                    // launcher ID silently drops display mode and card appearance.
                     configs.put(JSONObject()
                         .put("sourceWidgetId", item.sourceWidgetId)
                         .put("providerClass", item.providerClass)
-                        .put("habitIds", ids))
+                        .put("habitIds", ids)
+                        .put("displayMode", item.displayMode)
+                        .put("unmarkedBgColor", item.unmarkedBgColor ?: JSONObject.NULL)
+                        .put("unmarkedBgAlpha", item.unmarkedBgAlpha.coerceIn(0, 255))
+                        .put("historyBgColor", item.historyBgColor ?: JSONObject.NULL)
+                        .put("historyBgAlpha", item.historyBgAlpha.coerceIn(0, 255)))
                 }
             writePayload(stagingRoot, ENTRY, JSONObject()
                 .put("format", "SHIZI_HABIT_WIDGET_CONFIGS")
