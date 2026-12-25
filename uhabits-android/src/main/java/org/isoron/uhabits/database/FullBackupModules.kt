@@ -346,7 +346,12 @@ internal object FullBackupModuleRegistry {
                     configs.put(JSONObject()
                         .put("sourceWidgetId", item.sourceWidgetId)
                         .put("providerClass", item.providerClass)
-                        .put("habitIds", ids))
+                        .put("habitIds", ids)
+                        .put("displayMode", item.displayMode)
+                        .put("unmarkedBgColor", item.unmarkedBgColor ?: JSONObject.NULL)
+                        .put("unmarkedBgAlpha", item.unmarkedBgAlpha)
+                        .put("historyBgColor", item.historyBgColor ?: JSONObject.NULL)
+                        .put("historyBgAlpha", item.historyBgAlpha))
                 }
             writePayload(stagingRoot, ENTRY, JSONObject()
                 .put("format", "SHIZI_HABIT_WIDGET_CONFIGS")
