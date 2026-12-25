@@ -225,28 +225,34 @@ class WebDavSync(private val context: Context) {
         }
     }
 
-    fun download(config: Config, remoteFile: RemoteFile) {
+    /**
+     * Downloads the selected database once, saves a durable copy in the user's
+     * backup folder, and returns the private temporary copy for immediate import.
+     * The caller owns and must delete the returned file after the import task ends.
+     */
+    fun download(config: Config, remoteFile: RemoteFile): File {
         val folderUri = PreferenceManager.getDefaultSharedPreferences(context)
             .getString("publicBackupFolder", null)
             ?: throw IllegalStateException("请先在设置中选择本地备份文件夹")
         val folder = DocumentFile.fromTreeUri(context, Uri.parse(folderUri))
             ?: throw IllegalStateException("无法打开所选备份文件夹")
 
-        val remoteUrl = URL(serverUrl(config), remoteFile.href)
-        withClient { client ->
-            request(client, config, "GET", remoteUrl).use { response ->
-                if (response.code != 200) {
-                    throw IllegalStateException("备份下载失败，HTTP 状态码：${response.code}")
-                }
-
-                val outputFile = folder.findFile(remoteFile.name)
-                    ?: folder.createFile("application/octet-stream", remoteFile.name)
-                    ?: throw IllegalStateException("无法在所选备份文件夹中创建文件")
-                context.contentResolver.openOutputStream(outputFile.uri, "wt")?.use { output ->
-                    response.body?.byteStream()?.use { input -> input.copyTo(output) }
-                        ?: throw IllegalStateException("服务器返回了空备份文件")
-                } ?: throw IllegalStateException("无法写入下载的备份文件")
+        val tempFile = downloadToTemporaryFile(config, remoteFile)
+        try {
+            val outputFile = folder.findFile(remoteFile.name)
+                ?: folder.createFile("application/octet-stream", remoteFile.name)
+                ?: throw IllegalStateException("无法在所选备份文件夹中创建文件")
+            context.contentResolver.openOutputStream(outputFile.uri, "wt")?.use { output ->
+                tempFile.inputStream().use { input -> input.copyTo(output) }
+            } ?: throw IllegalStateException("无法写入下载的备份文件")
+            if (outputFile.length() <= 0L) {
+                outputFile.delete()
+                throw IllegalStateException("下载的备份文件写入后为空")
             }
+            return tempFile
+        } catch (error: Exception) {
+            tempFile.delete()
+            throw error
         }
     }
 }
