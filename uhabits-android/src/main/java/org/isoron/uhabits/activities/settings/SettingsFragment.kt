@@ -1627,6 +1627,15 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             .setMessage(R.string.webdav_enter_details)
             .setView(form)
             .create()
+        dialog.setOnDismissListener {
+            val host = activity
+            if (host != null &&
+                host.intent.getBooleanExtra(SettingsActivity.EXTRA_RETURN_TO_CALLER, false) &&
+                !host.isFinishing
+            ) {
+                host.finish()
+            }
+        }
 
         testButton.setOnClickListener {
             runWebDavAction(server, username, password, prefs, 0)
