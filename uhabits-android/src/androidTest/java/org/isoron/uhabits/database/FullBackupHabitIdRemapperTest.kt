@@ -22,6 +22,7 @@ class FullBackupHabitIdRemapperTest : BaseAndroidTest() {
             createSchema(backup)
             live.execSQL("INSERT INTO Habits(id, uuid, name) VALUES (4, 'shared-uuid', 'local name')")
             live.execSQL("INSERT INTO Habits(id, uuid, name) VALUES (8, 'local-only-uuid', 'local only')")
+            live.execSQL("UPDATE sqlite_sequence SET seq = 20 WHERE name = 'Habits'")
             backup.execSQL("INSERT INTO Habits(id, uuid, name) VALUES (1, 'shared-uuid', 'backup name')")
             backup.execSQL("INSERT INTO Habits(id, uuid, name) VALUES (2, 'backup-only-uuid', 'backup only')")
             backup.execSQL("INSERT INTO Repetitions(id, habit, value) VALUES (11, 1, 1)")
@@ -32,12 +33,12 @@ class FullBackupHabitIdRemapperTest : BaseAndroidTest() {
                 "SELECT COUNT(*) FROM Habits WHERE id = 4 AND uuid = 'shared-uuid'", null
             ).use { it.moveToFirst(); it.getInt(0) })
             assertEquals(1, backup.rawQuery(
-                "SELECT COUNT(*) FROM Habits WHERE id = 9 AND uuid = 'backup-only-uuid'", null
+                "SELECT COUNT(*) FROM Habits WHERE id = 21 AND uuid = 'backup-only-uuid'", null
             ).use { it.moveToFirst(); it.getInt(0) })
             assertEquals(4L, backup.rawQuery(
                 "SELECT habit FROM Repetitions WHERE id = 11", null
             ).use { it.moveToFirst(); it.getLong(0) })
-            assertEquals(9L, backup.rawQuery(
+            assertEquals(21L, backup.rawQuery(
                 "SELECT habit FROM Repetitions WHERE id = 12", null
             ).use { it.moveToFirst(); it.getLong(0) })
         } finally {
@@ -50,7 +51,7 @@ class FullBackupHabitIdRemapperTest : BaseAndroidTest() {
                 "SELECT COUNT(*) FROM Habits WHERE id = 4 AND name = 'backup name'", null
             ).use { it.moveToFirst(); it.getInt(0) })
             assertEquals(1, live.rawQuery(
-                "SELECT COUNT(*) FROM Habits WHERE id = 9 AND name = 'backup only'", null
+                "SELECT COUNT(*) FROM Habits WHERE id = 21 AND name = 'backup only'", null
             ).use { it.moveToFirst(); it.getInt(0) })
             assertEquals(0, live.rawQuery(
                 "SELECT COUNT(*) FROM Habits WHERE uuid = 'local-only-uuid'", null
