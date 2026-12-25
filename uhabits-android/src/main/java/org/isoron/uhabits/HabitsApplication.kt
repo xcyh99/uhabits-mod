@@ -135,7 +135,7 @@ class HabitsApplication : Application() {
         val restoreRefreshMarker = File(filesDir, "pending_full_restore_widget_refresh")
         if (restoreRefreshMarker.isFile) {
             val refreshHandler = Handler(Looper.getMainLooper())
-            val retryDelaysMs = longArrayOf(5000L)
+            val retryDelaysMs = longArrayOf(2000L, 8000L, 20000L)
 
             fun submitRestoreRefreshAttempt(attemptIndex: Int) {
                 if (!restoreRefreshMarker.isFile) return
