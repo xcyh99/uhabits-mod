@@ -28,6 +28,7 @@ import android.text.TextPaint
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.View.MeasureSpec.EXACTLY
+import androidx.preference.PreferenceManager
 import me.tatarka.inject.annotations.Inject
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Entry
@@ -79,7 +80,12 @@ class CheckmarkButtonView(
         setOnLongClickListener(this)
     }
 
+    private fun isMainListCheckinLocked(): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean(org.isoron.uhabits.activities.habits.list.MAIN_LIST_CHECKIN_LOCK_KEY, false)
+
     fun performToggle() {
+        if (isMainListCheckinLocked()) return
         val v = Entry.nextToggleValue(
             value = state.value,
             isSkipEnabled = preferences.isSkipEnabled,
@@ -92,6 +98,7 @@ class CheckmarkButtonView(
     }
 
     override fun onClick(v: View) {
+        if (isMainListCheckinLocked()) return
         if (preferences.isShortToggleEnabled) {
             performToggle()
         } else {
@@ -100,6 +107,7 @@ class CheckmarkButtonView(
     }
 
     override fun onLongClick(v: View): Boolean {
+        if (isMainListCheckinLocked()) return true
         if (preferences.isShortToggleEnabled) {
             onEdit()
         } else {
