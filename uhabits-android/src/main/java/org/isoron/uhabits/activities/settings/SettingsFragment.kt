@@ -2223,8 +2223,8 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     private fun showRemoteFilePicker(
         files: List<WebDavSync.RemoteFile>,
         title: String,
-        downloadLabel: String,
-        onDownload: (WebDavSync.RemoteFile) -> Unit
+        positiveLabel: String,
+        onSelected: (WebDavSync.RemoteFile) -> Unit
     ) {
         var selectedIndex = -1
         val styled = StyledResources(requireContext())
