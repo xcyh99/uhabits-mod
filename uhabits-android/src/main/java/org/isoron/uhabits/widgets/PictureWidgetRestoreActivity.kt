@@ -66,7 +66,7 @@ class PictureWidgetRestoreActivity : AppCompatActivity() {
             setBackgroundColor(if (dark) 0xFF191B1F.toInt() else 0xFFF6F7F9.toInt())
         }
         root.addView(TextView(this).apply {
-            text = "这里列出完全备份中保存的桌面组件配置。恢复会创建新的组件；图片需要重新选择。历史恢复次数仅保存在本机。"
+            text = "这里列出完全备份中保存的组件设置。恢复时会在本机创建新组件，并载入已备份的图片资源。历史恢复次数仅保存在本机。"
             textSize = 12f
             setTextColor(if (dark) android.graphics.Color.LTGRAY else android.graphics.Color.DKGRAY)
             setPadding(0, 0, 0, dp(12))
@@ -365,7 +365,7 @@ class PictureWidgetRestoreActivity : AppCompatActivity() {
             }
 
             addSection("图片组件", android.graphics.Color.rgb(33, 150, 243), pending.filter { it.type == "picture" }) {
-                "点击目标、分界比例和显示方式已保存；轻量备份不含图片文件，恢复时需要重新选择图片。"
+                "点击目标、分界比例、显示方式和图片文件均已保存；恢复后会载入图片资源。"
             }
             addSection("习惯类组件", android.graphics.Color.rgb(76, 175, 80), pending.filter { it.type == "habit" }) {
                 "已保存原来选择的 ${it.habitIds.size} 个习惯，添加后会自动绑定到新组件。"
