@@ -27,6 +27,7 @@ import org.isoron.platform.io.getVersion
 import org.isoron.platform.io.migrateTo
 import org.isoron.platform.io.query
 import org.isoron.platform.io.querySingle
+import org.isoron.platform.io.run
 import org.isoron.platform.time.LocalDate
 import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.AppScope
@@ -45,6 +46,8 @@ import org.isoron.uhabits.core.utils.isSQLite3File
  * Class that imports data from database files exported by Loop Habit Tracker.
  */
 @Inject
+enum class HabitImportMode { MERGE, REPLACE }
+
 class LoopDBImporter(
     @AppScope val habitList: HabitList,
     @AppScope val modelFactory: ModelFactory,
@@ -88,7 +91,10 @@ class LoopDBImporter(
         (habitList as? SQLiteHabitList)?.reload()
     }
 
-    override suspend fun importHabitsFromFile(file: UserFile) {
+    override suspend fun importHabitsFromFile(file: UserFile) =
+        importHabitsFromFile(file, HabitImportMode.MERGE)
+
+    suspend fun importHabitsFromFile(file: UserFile, mode: HabitImportMode) {
         val db = opener.open(file.pathString)
         var stage = "打开备份数据库"
         var currentHabit = ""
@@ -107,6 +113,23 @@ class LoopDBImporter(
             stage = "恢复自定义颜色"
             lastImportStage = stage
             restoreShiziCustomColors(db, habitDataList)
+
+            if (mode == HabitImportMode.REPLACE) {
+                stage = "清理本机旧习惯与打卡数据"
+                lastImportStage = stage
+                // The caller owns the surrounding SQLite transaction. Clear only
+                // the business tables represented by this importer; never drop
+                // the database or unrelated app tables/preferences.
+                habitList.removeAll()
+                val targetDb = (modelFactory as? org.isoron.uhabits.core.models.sqlite.SQLModelFactory)?.database
+                val customColorTableExists = targetDb?.querySingle(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ShiziCustomColors'"
+                ) { it.getInt(0) } ?: 0
+                if (customColorTableExists > 0) {
+                    targetDb.run("DELETE FROM ShiziCustomColors")
+                }
+            }
+
             for ((index, habitData) in habitDataList.withIndex()) {
                 currentHabit = "${index + 1}/${habitDataList.size} ${habitData.name}"
                 stage = "创建或更新习惯"
