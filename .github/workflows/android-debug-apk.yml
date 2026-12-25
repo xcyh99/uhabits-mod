@@ -51,6 +51,7 @@ on:
       - 121.4-webdav-download-and-sync
       - 121.5-webdav-layout-and-shortcut-persistence
       - 121.6-webdav-layout-shortcut-management
+      - 121.7-webdav-return-drag-layout
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
