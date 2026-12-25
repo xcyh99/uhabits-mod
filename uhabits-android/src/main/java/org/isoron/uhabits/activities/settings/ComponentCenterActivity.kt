@@ -156,6 +156,13 @@ class ComponentAddActivity : AppCompatActivity() {
             setTextColor(if (dark) Color.WHITE else Color.BLACK)
             setPadding(dp(2), dp(8), dp(2), dp(6))
         })
+        val checks = entries.map { entry ->
+            android.widget.CheckBox(this).apply {
+                text = "${entry.title}（已添加 ${entry.installedCount} 个）"
+                textSize = 15f; setTextColor(if (dark) Color.WHITE else Color.BLACK)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }.also { root.addView(it) }
+        }
         root.addView(android.widget.Button(this).apply {
             text = "添加所选组件"
             setOnClickListener {
@@ -176,13 +183,6 @@ class ComponentAddActivity : AppCompatActivity() {
                 if (accepted > 0) window.decorView.post { moveTaskToBack(true) }
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
-        val checks = entries.map { entry ->
-            android.widget.CheckBox(this).apply {
-                text = "${entry.title}（已添加 ${entry.installedCount} 个）"
-                textSize = 15f; setTextColor(if (dark) Color.WHITE else Color.BLACK)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-            }.also { root.addView(it) }
-        }
         if (entries.isEmpty()) root.addView(TextView(this).apply {
             text = "暂未发现已注册的桌面组件。"; setTextColor(if (dark) Color.WHITE else Color.BLACK)
         })
