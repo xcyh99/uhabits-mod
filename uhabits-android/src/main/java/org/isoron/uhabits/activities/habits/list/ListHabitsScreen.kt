@@ -199,6 +199,20 @@ class ListHabitsScreen(
         }
     }
 
+    /**
+     * Imports a validated temporary database downloaded from WebDAV through the
+     * same transactional importer used by the normal file-import flow.
+     * The temporary file is removed only after the import task finishes.
+     */
+    fun importDownloadedDatabase(file: File) {
+        if (!file.isFile || file.length() <= 0L) {
+            file.delete()
+            activity.showMessage("下载的数据库文件为空，未执行导入")
+            return
+        }
+        onImportData(JavaUserFile(file.toPath())) { file.delete() }
+    }
+
     private fun onSettingsResult(resultCode: Int) {
         when (resultCode) {
             RESULT_IMPORT_DATA -> showImportScreen()
