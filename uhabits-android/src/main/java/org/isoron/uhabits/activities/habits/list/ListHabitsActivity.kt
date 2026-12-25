@@ -61,7 +61,6 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     private val scope = CoroutineScope(Dispatchers.Main)
 
     private var permissionAlreadyRequested = false
-    private var restoreWidgetRefreshScheduled = false
     private val permissionLauncher =
         registerForActivityResult(RequestPermission()) { isGranted: Boolean ->
             if (isGranted) {
@@ -233,34 +232,6 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         }
         parseIntents()
         super.onResume()
-    }
-
-    override fun onPostResume() {
-        super.onPostResume()
-        val marker = java.io.File(filesDir, "pending_full_restore_widget_refresh")
-        if (!marker.isFile || restoreWidgetRefreshScheduled) return
-
-        restoreWidgetRefreshScheduled = true
-        appComponent.widgetUpdater.updateWidgetsAfterFullRestore { success ->
-            runOnUiThread {
-                if (success) {
-                    org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(this@ListHabitsActivity)
-                    org.isoron.uhabits.notifications.StatusBarDaysNotifier.update(this@ListHabitsActivity)
-                    marker.delete()
-                    org.isoron.uhabits.widgets.ComboWidgetTrace.log(
-                        this@ListHabitsActivity,
-                        "FULL_RESTORE_WIDGET_REFRESH_REQUESTS_SENT markerCleared=true"
-                    )
-                } else {
-                    // Keep the marker so the next foreground resume can retry.
-                    org.isoron.uhabits.widgets.ComboWidgetTrace.log(
-                        this@ListHabitsActivity,
-                        "FULL_RESTORE_WIDGET_REFRESH_REQUESTS_FAILED markerRetained=true"
-                    )
-                }
-                restoreWidgetRefreshScheduled = false
-            }
-        }
     }
 
     private fun openDesktopShortcutTarget(source: Intent) {
