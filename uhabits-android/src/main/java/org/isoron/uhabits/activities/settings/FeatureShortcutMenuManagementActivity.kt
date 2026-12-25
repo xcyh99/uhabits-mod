@@ -130,7 +130,10 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(7), dp(7), dp(5), dp(7))
+                // Keep a stable row box while dragging so the handle and drag
+                // shadow share the same vertical center.
+                minimumHeight = dp(60)
+                setPadding(dp(7), dp(6), dp(5), dp(6))
                 background = cardBackground()
                 setOnDragListener { _, event ->
                     when (event.action) {
@@ -211,23 +214,19 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 contentDescription = "长按拖动排序"
                 setOnLongClickListener {
                     val clip = ClipData.newPlainText("shortcut-key", key)
-                    // The drag shadow is the whole row, but its touch hotspot is
-                    // aligned to the handle under the finger. The default centered
-                    // hotspot made the row appear to jump sideways on drag start.
+                    // Use row-local coordinates for the touch hotspot. Mixing
+                    // screen coordinates with an animated/reordered row can make
+                    // the shadow jump when the drag starts or when rows move.
                     val shadow = object : View.DragShadowBuilder(row) {
                         override fun onProvideShadowMetrics(
                             outShadowSize: android.graphics.Point,
                             outShadowTouchPoint: android.graphics.Point
                         ) {
                             outShadowSize.set(row.width, row.height)
-                            val rowLocation = IntArray(2)
-                            val handleLocation = IntArray(2)
-                            row.getLocationOnScreen(rowLocation)
-                            dragHandle.getLocationOnScreen(handleLocation)
                             outShadowTouchPoint.set(
-                                (handleLocation[0] - rowLocation[0] + dragHandle.width / 2)
+                                (dragHandle.x + dragHandle.width / 2f).toInt()
                                     .coerceIn(0, row.width),
-                                (handleLocation[1] - rowLocation[1] + dragHandle.height / 2)
+                                (dragHandle.y + dragHandle.height / 2f).toInt()
                                     .coerceIn(0, row.height)
                             )
                         }
@@ -240,7 +239,9 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                     started
                 }
             }
-            row.addView(dragHandle, LinearLayout.LayoutParams(dp(34), dp(44)))
+            row.addView(dragHandle, LinearLayout.LayoutParams(dp(40), dp(48)).apply {
+                gravity = Gravity.CENTER_VERTICAL
+            })
             rowViews[key] = row
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
