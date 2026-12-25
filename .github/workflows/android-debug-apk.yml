@@ -51,6 +51,7 @@ on:
       - 123.2-fix-main-list-lock-placement
       - 123.3-webdav-download-picker-ui
       - 123.4-fix-floating-clock-display
+      - 123.5-full-backup-download-restore
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
