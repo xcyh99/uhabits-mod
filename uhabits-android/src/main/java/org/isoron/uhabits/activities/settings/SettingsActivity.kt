@@ -20,7 +20,10 @@ package org.isoron.uhabits.activities.settings
 
 import android.os.Bundle
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
+import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
@@ -67,6 +70,16 @@ class SettingsActivity : AppCompatActivity() {
         )
         binding.root.applyRootViewInsets()
         setContentView(binding.root)
+
+        // When WebDAV is launched from the toolbar popup, keep this Activity
+        // transparent so the actual caller page remains visible behind its dialog.
+        // The SettingsFragment is still attached and owns the existing WebDAV flow.
+        if (intent.getBooleanExtra(EXTRA_RETURN_TO_CALLER, false)) {
+            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window.attributes = window.attributes.apply { dimAmount = 0.38f }
+            binding.root.alpha = 0f
+        }
     }
 
     override fun onResume() {
