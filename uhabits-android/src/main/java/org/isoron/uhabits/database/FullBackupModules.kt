@@ -475,7 +475,12 @@ internal object FullBackupModuleRegistry {
                     pending.add(WidgetRestoreStore.Config(
                         sourceWidgetId = item.getInt("sourceWidgetId"),
                         providerClass = providerClass,
-                        habitIds = (0 until ids.length()).map { ids.getLong(it) }
+                        habitIds = (0 until ids.length()).map { ids.getLong(it) },
+                        displayMode = item.optInt("displayMode", 0),
+                        unmarkedBgColor = if (item.isNull("unmarkedBgColor")) null else item.optInt("unmarkedBgColor"),
+                        unmarkedBgAlpha = item.optInt("unmarkedBgAlpha", 255),
+                        historyBgColor = if (item.isNull("historyBgColor")) null else item.optInt("historyBgColor"),
+                        historyBgAlpha = item.optInt("historyBgAlpha", 255)
                     ))
                 }
             }
