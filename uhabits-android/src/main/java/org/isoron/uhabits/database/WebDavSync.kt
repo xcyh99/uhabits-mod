@@ -245,10 +245,6 @@ class WebDavSync(private val context: Context) {
             context.contentResolver.openOutputStream(outputFile.uri, "wt")?.use { output ->
                 tempFile.inputStream().use { input -> input.copyTo(output) }
             } ?: throw IllegalStateException("无法写入下载的备份文件")
-            if (outputFile.length() <= 0L) {
-                outputFile.delete()
-                throw IllegalStateException("下载的备份文件写入后为空")
-            }
             return tempFile
         } catch (error: Exception) {
             tempFile.delete()
