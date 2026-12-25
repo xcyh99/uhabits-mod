@@ -82,7 +82,7 @@ internal class FullBackupDatabaseMerger {
         sourceTables.sorted().forEach { table ->
             val liveColumns = tableColumns(db, "main", table)
             val sourceColumns = tableColumns(db, "full_restore_source", table)
-            if (liveColumns.map { it.name } != sourceColumns.map { it.name }) {
+            if (liveColumns != sourceColumns) {
                 throw IOException("完整备份数据表结构不一致：$table")
             }
             if (liveColumns.isEmpty()) throw IOException("完整备份数据表没有可恢复字段：$table")
@@ -110,7 +110,7 @@ internal class FullBackupDatabaseMerger {
                 // Then remove every local row whose primary key is absent from
                 // the backup. Composite primary keys are handled as a whole.
                 val matches = primaryKey.joinToString(" AND ") { key ->
-                    "backup.${quote(key.name)} = main.$quotedTable.${quote(key.name)}"
+                    "backup.${quote(key.name)} IS main.$quotedTable.${quote(key.name)}"
                 }
                 db.execSQL(
                     "DELETE FROM main.$quotedTable WHERE NOT EXISTS (" +
