@@ -319,14 +319,29 @@ class PictureShortcutWidgetConfigureActivity : AppCompatActivity() {
             splitX = restored.pictureSplit
             splitY = restored.pictureSplitY
             imageMode = restored.pictureImageMode
-            imageUri = restored.pictureSourceUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
-            imageFile = null
+            // The source device's content URI cannot be reused on this device.
+            imageUri = null
+            imageFile = restored.pictureImageBase64?.let { encoded ->
+                runCatching {
+                    val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                    File(filesDir, "picture_shortcut_widget_${widgetId}_restored.jpg").also { file ->
+                        FileOutputStream(file).use { it.write(bytes) }
+                    }
+                }.getOrNull()
+            }
             modeSpinner.setSelection(when (imageMode) { "stretch" -> 1; "crop" -> 2; else -> 0 })
             updatePreviewScaleType()
             editorView.splitX = splitX
             editorView.splitY = splitY
-            imageStatus.text = "设置已载入；备份保留了原图来源，但不含图片文件，请重新选择原图片后保存"
-            imageAddress.text = imageUri?.toString().orEmpty()
+            val restoredBitmap = imageFile?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.absolutePath) }
+            if (restoredBitmap != null) {
+                preview.setImageBitmap(restoredBitmap)
+                imageStatus.text = "设置和图片已从备份恢复"
+                imageAddress.text = "图片已保存到本机"
+            } else {
+                imageStatus.text = "设置已载入；备份中没有可用图片文件，请重新选择图片"
+                imageAddress.text = ""
+            }
         }
         legacyRestoredConfig?.let { restored ->
             restoreSourceWidgetId = restored.sourceWidgetId
