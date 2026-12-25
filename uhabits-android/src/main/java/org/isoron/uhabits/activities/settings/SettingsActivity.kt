@@ -31,6 +31,27 @@ import org.isoron.uhabits.utils.applyRootViewInsets
 import org.isoron.uhabits.utils.setupToolbar
 
 class SettingsActivity : AppCompatActivity() {
+    /**
+     * Set only when WebDAV is opened from the main screen's toolbar popup.
+     * In that case both toolbar-up and system Back must close this SettingsActivity
+     * and reveal the exact caller Activity instead of navigating to a fixed parent.
+     */
+    override fun onSupportNavigateUp(): Boolean {
+        if (intent.getBooleanExtra(EXTRA_RETURN_TO_CALLER, false)) {
+            finish()
+            return true
+        }
+        return super.onSupportNavigateUp()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (intent.getBooleanExtra(EXTRA_RETURN_TO_CALLER, false)) {
+            finish()
+        } else {
+            super.onBackPressed()
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val component = (application as HabitsApplication).component
@@ -98,5 +119,9 @@ class SettingsActivity : AppCompatActivity() {
         if (fragment?.isAdded == true && fragment.view != null) {
             fragment.openPreferenceByKey(preferenceKey)
         }
+    }
+
+    companion object {
+        const val EXTRA_RETURN_TO_CALLER = "return_to_caller"
     }
 }
