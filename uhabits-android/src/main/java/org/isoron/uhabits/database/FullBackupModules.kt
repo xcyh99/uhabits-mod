@@ -162,8 +162,9 @@ internal object FullBackupModuleRegistry {
 
 
     /**
-     * Portable picture-widget settings and their resized image assets. The
-     * source content URI and Android widget ID are not reused on the destination.
+     * Portable picture-widget layout and display settings only. Image files,
+     * thumbnails and cached image bytes are intentionally excluded from backups;
+     * the source content URI is retained only as a lightweight reference.
      */
     private object PictureWidgetConfigurationsModule : FullBackupModule {
         private const val ENTRY = "widgets/picture_widget_configurations.json"
