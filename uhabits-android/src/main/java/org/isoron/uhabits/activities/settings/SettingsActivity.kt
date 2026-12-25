@@ -26,6 +26,8 @@ import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.core.models.PaletteColor
+import org.isoron.uhabits.core.ui.views.DarkTheme
+import org.isoron.uhabits.core.ui.views.PureBlackTheme
 import org.isoron.uhabits.databinding.SettingsActivityBinding
 import org.isoron.uhabits.utils.applyRootViewInsets
 import org.isoron.uhabits.utils.setupToolbar
@@ -60,6 +62,16 @@ class SettingsActivity : AppCompatActivity() {
         val component = (application as HabitsApplication).component
         val themeSwitcher = AndroidThemeSwitcher(this, component.preferences)
         themeSwitcher.apply()
+        if (intent.getBooleanExtra(EXTRA_RETURN_TO_CALLER, false)) {
+            // AndroidThemeSwitcher selects the user's light/dark/pure-black palette.
+            // Reapply the matching overlay variant so translucency survives that choice.
+            val overlayTheme = when (themeSwitcher.currentTheme) {
+                is PureBlackTheme -> R.style.WebDavOverlayThemePureBlack
+                is DarkTheme -> R.style.WebDavOverlayThemeDark
+                else -> R.style.WebDavOverlayTheme
+            }
+            setTheme(overlayTheme)
+        }
 
         val binding = SettingsActivityBinding.inflate(LayoutInflater.from(this))
         binding.root.setupToolbar(
