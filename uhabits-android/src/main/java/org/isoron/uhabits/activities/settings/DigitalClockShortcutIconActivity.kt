@@ -24,6 +24,7 @@ import org.isoron.uhabits.activities.AndroidThemeSwitcher
 class DigitalClockShortcutIconActivity : AppCompatActivity() {
     private val store by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private var slot = 1
+    private var featureKey: String? = null
     private var selectedUri: Uri? = null
     private var selectedName: String? = null
     private lateinit var preview: ImageView
@@ -33,8 +34,9 @@ class DigitalClockShortcutIconActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         (application as HabitsApplication).component.preferences.let { AndroidThemeSwitcher(this, it).apply() }
         super.onCreate(savedInstanceState)
+        featureKey = intent.getStringExtra(EXTRA_FEATURE_KEY)
         slot = intent.getIntExtra(DigitalClockShortcutManagementActivity.EXTRA_SLOT, 1).coerceIn(1, 8)
-        title = "图标设置"
+        title = if (featureKey == null) "图标设置" else "快捷入口图标设置"
         selectedUri = store.getString(uriKey(), null)?.let(Uri::parse)
         selectedName = store.getString(nameKey(), null)
         val dark = androidx.core.graphics.ColorUtils.calculateLuminance(
@@ -129,7 +131,7 @@ class DigitalClockShortcutIconActivity : AppCompatActivity() {
                     .putString(nameKey(), selectedName)
                     .putInt(modeKey(), mode.selectedItemPosition.coerceIn(0, 2))
                     .apply()
-                updateWidget()
+                if (featureKey == null) updateWidget()
                 finish()
             }
         })
@@ -181,6 +183,7 @@ class DigitalClockShortcutIconActivity : AppCompatActivity() {
             preview.scaleType = ImageView.ScaleType.FIT_CENTER
             val target = store.getString("digital_clock_target_shortcut$slot", null)
             val drawable = when {
+                featureKey != null -> FeatureShortcutCatalog.getCachedEntry(this, featureKey!!)?.icon
                 target?.startsWith("feature:") == true ->
                     FeatureShortcutCatalog.getCachedEntry(this, target.removePrefix("feature:"))?.icon
                 target?.startsWith("app:") == true -> {
@@ -200,10 +203,16 @@ class DigitalClockShortcutIconActivity : AppCompatActivity() {
         if (ids.isNotEmpty()) org.isoron.uhabits.widgets.DigitalClockWidgetProvider.updateAll(this, manager, ids)
     }
 
-    private fun uriKey() = "digital_clock_shortcut_icon_uri_$slot"
-    private fun nameKey() = "digital_clock_shortcut_icon_name_$slot"
-    private fun modeKey() = "digital_clock_shortcut_icon_mode_$slot"
+    private fun uriKey() = featureKey?.let { "feature_shortcut_photo_$it" }
+        ?: "digital_clock_shortcut_icon_uri_$slot"
+    private fun nameKey() = featureKey?.let { "feature_shortcut_photo_name_$it" }
+        ?: "digital_clock_shortcut_icon_name_$slot"
+    private fun modeKey() = featureKey?.let { "feature_shortcut_photo_mode_$it" }
+        ?: "digital_clock_shortcut_icon_mode_$slot"
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    companion object { private const val REQUEST_IMAGE = 7171 }
+    companion object {
+        const val EXTRA_FEATURE_KEY = "feature_shortcut_icon_feature_key"
+        private const val REQUEST_IMAGE = 7171
+    }
 }
