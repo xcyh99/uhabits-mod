@@ -59,6 +59,7 @@ on:
       - 121.12-full-restore-app-start-delayed-refresh
       - 121.13-full-restore-force-collection-rebind
       - 121.14-full-restore-data-overwrite
+      - 121.15-full-restore-auto-retry
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
