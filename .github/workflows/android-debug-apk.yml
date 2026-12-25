@@ -61,6 +61,7 @@ on:
       - 121.14-full-restore-data-overwrite
       - 121.15-full-restore-auto-retry
       - 121.16-full-restore-unified-refresh
+      - 121.17-full-restore-retry-data-refresh
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
