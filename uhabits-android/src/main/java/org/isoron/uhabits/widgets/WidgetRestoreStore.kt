@@ -36,7 +36,8 @@ internal object WidgetRestoreStore {
         val pictureTopRight: String? = null,
         val pictureBottomLeft: String? = null,
         val pictureBottomRight: String? = null,
-        val pictureSourceUri: String? = null
+        val pictureSourceUri: String? = null,
+        val pictureImageBase64: String? = null
     )
 
     private fun preferences(context: Context) =
@@ -74,7 +75,8 @@ internal object WidgetRestoreStore {
                     if (item.has("pictureTopRight")) item.optString("pictureTopRight") else null,
                     if (item.has("pictureBottomLeft")) item.optString("pictureBottomLeft") else null,
                     if (item.has("pictureBottomRight")) item.optString("pictureBottomRight") else null,
-                    item.optString("pictureSourceUri").takeIf { it.isNotBlank() }
+                    item.optString("pictureSourceUri").takeIf { it.isNotBlank() },
+                    item.optString("pictureImageBase64").takeIf { it.isNotBlank() }
                 )
             }
         }.getOrDefault(emptyList())
@@ -101,7 +103,8 @@ internal object WidgetRestoreStore {
                 .put("pictureTopRight", item.pictureTopRight)
                 .put("pictureBottomLeft", item.pictureBottomLeft)
                 .put("pictureBottomRight", item.pictureBottomRight)
-                .put("pictureSourceUri", item.pictureSourceUri))
+                .put("pictureSourceUri", item.pictureSourceUri)
+                .put("pictureImageBase64", item.pictureImageBase64))
         }
         preferences(context).edit()
             .putString(PENDING, array.toString())
