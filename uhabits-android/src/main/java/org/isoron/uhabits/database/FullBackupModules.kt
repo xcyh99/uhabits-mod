@@ -802,7 +802,7 @@ internal object FullBackupModuleRegistry {
             restorePreferencesDocument(
                 PreferenceManager.getDefaultSharedPreferences(context),
                 JSONObject(readPayload(restoreRoot, ENTRY)),
-                clearExisting = false,
+                clearExisting = true,
                 skipDeviceLocal = true
             )
         }
@@ -978,11 +978,14 @@ internal object FullBackupModuleRegistry {
         validatePreferencesDocument(document, "软件设置")
         val values = document.getJSONObject("values")
         val editor = preferences.edit()
-        if (clearExisting) {
-            editor.clear()
-        } else if (skipDeviceLocal) {
+        if (clearExisting || skipDeviceLocal) {
+            // Replace the complete portable key-space without deleting values
+            // owned by this physical device (widget instance IDs, WebDAV
+            // credentials/folder grants, and the locally selected ringtone).
             preferences.all.keys.forEach { key ->
-                if (!isDeviceLocalPreference(key)) editor.remove(key)
+                if (!skipDeviceLocal || !isDeviceLocalPreference(key)) {
+                    editor.remove(key)
+                }
             }
         }
         values.keys().forEach { key ->
