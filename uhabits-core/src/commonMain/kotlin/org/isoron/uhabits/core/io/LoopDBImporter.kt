@@ -126,7 +126,7 @@ class LoopDBImporter(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ShiziCustomColors'"
                 ) { it.getInt(0) } ?: 0
                 if (customColorTableExists > 0) {
-                    targetDb.run("DELETE FROM ShiziCustomColors")
+                    targetDb?.run("DELETE FROM ShiziCustomColors")
                 }
             }
 
