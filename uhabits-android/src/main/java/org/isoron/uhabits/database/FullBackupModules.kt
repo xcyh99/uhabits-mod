@@ -162,8 +162,8 @@ internal object FullBackupModuleRegistry {
 
 
     /**
-     * Portable picture-widget settings only. Photos and thumbnails are excluded
-     * so a full backup remains a compact data archive.
+     * Portable picture-widget settings and their resized image assets. The
+     * source content URI and Android widget ID are not reused on the destination.
      */
     private object PictureWidgetConfigurationsModule : FullBackupModule {
         private const val ENTRY = "widgets/picture_widget_configurations.json"
@@ -271,6 +271,17 @@ internal object FullBackupModuleRegistry {
                         item.has(key) && item.opt(key) !is String
                     }
                 ) throw IOException("图片组件配置字段无效")
+                if (item.has("imageData") && item.opt("imageData") is String) {
+                    val encoded = item.getString("imageData")
+                    val decoded = try {
+                        android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                    } catch (error: Exception) {
+                        throw IOException("图片组件图片文件编码无效", error)
+                    }
+                    if (decoded.isEmpty() || decoded.size > 2 * 1024 * 1024) {
+                        throw IOException("图片组件图片文件大小无效")
+                    }
+                }
             }
         }
 
