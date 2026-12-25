@@ -16,23 +16,16 @@ import okhttp3.Response
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.isoron.uhabits.utils.BackupFileName
 import org.isoron.uhabits.utils.DatabaseUtils
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.URL
-
-internal val webDavSharedClient: OkHttpClient by lazy {
-    OkHttpClient.Builder().build()
-}
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class WebDavSync(private val context: Context) {
-    enum class UploadKind(val fileLabel: String) {
-        LOCAL_BACKUP("LOC"),
-        TWO_WAY_MERGED("MRG")
-    }
-
     data class Config(val server: String, val username: String, val password: String)
 
     data class RemoteFile(
@@ -76,9 +69,13 @@ class WebDavSync(private val context: Context) {
     }
 
     private fun withClient(block: (OkHttpClient) -> Unit) {
-        // Keep the shared connection pool alive so sequential WebDAV actions
-        // can reuse established HTTPS connections instead of repeating TLS setup.
-        block(webDavSharedClient)
+        val client = OkHttpClient.Builder().build()
+        try {
+            block(client)
+        } finally {
+            client.dispatcher.executorService.shutdown()
+            client.connectionPool.evictAll()
+        }
     }
 
     private fun propfindBody(includeFileProperties: Boolean): RequestBody {
@@ -90,26 +87,22 @@ class WebDavSync(private val context: Context) {
         return xml.toRequestBody("application/xml; charset=utf-8".toMediaType())
     }
 
-    fun test(config: Config, onProgress: ((String) -> Unit)? = null) = withClient { client ->
-        onProgress?.invoke("正在检查服务器地址与 HTTPS 配置")
-        val baseUrl = serverUrl(config)
-        onProgress?.invoke("正在向 WebDAV 服务器发送目录访问验证请求")
-        request(client, config, "PROPFIND", baseUrl, "0", propfindBody(false)).use { response ->
+    fun test(config: Config) = withClient { client ->
+        request(client, config, "PROPFIND", serverUrl(config), "0", propfindBody(false)).use { response ->
             val code = response.code
-            onProgress?.invoke("服务器已响应，HTTP 状态码：$code；正在核对 WebDAV 返回结果")
             if (code != 207 && code != 200) {
                 throw IllegalStateException("WebDAV 连接失败，HTTP 状态码：$code")
             }
-            onProgress?.invoke("WebDAV 目录访问验证通过")
         }
     }
 
-    fun upload(config: Config, kind: UploadKind = UploadKind.LOCAL_BACKUP) {
+    fun upload(config: Config) {
         val dir = File(context.cacheDir, "webdav-backup").apply {
             if (!exists() && !mkdirs()) error("无法创建备份临时目录")
         }
         val file = File(DatabaseUtils.saveDatabaseCopy(context, dir))
-        val remoteName = "WEB_${BackupFileName.deviceId()}_${kind.fileLabel}_${BackupFileName.timestamp()}.db"
+        val timestamp = SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date())
+        val remoteName = "WebDAV_Shizi_Habits_Backup_${timestamp}.db"
 
         try {
             withClient { client ->
@@ -183,12 +176,9 @@ class WebDavSync(private val context: Context) {
                     }
                     event = parser.next()
                 }
-                // Parse each timestamp once; sorting comparators otherwise repeat
-                // date parsing many times for the same remote file.
-                result = files
-                    .map { file -> file to BackupFileName.remoteSortTimestamp(file.name, file.modified) }
-                    .sortedByDescending { it.second }
-                    .map { it.first }
+                result = files.sortedWith(
+                    compareByDescending<RemoteFile> { it.modified ?: "" }.thenBy { it.name }
+                )
             }
         }
         return result
