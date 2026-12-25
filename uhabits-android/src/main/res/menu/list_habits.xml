@@ -36,6 +36,12 @@
             android:title="@string/shortcuts"
             app:showAsAction="always" />
         <item
+            android:id="@+id/actionToggleMainCheckinLock"
+            android:icon="@drawable/ic_lock_open"
+            android:orderInCategory="-1"
+            android:title="锁定主界面打卡"
+            app:showAsAction="always" />
+        <item
             android:id="@+id/actionCreateHabit"
             android:enabled="true"
             android:icon="?iconAdd"

@@ -20,6 +20,8 @@
 package org.isoron.uhabits.activities.habits.list
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.view.Menu
@@ -27,6 +29,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.widget.PopupMenu
 import androidx.preference.PreferenceManager
+import androidx.core.view.MenuItemCompat
 import android.content.Intent
 import org.isoron.uhabits.activities.settings.SettingsActivity
 import org.isoron.uhabits.activities.settings.FeatureShortcutCatalog
@@ -42,6 +45,8 @@ import org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsMenuBehavior
 import org.isoron.uhabits.inject.ActivityContext
 import org.isoron.uhabits.inject.ActivityScope
 import org.isoron.uhabits.utils.StyledResources
+
+const val MAIN_LIST_CHECKIN_LOCK_KEY = "main_list_checkin_locked"
 
 @Inject
 @ActivityScope
@@ -75,6 +80,7 @@ class ListHabitsMenu(
             showShortcutsMenu()
             true
         }
+        bindMainCheckinLock(menu)
         nightModeItem.isChecked = themeSwitcher.isNightMode
         hideArchivedItem.isChecked = !preferences.showArchived
         hideCompletedItem.isChecked = !preferences.showCompleted
@@ -82,6 +88,28 @@ class ListHabitsMenu(
             hideCompletedItem.title = activity.resources.getString(R.string.hide_entered)
         } else {
             hideCompletedItem.title = activity.resources.getString(R.string.hide_completed)
+        }
+    }
+
+    private fun bindMainCheckinLock(menu: Menu) {
+        val item = menu.findItem(R.id.actionToggleMainCheckinLock) ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
+
+        fun render(locked: Boolean) {
+            item.setIcon(if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open)
+            MenuItemCompat.setIconTintList(
+                item,
+                if (locked) ColorStateList.valueOf(Color.rgb(229, 57, 53)) else null
+            )
+            item.title = if (locked) "解除主界面打卡锁" else "锁定主界面打卡"
+        }
+
+        render(prefs.getBoolean(MAIN_LIST_CHECKIN_LOCK_KEY, false))
+        item.setOnMenuItemClickListener {
+            val locked = !prefs.getBoolean(MAIN_LIST_CHECKIN_LOCK_KEY, false)
+            prefs.edit().putBoolean(MAIN_LIST_CHECKIN_LOCK_KEY, locked).apply()
+            render(locked)
+            true
         }
     }
 

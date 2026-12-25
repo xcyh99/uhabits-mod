@@ -19,9 +19,13 @@
 
 package org.isoron.uhabits.activities.habits.list.views
 
+import android.content.Context
+import androidx.preference.PreferenceManager
 import me.tatarka.inject.annotations.Inject
 import org.isoron.platform.time.LocalDate
 import org.isoron.uhabits.activities.habits.list.ListHabitsSelectionMenu
+import org.isoron.uhabits.activities.habits.list.MAIN_LIST_CHECKIN_LOCK_KEY
+import org.isoron.uhabits.inject.ActivityContext
 import org.isoron.uhabits.core.models.ModelObservable
 import org.isoron.uhabits.core.ui.screens.habits.list.ListHabitsBehavior
 import org.isoron.uhabits.inject.ActivityScope
@@ -34,6 +38,7 @@ import org.isoron.uhabits.inject.ActivityScope
 @Inject
 @ActivityScope
 class HabitCardListController(
+    @ActivityContext private val context: Context,
     private val adapter: HabitCardListAdapter,
     private val behavior: ListHabitsBehavior,
     private val selectionMenu: Lazy<ListHabitsSelectionMenu>
@@ -77,12 +82,18 @@ class HabitCardListController(
         x: Float,
         y: Float
     ) {
+        if (isMainListCheckinLocked()) return
         behavior.onToggle(habitId, date, value, notes, x, y)
     }
 
     override fun onEdit(habitId: Long, date: LocalDate, x: Float, y: Float) {
+        if (isMainListCheckinLocked()) return
         behavior.onEdit(habitId, date, x, y)
     }
+
+    private fun isMainListCheckinLocked(): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean(MAIN_LIST_CHECKIN_LOCK_KEY, false)
 
     override fun onModelChange() {
         if (adapter.isSelectionEmpty) {
