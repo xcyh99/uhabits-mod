@@ -182,30 +182,18 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 text = (index + 1).toString()
                 tag = "shortcut-position"
             })
-            row.addView(TextView(this).apply {
+            val titleView = TextView(this).apply {
                 val custom = store.getString("feature_shortcut_title_$key", "")?.trim().orEmpty()
                 text = custom.ifBlank { entry.title }
                 textSize = 15f
                 setTextColor(primary)
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(5), 0, dp(4), 0)
-            }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            row.addView(TextView(this).apply {
-                text = "编辑"
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(150, 115, 35))
-                setPadding(dp(5), dp(10), dp(5), dp(10))
-                setOnClickListener { editEntry(key, entry.title) }
-            })
-            row.addView(TextView(this).apply {
-                text = "删除"
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(210, 75, 75))
-                setPadding(dp(5), dp(10), dp(5), dp(10))
-                setOnClickListener { confirmDelete(key) }
-            })
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            row.addView(titleView, LinearLayout.LayoutParams(0, dp(44), 1f))
+
             lateinit var dragHandle: TextView
             dragHandle = TextView(this).apply {
                 text = "☷"
@@ -243,8 +231,34 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
             row.addView(dragHandle, LinearLayout.LayoutParams(dp(40), dp(48)).apply {
                 gravity = Gravity.CENTER_VERTICAL
             })
+            // The handle is deliberately positioned at the horizontal midpoint
+            // of the row, rather than at the far-right edge.
+            row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            row.addView(TextView(this).apply {
+                text = "编辑"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(150, 115, 35))
+                setPadding(dp(5), dp(10), dp(5), dp(10))
+                setOnClickListener { editEntry(key, entry.title) }
+            })
+            row.addView(TextView(this).apply {
+                text = "删除"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(210, 75, 75))
+                setPadding(dp(5), dp(10), dp(5), dp(10))
+                setOnClickListener { confirmDelete(key) }
+            })
             rowViews[key] = row
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            row.post {
+                val params = titleView.layoutParams as LinearLayout.LayoutParams
+                params.width = (row.width / 2 - row.paddingLeft - dp(34 + 22 + 20))
+                    .coerceAtLeast(dp(48))
+                params.weight = 0f
+                titleView.layoutParams = params
+            }
         }
         updateVisibleCount()
     }
