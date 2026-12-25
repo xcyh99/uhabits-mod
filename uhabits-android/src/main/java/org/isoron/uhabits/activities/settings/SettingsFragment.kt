@@ -2316,7 +2316,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 if (selectedIndex !in files.indices) {
                     Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
                 } else {
-                    onDownload(files[selectedIndex])
+                    onSelected(files[selectedIndex])
                 }
             }
             .show()
@@ -2326,7 +2326,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         files: List<WebDavSync.RemoteFile>,
         title: String,
         positiveLabel: String,
-        onDownload: (WebDavSync.RemoteFile) -> Unit
+        onSelected: (WebDavSync.RemoteFile) -> Unit
     ) {
         var selectedIndex = -1
         val styled = StyledResources(requireContext())
@@ -2418,7 +2418,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 if (selectedIndex !in files.indices) {
                     Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
                 } else {
-                    onDownload(files[selectedIndex])
+                    onSelected(files[selectedIndex])
                 }
             }
             .show()
@@ -2427,7 +2427,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 private fun showRemoteDataDownloadPicker(
         files: List<WebDavSync.RemoteFile>,
         title: String,
-        positiveLabel: String,
+        downloadLabel: String,
         onSync: ((WebDavSync.RemoteFile) -> Unit)? = null,
         onDownload: (WebDavSync.RemoteFile) -> Unit
     ) {
