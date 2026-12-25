@@ -14,7 +14,7 @@ import java.io.IOException
  */
 internal class FullBackupDatabaseMerger {
     fun apply(liveDatabase: SQLiteDatabase, backupFile: File) {
-        check(!liveDatabase.inTransaction) { "不能在已有数据库事务中执行完整恢复" }
+        check(!liveDatabase.inTransaction()) { "不能在已有数据库事务中执行完整恢复" }
         if (!backupFile.isFile || backupFile.length() <= 0L) {
             throw IOException("完整备份数据库不存在或为空")
         }
