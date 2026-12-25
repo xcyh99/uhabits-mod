@@ -1693,14 +1693,26 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                             } else {
                                 showRemoteFilePicker(files, "选择云端完整备份", "下载完整备份") { selected ->
                                     Thread {
-                                        val downloaded = runCatching { transport.download(config, selected) }
+                                        val downloaded = runCatching { transport.downloadForRestore(config, selected) }
                                         activity?.runOnUiThread {
                                             if (!isAdded) return@runOnUiThread
-                                            val message = downloaded.fold(
-                                                { "完整备份已下载：$it" },
-                                                { it.message ?: "完整备份下载失败" }
+                                            downloaded.fold(
+                                                { file ->
+                                                    Toast.makeText(
+                                                        requireContext(),
+                                                        "完整备份已下载并校验，进入原有导入恢复流程",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                    inspectAndConfirmRestore(Uri.fromFile(file))
+                                                },
+                                                { error ->
+                                                    Toast.makeText(
+                                                        requireContext(),
+                                                        error.message ?: "完整备份下载失败",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                }
                                             )
-                                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                                         }
                                     }.start()
                                 }
