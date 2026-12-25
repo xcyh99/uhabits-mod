@@ -1,3 +1,9 @@
+# 122.1
+
+- 移植快捷菜单管理：显示/隐藏、显示数量上限、添加删除、名称和图标编辑、自定义图片图标、整行拖动排序及动态动画。
+- 右上角正方形快捷菜单固定「Web网络备份」置顶并以蓝色突出；「设置快捷入口」固定第二位，不占普通快捷项目数量。
+- 以121.1为模板；本版本不合入今天其他备份、同步及组件刷新改动。
+
 ## 118.25
 - Keep user-started desktop widget fault recovery alive while switching to another app.
 - Add one-tap copy for the fault-recovery report.
