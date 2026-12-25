@@ -198,7 +198,8 @@ class HabitsApplication : Application() {
             }
 
             submitRestoreRefreshAttempt(0)
-        }    }
+        }
+    }
 
 
     /**
