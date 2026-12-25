@@ -424,7 +424,7 @@ internal object FullBackupModuleRegistry {
                     )
                 }
 
-                orderedConfigs.drop(targetIds.size).forEach { item ->
+                sourceConfigs.drop(targetIds.size).forEach { item ->
                     val ids = item.getJSONArray("habitIds")
                     pending.add(WidgetRestoreStore.Config(
                         sourceWidgetId = item.getInt("sourceWidgetId"),
