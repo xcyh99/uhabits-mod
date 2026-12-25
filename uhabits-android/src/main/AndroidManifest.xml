@@ -136,6 +136,10 @@
         </activity>
 
         <activity
+            android:name="org.isoron.uhabits.activities.settings.FeatureShortcutMenuManagementActivity"
+            android:exported="false"
+            android:label="快捷菜单管理" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.ShortcutManagementActivity"
             android:exported="false"
             android:label="快捷中心" />
