@@ -2322,7 +2322,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 onDownloadAndSync?.invoke(files[selectedIndex])
             }
         }, onDownloadAndSync != null)
-        val cancelButton = actionButton("取消") { dialog.dismiss() }
+        val cancelButton = actionButton("取消", { dialog.dismiss() })
         listOf(downloadButton, syncButton, cancelButton).forEachIndexed { index, button ->
             buttonRow.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
                 if (index > 0) marginStart = dp(5)
