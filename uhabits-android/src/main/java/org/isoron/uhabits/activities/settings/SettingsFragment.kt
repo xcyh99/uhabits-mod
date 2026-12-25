@@ -1831,7 +1831,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         config: WebDavSync.Config,
         appContext: android.content.Context
     ) {
-        showRemoteFilePicker(
+        showTwoWaySyncFilePicker(
             files,
             "选择用于双向同步的远端数据库",
             "分析并同步"
@@ -2159,6 +2159,108 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun showRemoteFilePicker(
+        files: List<WebDavSync.RemoteFile>,
+        title: String,
+        positiveLabel: String,
+        onSelected: (WebDavSync.RemoteFile) -> Unit
+    ) {
+        var selectedIndex = -1
+        val styled = StyledResources(requireContext())
+        val rowColor = styled.getColor(R.attr.contrast0)
+        val alternateRowColor = styled.getColor(R.attr.contrast20)
+        val selectedRowColor = styled.getColor(R.attr.highlightedBackgroundColor)
+        val primaryTextColor = styled.getColor(R.attr.contrast100)
+        val secondaryTextColor = styled.getColor(R.attr.contrast80)
+        val dividerColor = styled.getColor(R.attr.contrast40)
+        fun formatSize(size: Long?): String {
+            if (size == null) return "大小未知"
+            return when {
+                size >= 1024L * 1024L -> String.format(Locale.getDefault(), "%.2f MB", size / 1048576.0)
+                size >= 1024L -> String.format(Locale.getDefault(), "%.1f KB", size / 1024.0)
+                else -> "$size B"
+            }
+        }
+
+        val list = ListView(requireContext()).apply {
+            choiceMode = ListView.CHOICE_MODE_SINGLE
+            divider = android.graphics.drawable.ColorDrawable(dividerColor)
+            dividerHeight = dp(1)
+            setPadding(0, dp(4), 0, dp(4))
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360))
+            clipToPadding = false
+            adapter = object : BaseAdapter() {
+                override fun getCount() = files.size
+                override fun getItem(position: Int) = files[position]
+                override fun getItemId(position: Int): Long = position.toLong()
+
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val file = files[position]
+                    val row = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12), dp(9), dp(12), dp(9))
+                        setBackgroundColor(
+                            when {
+                                position == selectedIndex -> selectedRowColor
+                                position % 2 == 0 -> rowColor
+                                else -> alternateRowColor
+                            }
+                        )
+                    }
+                    val radio = RadioButton(requireContext()).apply {
+                        isClickable = false
+                        isFocusable = false
+                        isChecked = position == selectedIndex
+                        buttonTintList = ColorStateList.valueOf(
+                            if (isChecked) primaryTextColor else secondaryTextColor
+                        )
+                    }
+                    row.addView(radio, LinearLayout.LayoutParams(dp(40), dp(40)))
+
+                    val textColumn = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val name = TextView(requireContext()).apply {
+                        text = file.name
+                        textSize = 14f
+                        setTextColor(primaryTextColor)
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        maxLines = 2
+                    }
+                    val details = TextView(requireContext()).apply {
+                        text = "渠道：WebDAV  ·  ${file.modified ?: "修改时间未知"}  ·  ${formatSize(file.size)}"
+                        textSize = 11f
+                        setTextColor(secondaryTextColor)
+                        maxLines = 1
+                    }
+                    textColumn.addView(name)
+                    textColumn.addView(details)
+                    row.addView(textColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    return row
+                }
+            }
+            setOnItemClickListener { _, _, position, _ ->
+                selectedIndex = position
+                (adapter as BaseAdapter).notifyDataSetChanged()
+            }
+        }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .setView(list)
+            .setNegativeButton("取消", null)
+            .setPositiveButton(positiveLabel) { _, _ ->
+                if (selectedIndex !in files.indices) {
+                    Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+                } else {
+                    onSelected(files[selectedIndex])
+                }
+            }
+            .show()
+    }
+
+    private fun showTwoWaySyncFilePicker(
         files: List<WebDavSync.RemoteFile>,
         title: String,
         positiveLabel: String,
