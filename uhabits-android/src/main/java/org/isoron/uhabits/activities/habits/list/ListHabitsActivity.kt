@@ -228,6 +228,12 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
                 Log.e("ListHabitsActivity", "TaskRunner failed", e)
             }
         }
+        if (prefs.theme == THEME_DARK && prefs.isPureBlackEnabled != pureBlack) {
+            restartWithFade(ListHabitsActivity::class.java)
+        }
+        parseIntents()
+        super.onResume()
+    }
 
     override fun onPostResume() {
         super.onPostResume()
@@ -245,12 +251,6 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             marker.delete()
             restoreWidgetRefreshScheduled = false
         }
-    }
-        if (prefs.theme == THEME_DARK && prefs.isPureBlackEnabled != pureBlack) {
-            restartWithFade(ListHabitsActivity::class.java)
-        }
-        parseIntents()
-        super.onResume()
     }
 
     private fun openDesktopShortcutTarget(source: Intent) {
