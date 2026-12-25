@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.appwidget.AppWidgetManager
 
@@ -101,10 +102,37 @@ internal object KeepAliveController {
         return timeoutRestored
     }
 
+    fun handleBootCompleted(context: Context) {
+        // A reboot always ends a keep-awake session. Preserve the user's last
+        // selection, but never restore an active session automatically.
+        stop(context)
+    }
+
+    fun expireIfNeeded(context: Context) {
+        val currentMode = mode(context)
+        if (currentMode == KeepAlivePolicy.MODE_TIMER &&
+            KeepAlivePolicy.isExpired(endAt(context), System.currentTimeMillis())) {
+            stop(context)
+        } else {
+            updateWidget(context)
+        }
+    }
+
+    private fun isScreenInteractive(context: Context): Boolean {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        return powerManager.isInteractive
+    }
+
     fun refreshOrExpire(context: Context) {
         val currentMode = mode(context)
         if (currentMode == KeepAlivePolicy.MODE_OFF) {
             updateWidget(context)
+            return
+        }
+        // A delayed alarm must never revive a session after the display has
+        // gone dark and the dynamic SCREEN_OFF receiver was missed.
+        if (autoStopOnScreenOff(context) && !isScreenInteractive(context)) {
+            stop(context)
             return
         }
         if (!Settings.System.canWrite(context)) {
