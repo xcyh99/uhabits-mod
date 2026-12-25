@@ -84,7 +84,7 @@ object FeatureShortcutCatalog {
         BuiltIn("weatherPageSettings", "天气页面设置", "设置"),
         BuiltIn("desktopWidgetTimeSettings", "快捷时钟组件设置", "设置"),
         BuiltIn("autoBackup", "自动备份设置", "设置"),
-        BuiltIn("webDavSync", "WebDAV 云端管理", "设置"),
+        BuiltIn("webDavSync", "Web网络备份", "设置"),
         BuiltIn("reminderCustomize", "提醒设置", "设置"),
         BuiltIn("shortcutManagement", "快捷中心", "设置"),
         BuiltIn("desktopShortcuts", "桌面快捷管理", "设置"),
@@ -94,7 +94,7 @@ object FeatureShortcutCatalog {
 
     private val recommended = builtIns.filterNot { it.key == "widgetRestore" }.map { it.key }.toSet() + setOf("pictureShortcutWidgetSettings")
     private const val KEY_ALLOWED_MIGRATION_VERSION = "shortcut_candidate_migration_version"
-    private const val ALLOWED_MIGRATION_VERSION = 18
+    private const val ALLOWED_MIGRATION_VERSION = 19
 
     fun getEntries(context: Context, onProgress: ((String) -> Unit)? = null): List<Entry> {
         val result = mutableListOf<Entry>()
@@ -287,9 +287,11 @@ object FeatureShortcutCatalog {
         // the user's selected entries while adding newly discoverable time pages.
         if (version < ALLOWED_MIGRATION_VERSION) {
             // v11 refreshes the discoverable page catalog while leaving new entries unchecked by default.
-            val current = if (version < 6) recommended.toMutableSet()
-                else store.getStringSet(KEY_ALLOWED_ENTRIES, recommended)?.toMutableSet()
-                    ?: recommended.toMutableSet()
+            // Preserve an existing allow-list even when the migration version is old.
+            // A missing version marker must never be interpreted as permission to erase
+            // the user's previously selected shortcut entries.
+            val current = store.getStringSet(KEY_ALLOWED_ENTRIES, null)?.toMutableSet()
+                ?: recommended.toMutableSet()
             current.add("desktopWidgetTimeSettings")
             current.add("clickCounter")
             current.add("weatherForecast")
@@ -303,10 +305,23 @@ object FeatureShortcutCatalog {
                 org.isoron.uhabits.activities.habits.list.ListHabitsActivity::class.java
             )
             current.add("app:${ownComponent.flattenToString()}")
+            current.add("webDavSync")
+
+            // Keep the user's shortcut set and order. The old migration removed
+            // both legacy keys, which silently emptied the customized shortcut menu.
+            val savedShortcutSet = store.getStringSet("feature_shortcuts", emptySet())
+                ?.toMutableSet() ?: mutableSetOf()
+            savedShortcutSet.add("webDavSync")
+            val savedOrder = store.getString("feature_shortcuts_order", null)
+                ?.split("|")
+                ?.filter { it.isNotBlank() && it != "webDavSync" }
+                ?.toMutableList() ?: mutableListOf()
+            savedOrder.add(0, "webDavSync")
+
             store.edit()
                 .putStringSet(KEY_ALLOWED_ENTRIES, current)
-                .remove("feature_shortcuts")
-                .remove("feature_shortcuts_order")
+                .putStringSet("feature_shortcuts", savedShortcutSet)
+                .putString("feature_shortcuts_order", savedOrder.joinToString("|"))
                 .putInt(KEY_ALLOWED_MIGRATION_VERSION, ALLOWED_MIGRATION_VERSION)
                 .apply()
             return current
