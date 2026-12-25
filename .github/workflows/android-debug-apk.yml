@@ -56,6 +56,7 @@ on:
       - 123.7-fix-widget-preference-filter
       - 123.10-fix-full-backup-widget-id
       - 123.12-from-123.10-habit-widget-restore
+      - 124-from-123.10-simple-restore-refresh
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
