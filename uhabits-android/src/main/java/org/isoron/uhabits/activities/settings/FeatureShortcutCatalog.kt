@@ -258,13 +258,13 @@ object FeatureShortcutCatalog {
                     )
                 }
             }.getOrDefault(emptyList())
-            val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "clickCounter", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings", "digitalClockShortcutManagement") }
+            val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "clickCounter", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings", "digitalClockShortcutManagement", "webDavSync") }
                 .map { Entry(it.key, it.title, "", it.category) }
             return (cached + directEntries).distinctBy { it.key }
         }
         // Weather is a direct built-in destination and remains available before the
         // full shortcut catalog has been scanned or its cache has been refreshed.
-        val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "clickCounter", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings") }
+        val directEntries = builtIns.filter { it.key in setOf("weatherForecast", "clickCounter", "dayCountWidgetSettings", "weatherWidgetSettings", "weatherPageSettings", "webDavSync") }
             .map { Entry(it.key, it.title, "", it.category) }
         return directEntries
     }
