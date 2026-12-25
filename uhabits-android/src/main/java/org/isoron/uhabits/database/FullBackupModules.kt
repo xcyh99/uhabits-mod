@@ -286,50 +286,12 @@ internal object FullBackupModuleRegistry {
         override val requiredEntries = emptySet<String>()
 
         override fun export(context: Context, stagingRoot: File) {
-            val manager = android.appwidget.AppWidgetManager.getInstance(context)
-            val widgetPreferences = org.isoron.uhabits.core.preferences.WidgetPreferences(
-                org.isoron.uhabits.preferences.SharedPreferencesStorage(context)
-            )
-            val configs = JSONArray()
-            val seenKeys = mutableSetOf<String>()
-            manager.installedProviders
-                .mapNotNull { it.provider }
-                .filter { it.packageName == context.packageName }
-                .distinct()
-                .forEach { provider ->
-                    val providerClass = runCatching {
-                        Class.forName(provider.className)
-                    }.getOrNull() ?: return@forEach
-                    if (!org.isoron.uhabits.widgets.BaseWidgetProvider::class.java.isAssignableFrom(providerClass)) {
-                        return@forEach
-                    }
-                    manager.getAppWidgetIds(provider).forEach { widgetId ->
-                        val habitIds = widgetPreferences.getHabitIdsFromWidgetId(widgetId)
-                        if (habitIds.isNotEmpty()) {
-                            seenKeys.add("${provider.className}#${widgetId}")
-                            val ids = JSONArray()
-                            habitIds.forEach { ids.put(it) }
-                            configs.put(JSONObject()
-                                .put("sourceWidgetId", widgetId)
-                                .put("providerClass", provider.className)
-                                .put("habitIds", ids))
-                        }
-                    }
-                }
-            org.isoron.uhabits.widgets.WidgetRestoreStore.pending(context)
-                .filter { it.type == "habit" && seenKeys.add("${it.providerClass}#${it.sourceWidgetId}") }
-                .forEach { item ->
-                    val ids = JSONArray()
-                    item.habitIds.forEach { ids.put(it) }
-                    configs.put(JSONObject()
-                        .put("sourceWidgetId", item.sourceWidgetId)
-                        .put("providerClass", item.providerClass)
-                        .put("habitIds", ids))
-                }
+            // Habit-based desktop widget instances are device-local. The habit
+            // definitions and check-in history live in the database and remain portable.
             writePayload(stagingRoot, ENTRY, JSONObject()
                 .put("format", "SHIZI_HABIT_WIDGET_CONFIGS")
                 .put("version", 1)
-                .put("configs", configs)
+                .put("configs", JSONArray())
                 .toString())
         }
 
@@ -358,24 +320,10 @@ internal object FullBackupModuleRegistry {
 
         override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
 
-        override fun restore(context: Context, restoreRoot: File) {
-            val array = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONArray("configs")
-            val restored = (0 until array.length()).map { index ->
-                val item = array.getJSONObject(index)
-                val ids = item.getJSONArray("habitIds")
-                WidgetRestoreStore.Config(
-                    sourceWidgetId = item.getInt("sourceWidgetId"),
-                    providerClass = item.getString("providerClass"),
-                    habitIds = (0 until ids.length()).map { ids.getLong(it) }
-                )
-            }
-            WidgetRestoreStore.replaceType(context, "habit", restored)
-        }
+        // Keep the destination device's own launcher/widget configuration intact.
+        override fun restore(context: Context, restoreRoot: File) = Unit
 
-        override fun rollback(context: Context, safetyRoot: File) {
-            org.isoron.uhabits.widgets.WidgetRestoreStore.replaceType(context, "habit", emptyList())
-            restore(context, safetyRoot)
-        }
+        override fun rollback(context: Context, safetyRoot: File) = Unit
     }
 
 
@@ -396,38 +344,11 @@ internal object FullBackupModuleRegistry {
         )
 
         override fun export(context: Context, stagingRoot: File) {
-            val manager = android.appwidget.AppWidgetManager.getInstance(context)
-            val configs = JSONArray()
-            manager.installedProviders
-                .mapNotNull { it.provider }
-                .filter { it.packageName == context.packageName && it.className in providerClasses }
-                .distinct()
-                .forEach { provider ->
-                    manager.getAppWidgetIds(provider).forEach { widgetId ->
-                        configs.put(JSONObject()
-                            .put("sourceWidgetId", widgetId)
-                            .put("providerClass", provider.className)
-                            .put("type", "simple"))
-                    }
-                }
-            org.isoron.uhabits.widgets.WidgetRestoreStore.pending(context)
-                .filter { it.type == "simple" && it.providerClass in providerClasses }
-                .forEach { item ->
-                    if ((0 until configs.length()).none { index ->
-                        val existing = configs.getJSONObject(index)
-                        existing.optInt("sourceWidgetId") == item.sourceWidgetId &&
-                            existing.optString("providerClass") == item.providerClass
-                    }) {
-                        configs.put(JSONObject()
-                            .put("sourceWidgetId", item.sourceWidgetId)
-                            .put("providerClass", item.providerClass)
-                            .put("type", "simple"))
-                    }
-                }
+            // Provider instances are recreated manually on the destination device.
             writePayload(stagingRoot, ENTRY, JSONObject()
                 .put("format", "SHIZI_SIMPLE_WIDGET_INSTANCES")
                 .put("version", 1)
-                .put("configs", configs)
+                .put("configs", JSONArray())
                 .toString())
         }
 
@@ -451,24 +372,10 @@ internal object FullBackupModuleRegistry {
 
         override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
 
-        override fun restore(context: Context, restoreRoot: File) {
-            val array = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONArray("configs")
-            val restored = (0 until array.length()).map { index ->
-                val item = array.getJSONObject(index)
-                org.isoron.uhabits.widgets.WidgetRestoreStore.Config(
-                    sourceWidgetId = item.getInt("sourceWidgetId"),
-                    providerClass = item.getString("providerClass"),
-                    habitIds = emptyList(),
-                    type = "simple"
-                )
-            }
-            org.isoron.uhabits.widgets.WidgetRestoreStore.replaceType(context, "simple", restored)
-        }
+        // Do not queue source-device widget IDs for the destination launcher.
+        override fun restore(context: Context, restoreRoot: File) = Unit
 
-        override fun rollback(context: Context, safetyRoot: File) {
-            org.isoron.uhabits.widgets.WidgetRestoreStore.replaceType(context, "simple", emptyList())
-            restore(context, safetyRoot)
-        }
+        override fun rollback(context: Context, safetyRoot: File) = Unit
     }
 
     /** Portable city shortcuts and selection state for the weather homepage. */
