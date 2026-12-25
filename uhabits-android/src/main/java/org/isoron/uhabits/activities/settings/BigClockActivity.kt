@@ -7,7 +7,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
-import android.net.Uri
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
@@ -402,32 +401,22 @@ class BigClockActivity : AppCompatActivity() {
                 visibilityButton.highlightColor = Color.TRANSPARENT
             }
             visibilityButton = compactButton(if (visible) "已显示本组悬浮时钟" else "已隐藏本组悬浮时钟") {
-                // Overlay permission must be checked before starting the service. On devices
-                // that deny TYPE_APPLICATION_OVERLAY, starting the service alone only leaves
-                // the user on this app page with no visible floating clock.
+                // If Android overlay permission is unavailable, take the user to the
+                // app's existing floating-clock settings page; leave service behavior intact.
                 if (!Settings.canDrawOverlays(this@BigClockActivity)) {
-                    Toast.makeText(this@BigClockActivity, "请先允许十字习惯显示悬浮窗", Toast.LENGTH_LONG).show()
-                    runCatching {
-                        startActivity(android.content.Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:$packageName")
-                        ))
-                    }
+                    Toast.makeText(this@BigClockActivity, "请检查悬浮时钟设置", Toast.LENGTH_LONG).show()
+                    startActivity(android.content.Intent(this@BigClockActivity, FloatingTimerManagementActivity::class.java)
+                        .putExtra(FloatingTimerService.EXTRA_MODE, mode)
+                        .putExtra(FloatingTimerService.EXTRA_GROUP, group))
                     return@compactButton
                 }
-                val action = if (visible) FloatingTimerService.ACTION_HIDE else FloatingTimerService.ACTION_SHOW
                 val intent = android.content.Intent(this@BigClockActivity, FloatingTimerService::class.java)
-                    .setAction(action)
-                    .putExtra(FloatingTimerService.EXTRA_ID, matchingId)
+                    .setAction(FloatingTimerService.ACTION_TOGGLE_VISIBILITY)
                     .putExtra(FloatingTimerService.EXTRA_MODE, mode)
                     .putExtra(FloatingTimerService.EXTRA_GROUP, group)
-                try {
-                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
-                    visible = !visible
-                    updateVisibilityButtonStyle()
-                } catch (error: Exception) {
-                    Toast.makeText(this@BigClockActivity, "悬浮时钟启动失败：" + (error.message ?: "请检查系统权限"), Toast.LENGTH_LONG).show()
-                }
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                visible = !visible
+                updateVisibilityButtonStyle()
             }
             updateVisibilityButtonStyle()
             firstButtonRow.addView(visibilityButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
