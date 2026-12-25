@@ -67,6 +67,11 @@ class WidgetRestoreCallbackActivity : AppCompatActivity() {
                 "habit" -> {
                     val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
                     widgetPreferences.addWidget(newWidgetId, config.habitIds.toLongArray())
+                    widgetPreferences.setWidgetDisplayMode(newWidgetId, config.displayMode)
+                    widgetPreferences.setUnmarkedCardBackgroundColor(newWidgetId, config.unmarkedBgColor)
+                    widgetPreferences.setUnmarkedCardBackgroundAlpha(newWidgetId, config.unmarkedBgAlpha)
+                    widgetPreferences.setHistoryCardBackgroundColor(newWidgetId, config.historyBgColor)
+                    widgetPreferences.setHistoryCardBackgroundAlpha(newWidgetId, config.historyBgAlpha)
                     val provider = Class.forName(providerClass)
                         .getDeclaredConstructor().newInstance() as android.appwidget.AppWidgetProvider
                     provider.onUpdate(this, manager, intArrayOf(newWidgetId))
