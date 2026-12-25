@@ -96,6 +96,12 @@ internal object FullBackupModuleRegistry {
         override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
     }
 
+    /**
+     * Desktop widget IDs and their selected-record links belong to the current
+     * launcher/device. Keep this archive entry for format compatibility, but
+     * never export or apply another device's widget IDs. The actual time-record
+     * definitions are portable and are handled by TimeRecordsModule above.
+     */
     private object TimeRecordWidgetLinksModule : FullBackupModule {
         private const val ENTRY = "widgets/time_record_widget_links.json"
         override val id = "time_record_widget_links"
@@ -103,19 +109,11 @@ internal object FullBackupModuleRegistry {
         override val requiredEntries = entries
 
         override fun export(context: Context, stagingRoot: File) {
-            val preferences = context.getSharedPreferences("time_record_widget_links", Context.MODE_PRIVATE)
-            val values = JSONObject()
-            preferences.all.toSortedMap().forEach { (key, value) ->
-                if (value is String) values.put(key, value)
-            }
-            org.isoron.uhabits.widgets.WidgetRestoreStore.pending(context)
-                .filter { it.type == "time_record" && it.providerClass == org.isoron.uhabits.widgets.TimeRecordWidgetProvider::class.java.name }
-                .forEach { item -> item.recordId?.let { values.put(item.sourceWidgetId.toString(), it) } }
-            val document = JSONObject()
+            writePayload(stagingRoot, ENTRY, JSONObject()
                 .put("format", "SHIZI_WIDGET_LINKS")
                 .put("version", 1)
-                .put("values", values)
-            writePayload(stagingRoot, ENTRY, document.toString())
+                .put("values", JSONObject())
+                .toString())
         }
 
         override fun validate(payloads: Map<String, ByteArray>) {
@@ -132,27 +130,12 @@ internal object FullBackupModuleRegistry {
 
         override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
 
-        override fun restore(context: Context, restoreRoot: File) {
-            val values = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONObject("values")
-            val providerClass = org.isoron.uhabits.widgets.TimeRecordWidgetProvider::class.java.name
-            val restored = values.keys().asSequence().mapNotNull { key ->
-                val sourceId = key.toIntOrNull() ?: return@mapNotNull null
-                val recordId = values.optString(key).takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                org.isoron.uhabits.widgets.WidgetRestoreStore.Config(
-                    sourceWidgetId = sourceId,
-                    providerClass = providerClass,
-                    habitIds = emptyList(),
-                    type = "time_record",
-                    recordId = recordId
-                )
-            }.toList()
-            org.isoron.uhabits.widgets.WidgetRestoreStore.replaceType(context, "time_record", restored)
-        }
+        // Intentionally leave the destination device's own widget links untouched.
+        // Users add a new widget and choose from the restored TimeRecordsModule data.
+        override fun restore(context: Context, restoreRoot: File) = Unit
 
-        override fun rollback(context: Context, safetyRoot: File) {
-            org.isoron.uhabits.widgets.WidgetRestoreStore.replaceType(context, "time_record", emptyList())
-            restore(context, safetyRoot)
-        }
+        // restore() does not mutate device-local widget links, so rollback is also a no-op.
+        override fun rollback(context: Context, safetyRoot: File) = Unit
     }
 
 
