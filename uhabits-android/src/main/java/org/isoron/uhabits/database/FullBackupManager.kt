@@ -382,7 +382,7 @@ class FullBackupManager(private val context: Context) {
             val rollbackErrors = mutableListOf<String>()
             runCatching { FullBackupDatabaseMerger().apply(database, safetyDatabase) }
                 .onFailure { rollbackErrors.add("数据库回滚失败：${it.message}") }
-            modulesToRestore.asReversed().forEach { module ->
+            modulesToRestore.forEach { module ->
                 runCatching { module.rollback(context, safetyModuleRoot) }
                     .onFailure { rollbackErrors.add("${module.id} 回滚失败：${it.message}") }
             }
