@@ -103,7 +103,7 @@ class FullBackupManager(private val context: Context) {
             .put("module_manifest_version", 2)
             .put("backup_scope", "portable_app_data")
             .put("excluded_data", JSONArray(listOf(
-                "photos_and_other_media_files",
+                "other_media_files_not_used_by_picture_widgets",
                 "image_thumbnails",
                 "weather_forecast_cache",
                 "temporary_files_and_logs",
