@@ -45,9 +45,9 @@ import org.isoron.uhabits.core.utils.isSQLite3File
 /**
  * Class that imports data from database files exported by Loop Habit Tracker.
  */
-@Inject
 enum class HabitImportMode { MERGE, REPLACE }
 
+@Inject
 class LoopDBImporter(
     @AppScope val habitList: HabitList,
     @AppScope val modelFactory: ModelFactory,
