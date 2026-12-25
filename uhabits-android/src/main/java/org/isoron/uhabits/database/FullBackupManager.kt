@@ -309,6 +309,10 @@ class FullBackupManager(private val context: Context) {
                     module.validate(presentEntries.associateWith { File(staging, it).readBytes() })
                 }
             }
+            validateHabitWidgetReferences(
+                database,
+                File(staging, "widgets/habit_widget_configurations.json")
+            )
             if (readDatabaseVersion(database) != info.databaseVersion) {
                 throw IOException("备份说明中的数据库版本与实际数据库不一致")
             }
@@ -402,6 +406,49 @@ class FullBackupManager(private val context: Context) {
             // Keep the staged archive so the user can retry after correcting the
             // underlying issue; never discard the only copy of the requested restore.
             throw IOException(error.message ?: "完整备份恢复失败，已尝试恢复原数据；待恢复备份仍保留", error)
+        }
+    }
+
+    /**
+     * Habit IDs stored by widgets are primary keys in the backed-up Habits table.
+     * The full backup copies the database itself (including those primary keys),
+     * so IDs must remain identical; never guess or remap them from launcher IDs.
+     * Reject an archive whose widget selections do not exist in its own database
+     * before the live database is replaced.
+     */
+    private fun validateHabitWidgetReferences(databaseFile: File, widgetConfigsFile: File) {
+        if (!widgetConfigsFile.isFile) return // Older archives may predate this module.
+        val root = try {
+            JSONObject(widgetConfigsFile.readText(Charsets.UTF_8))
+        } catch (error: Exception) {
+            throw IOException("习惯组件配置文件无法读取", error)
+        }
+        val configs = root.optJSONArray("configs")
+            ?: throw IOException("习惯组件配置缺少列表")
+        val database = SQLiteDatabase.openDatabase(
+            databaseFile.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        )
+        try {
+            val validHabitIds = mutableSetOf<Long>()
+            database.rawQuery("SELECT id FROM Habits", null).use { cursor ->
+                while (cursor.moveToNext()) validHabitIds.add(cursor.getLong(0))
+            }
+            for (index in 0 until configs.length()) {
+                val item = configs.optJSONObject(index)
+                    ?: throw IOException("习惯组件配置项无效")
+                val ids = item.optJSONArray("habitIds")
+                    ?: throw IOException("习惯组件配置缺少习惯编号")
+                for (habitIndex in 0 until ids.length()) {
+                    val habitId = ids.optLong(habitIndex, -1L)
+                    if (habitId <= 0L || habitId !in validHabitIds) {
+                        throw IOException("习惯组件引用了备份数据库中不存在的习惯编号：$habitId")
+                    }
+                }
+            }
+        } finally {
+            database.close()
         }
     }
 
