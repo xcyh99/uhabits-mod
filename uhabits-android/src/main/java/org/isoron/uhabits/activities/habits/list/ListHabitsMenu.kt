@@ -272,7 +272,42 @@ class ListHabitsMenu(
             }
         }
         popup.show()
+        compactPopupMenu(popup)
     }
+
+    /**
+     * Slightly tightens shortcut rows without shrinking their touch target below 44dp.
+     * The hierarchy listener also applies the same height to rows created while scrolling.
+     */
+    private fun compactPopupMenu(popup: PopupMenu) {
+        runCatching {
+            val field = popup.javaClass.getDeclaredField("mPopup").apply { isAccessible = true }
+            val helper = field.get(popup)
+            val listView = helper.javaClass.getMethod("getListView").invoke(helper) as? android.widget.ListView
+                ?: return
+            fun compact(view: android.view.View) {
+                view.minimumHeight = dp(44)
+                view.layoutParams = view.layoutParams?.apply { height = dp(44) }
+                if (view is android.widget.TextView) {
+                    view.maxLines = 1
+                    view.ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                if (view is android.view.ViewGroup) {
+                    for (i in 0 until view.childCount) compact(view.getChildAt(i))
+                }
+            }
+            listView.setOnHierarchyChangeListener(object : android.view.ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(parent: android.view.View?, child: android.view.View?) {
+                    if (child != null) compact(child)
+                }
+                override fun onChildViewRemoved(parent: android.view.View?, child: android.view.View?) {}
+            })
+            for (i in 0 until listView.childCount) compact(listView.getChildAt(i))
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * activity.resources.displayMetrics.density).toInt()
 
     private fun shortcutTitle(key: String): String? =
         FeatureShortcutCatalog.getCachedEntry(activity, key)?.title
