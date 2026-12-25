@@ -102,6 +102,8 @@ const val RESULT_BUG_REPORT = 104
 const val RESULT_REPAIR_DB = 105
 const val REQUEST_OPEN_DOCUMENT = 106
 const val REQUEST_SETTINGS = 107
+const val RESULT_IMPORT_DOWNLOADED_DATABASE = 110
+const val EXTRA_WEB_DAV_IMPORT_FILE = "org.isoron.uhabits.EXTRA_WEB_DAV_IMPORT_FILE"
 
 @Inject
 @ActivityScope
@@ -169,7 +171,7 @@ class ListHabitsScreen(
     fun onResult(requestCode: Int, resultCode: Int, data: Intent?) {
         when (requestCode) {
             REQUEST_OPEN_DOCUMENT -> onOpenDocumentResult(resultCode, data)
-            REQUEST_SETTINGS -> onSettingsResult(resultCode)
+            REQUEST_SETTINGS -> onSettingsResult(resultCode, data)
         }
     }
 
@@ -199,8 +201,26 @@ class ListHabitsScreen(
         }
     }
 
-    private fun onSettingsResult(resultCode: Int) {
+    /** Imports a downloaded WebDAV database using the normal transactional importer. */
+    fun importDownloadedDatabase(file: File) {
+        if (!file.isFile || file.length() <= 0L) {
+            file.delete()
+            activity.showMessage("下载的数据库文件为空，未执行导入")
+            return
+        }
+        onImportData(JavaUserFile(file.toPath())) { file.delete() }
+    }
+
+    private fun onSettingsResult(resultCode: Int, data: Intent?) {
         when (resultCode) {
+            RESULT_IMPORT_DOWNLOADED_DATABASE -> {
+                val path = data?.getStringExtra(EXTRA_WEB_DAV_IMPORT_FILE)
+                if (path.isNullOrBlank()) {
+                    activity.showMessage("下载完成，但没有收到待导入文件路径")
+                } else {
+                    importDownloadedDatabase(File(path))
+                }
+            }
             RESULT_IMPORT_DATA -> showImportScreen()
             RESULT_EXPORT_CSV -> behavior.value.onExportCSV()
             RESULT_EXPORT_DB -> onExportDB(legacyCompatible = false)
