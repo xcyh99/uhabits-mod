@@ -211,12 +211,32 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         // This also recovers if the OS cleared or deferred a previous alarm.
         appComponent.widgetUpdater.scheduleStartDayWidgetUpdate()
 
+        // A full restore replaces SQLite outside CommandRunner, so no command
+        // callbacks are emitted for WidgetUpdater. Refresh only after this Activity
+        // is foregrounded, rather than sending launcher updates too early from
+        // Application.onCreate().
+        val restoreRefreshMarker = java.io.File(filesDir, "pending_full_restore_widget_refresh")
+        val restoreRefreshPending = restoreRefreshMarker.isFile
+        if (restoreRefreshPending) {
+            appComponent.widgetUpdater.updateWidgetsWithRefreshMode(
+                modifiedHabitId = null,
+                reason = "full_backup_restore_activity_resumed",
+                forceRebindCollections = true
+            ) {
+                org.isoron.uhabits.widgets.TimeRecordWidgetProvider.updateAll(this@ListHabitsActivity)
+                org.isoron.uhabits.notifications.StatusBarDaysNotifier.update(this@ListHabitsActivity)
+                restoreRefreshMarker.delete()
+            }
+        }
+
         taskRunner.run {
             try {
                 AutoBackup(this@ListHabitsActivity).run()
-                appComponent.widgetUpdater.updateWidgetsOnResume(logicalDayChanged)
+                if (!restoreRefreshPending) {
+                    appComponent.widgetUpdater.updateWidgetsOnResume(logicalDayChanged)
+                }
             } catch (e: Exception) {
-                Log.e("ListHabitActivity", "TaskRunner failed", e)
+                Log.e("ListHabitsActivity", "TaskRunner failed", e)
             }
         }
         if (prefs.theme == THEME_DARK && prefs.isPureBlackEnabled != pureBlack) {
