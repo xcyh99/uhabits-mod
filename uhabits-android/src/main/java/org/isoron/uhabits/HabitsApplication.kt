@@ -75,8 +75,13 @@ class HabitsApplication : Application() {
         // Open/migrate the live database first, then reconcile it against the
         // staged complete backup without replacing the active SQLite file.
         // This keeps the live connection stable for the app component and widgets.
+        val fullBackupManager = FullBackupManager(context)
         val restoredFromFullBackup = runCatching {
-            FullBackupManager(context).applyPendingRestoreIfPresent(DatabaseUtils.openDatabase())
+            if (fullBackupManager.hasPendingRestore()) {
+                fullBackupManager.applyPendingRestoreIfPresent(DatabaseUtils.openDatabase())
+            } else {
+                false
+            }
         }.onFailure {
             Log.e("HabitsApplication", "Pending full backup restore failed", it)
         }.getOrDefault(false)
