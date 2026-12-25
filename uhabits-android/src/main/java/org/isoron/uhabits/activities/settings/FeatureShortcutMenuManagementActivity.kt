@@ -292,6 +292,22 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setPadding(0, dp(12), 0, 0)
             })
             addView(icon)
+            addView(Button(this@FeatureShortcutMenuManagementActivity).apply {
+                text = "设置自定义图片图标…"
+                isAllCaps = false
+                setOnClickListener {
+                    icon.setSelection(8)
+                    startActivity(
+                        Intent(this@FeatureShortcutMenuManagementActivity, DigitalClockShortcutIconActivity::class.java)
+                            .putExtra(DigitalClockShortcutIconActivity.EXTRA_FEATURE_KEY, key)
+                    )
+                }
+            }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+            addView(TextView(this@FeatureShortcutMenuManagementActivity).apply {
+                text = "可选择本机图片，并在图标设置页预览、恢复或调整显示方式。"
+                textSize = 11f
+                setTextColor(secondary)
+            })
         }
         AlertDialog.Builder(this).setTitle("编辑快捷项目").setView(body)
             .setNegativeButton("取消", null)
