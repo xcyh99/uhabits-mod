@@ -276,14 +276,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 return true
             }
             "restoreFullBackup" -> {
-                // Use the same system document picker as ordinary data import.
-                // The selected content URI is streamed by the existing restore flow.
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivityForResult(intent, FULL_BACKUP_RESTORE_REQUEST_CODE)
+                openFullBackupRestorePicker()
                 return true
             }
             "timeCenter" -> {
@@ -1573,6 +1566,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
         val fullUploadButton = actionButton("完整备份上传", "#6A1B9A")
         val fullDownloadButton = actionButton("完整备份下载", "#00838F")
+        val localFullBackupImportButton = actionButton("导入本地完全备份", "#EF6C00")
         val fullBackupRow = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(fullUploadButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
@@ -1617,6 +1611,9 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             addView(fullBackupRow, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
             ).apply { topMargin = dp(10) })
+            addView(localFullBackupImportButton, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
+            ).apply { topMargin = dp(10) })
             addView(previewButton, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
             ).apply { topMargin = dp(10) })
@@ -1652,6 +1649,12 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         fullDownloadButton.setOnClickListener {
             runWebDavFullBackupAction(server, username, password, false)
         }
+        localFullBackupImportButton.setOnClickListener {
+            // Reuse the original local full-backup restore flow without changing
+            // its validation, confirmation, staging, or startup replacement logic.
+            dialog.dismiss()
+            openFullBackupRestorePicker()
+        }
         previewButton.setOnClickListener {
             runTwoWaySyncPreview(server, username, password, prefs)
         }
@@ -1661,6 +1664,16 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         }
     }
 
+
+    private fun openFullBackupRestorePicker() {
+        // Settings and Sync share the same document picker and result handler.
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivityForResult(intent, FULL_BACKUP_RESTORE_REQUEST_CODE)
+    }
 
     private fun showWebDavProgressDialog(title: String, message: String): ProgressDialog {
         val appContext = requireContext()
