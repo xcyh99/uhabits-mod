@@ -333,12 +333,6 @@ class FullBackupManager(private val context: Context) {
         val pending = File(context.filesDir, PENDING_RESTORE_DIR)
         if (!pending.isDirectory) return false
 
-        // If a previous process prepared module state but died before the
-        // transactional habit import completed, resume that import without
-        // applying preference modules a second time.
-        val restoreState = File(context.filesDir, PENDING_RESTORE_STATE)
-        if (restoreState.isFile && restoreState.readText().isNotBlank()) return true
-
         val databaseFile = DatabaseUtils.getDatabaseFile(context)
         databaseFile.parentFile?.mkdirs()
         val safetyDir = File(
@@ -373,57 +367,42 @@ class FullBackupManager(private val context: Context) {
         modulesToRestore.forEach { module -> module.snapshot(context, safetyModuleRoot) }
 
         try {
-            // Keep the live SQLite connection intact. The database payload is
-            // imported after HabitsApplicationComponent has opened the live DB,
-            // using the same importer as ordinary downloads but in REPLACE mode.
             val stagedDatabase = File(pending, "database/uhabits.db")
             validateDatabaseFile(stagedDatabase)
+            val replacement = File(databaseFile.parentFile, databaseFile.name + ".restore")
+            stagedDatabase.copyTo(replacement, overwrite = true)
+            File(databaseFile.absolutePath + "-wal").delete()
+            File(databaseFile.absolutePath + "-shm").delete()
+            if (databaseFile.exists() && !databaseFile.delete()) {
+                throw IOException("无法替换当前数据库")
+            }
+            if (!replacement.renameTo(databaseFile)) {
+                replacement.copyTo(databaseFile, overwrite = true)
+                replacement.delete()
+            }
+
             modulesToRestore.forEach { module -> module.restore(context, pending) }
-            restoreState.writeText(safetyDir.absolutePath, Charsets.UTF_8)
+            pending.deleteRecursively()
             return true
         } catch (error: Exception) {
+            if (safetyDatabase.isFile) {
+                databaseFile.delete()
+                File(databaseFile.absolutePath + "-wal").delete()
+                File(databaseFile.absolutePath + "-shm").delete()
+                safetyDatabase.copyTo(databaseFile, overwrite = true)
+                if (safetyWal.isFile) {
+                    safetyWal.copyTo(File(databaseFile.absolutePath + "-wal"), overwrite = true)
+                }
+            }
             modulesToRestore.forEach { module ->
                 runCatching { module.rollback(context, safetyModuleRoot) }
             }
             File(context.filesDir, "full-backup-restore-failed.txt")
                 .writeText(error.message ?: "未知恢复错误")
-            throw IOException(error.message ?: "完整备份准备失败；待恢复备份仍保留", error)
+            // Keep the staged archive so the user can retry after correcting the
+            // underlying issue; never discard the only copy of the requested restore.
+            throw IOException(error.message ?: "完整备份恢复失败，已尝试恢复原数据；待恢复备份仍保留", error)
         }
-    }
-
-    /**
-     * Finalizes the second phase after the live database importer has either
-     * committed the replacement data or rolled its transaction back.
-     */
-    fun finishPendingRestore(success: Boolean, errorMessage: String? = null) {
-        val pending = File(context.filesDir, PENDING_RESTORE_DIR)
-        val restoreState = File(context.filesDir, PENDING_RESTORE_STATE)
-        val safetyPath = restoreState.takeIf { it.isFile }?.readText()?.trim().orEmpty()
-        val safetyDir = safetyPath.takeIf { it.isNotBlank() }?.let(::File)
-        val modules = FullBackupModuleRegistry.create().filter { module ->
-            module.entries.any { File(pending, it).isFile }
-        }
-
-        if (success) {
-            pending.deleteRecursively()
-            restoreState.delete()
-            File(context.filesDir, "full-backup-restore-failed.txt").delete()
-            // The safety copy is no longer needed after the import transaction
-            // and module restoration have both completed successfully.
-            safetyDir?.deleteRecursively()
-            return
-        }
-
-        val safetyModuleRoot = safetyDir?.let { File(it, "modules") }
-        if (safetyModuleRoot != null) {
-            modules.forEach { module ->
-                runCatching { module.rollback(context, safetyModuleRoot) }
-            }
-        }
-        restoreState.delete()
-        File(context.filesDir, "full-backup-restore-failed.txt")
-            .writeText(errorMessage ?: "完整恢复导入失败；数据库事务已回滚，待恢复备份仍保留")
-        // Keep both the pending archive and safety snapshot for diagnosis/retry.
     }
 
     private fun validateDatabaseFile(file: File) {
@@ -547,7 +526,6 @@ class FullBackupManager(private val context: Context) {
         const val MAX_ENTRY_BYTES = 128 * 1024 * 1024
         const val MAX_TOTAL_BYTES = 256L * 1024 * 1024
         const val PENDING_RESTORE_DIR = "full-backup-pending"
-        const val PENDING_RESTORE_STATE = "full-backup-restore-state.txt"
         val REQUIRED_ENTRIES = setOf("database/uhabits.db") + FullBackupModuleRegistry.requiredEntries
     }
 }
