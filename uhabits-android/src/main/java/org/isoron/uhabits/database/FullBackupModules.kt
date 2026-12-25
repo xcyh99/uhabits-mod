@@ -193,6 +193,7 @@ internal object FullBackupModuleRegistry {
                     val bottomRight = prefs.getString("${id}_bottomRight", right ?: "feature:__settings")
                     configs[id] = JSONObject()
                         .put("sourceWidgetId", id)
+                        .put("sourceUri", prefs.getString("${id}_sourceUri", null))
                         .put("left", left ?: topLeft)
                         .put("right", right ?: topRight)
                         .put("split", prefs.getInt("${id}_split", 5).coerceIn(1, 9))
@@ -202,12 +203,6 @@ internal object FullBackupModuleRegistry {
                         .put("bottomLeft", bottomLeft)
                         .put("bottomRight", bottomRight)
                         .put("imageMode", if (mode in setOf("fit", "stretch", "crop")) mode else "fit")
-                        .put("imageData", prefs.getString("${id}_image", null)?.let { name ->
-                            val file = File(context.filesDir, name)
-                            if (file.isFile && file.length() <= 2L * 1024L * 1024L) {
-                                android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
-                            } else null
-                        })
                 }
             }
             org.isoron.uhabits.widgets.PictureWidgetRestoreStore.pending(context).forEach { item ->
@@ -218,14 +213,6 @@ internal object FullBackupModuleRegistry {
                     .put("topLeft", item.left).put("topRight", item.right)
                     .put("bottomLeft", item.left).put("bottomRight", item.right)
                     .put("imageMode", item.imageMode)
-                    .put("imageData", context.getSharedPreferences(
-                        org.isoron.uhabits.widgets.PictureShortcutWidgetProvider.PREFS, Context.MODE_PRIVATE
-                    ).getString("${item.sourceWidgetId}_image", null)?.let { name ->
-                        val file = File(context.filesDir, name)
-                        if (file.isFile && file.length() <= 2L * 1024L * 1024L) {
-                            android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
-                        } else null
-                    })
             }
             org.isoron.uhabits.widgets.WidgetRestoreStore.pending(context)
                 .filter { it.type == "picture" }
@@ -242,7 +229,7 @@ internal object FullBackupModuleRegistry {
                         .put("bottomLeft", item.pictureBottomLeft ?: left)
                         .put("bottomRight", item.pictureBottomRight ?: right)
                         .put("imageMode", item.pictureImageMode)
-                        .put("imageData", item.pictureImageBase64)
+                        .put("sourceUri", item.pictureSourceUri)
                 }
             val array = JSONArray()
             configs.values.forEach { array.put(it) }
@@ -266,22 +253,10 @@ internal object FullBackupModuleRegistry {
                     split !in 1..9 || splitY !in 1..9 ||
                     item.optString("imageMode") !in setOf("fit", "stretch", "crop") ||
                     (item.has("sourceUri") && item.opt("sourceUri") !is String && item.opt("sourceUri") != JSONObject.NULL) ||
-                    (item.has("imageData") && item.opt("imageData") !is String && item.opt("imageData") != JSONObject.NULL) ||
                     listOf("topLeft", "topRight", "bottomLeft", "bottomRight").any { key ->
                         item.has(key) && item.opt(key) !is String
                     }
                 ) throw IOException("图片组件配置字段无效")
-                if (item.has("imageData") && item.opt("imageData") is String) {
-                    val encoded = item.getString("imageData")
-                    val decoded = try {
-                        android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
-                    } catch (error: Exception) {
-                        throw IOException("图片组件图片文件编码无效", error)
-                    }
-                    if (decoded.isEmpty() || decoded.size > 2 * 1024 * 1024) {
-                        throw IOException("图片组件图片文件大小无效")
-                    }
-                }
             }
         }
 
@@ -308,8 +283,7 @@ internal object FullBackupModuleRegistry {
                     pictureTopRight = if (item.has("topRight")) item.optString("topRight") else right,
                     pictureBottomLeft = if (item.has("bottomLeft")) item.optString("bottomLeft") else left,
                     pictureBottomRight = if (item.has("bottomRight")) item.optString("bottomRight") else right,
-                    pictureSourceUri = null,
-                    pictureImageBase64 = item.optString("imageData").takeIf { it.isNotBlank() }
+                    pictureSourceUri = item.optString("sourceUri").takeIf { it.isNotBlank() }
                 )
             }
             org.isoron.uhabits.widgets.WidgetRestoreStore.replaceType(context, "picture", restored)
@@ -320,7 +294,6 @@ internal object FullBackupModuleRegistry {
             restore(context, safetyRoot)
         }
     }
-
 
     /**
      * Stores the habit selections for each habit-based widget instance.
