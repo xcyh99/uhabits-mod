@@ -203,7 +203,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setPadding(dp(5), dp(10), dp(5), dp(10))
                 setOnClickListener { confirmDelete(key) }
             })
-            row.addView(TextView(this).apply {
+            val dragHandle = TextView(this).apply {
                 text = "☷"
                 textSize = 23f
                 gravity = Gravity.CENTER
@@ -211,15 +211,36 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 contentDescription = "长按拖动排序"
                 setOnLongClickListener {
                     val clip = ClipData.newPlainText("shortcut-key", key)
-                    // Use the complete row as the drag shadow, not the small handle.
-                    val started = startDragAndDrop(clip, View.DragShadowBuilder(row), key, 0)
+                    // The drag shadow is the whole row, but its touch hotspot is
+                    // aligned to the handle under the finger. The default centered
+                    // hotspot made the row appear to jump sideways on drag start.
+                    val shadow = object : View.DragShadowBuilder(row) {
+                        override fun onProvideShadowMetrics(
+                            outShadowSize: android.graphics.Point,
+                            outShadowTouchPoint: android.graphics.Point
+                        ) {
+                            outShadowSize.set(row.width, row.height)
+                            val rowLocation = IntArray(2)
+                            val handleLocation = IntArray(2)
+                            row.getLocationOnScreen(rowLocation)
+                            dragHandle.getLocationOnScreen(handleLocation)
+                            outShadowTouchPoint.set(
+                                (handleLocation[0] - rowLocation[0] + dragHandle.width / 2)
+                                    .coerceIn(0, row.width),
+                                (handleLocation[1] - rowLocation[1] + dragHandle.height / 2)
+                                    .coerceIn(0, row.height)
+                            )
+                        }
+                    }
+                    val started = startDragAndDrop(clip, shadow, key, 0)
                     if (started) {
                         row.alpha = .42f
                         row.translationZ = dp(8).toFloat()
                     }
                     started
                 }
-            }, LinearLayout.LayoutParams(dp(34), dp(44)))
+            }
+            row.addView(dragHandle, LinearLayout.LayoutParams(dp(34), dp(44)))
             rowViews[key] = row
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
