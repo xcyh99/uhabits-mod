@@ -24,6 +24,7 @@
 
     <item
         android:id="@+id/actionSearchContainer"
+        android:orderInCategory="4"
         android:title="@string/search"
         app:actionViewClass="androidx.appcompat.widget.SearchView"
         app:showAsAction="always"/>
@@ -31,18 +32,19 @@
     <group android:id="@+id/actionItems">
         <item
             android:id="@+id/actionShortcuts"
+            android:orderInCategory="3"
             android:icon="@drawable/ic_shortcuts"
-            android:orderInCategory="5"
-            android:title="@string/shortcuts"
+                        android:title="@string/shortcuts"
             app:showAsAction="always" />
         <item
             android:id="@+id/actionToggleMainCheckinLock"
+            android:orderInCategory="0"
             android:icon="@drawable/ic_lock_open"
-            android:orderInCategory="-1"
-            android:title="锁定主界面打卡"
+                        android:title="锁定主界面打卡"
             app:showAsAction="always" />
         <item
             android:id="@+id/actionCreateHabit"
+            android:orderInCategory="1"
             android:enabled="true"
             android:icon="?iconAdd"
             android:title="@string/add_habit"
@@ -50,6 +52,7 @@
 
         <item
             android:id="@+id/action_filter"
+            android:orderInCategory="2"
             android:icon="?iconFilter"
             android:title="@string/filter"
             app:showAsAction="always">
