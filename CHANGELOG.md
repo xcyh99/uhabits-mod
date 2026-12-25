@@ -1,3 +1,11 @@
+## 121.5 — Shortcut menu management and WebDAV layout
+
+- Replace the shortcut-menu management dialog sequence with a dedicated full-page manager for the APP's four-square shortcut menu.
+- Add per-item visibility toggles, drag ordering, add/remove, custom names, icon/display-style selection, and a configurable maximum visible item count.
+- Route both Shortcut Center → Shortcut Menu Management and the existing Settings shortcut-menu entry directly to the same manager page; leave Shortcut Entry Management unchanged.
+- Apply visibility and display-count preferences in the actual APP shortcut popup.
+- Keep the existing shortcut preference keys for menu order, custom titles, and icon styles; new manager settings use separate keys.
+
 ## 121.4 — WebDAV download and sync
 
 - Keep the existing WebDAV download-only action and add a separate “下载并同步” action after selecting a remote database or full-backup file.
