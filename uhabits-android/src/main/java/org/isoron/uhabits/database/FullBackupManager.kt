@@ -331,7 +331,7 @@ class FullBackupManager(private val context: Context) {
     }
 
     /**
-     * Called by HabitsApplication before opening SQLite. A pre-restore safety
+     * Called by HabitsApplication after opening the live SQLite database. A pre-restore safety
      * copy is retained so a failed restore can be rolled back.
      */
     fun hasPendingRestore(): Boolean =
@@ -347,7 +347,7 @@ class FullBackupManager(private val context: Context) {
         if (!databaseFile.isFile || databaseFile.length() == 0L) {
             throw IOException("当前数据库不存在或为空，无法建立恢复前安全副本")
         }
-        if (database.inTransaction) {
+        if (database.inTransaction()) {
             throw IOException("当前数据库正在执行事务，暂时无法安全恢复完整备份")
         }
 
