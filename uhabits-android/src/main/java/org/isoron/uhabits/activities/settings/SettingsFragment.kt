@@ -1958,10 +1958,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     expectedPlan = session.plan,
                     resolution = resolution
                 )
-                WebDavSync(appContext).upload(
-                    config,
-                    WebDavSync.UploadKind.TWO_WAY_MERGED
-                )
+                WebDavSync(appContext).upload(config)
                 localMerge!!
             }
             activity?.runOnUiThread {
