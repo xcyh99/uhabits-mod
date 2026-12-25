@@ -144,14 +144,14 @@ class HabitsApplication : Application() {
                     val attemptNumber = attemptIndex + 1
                     org.isoron.uhabits.widgets.ComboWidgetTrace.log(
                         this,
-                        "FULL_RESTORE_AUTO_REFRESH attempt=\$attemptNumber/\${retryDelaysMs.size} delayMs=\${retryDelaysMs[attemptIndex]}"
+                        "FULL_RESTORE_AUTO_REFRESH attempt=$attemptNumber/${retryDelaysMs.size} delayMs=${retryDelaysMs[attemptIndex]}"
                     )
                     val submitted = runCatching {
                         widgetUpdater.updateWidgetsAfterFullRestore { success ->
                             refreshHandler.post {
                                 org.isoron.uhabits.widgets.ComboWidgetTrace.log(
                                     this,
-                                    "FULL_RESTORE_AUTO_REFRESH attempt=\$attemptNumber requestsSubmitted success=\$success"
+                                    "FULL_RESTORE_AUTO_REFRESH attempt=$attemptNumber requestsSubmitted success=$success"
                                 )
                                 if (attemptIndex < retryDelaysMs.lastIndex) {
                                     // Repeat even after an apparently successful submission:
@@ -167,7 +167,7 @@ class HabitsApplication : Application() {
                                         val cleared = restoreRefreshMarker.delete()
                                         org.isoron.uhabits.widgets.ComboWidgetTrace.log(
                                             this,
-                                            "FULL_RESTORE_AUTO_REFRESH finished markerCleared=\$cleared"
+                                            "FULL_RESTORE_AUTO_REFRESH finished markerCleared=$cleared"
                                         )
                                     } else {
                                         org.isoron.uhabits.widgets.ComboWidgetTrace.log(
@@ -182,7 +182,7 @@ class HabitsApplication : Application() {
                     if (submitted.isFailure) {
                         org.isoron.uhabits.widgets.ComboWidgetTrace.logError(
                             this,
-                            "FULL_RESTORE_AUTO_REFRESH schedule attempt=\$attemptNumber",
+                            "FULL_RESTORE_AUTO_REFRESH schedule attempt=$attemptNumber",
                             submitted.exceptionOrNull()!!
                         )
                         if (attemptIndex < retryDelaysMs.lastIndex) {
