@@ -28,6 +28,7 @@ import android.text.TextPaint
 import android.view.View
 import android.view.View.OnClickListener
 import android.view.View.OnLongClickListener
+import androidx.preference.PreferenceManager
 import me.tatarka.inject.annotations.Inject
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Entry
@@ -87,11 +88,17 @@ class NumberButtonView(
         setOnLongClickListener(this)
     }
 
+    private fun isMainListCheckinLocked(): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean(org.isoron.uhabits.activities.habits.list.MAIN_LIST_CHECKIN_LOCK_KEY, false)
+
     override fun onClick(v: View) {
+        if (isMainListCheckinLocked()) return
         onEdit()
     }
 
     override fun onLongClick(v: View): Boolean {
+        if (isMainListCheckinLocked()) return true
         onEdit()
         return true
     }
