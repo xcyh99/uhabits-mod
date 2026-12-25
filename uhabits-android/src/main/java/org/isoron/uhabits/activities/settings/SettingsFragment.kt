@@ -2287,27 +2287,55 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             }
         }
 
-        val dialogBuilder = AlertDialog.Builder(requireContext())
+        val dialog = AlertDialog.Builder(requireContext())
             .setTitle(title)
             .setView(list)
-            .setNegativeButton("取消", null)
-            .setPositiveButton(positiveLabel) { _, _ ->
-                if (selectedIndex !in files.indices) {
-                    Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
-                } else {
-                    onSelected(files[selectedIndex])
-                }
-            }
-        if (onDownloadAndSync != null) {
-            dialogBuilder.setNeutralButton("下载并同步") { _, _ ->
-                if (selectedIndex !in files.indices) {
-                    Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
-                } else {
-                    onDownloadAndSync(files[selectedIndex])
-                }
-            }
+            .create()
+        val buttonRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(4), dp(12), dp(10))
         }
-        dialogBuilder.show()
+        fun actionButton(label: String, action: () -> Unit, enabled: Boolean = true) =
+            Button(requireContext()).apply {
+                text = label
+                textSize = 12f
+                isAllCaps = false
+                maxLines = 1
+                minWidth = 0
+                minimumWidth = 0
+                isEnabled = enabled
+                setOnClickListener { action() }
+            }
+        val downloadButton = actionButton("下载文件", {
+            if (selectedIndex !in files.indices) {
+                Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+            } else {
+                dialog.dismiss()
+                onSelected(files[selectedIndex])
+            }
+        })
+        val syncButton = actionButton("下载同步", {
+            if (selectedIndex !in files.indices) {
+                Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+            } else {
+                dialog.dismiss()
+                onDownloadAndSync?.invoke(files[selectedIndex])
+            }
+        }, onDownloadAndSync != null)
+        val cancelButton = actionButton("取消") { dialog.dismiss() }
+        listOf(downloadButton, syncButton, cancelButton).forEachIndexed { index, button ->
+            buttonRow.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                if (index > 0) marginStart = dp(5)
+            })
+        }
+        val content = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(list)
+            addView(buttonRow)
+        }
+        dialog.setView(content)
+        dialog.show()
     }
 
     private fun downloadRemoteBackup(
