@@ -64,11 +64,19 @@ class HabitsApplication : Application() {
             if (db.exists()) db.delete()
         }
 
-        // Apply a staged full restore before SQLite opens the live database.
-        // Keep a durable marker so the first foreground Activity can refresh launcher
-        // widgets after the restored database and application component are fully ready.
+        try {
+            DatabaseUtils.initializeDatabase(context)
+        } catch (e: UnsupportedDatabaseVersionException) {
+            val db = DatabaseUtils.getDatabaseFile(context)
+            db.renameTo(File(db.absolutePath + ".invalid"))
+            DatabaseUtils.initializeDatabase(context)
+        }
+
+        // Open/migrate the live database first, then reconcile it against the
+        // staged complete backup without replacing the active SQLite file.
+        // This keeps the live connection stable for the app component and widgets.
         val restoredFromFullBackup = runCatching {
-            FullBackupManager(context).applyPendingRestoreIfPresent()
+            FullBackupManager(context).applyPendingRestoreIfPresent(DatabaseUtils.openDatabase())
         }.onFailure {
             Log.e("HabitsApplication", "Pending full backup restore failed", it)
         }.getOrDefault(false)
@@ -78,14 +86,6 @@ class HabitsApplication : Application() {
             }.onFailure {
                 Log.e("HabitsApplication", "Could not persist full-restore widget refresh marker", it)
             }
-        }
-
-        try {
-            DatabaseUtils.initializeDatabase(context)
-        } catch (e: UnsupportedDatabaseVersionException) {
-            val db = DatabaseUtils.getDatabaseFile(context)
-            db.renameTo(File(db.absolutePath + ".invalid"))
-            DatabaseUtils.initializeDatabase(context)
         }
 
         val db = DatabaseUtils.getDatabaseFile(this)
