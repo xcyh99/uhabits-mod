@@ -1813,29 +1813,15 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                             if (files.isEmpty()) {
                                 Toast.makeText(requireContext(), "云端没有完整备份文件", Toast.LENGTH_LONG).show()
                             } else {
-                                showRemoteFilePicker(files, "选择云端完整备份", "下载完整备份") { selected ->
-                                    val downloadProgress = showWebDavProgressDialog("完整备份下载", "正在下载并校验备份文件……")
-                                    Thread {
-                                        val downloaded = runCatching { transport.download(config, selected) }
-                                        activity?.runOnUiThread {
-                                            dismissWebDavProgress(downloadProgress)
-                                            if (!isAdded) return@runOnUiThread
-                                            downloaded.fold(
-                                                { uri ->
-                                                    // Full restore replaces the active database and modules.
-                                                    // Reuse the existing inspection + explicit confirmation flow.
-                                                    inspectAndConfirmRestore(uri)
-                                                },
-                                                { error ->
-                                                    Toast.makeText(
-                                                        requireContext(),
-                                                        error.message ?: "完整备份下载失败",
-                                                        Toast.LENGTH_LONG
-                                                    ).show()
-                                                }
-                                            )
-                                        }
-                                    }.start()
+                                showRemoteFilePicker(
+                                    files,
+                                    "选择云端完整备份",
+                                    "下载完整备份",
+                                    onDownloadAndSync = { selected ->
+                                        downloadRemoteFullBackup(selected, config, appContext, restoreAfterDownload = true)
+                                    }
+                                ) { selected ->
+                                    downloadRemoteFullBackup(selected, config, appContext, restoreAfterDownload = false)
                                 }
                             }
                         },
@@ -1848,6 +1834,49 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                         }
                     )
                 }
+            }
+        }.start()
+    }
+
+    private fun downloadRemoteFullBackup(
+        remoteFile: WebDavSync.RemoteFile,
+        config: WebDavSync.Config,
+        appContext: android.content.Context,
+        restoreAfterDownload: Boolean
+    ) {
+        val progress = showWebDavProgressDialog(
+            if (restoreAfterDownload) "下载并同步完整备份" else "完整备份下载",
+            "正在下载并校验完整备份文件……"
+        )
+        Thread {
+            val downloaded = runCatching {
+                WebDavFullBackup(appContext).download(config, remoteFile)
+            }
+            activity?.runOnUiThread {
+                dismissWebDavProgress(progress)
+                if (!isAdded) return@runOnUiThread
+                downloaded.fold(
+                    { uri ->
+                        if (restoreAfterDownload) {
+                            // A full restore replaces the active database and app modules.
+                            // The existing restore confirmation and rollback-safe path is mandatory.
+                            inspectAndConfirmRestore(uri)
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                "完整备份已下载：${uri.lastPathSegment ?: remoteFile.name}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
+                    { error ->
+                        Toast.makeText(
+                            requireContext(),
+                            error.message ?: "完整备份下载失败",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
             }
         }.start()
     }
@@ -2219,7 +2248,14 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             Toast.makeText(requireContext(), "服务器目录中没有找到备份文件（.db）", Toast.LENGTH_LONG).show()
             return
         }
-        showRemoteFilePicker(files, "选择要下载的备份", "下载所选文件") { selected ->
+        showRemoteFilePicker(
+            files,
+            "选择要下载的备份",
+            "下载所选文件",
+            onDownloadAndSync = { selected ->
+                downloadRemoteBackupAndImport(selected, config, appContext)
+            }
+        ) { selected ->
             downloadRemoteBackup(selected, config, appContext)
         }
     }
@@ -2234,6 +2270,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         files: List<WebDavSync.RemoteFile>,
         title: String,
         positiveLabel: String,
+        onDownloadAndSync: ((WebDavSync.RemoteFile) -> Unit)? = null,
         onSelected: (WebDavSync.RemoteFile) -> Unit
     ) {
         var selectedIndex = -1
@@ -2318,7 +2355,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             }
         }
 
-        AlertDialog.Builder(requireContext())
+        val dialogBuilder = AlertDialog.Builder(requireContext())
             .setTitle(title)
             .setView(list)
             .setNegativeButton("取消", null)
@@ -2329,7 +2366,16 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     onSelected(files[selectedIndex])
                 }
             }
-            .show()
+        if (onDownloadAndSync != null) {
+            dialogBuilder.setNeutralButton("下载并同步") { _, _ ->
+                if (selectedIndex !in files.indices) {
+                    Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
+                } else {
+                    onDownloadAndSync(files[selectedIndex])
+                }
+            }
+        }
+        dialogBuilder.show()
     }
 
     private fun downloadRemoteBackup(
@@ -2338,6 +2384,28 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         appContext: android.content.Context
     ) {
         val progress = showWebDavProgressDialog("数据备份下载", "正在下载备份文件到本机……")
+        Thread {
+            val result = runCatching {
+                WebDavSync(appContext).download(config, remoteFile).also { it.delete() }
+            }
+            activity?.runOnUiThread {
+                dismissWebDavProgress(progress)
+                if (!isAdded) return@runOnUiThread
+                val message = result.fold(
+                    { getString(R.string.webdav_download_success) },
+                    { it.message ?: getString(R.string.webdav_operation_failed) }
+                )
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
+
+    private fun downloadRemoteBackupAndImport(
+        remoteFile: WebDavSync.RemoteFile,
+        config: WebDavSync.Config,
+        appContext: android.content.Context
+    ) {
+        val progress = showWebDavProgressDialog("下载并同步数据", "正在下载备份并准备自动导入……")
         Thread {
             val result = runCatching {
                 WebDavSync(appContext).download(config, remoteFile)
@@ -2371,6 +2439,49 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                         Toast.makeText(
                             requireContext(),
                             error.message ?: getString(R.string.webdav_operation_failed),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            }
+        }.start()
+    }
+
+    private fun downloadRemoteFullBackup(
+        remoteFile: WebDavSync.RemoteFile,
+        config: WebDavSync.Config,
+        appContext: android.content.Context,
+        restoreAfterDownload: Boolean
+    ) {
+        val progress = showWebDavProgressDialog(
+            if (restoreAfterDownload) "下载并同步完整备份" else "完整备份下载",
+            "正在下载并校验完整备份文件……"
+        )
+        Thread {
+            val downloaded = runCatching {
+                WebDavFullBackup(appContext).download(config, remoteFile)
+            }
+            activity?.runOnUiThread {
+                dismissWebDavProgress(progress)
+                if (!isAdded) return@runOnUiThread
+                downloaded.fold(
+                    { uri ->
+                        if (restoreAfterDownload) {
+                            // A full restore replaces the active database and app modules.
+                            // The existing restore confirmation and rollback-safe path is mandatory.
+                            inspectAndConfirmRestore(uri)
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                "完整备份已下载：${uri.lastPathSegment ?: remoteFile.name}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
+                    { error ->
+                        Toast.makeText(
+                            requireContext(),
+                            error.message ?: "完整备份下载失败",
                             Toast.LENGTH_LONG
                         ).show()
                     }
