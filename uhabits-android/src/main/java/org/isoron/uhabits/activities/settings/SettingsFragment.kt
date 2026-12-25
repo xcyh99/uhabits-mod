@@ -1766,7 +1766,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                                     files,
                                     "选择云端完整备份",
                                     "下载文件",
-                                    onDownloadAndSync = { selected ->
+                                    onSync = { selected ->
                                         downloadRemoteFullBackupAndRestore(selected, config, transport)
                                     }
                                 ) { selected ->
@@ -2208,7 +2208,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             files,
             "选择要下载的备份",
             "下载所选文件",
-            onDownloadAndSync = { selected -> downloadRemoteBackupAndImport(selected, config, appContext) }
+            onSync = { selected -> downloadRemoteBackupAndImport(selected, config, appContext) }
         ) { selected ->
             downloadRemoteBackup(selected, config, appContext)
         }
@@ -2223,8 +2223,8 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     private fun showRemoteFilePicker(
         files: List<WebDavSync.RemoteFile>,
         title: String,
-        positiveLabel: String,
-        onSelected: (WebDavSync.RemoteFile) -> Unit
+        downloadLabel: String,
+        onDownload: (WebDavSync.RemoteFile) -> Unit
     ) {
         var selectedIndex = -1
         val styled = StyledResources(requireContext())
@@ -2316,7 +2316,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 if (selectedIndex !in files.indices) {
                     Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
                 } else {
-                    onSelected(files[selectedIndex])
+                    onDownload(files[selectedIndex])
                 }
             }
             .show()
@@ -2326,7 +2326,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         files: List<WebDavSync.RemoteFile>,
         title: String,
         positiveLabel: String,
-        onSelected: (WebDavSync.RemoteFile) -> Unit
+        onDownload: (WebDavSync.RemoteFile) -> Unit
     ) {
         var selectedIndex = -1
         val styled = StyledResources(requireContext())
@@ -2418,7 +2418,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 if (selectedIndex !in files.indices) {
                     Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
                 } else {
-                    onSelected(files[selectedIndex])
+                    onDownload(files[selectedIndex])
                 }
             }
             .show()
@@ -2428,8 +2428,8 @@ private fun showRemoteDataDownloadPicker(
         files: List<WebDavSync.RemoteFile>,
         title: String,
         positiveLabel: String,
-        onDownloadAndSync: ((WebDavSync.RemoteFile) -> Unit)? = null,
-        onSelected: (WebDavSync.RemoteFile) -> Unit
+        onSync: ((WebDavSync.RemoteFile) -> Unit)? = null,
+        onDownload: (WebDavSync.RemoteFile) -> Unit
     ) {
         var selectedIndex = -1
         val styled = StyledResources(requireContext())
@@ -2532,12 +2532,12 @@ private fun showRemoteDataDownloadPicker(
                 isEnabled = enabled
                 setOnClickListener { action() }
             }
-        val downloadButton = actionButton("下载文件", {
+        val downloadButton = actionButton(downloadLabel, {
             if (selectedIndex !in files.indices) {
                 Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
             } else {
                 dialog.dismiss()
-                onSelected(files[selectedIndex])
+                onDownload(files[selectedIndex])
             }
         })
         val syncButton = actionButton("下载同步", {
@@ -2545,11 +2545,11 @@ private fun showRemoteDataDownloadPicker(
                 Toast.makeText(requireContext(), "请先选择一个备份文件", Toast.LENGTH_SHORT).show()
             } else {
                 dialog.dismiss()
-                onDownloadAndSync?.invoke(files[selectedIndex])
+                onSync?.invoke(files[selectedIndex])
             }
-        }, onDownloadAndSync != null)
-        // Distinguish the three WebDAV actions by color while keeping the
-        // existing download/sync callbacks and equal-width layout unchanged.
+        }, onSync != null)
+        // Keep legacy download separate from sync: download only saves the remote file locally;
+        // sync is the only path that imports/restores it.
         downloadButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2E7D32"))
         downloadButton.setTextColor(Color.WHITE)
         syncButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1565C0"))
