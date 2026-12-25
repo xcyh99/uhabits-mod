@@ -2289,7 +2289,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
         val dialog = AlertDialog.Builder(requireContext())
             .setTitle(title)
-            .setView(list)
             .create()
         val buttonRow = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
