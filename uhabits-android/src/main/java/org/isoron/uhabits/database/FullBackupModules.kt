@@ -242,7 +242,7 @@ internal object FullBackupModuleRegistry {
                         .put("bottomLeft", item.pictureBottomLeft ?: left)
                         .put("bottomRight", item.pictureBottomRight ?: right)
                         .put("imageMode", item.pictureImageMode)
-                        .put("sourceUri", item.pictureSourceUri)
+                        .put("imageData", item.pictureImageBase64)
                 }
             val array = JSONArray()
             configs.values.forEach { array.put(it) }
