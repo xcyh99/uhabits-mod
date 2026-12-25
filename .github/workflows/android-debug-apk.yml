@@ -54,6 +54,7 @@ on:
       - 123.5-full-backup-download-restore
       - 123.6-fix-full-restore-widgets
       - 123.7-fix-widget-preference-filter
+      - 123.9-original-full-backup-restore
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
