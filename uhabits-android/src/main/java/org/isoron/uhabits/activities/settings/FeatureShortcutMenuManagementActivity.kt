@@ -206,7 +206,8 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setPadding(dp(5), dp(10), dp(5), dp(10))
                 setOnClickListener { confirmDelete(key) }
             })
-            val dragHandle = TextView(this).apply {
+            lateinit var dragHandle: TextView
+            dragHandle = TextView(this).apply {
                 text = "☷"
                 textSize = 23f
                 gravity = Gravity.CENTER
