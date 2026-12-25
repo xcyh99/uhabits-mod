@@ -113,8 +113,11 @@ class HabitsApplication : Application() {
                 // The full restore replaced the habit database and rebound local
                 // widget IDs. Force a full RemoteViews/collection rebind now so no
                 // launcher keeps rendering the pre-restore habit selections.
+                // Use the same lightweight refresh path as the app's manual
+                // "简易刷新": notify collection data without forcing RemoteViews
+                // and adapter rebinding immediately after a full backup restore.
                 widgetUpdater.updateWidgetsWithRefreshMode(
-                    null, "full_backup_restore", true
+                    null, "full_backup_restore_simple_refresh", false
                 )
             }
             // The launcher keeps widget instances while the app process may be recreated.
