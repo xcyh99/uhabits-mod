@@ -239,11 +239,15 @@ class WidgetUpdater(
      * established updateAll/provider-specific entry points.
      */
     fun updateWidgetsAfterFullRestore(onComplete: (Boolean) -> Unit) {
-        ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH start mode=simple")
+        // A full restore replaces the SQLite database file itself. Existing
+        // RemoteViews collection adapters may still hold factories/cursors from
+        // the previous database, so a data-only notification is insufficient.
+        // Force a full RemoteViews + adapter rebind for every core collection.
+        ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH start mode=full_rebind")
         updateWidgetsWithRefreshMode(
             null,
-            "full_restore_simple_refresh",
-            false
+            "full_restore_full_rebind",
+            true
         ) {
             var success = true
             val manager = AppWidgetManager.getInstance(context)
@@ -253,7 +257,7 @@ class WidgetUpdater(
                     success = false
                     ComboWidgetTrace.log(
                         context,
-                        "FULL_RESTORE_SIMPLE_REFRESH_FAILED $label ${error.javaClass.simpleName}: ${error.message}"
+                        "FULL_RESTORE_REBUILD_FAILED $label ${error.javaClass.simpleName}: ${error.message}"
                     )
                 }
             }
@@ -261,7 +265,7 @@ class WidgetUpdater(
             attempt("BigClock") {
                 val ids = manager.getAppWidgetIds(ComponentName(context, BigClockWidgetProvider::class.java))
                 BigClockWidgetProvider.updateAll(context)
-                ComboWidgetTrace.log(context, "FULL_RESTORE_SIMPLE_REFRESH BigClock ids=${ids.contentToString()}")
+                ComboWidgetTrace.log(context, "FULL_RESTORE_REBUILD BigClock ids=${ids.contentToString()}")
             }
             attempt("DigitalClock") {
                 val ids = manager.getAppWidgetIds(ComponentName(context, DigitalClockWidgetProvider::class.java))
@@ -307,7 +311,7 @@ class WidgetUpdater(
                 )
             }
 
-            ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH simple_mode_completed success=$success")
+            ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH full_rebind_requests_submitted success=$success")
             onComplete(success)
         }
     }
