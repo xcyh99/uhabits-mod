@@ -1,3 +1,10 @@
+## 121.3 — WebDAV download and sync
+
+- Keep the existing WebDAV download-only action and add a separate “下载并同步” action after selecting a remote database or full-backup file.
+- For database backups, save the downloaded file in the configured local backup folder and automatically import it through the existing transactional Loop database importer; the temporary copy is deleted when the import task finishes.
+- For full backups, save and validate the archive locally, then reuse the existing inspection, explicit restore confirmation, staged restore, and rollback-safe restart flow.
+- Leave the existing two-way sync workflow unchanged.
+
 ## 121.2 — Performance and responsiveness
 
 - Avoid redundant full habit-statistics recomputation when returning to or switching between habit detail pages.
