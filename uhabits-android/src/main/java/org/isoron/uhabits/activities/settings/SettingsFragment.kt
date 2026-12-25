@@ -1127,6 +1127,8 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             .filter { it.key in allowed }
             .distinctBy { it.key }
             .sortedWith(compareBy<FeatureShortcutCatalog.Entry> {
+                if (it.key == "webDavSync") 0 else 1
+            }.thenBy {
                 categoryOrder.indexOf(it.category).let { index -> if (index < 0) categoryOrder.size else index }
             }.thenBy { it.name.lowercase(Locale.ROOT) })
         val selected = savedOrder
