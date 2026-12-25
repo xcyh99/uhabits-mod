@@ -144,6 +144,8 @@ class ListHabitsMenu(
             ?.split("|")?.filter { it.isNotBlank() }
         val selected = savedOrder?.takeIf { it.isNotEmpty() }
             ?: prefs.getStringSet("feature_shortcuts", emptySet())?.toList().orEmpty()
+        val hidden = prefs.getStringSet("feature_shortcuts_hidden", emptySet()).orEmpty()
+        val maxCount = prefs.getInt("feature_shortcuts_max_count", 4).coerceIn(1, 30)
         val entriesByKey = FeatureShortcutCatalog.getCachedEntries(activity).associateBy { it.key }
         val iconResources = listOf(
             0,
@@ -156,14 +158,14 @@ class ListHabitsMenu(
             android.R.drawable.ic_menu_recent_history,
             0
         )
-        val available = selected.mapNotNull { key ->
+        val available = selected.asSequence().filter { it !in hidden }.mapNotNull { key ->
             entriesByKey[key]?.let { entry ->
                 val customTitle = prefs.getString("feature_shortcut_title_$key", "")?.trim().orEmpty()
                 val displayTitle: CharSequence = FeatureShortcutCatalog.styledTitle("【${entry.category}】 " + customTitle.ifBlank { entry.name })
                 val iconIndex = prefs.getInt("feature_shortcut_icon_$key", 0)
                 Triple(key, displayTitle, iconIndex)
             }
-        }
+        }.take(maxCount).toList()
         // PopupMenu hides icons by default on some Android versions; request icon display
         // when the launcher/app theme supports it. Text-only entries remain supported.
         runCatching {
@@ -174,10 +176,29 @@ class ListHabitsMenu(
                 .invoke(helper, true)
         }
 
-        popup.menu.add(activity.getString(R.string.configure_shortcuts)).setOnMenuItemClickListener {
+        // Fixed destinations are outside the user-managed list and never consume its count.
+        // WebDAV must always be the first row; shortcut configuration follows it.
+        val webDavTitle = android.text.SpannableString("Web网络备份").apply {
+            setSpan(
+                android.text.style.ForegroundColorSpan(android.graphics.Color.parseColor("#1565C0")),
+                0,
+                length,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        popup.menu.add(webDavTitle).setOnMenuItemClickListener {
             activity.startActivity(
                 Intent(activity, SettingsActivity::class.java)
-                    .putExtra("open_preference_key", "featureShortcuts")
+                    .putExtra("open_preference_key", "webDavSync")
+                    .putExtra(SettingsActivity.EXTRA_RETURN_TO_CALLER, true)
+            )
+            true
+        }
+        popup.menu.add("设置快捷入口").setOnMenuItemClickListener {
+            // Launch from the current Activity so Back returns to the exact page
+            // from which this popup was opened (normally the app's main page).
+            activity.startActivity(
+                Intent(activity, org.isoron.uhabits.activities.settings.FeatureShortcutMenuManagementActivity::class.java)
             )
             true
         }
@@ -260,7 +281,58 @@ class ListHabitsMenu(
             }
         }
         popup.show()
+        compactPopupMenu(popup)
     }
+
+    /**
+     * Slightly tightens shortcut rows without shrinking their touch target below 44dp.
+     * The hierarchy listener also applies the same height to rows created while scrolling.
+     */
+    private fun compactPopupMenu(popup: PopupMenu) {
+        runCatching {
+            val field = popup.javaClass.getDeclaredField("mPopup").apply { isAccessible = true }
+            val helper = field.get(popup)
+            val listView = helper.javaClass.getMethod("getListView").invoke(helper) as? android.widget.ListView
+                ?: return
+            fun compact(view: android.view.View, rootItem: Boolean = false) {
+                if (rootItem) {
+                    // Keep a comfortable touch target while trimming the oversized
+                    // vertical padding that made the popup feel too loose.
+                    view.minimumHeight = dp(46)
+                    view.setPadding(view.paddingLeft, dp(2), view.paddingRight, dp(2))
+                    view.layoutParams?.let { params ->
+                        params.height = dp(46)
+                        view.layoutParams = params
+                    }
+                }
+                if (view is android.widget.TextView) {
+                    view.maxLines = 1
+                    view.ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                if (view is android.view.ViewGroup) {
+                    for (i in 0 until view.childCount) compact(view.getChildAt(i))
+                }
+            }
+            listView.dividerHeight = 0
+            listView.setPadding(
+                listView.paddingLeft,
+                dp(2),
+                listView.paddingRight,
+                dp(2)
+            )
+            listView.clipToPadding = false
+            listView.setOnHierarchyChangeListener(object : android.view.ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(parent: android.view.View?, child: android.view.View?) {
+                    if (child != null) compact(child, true)
+                }
+                override fun onChildViewRemoved(parent: android.view.View?, child: android.view.View?) {}
+            })
+            for (i in 0 until listView.childCount) compact(listView.getChildAt(i), true)
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * activity.resources.displayMetrics.density).toInt()
 
     private fun shortcutTitle(key: String): String? =
         FeatureShortcutCatalog.getCachedEntry(activity, key)?.title
