@@ -63,8 +63,20 @@ class HabitsApplication : Application() {
         }
 
         // Apply a staged full restore before SQLite opens the live database.
-        runCatching { FullBackupManager(context).applyPendingRestoreIfPresent() }
-            .onFailure { Log.e("HabitsApplication", "Pending full backup restore failed", it) }
+        // Keep a durable marker so the first foreground Activity can refresh launcher
+        // widgets after the restored database and application component are fully ready.
+        val restoredFromFullBackup = runCatching {
+            FullBackupManager(context).applyPendingRestoreIfPresent()
+        }.onFailure {
+            Log.e("HabitsApplication", "Pending full backup restore failed", it)
+        }.getOrDefault(false)
+        if (restoredFromFullBackup) {
+            runCatching {
+                File(context.filesDir, "pending_full_restore_widget_refresh").writeText("pending")
+            }.onFailure {
+                Log.e("HabitsApplication", "Could not persist full-restore widget refresh marker", it)
+            }
+        }
 
         try {
             DatabaseUtils.initializeDatabase(context)
