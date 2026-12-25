@@ -176,10 +176,20 @@ class ListHabitsMenu(
                 .invoke(helper, true)
         }
 
-        popup.menu.add(activity.getString(R.string.configure_shortcuts)).setOnMenuItemClickListener {
+        // Fixed destinations are outside the user-managed list and never consume its count.
+        // WebDAV must always be the first row; shortcut configuration follows it.
+        popup.menu.add("Web网络备份").setOnMenuItemClickListener {
             activity.startActivity(
                 Intent(activity, SettingsActivity::class.java)
-                    .putExtra("open_preference_key", "featureShortcuts")
+                    .putExtra("open_preference_key", "webDavSync")
+            )
+            true
+        }
+        popup.menu.add("设置快捷入口").setOnMenuItemClickListener {
+            // Launch from the current Activity so Back returns to the exact page
+            // from which this popup was opened (normally the app's main page).
+            activity.startActivity(
+                Intent(activity, org.isoron.uhabits.activities.settings.FeatureShortcutMenuManagementActivity::class.java)
             )
             true
         }
