@@ -4,6 +4,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.os.Build
+import kotlinx.coroutines.runBlocking
+import org.isoron.platform.io.migrateTo
 import org.json.JSONArray
 import org.json.JSONObject
 import org.isoron.uhabits.BuildConfig
@@ -329,12 +331,19 @@ class FullBackupManager(private val context: Context) {
      * copy is retained so a failed restore can be rolled back.
      */
     @Throws(IOException::class)
-    fun applyPendingRestoreIfPresent(): Boolean {
+    fun applyPendingRestoreIfPresent(database: SQLiteDatabase): Boolean {
         val pending = File(context.filesDir, PENDING_RESTORE_DIR)
         if (!pending.isDirectory) return false
 
         val databaseFile = DatabaseUtils.getDatabaseFile(context)
         databaseFile.parentFile?.mkdirs()
+        if (!databaseFile.isFile || databaseFile.length() == 0L) {
+            throw IOException("当前数据库不存在或为空，无法建立恢复前安全副本")
+        }
+        if (database.inTransaction) {
+            throw IOException("当前数据库正在执行事务，暂时无法安全恢复完整备份")
+        }
+
         val safetyDir = File(
             context.filesDir,
             "restore-safety/${BackupFileName.timestamp()}"
@@ -342,22 +351,8 @@ class FullBackupManager(private val context: Context) {
         if (!safetyDir.mkdirs() && !safetyDir.isDirectory) {
             throw IOException("无法创建恢复前安全备份目录，已取消恢复")
         }
-        if (!databaseFile.isFile || databaseFile.length() == 0L) {
-            throw IOException("当前数据库不存在或为空，无法建立恢复前安全副本")
-        }
         val safetyDatabase = File(safetyDir, "uhabits.db")
-        val currentWal = File(databaseFile.absolutePath + "-wal")
-        val safetyWal = File(safetyDatabase.absolutePath + "-wal")
-        databaseFile.copyTo(safetyDatabase, overwrite = true)
-        if (!safetyDatabase.isFile || safetyDatabase.length() != databaseFile.length()) {
-            throw IOException("恢复前数据库安全副本校验失败，已取消恢复")
-        }
-        if (currentWal.isFile && currentWal.length() > 0L) {
-            currentWal.copyTo(safetyWal, overwrite = true)
-            if (!safetyWal.isFile || safetyWal.length() != currentWal.length()) {
-                throw IOException("恢复前 WAL 安全副本校验失败，已取消恢复")
-            }
-        }
+        copyConsistentDatabaseSnapshot(databaseFile, safetyDatabase)
 
         val registeredModules = FullBackupModuleRegistry.create()
         val modulesToRestore = registeredModules.filter { module ->
@@ -369,40 +364,61 @@ class FullBackupManager(private val context: Context) {
         try {
             val stagedDatabase = File(pending, "database/uhabits.db")
             validateDatabaseFile(stagedDatabase)
-            val replacement = File(databaseFile.parentFile, databaseFile.name + ".restore")
-            stagedDatabase.copyTo(replacement, overwrite = true)
-            File(databaseFile.absolutePath + "-wal").delete()
-            File(databaseFile.absolutePath + "-shm").delete()
-            if (databaseFile.exists() && !databaseFile.delete()) {
-                throw IOException("无法替换当前数据库")
+            migrateStagedDatabase(stagedDatabase)
+            validateDatabaseFile(stagedDatabase)
+            if (readDatabaseVersion(stagedDatabase) != database.version) {
+                throw IOException("完整备份数据库迁移后仍未与当前数据库版本一致")
             }
-            if (!replacement.renameTo(databaseFile)) {
-                replacement.copyTo(databaseFile, overwrite = true)
-                replacement.delete()
-            }
+
+            // Keep the live SQLite connection open: merge backup rows first,
+            // then prune every row that the complete backup does not contain.
+            FullBackupDatabaseMerger().apply(database, stagedDatabase)
 
             modulesToRestore.forEach { module -> module.restore(context, pending) }
             pending.deleteRecursively()
             return true
         } catch (error: Exception) {
-            if (safetyDatabase.isFile) {
-                databaseFile.delete()
-                File(databaseFile.absolutePath + "-wal").delete()
-                File(databaseFile.absolutePath + "-shm").delete()
-                safetyDatabase.copyTo(databaseFile, overwrite = true)
-                if (safetyWal.isFile) {
-                    safetyWal.copyTo(File(databaseFile.absolutePath + "-wal"), overwrite = true)
-                }
-            }
-            modulesToRestore.forEach { module ->
+            val rollbackErrors = mutableListOf<String>()
+            runCatching { FullBackupDatabaseMerger().apply(database, safetyDatabase) }
+                .onFailure { rollbackErrors.add("数据库回滚失败：${it.message}") }
+            modulesToRestore.asReversed().forEach { module ->
                 runCatching { module.rollback(context, safetyModuleRoot) }
+                    .onFailure { rollbackErrors.add("${module.id} 回滚失败：${it.message}") }
             }
             File(context.filesDir, "full-backup-restore-failed.txt")
                 .writeText(error.message ?: "未知恢复错误")
-            // Keep the staged archive so the user can retry after correcting the
-            // underlying issue; never discard the only copy of the requested restore.
-            throw IOException(error.message ?: "完整备份恢复失败，已尝试恢复原数据；待恢复备份仍保留", error)
+            val rollbackMessage = if (rollbackErrors.isEmpty()) {
+                "；已回滚到恢复前数据"
+            } else {
+                "；回滚存在问题：${rollbackErrors.joinToString("；")}"
+            }
+            // Keep the staged archive so the user can retry; the live database
+            // connection remains valid even when restore or rollback fails.
+            throw IOException(
+                (error.message ?: "完整备份恢复失败") + rollbackMessage,
+                error
+            )
         }
+    }
+
+    private fun migrateStagedDatabase(file: File) {
+        val db = SQLiteDatabase.openDatabase(
+            file.absolutePath, null, SQLiteDatabase.OPEN_READWRITE
+        )
+        try {
+            if (db.version < 8) throw IOException("完整备份数据库版本过旧，无法安全迁移")
+            val wrapped = AndroidDatabase(db)
+            runBlocking {
+                wrapped.migrateTo(DATABASE_VERSION) { version ->
+                    val filename = "migrations/%02d.sql".format(version)
+                    context.assets.open(filename).bufferedReader().use { it.readText() }
+                }
+            }
+        } finally {
+            db.close()
+        }
+        File(file.absolutePath + "-wal").delete()
+        File(file.absolutePath + "-shm").delete()
     }
 
     private fun validateDatabaseFile(file: File) {
