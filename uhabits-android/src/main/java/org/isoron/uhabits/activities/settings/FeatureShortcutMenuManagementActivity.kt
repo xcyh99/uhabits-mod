@@ -1,6 +1,7 @@
 package org.isoron.uhabits.activities.settings
 
 import android.content.ClipData
+import android.animation.LayoutTransition
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -25,6 +26,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
     private val order = mutableListOf<String>()
     private lateinit var list: LinearLayout
     private lateinit var countSummary: TextView
+    private val rowViews = linkedMapOf<String, LinearLayout>()
     private var maxCount = 4
     private var primary = Color.BLACK
     private var secondary = Color.DKGRAY
@@ -79,7 +81,25 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
             setPadding(dp(2), dp(2), dp(2), dp(8))
         }
         root.addView(countSummary)
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutTransition = LayoutTransition().apply {
+                setDuration(LayoutTransition.CHANGING, 180)
+                setDuration(LayoutTransition.CHANGE_APPEARING, 180)
+                setDuration(LayoutTransition.CHANGE_DISAPPEARING, 180)
+                enableTransitionType(LayoutTransition.CHANGING)
+            }
+            setOnDragListener { _, event ->
+                if (event.action == DragEvent.ACTION_DRAG_ENDED) {
+                    persist()
+                    rowViews.values.forEach { row ->
+                        row.alpha = 1f
+                        row.translationZ = 0f
+                    }
+                }
+                true
+            }
+        }
         root.addView(ScrollView(this).apply { isFillViewport = true; addView(list) },
             LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(Button(this).apply {
@@ -93,6 +113,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
 
     private fun render() {
         list.removeAllViews()
+        rowViews.clear()
         val hidden = store.getStringSet(KEY_HIDDEN, emptySet())?.toMutableSet() ?: mutableSetOf()
         val catalog = FeatureShortcutCatalog.getCachedEntries(this).associateBy { it.key }
         if (order.isEmpty()) {
@@ -114,18 +135,25 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setOnDragListener { _, event ->
                     when (event.action) {
                         DragEvent.ACTION_DRAG_STARTED -> event.localState is String
-                        DragEvent.ACTION_DRAG_ENTERED -> { alpha = .72f; true }
-                        DragEvent.ACTION_DRAG_EXITED, DragEvent.ACTION_DRAG_ENDED -> { alpha = 1f; true }
-                        DragEvent.ACTION_DROP -> {
-                            alpha = 1f
-                            val fromKey = event.localState as? String
-                            val from = order.indexOf(fromKey)
-                            if (from >= 0 && from != index) {
-                                val moved = order.removeAt(from)
-                                order.add(index.coerceIn(0, order.size), moved)
-                                persist()
-                                render()
+                        DragEvent.ACTION_DRAG_ENTERED -> {
+                            val draggedKey = event.localState as? String
+                            if (draggedKey != null && draggedKey != key) {
+                                setBackgroundColor(if (dark) Color.rgb(76, 78, 87) else Color.rgb(232, 239, 250))
+                                moveDraggedRow(draggedKey, key)
                             }
+                            true
+                        }
+                        DragEvent.ACTION_DRAG_EXITED -> {
+                            background = cardBackground()
+                            true
+                        }
+                        DragEvent.ACTION_DRAG_ENDED -> {
+                            background = cardBackground()
+                            rowViews.values.forEach { it.alpha = 1f; it.translationZ = 0f }
+                            true
+                        }
+                        DragEvent.ACTION_DROP -> {
+                            persist()
                             true
                         }
                         else -> true
@@ -182,13 +210,36 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 contentDescription = "长按拖动排序"
                 setOnLongClickListener {
                     val clip = ClipData.newPlainText("shortcut-key", key)
-                    startDragAndDrop(clip, View.DragShadowBuilder(this), key, 0)
+                    // Use the complete row as the drag shadow, not the small handle.
+                    row.alpha = .42f
+                    row.translationZ = dp(8).toFloat()
+                    startDragAndDrop(clip, View.DragShadowBuilder(row), key, 0)
                     true
                 }
             }, LinearLayout.LayoutParams(dp(34), dp(44)))
+            rowViews[key] = row
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
         updateVisibleCount()
+    }
+
+    /**
+     * Reorders the actual row views while Android's full-row drag shadow follows
+     * the finger. LayoutTransition animates the other rows into their new places.
+     */
+    private fun moveDraggedRow(draggedKey: String, targetKey: String) {
+        val from = order.indexOf(draggedKey)
+        val to = order.indexOf(targetKey)
+        if (from < 0 || to < 0 || from == to) return
+        val movedKey = order.removeAt(from)
+        order.add(to, movedKey)
+        val movedView = rowViews[movedKey] ?: return
+        list.removeView(movedView)
+        list.addView(movedView, to)
+        rowViews.values.forEach { row ->
+            row.findViewWithTag<TextView>("shortcut-position")?.text =
+                (list.indexOfChild(row) + 1).toString()
+        }
     }
 
     private fun updateVisibleCount() {
