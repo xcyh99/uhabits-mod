@@ -24,10 +24,6 @@ import java.net.URL
  */
 class WebDavFullBackup(private val context: Context) {
 
-    private companion object {
-        const val MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024
-    }
-
     fun upload(config: WebDavSync.Config): String {
         val tempFile = File.createTempFile("shizi-full-backup-", ".uhabitsbackup", context.cacheDir)
         try {
@@ -100,11 +96,9 @@ class WebDavFullBackup(private val context: Context) {
                     }
                     event = parser.next()
                 }
-                // Parse each timestamp once instead of re-parsing during comparisons.
-                result = files
-                    .map { file -> file to BackupFileName.remoteSortTimestamp(file.name, file.modified) }
-                    .sortedByDescending { it.second }
-                    .map { it.first }
+                result = files.sortedWith(
+                    compareByDescending<WebDavSync.RemoteFile> { it.modified ?: "" }.thenBy { it.name }
+                )
             }
         }
         return result
@@ -129,19 +123,7 @@ class WebDavFullBackup(private val context: Context) {
                     val input = response.body?.byteStream()
                         ?: throw IllegalStateException("服务器返回了空备份文件")
                     input.use { source ->
-                        tempFile.outputStream().use { output ->
-                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            var totalBytes = 0L
-                            while (true) {
-                                val count = source.read(buffer)
-                                if (count < 0) break
-                                totalBytes += count
-                                if (totalBytes > MAX_DOWNLOAD_BYTES) {
-                                    throw IllegalStateException("云端完整备份超过允许的 256 MB")
-                                }
-                                output.write(buffer, 0, count)
-                            }
-                        }
+                        tempFile.outputStream().use { output -> source.copyTo(output) }
                     }
                 }
             }
@@ -202,7 +184,12 @@ class WebDavFullBackup(private val context: Context) {
     }
 
     private fun withClient(block: (OkHttpClient) -> Unit) {
-        // Share the same HTTPS connection pool used by database backup/sync.
-        block(webDavSharedClient)
+        val client = OkHttpClient()
+        try {
+            block(client)
+        } finally {
+            client.dispatcher.executorService.shutdown()
+            client.connectionPool.evictAll()
+        }
     }
 }
