@@ -47,6 +47,7 @@ on:
       - dev
       - 121.1-mature-longlight-migration
       - 122.1-shortcut-menu-webdav
+      - 123.1-main-checkin-lock-batch-order
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
