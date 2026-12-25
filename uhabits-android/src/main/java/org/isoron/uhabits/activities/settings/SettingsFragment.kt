@@ -1561,11 +1561,11 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             "#7E57C2"
         )
         val uploadButton = actionButton(
-            "数据上传",
+            "数据备份上传",
             "#D32F2F"
         )
         val downloadButton = actionButton(
-            "数据下载",
+            "数据备份下载",
             "#2E7D32"
         )
 
@@ -1648,52 +1648,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     }
 
 
-    private fun showWebDavProgressDialog(title: String, message: String): ProgressDialog {
-        val appContext = requireContext()
-        val appStyled = StyledResources(appContext)
-        val backgroundColor = appStyled.getColor(R.attr.contrast0)
-
-        // Select the matching app dialog theme from the currently resolved
-        // surface color. This keeps the dialog's internal panel, title and
-        // message styling in step with light, dark and pure-black app themes.
-        val dialogTheme = if (Color.luminance(backgroundColor) < 0.5f) {
-            R.style.BaseDialogDark
-        } else {
-            R.style.BaseDialog
-        }
-        val dialog = ProgressDialog(appContext, dialogTheme).apply {
-            setTitle(title)
-            setMessage(message)
-            setProgressStyle(ProgressDialog.STYLE_SPINNER)
-            setCancelable(false)
-            show()
-        }
-
-        val dialogStyled = StyledResources(dialog.context)
-        val themedBackground = dialogStyled.getColor(R.attr.contrast0)
-        val primaryTextColor = dialogStyled.getColor(R.attr.contrast100)
-        dialog.window?.setBackgroundDrawable(
-            android.graphics.drawable.ColorDrawable(themedBackground)
-        )
-        dialog.findViewById<TextView>(android.R.id.title)
-            ?.setTextColor(primaryTextColor)
-        dialog.findViewById<TextView>(android.R.id.message)
-            ?.setTextColor(primaryTextColor)
-        dialog.findViewById<android.widget.ProgressBar>(android.R.id.progress)
-            ?.indeterminateTintList = ColorStateList.valueOf(primaryTextColor)
-
-        return dialog
-    }
-
-    private fun updateWebDavProgress(dialog: ProgressDialog, message: String) {
-        if (!isAdded) return
-        dialog.setMessage(message)
-    }
-
-    private fun dismissWebDavProgress(dialog: ProgressDialog) {
-        if (dialog.isShowing) dialog.dismiss()
-    }
-
     private fun runWebDavFullBackupAction(
         server: EditText,
         username: EditText,
@@ -1716,16 +1670,11 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
         val appContext = requireContext().applicationContext
         val config = WebDavSync.Config(url, user, pass)
-        val progress = showWebDavProgressDialog(
-            if (upload) "完整备份上传" else "完整备份下载",
-            if (upload) "正在生成并上传完整备份，请稍候……" else "正在读取云端完整备份列表……"
-        )
         Thread {
             val transport = WebDavFullBackup(appContext)
             if (upload) {
                 val result = runCatching { transport.upload(config) }
                 activity?.runOnUiThread {
-                    dismissWebDavProgress(progress)
                     if (!isAdded) return@runOnUiThread
                     val message = result.fold(
                         { "完整备份已上传：$it" },
@@ -1736,7 +1685,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             } else {
                 val result = runCatching { transport.listBackupFiles(config) }
                 activity?.runOnUiThread {
-                    dismissWebDavProgress(progress)
                     if (!isAdded) return@runOnUiThread
                     result.fold(
                         { files ->
@@ -1744,11 +1692,9 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                                 Toast.makeText(requireContext(), "云端没有完整备份文件", Toast.LENGTH_LONG).show()
                             } else {
                                 showRemoteFilePicker(files, "选择云端完整备份", "下载完整备份") { selected ->
-                                    val downloadProgress = showWebDavProgressDialog("完整备份下载", "正在下载并校验备份文件……")
                                     Thread {
                                         val downloaded = runCatching { transport.download(config, selected) }
                                         activity?.runOnUiThread {
-                                            dismissWebDavProgress(downloadProgress)
                                             if (!isAdded) return@runOnUiThread
                                             val message = downloaded.fold(
                                                 { "完整备份已下载：$it" },
@@ -1798,11 +1744,9 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         }
         val appContext = requireContext().applicationContext
         val config = WebDavSync.Config(url, user, pass)
-        val progress = showWebDavProgressDialog("数据双向同步", "正在读取服务器备份列表……")
         Thread {
             val result = runCatching { WebDavSync(appContext).listBackupFiles(config) }
             activity?.runOnUiThread {
-                dismissWebDavProgress(progress)
                 if (!isAdded) return@runOnUiThread
                 result.fold(
                     { files ->
@@ -1834,13 +1778,11 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             "选择用于双向同步的远端数据库",
             "分析并同步"
         ) { selected ->
-            val progress = showWebDavProgressDialog("数据双向同步", "正在下载远端数据库并分析双方数据……")
             Thread {
                 val result = runCatching {
                     TwoWaySyncPreview(WebDavSync(appContext)).createSession(config, selected)
                 }
                 activity?.runOnUiThread {
-                    dismissWebDavProgress(progress)
                     if (!isAdded) return@runOnUiThread
                     result.fold(
                         { session ->
@@ -1995,7 +1937,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         appContext: android.content.Context,
         resolution: TwoWaySyncResolution
     ) {
-        val progress = showWebDavProgressDialog("数据双向同步", "正在创建本机安全备份……")
         Thread {
             var localMerge: DatabaseSyncMergeWriter.Result? = null
             val result = runCatching {
@@ -2012,7 +1953,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 localMerge!!
             }
             activity?.runOnUiThread {
-                dismissWebDavProgress(progress)
                 if (!isAdded) return@runOnUiThread
 
                 // The merge writer updates SQLite directly, bypassing the
@@ -2081,15 +2021,10 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
         val appContext = requireContext().applicationContext
         val config = WebDavSync.Config(url, user, pass)
-        val progress = showWebDavProgressDialog(
-            when (action) { 0 -> "WebDAV连通性验证"; 1 -> "数据备份上传"; else -> "数据备份下载" },
-            when (action) { 0 -> "正在准备网络验证……"; 1 -> "正在生成并上传本地数据库备份，请稍候……"; else -> "正在读取服务器备份列表……" }
-        )
         Thread {
             if (action == 2) {
                 val result = runCatching { WebDavSync(appContext).listBackupFiles(config) }
                 activity?.runOnUiThread {
-                    dismissWebDavProgress(progress)
                     if (!isAdded) return@runOnUiThread
                     result.fold(
                         { files -> showRemoteBackupPicker(files, config, appContext) },
@@ -2109,9 +2044,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 val sync = WebDavSync(appContext)
                 when (action) {
                     0 -> {
-                        sync.test(config) { stage ->
-                            activity?.runOnUiThread { updateWebDavProgress(progress, stage) }
-                        }
+                        sync.test(config)
                         getString(R.string.webdav_connection_success)
                     }
                     else -> {
@@ -2121,7 +2054,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 }
             }
             activity?.runOnUiThread {
-                dismissWebDavProgress(progress)
                 if (!isAdded) return@runOnUiThread
                 val message = result.getOrElse {
                     it.message ?: getString(R.string.webdav_operation_failed)
@@ -2258,13 +2190,11 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         config: WebDavSync.Config,
         appContext: android.content.Context
     ) {
-        val progress = showWebDavProgressDialog("数据备份下载", "正在下载备份文件到本机……")
         Thread {
             val result = runCatching {
                 WebDavSync(appContext).download(config, remoteFile)
             }
             activity?.runOnUiThread {
-                dismissWebDavProgress(progress)
                 if (!isAdded) return@runOnUiThread
                 val message = result.fold(
                     { getString(R.string.webdav_download_success) },
