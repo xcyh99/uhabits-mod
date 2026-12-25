@@ -389,19 +389,19 @@ internal object FullBackupModuleRegistry {
             val restored = (0 until array.length()).map { index -> array.getJSONObject(index) }
             val pending = mutableListOf<WidgetRestoreStore.Config>()
 
-            // Widget IDs belong to the launcher on each device. Rebind the backed-up
-            // habit selections to the target device's already-installed instances,
-            // matching within each provider by stable sorted order rather than copying
-            // source-device widget preference keys into unrelated target IDs.
+            // Widget IDs are launcher-local and must never be used to pair instances
+            // across devices. Keep the configuration order from the backup archive,
+            // then write each configuration using the actual IDs reported by the
+            // target device. The source ID remains only a lookup key for overflow
+            // configurations that the user may add later through the restore wizard.
             restored.groupBy { it.getString("providerClass") }.forEach { (providerClass, sourceConfigs) ->
                 val targetIds = manager.getAppWidgetIds(
                     android.content.ComponentName(context, providerClass)
-                ).sorted()
-                val orderedConfigs = sourceConfigs.sortedBy { it.getInt("sourceWidgetId") }
+                )
 
                 targetIds.forEachIndexed { index, targetId ->
                     widgetPreferences.removeWidget(targetId)
-                    val item = orderedConfigs.getOrNull(index) ?: return@forEachIndexed
+                    val item = sourceConfigs.getOrNull(index) ?: return@forEachIndexed
                     val habitIds = item.getJSONArray("habitIds")
                     widgetPreferences.addWidget(
                         targetId,
