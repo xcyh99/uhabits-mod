@@ -275,6 +275,7 @@ class FullBackupManager(private val context: Context) {
             // Diagnostic build: restore only the main SQLite database. Keep every
             // non-database backup module out of the pending restore so applyPendingRestoreIfPresent()
             // cannot import source-device widget IDs or other device-local settings.
+            // This test intentionally leaves all non-database data on the target device.
             val restorableEntries = setOf("database/uhabits.db")
             var totalBytes = 0L
             ZipInputStream(BufferedInputStream(input)).use { zip ->
