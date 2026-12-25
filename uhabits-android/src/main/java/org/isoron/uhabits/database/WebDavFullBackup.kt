@@ -114,7 +114,7 @@ class WebDavFullBackup(private val context: Context) {
      * Downloads and validates the archive before placing it in the selected local
      * backup folder. Invalid downloads are never left as usable backup files.
      */
-    fun download(config: WebDavSync.Config, remoteFile: WebDavSync.RemoteFile): String {
+    fun download(config: WebDavSync.Config, remoteFile: WebDavSync.RemoteFile): Uri {
         require(Regex("WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3}\\.uhabitsbackup").matches(remoteFile.name)) {
             "所选完整备份文件名无效"
         }
@@ -166,7 +166,7 @@ class WebDavFullBackup(private val context: Context) {
                     tempFile.inputStream().use { input -> input.copyTo(output) }
                 } ?: throw IllegalStateException("无法写入本地完整备份文件")
                 FullBackupManager(context).inspectBackup(outputFile.uri)
-                return targetName
+                return outputFile.uri
             } catch (error: Exception) {
                 outputFile.delete()
                 throw error
