@@ -128,39 +128,77 @@ class HabitsApplication : Application() {
             StatusBarDaysNotifier.update(this)
         }
 
-        // Do not wait for ListHabitsActivity.onResume/onPostResume: a restored
-        // database must refresh launcher widgets even when the user does not open
-        // the main screen. The marker survives process death, so a failed attempt
-        // is retried on the next app process start.
+        // Refresh automatically in the background after restore. A single early
+        // broadcast can race launcher/RemoteViews startup, so submit the same simple
+        // refresh sequence several times while the durable marker remains present.
+        // This does not require the user to open the main screen or tap manual refresh.
         val restoreRefreshMarker = File(filesDir, "pending_full_restore_widget_refresh")
         if (restoreRefreshMarker.isFile) {
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (!restoreRefreshMarker.isFile) return@postDelayed
-                org.isoron.uhabits.widgets.ComboWidgetTrace.log(
-                    this,
-                    "FULL_RESTORE_APP_START_REFRESH scheduled delayMs=2000"
-                )
-                widgetUpdater.updateWidgetsAfterFullRestore { success ->
-                    Handler(Looper.getMainLooper()).post {
-                        if (success) {
-                            TimeRecordWidgetProvider.updateAll(this)
-                            StatusBarDaysNotifier.update(this)
-                            restoreRefreshMarker.delete()
-                            org.isoron.uhabits.widgets.ComboWidgetTrace.log(
-                                this,
-                                "FULL_RESTORE_APP_START_REFRESH completed markerCleared=true"
-                            )
+            val refreshHandler = Handler(Looper.getMainLooper())
+            val retryDelaysMs = longArrayOf(2000L, 8000L, 20000L)
+
+            fun submitRestoreRefreshAttempt(attemptIndex: Int) {
+                if (!restoreRefreshMarker.isFile) return
+                refreshHandler.postDelayed({
+                    if (!restoreRefreshMarker.isFile) return@postDelayed
+                    val attemptNumber = attemptIndex + 1
+                    org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                        this,
+                        "FULL_RESTORE_AUTO_REFRESH attempt=\$attemptNumber/\${retryDelaysMs.size} delayMs=\${retryDelaysMs[attemptIndex]}"
+                    )
+                    val submitted = runCatching {
+                        widgetUpdater.updateWidgetsAfterFullRestore { success ->
+                            refreshHandler.post {
+                                org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                    this,
+                                    "FULL_RESTORE_AUTO_REFRESH attempt=\$attemptNumber requestsSubmitted success=\$success"
+                                )
+                                if (attemptIndex < retryDelaysMs.lastIndex) {
+                                    // Repeat even after an apparently successful submission:
+                                    // Android exposes no reliable signal that the launcher has
+                                    // finished rendering the updated RemoteViews.
+                                    submitRestoreRefreshAttempt(attemptIndex + 1)
+                                } else {
+                                    val finalSuccess = success && runCatching {
+                                        TimeRecordWidgetProvider.updateAll(this)
+                                        StatusBarDaysNotifier.update(this)
+                                    }.isSuccess
+                                    if (finalSuccess) {
+                                        val cleared = restoreRefreshMarker.delete()
+                                        org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                            this,
+                                            "FULL_RESTORE_AUTO_REFRESH finished markerCleared=\$cleared"
+                                        )
+                                    } else {
+                                        org.isoron.uhabits.widgets.ComboWidgetTrace.log(
+                                            this,
+                                            "FULL_RESTORE_AUTO_REFRESH failed markerRetained=true"
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (submitted.isFailure) {
+                        org.isoron.uhabits.widgets.ComboWidgetTrace.logError(
+                            this,
+                            "FULL_RESTORE_AUTO_REFRESH schedule attempt=\$attemptNumber",
+                            submitted.exceptionOrNull()!!
+                        )
+                        if (attemptIndex < retryDelaysMs.lastIndex) {
+                            submitRestoreRefreshAttempt(attemptIndex + 1)
                         } else {
                             org.isoron.uhabits.widgets.ComboWidgetTrace.log(
                                 this,
-                                "FULL_RESTORE_APP_START_REFRESH failed markerRetained=true"
+                                "FULL_RESTORE_AUTO_REFRESH exhausted markerRetained=true"
                             )
                         }
                     }
-                }
-            }, 2000L)
-        }
-    }
+                }, retryDelaysMs[attemptIndex])
+            }
+
+            submitRestoreRefreshAttempt(0)
+        }    }
 
 
     /**
