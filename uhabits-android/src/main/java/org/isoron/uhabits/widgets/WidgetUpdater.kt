@@ -233,10 +233,9 @@ class WidgetUpdater(
 
     /**
      * Full backup restore uses the same refresh path as the user's proven
-     * "简易刷新" action in DesktopWidgetMaintenanceActivity. In particular,
-     * multi-habit collection widgets are refreshed through their data adapters
-     * (forceRebindCollections=false), while the other widget families use their
-     * established updateAll/provider-specific entry points.
+     * "简易刷新" action in DesktopWidgetMaintenanceActivity. A full database
+     * replacement invalidates collection adapters, so collection widgets must
+     * receive the same ACTION_APPWIDGET_UPDATE rebuild request as other core widgets.
      */
     fun updateWidgetsAfterFullRestore(onComplete: (Boolean) -> Unit) {
         // A full restore replaces the SQLite database file itself. Existing
@@ -246,8 +245,8 @@ class WidgetUpdater(
         ComboWidgetTrace.log(context, "FULL_RESTORE_WIDGET_REFRESH start mode=full_rebind")
         updateWidgetsWithRefreshMode(
             null,
-            "full_restore_data_refresh",
-            false
+            "full_restore_unified_refresh",
+            true
         ) {
             var success = true
             val manager = AppWidgetManager.getInstance(context)
