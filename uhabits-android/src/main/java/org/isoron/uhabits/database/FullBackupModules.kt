@@ -389,19 +389,44 @@ internal object FullBackupModuleRegistry {
             val restored = (0 until array.length()).map { index -> array.getJSONObject(index) }
             val pending = mutableListOf<WidgetRestoreStore.Config>()
 
-            // Widget IDs are launcher-local and must never be used to pair instances
-            // across devices. Keep the configuration order from the backup archive,
-            // then write each configuration using the actual IDs reported by the
-            // target device. The source ID remains only a lookup key for overflow
-            // configurations that the user may add later through the restore wizard.
+            // AppWidget IDs are launcher-local. Never pair source and target instances
+            // by sorting those IDs: first match the complete saved configuration against
+            // the target widget's current configuration. If only one source and one target
+            // remain, the mapping is unambiguous. Ambiguous leftovers stay pending so they
+            // cannot silently overwrite the wrong widget.
             restored.groupBy { it.getString("providerClass") }.forEach { (providerClass, sourceConfigs) ->
                 val targetIds = manager.getAppWidgetIds(
                     android.content.ComponentName(context, providerClass)
-                )
+                ).toList()
 
-                targetIds.forEachIndexed { index, targetId ->
+                fun sourceSignature(item: JSONObject): String {
+                    val ids = item.getJSONArray("habitIds")
+                    val habitKey = (0 until ids.length()).joinToString(",") { ids.getLong(it).toString() }
+                    val unmarkedColor = if (item.isNull("unmarkedBgColor")) "null" else item.optInt("unmarkedBgColor").toString()
+                    val historyColor = if (item.isNull("historyBgColor")) "null" else item.optInt("historyBgColor").toString()
+                    return listOf(
+                        habitKey,
+                        item.optInt("displayMode", 0).toString(),
+                        unmarkedColor,
+                        item.optInt("unmarkedBgAlpha", 255).toString(),
+                        historyColor,
+                        item.optInt("historyBgAlpha", 255).toString()
+                    ).joinToString("|")
+                }
+
+                fun targetSignature(widgetId: Int): String {
+                    return listOf(
+                        widgetPreferences.getHabitIdsFromWidgetId(widgetId).joinToString(","),
+                        widgetPreferences.getWidgetDisplayMode(widgetId).toString(),
+                        widgetPreferences.getUnmarkedCardBackgroundColor(widgetId)?.toString() ?: "null",
+                        widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId).toString(),
+                        widgetPreferences.getHistoryCardBackgroundColor(widgetId)?.toString() ?: "null",
+                        widgetPreferences.getHistoryCardBackgroundAlpha(widgetId).toString()
+                    ).joinToString("|")
+                }
+
+                fun applyConfig(item: JSONObject, targetId: Int) {
                     widgetPreferences.removeWidget(targetId)
-                    val item = sourceConfigs.getOrNull(index) ?: return@forEachIndexed
                     val habitIds = item.getJSONArray("habitIds")
                     widgetPreferences.addWidget(
                         targetId,
@@ -424,7 +449,28 @@ internal object FullBackupModuleRegistry {
                     )
                 }
 
-                sourceConfigs.drop(targetIds.size).forEach { item ->
+                val remainingSources = sourceConfigs.toMutableList()
+                val remainingTargets = targetIds.toMutableList()
+                val sourceGroups = sourceConfigs.groupBy(::sourceSignature)
+                val targetGroups = targetIds.groupBy(::targetSignature)
+
+                sourceGroups.forEach { (signature, configs) ->
+                    val matchingTargets = targetGroups[signature].orEmpty()
+                    val matchCount = minOf(configs.size, matchingTargets.size)
+                    repeat(matchCount) { index ->
+                        applyConfig(configs[index], matchingTargets[index])
+                        remainingSources.remove(configs[index])
+                        remainingTargets.remove(matchingTargets[index])
+                    }
+                }
+
+                if (remainingSources.size == 1 && remainingTargets.size == 1) {
+                    applyConfig(remainingSources.single(), remainingTargets.single())
+                    remainingSources.clear()
+                    remainingTargets.clear()
+                }
+
+                remainingSources.forEach { item ->
                     val ids = item.getJSONArray("habitIds")
                     pending.add(WidgetRestoreStore.Config(
                         sourceWidgetId = item.getInt("sourceWidgetId"),
