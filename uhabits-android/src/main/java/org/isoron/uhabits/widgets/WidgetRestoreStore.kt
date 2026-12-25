@@ -36,7 +36,12 @@ internal object WidgetRestoreStore {
         val pictureTopRight: String? = null,
         val pictureBottomLeft: String? = null,
         val pictureBottomRight: String? = null,
-        val pictureSourceUri: String? = null
+        val pictureSourceUri: String? = null,
+        val displayMode: Int = 0,
+        val unmarkedBgColor: Int? = null,
+        val unmarkedBgAlpha: Int = 255,
+        val historyBgColor: Int? = null,
+        val historyBgAlpha: Int = 255
     )
 
     private fun preferences(context: Context) =
@@ -74,7 +79,12 @@ internal object WidgetRestoreStore {
                     if (item.has("pictureTopRight")) item.optString("pictureTopRight") else null,
                     if (item.has("pictureBottomLeft")) item.optString("pictureBottomLeft") else null,
                     if (item.has("pictureBottomRight")) item.optString("pictureBottomRight") else null,
-                    item.optString("pictureSourceUri").takeIf { it.isNotBlank() }
+                    item.optString("pictureSourceUri").takeIf { it.isNotBlank() },
+                    displayMode = item.optInt("displayMode", 0),
+                    unmarkedBgColor = if (item.isNull("unmarkedBgColor")) null else item.optInt("unmarkedBgColor"),
+                    unmarkedBgAlpha = item.optInt("unmarkedBgAlpha", 255).coerceIn(0, 255),
+                    historyBgColor = if (item.isNull("historyBgColor")) null else item.optInt("historyBgColor"),
+                    historyBgAlpha = item.optInt("historyBgAlpha", 255).coerceIn(0, 255)
                 )
             }
         }.getOrDefault(emptyList())
@@ -101,7 +111,12 @@ internal object WidgetRestoreStore {
                 .put("pictureTopRight", item.pictureTopRight)
                 .put("pictureBottomLeft", item.pictureBottomLeft)
                 .put("pictureBottomRight", item.pictureBottomRight)
-                .put("pictureSourceUri", item.pictureSourceUri))
+                .put("pictureSourceUri", item.pictureSourceUri)
+                .put("displayMode", item.displayMode)
+                .put("unmarkedBgColor", item.unmarkedBgColor ?: JSONObject.NULL)
+                .put("unmarkedBgAlpha", item.unmarkedBgAlpha.coerceIn(0, 255))
+                .put("historyBgColor", item.historyBgColor ?: JSONObject.NULL)
+                .put("historyBgAlpha", item.historyBgAlpha.coerceIn(0, 255)))
         }
         preferences(context).edit()
             .putString(PENDING, array.toString())
