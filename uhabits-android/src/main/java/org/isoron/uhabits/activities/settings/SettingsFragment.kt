@@ -1820,11 +1820,20 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                                         activity?.runOnUiThread {
                                             dismissWebDavProgress(downloadProgress)
                                             if (!isAdded) return@runOnUiThread
-                                            val message = downloaded.fold(
-                                                { "完整备份已下载：$it" },
-                                                { it.message ?: "完整备份下载失败" }
+                                            downloaded.fold(
+                                                { uri ->
+                                                    // Full restore replaces the active database and modules.
+                                                    // Reuse the existing inspection + explicit confirmation flow.
+                                                    inspectAndConfirmRestore(uri)
+                                                },
+                                                { error ->
+                                                    Toast.makeText(
+                                                        requireContext(),
+                                                        error.message ?: "完整备份下载失败",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                }
                                             )
-                                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                                         }
                                     }.start()
                                 }
@@ -2335,12 +2344,37 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             }
             activity?.runOnUiThread {
                 dismissWebDavProgress(progress)
-                if (!isAdded) return@runOnUiThread
-                val message = result.fold(
-                    { getString(R.string.webdav_download_success) },
-                    { it.message ?: getString(R.string.webdav_operation_failed) }
+                if (!isAdded) {
+                    result.getOrNull()?.delete()
+                    return@runOnUiThread
+                }
+                result.fold(
+                    { importedFile ->
+                        val host = activity as? org.isoron.uhabits.activities.habits.list.ListHabitsActivity
+                        if (host == null) {
+                            importedFile.delete()
+                            Toast.makeText(
+                                requireContext(),
+                                "备份已下载到本地，但当前页面无法启动自动导入",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                "备份已下载，正在自动导入习惯和打卡记录……",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            host.screen.importDownloadedDatabase(importedFile)
+                        }
+                    },
+                    { error ->
+                        Toast.makeText(
+                            requireContext(),
+                            error.message ?: getString(R.string.webdav_operation_failed),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 )
-                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
             }
         }.start()
     }
