@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import kotlinx.coroutines.runBlocking
 import org.isoron.platform.io.migrateTo
+import org.isoron.platform.io.setVersion
 import org.json.JSONArray
 import org.json.JSONObject
 import org.isoron.uhabits.BuildConfig
@@ -406,12 +407,15 @@ class FullBackupManager(private val context: Context) {
             file.absolutePath, null, SQLiteDatabase.OPEN_READWRITE
         )
         try {
+            db.disableWriteAheadLogging()
             if (db.version < 8) throw IOException("完整备份数据库版本过旧，无法安全迁移")
             val wrapped = AndroidDatabase(db)
+            // Match HabitsDatabaseOpener exactly before applying migrations.
+            wrapped.setVersion(db.version)
             runBlocking {
                 wrapped.migrateTo(DATABASE_VERSION) { version ->
                     val filename = "migrations/%02d.sql".format(version)
-                    context.assets.open(filename).bufferedReader().use { it.readText() }
+                    context.assets.open("migrations/$filename").bufferedReader().use { it.readText() }
                 }
             }
         } finally {
