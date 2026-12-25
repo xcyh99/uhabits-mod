@@ -24,10 +24,13 @@ class FullBackupDatabaseMergerTest : BaseAndroidTest() {
             live.execSQL("INSERT INTO Habits(id, name) VALUES (2, 'local only')")
             live.execSQL("INSERT INTO Repetitions(id, habit, value) VALUES (10, 2, 1)")
             live.execSQL("INSERT INTO Repetitions(id, habit, value) VALUES (11, 1, 0)")
+            live.execSQL("INSERT INTO NullableComposite(first_key, second_key, value) VALUES (NULL, NULL, 'local one')")
+            live.execSQL("INSERT INTO NullableComposite(first_key, second_key, value) VALUES (NULL, NULL, 'local two')")
 
             backup.execSQL("INSERT INTO Habits(id, name) VALUES (1, 'backup wins')")
             backup.execSQL("INSERT INTO Habits(id, name) VALUES (3, 'backup only')")
             backup.execSQL("INSERT INTO Repetitions(id, habit, value) VALUES (11, 1, 1)")
+            backup.execSQL("INSERT INTO NullableComposite(first_key, second_key, value) VALUES (NULL, NULL, 'backup only')")
         } finally {
             backup.close()
         }
@@ -49,6 +52,12 @@ class FullBackupDatabaseMergerTest : BaseAndroidTest() {
             assertEquals(0, live.rawQuery(
                 "SELECT COUNT(*) FROM Repetitions WHERE id = 10", null
             ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
+            assertEquals(1, live.rawQuery(
+                "SELECT COUNT(*) FROM NullableComposite", null
+            ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
+            assertEquals("backup only", live.rawQuery(
+                "SELECT value FROM NullableComposite", null
+            ).use { cursor -> cursor.moveToFirst(); cursor.getString(0) })
         } finally {
             live.close()
             backupFile.delete()
@@ -64,6 +73,10 @@ class FullBackupDatabaseMergerTest : BaseAndroidTest() {
         db.execSQL(
             "CREATE TABLE Repetitions (id INTEGER PRIMARY KEY, habit INTEGER NOT NULL, value INTEGER NOT NULL, " +
                 "FOREIGN KEY(habit) REFERENCES Habits(id))"
+        )
+        db.execSQL(
+            "CREATE TABLE NullableComposite (first_key TEXT, second_key TEXT, value TEXT, " +
+                "PRIMARY KEY(first_key, second_key))"
         )
     }
 }
