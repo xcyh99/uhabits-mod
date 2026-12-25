@@ -309,6 +309,13 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
 
     private fun parseIntents() {
         if (intent == null) return
+        val downloadedDatabasePath = intent.getStringExtra(EXTRA_WEB_DAV_IMPORT_FILE)
+        if (!downloadedDatabasePath.isNullOrBlank()) {
+            intent.removeExtra(EXTRA_WEB_DAV_IMPORT_FILE)
+            screen.importDownloadedDatabase(java.io.File(downloadedDatabasePath))
+            intent = null
+            return
+        }
         if (intent.action == ACTION_EDIT) {
             val habitId = intent.extras?.getLong("habit")
             val timestampMillis = intent.extras?.getLong("timestamp")
@@ -323,6 +330,11 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
+
+        if (!intent?.getStringExtra(EXTRA_WEB_DAV_IMPORT_FILE).isNullOrBlank()) {
+            parseIntents()
+            return
+        }
 
         if (intent?.action == org.isoron.uhabits.activities.settings.DesktopShortcutActivity.ACTION_OPEN_DESKTOP_SHORTCUT) {
             openDesktopShortcutTarget(intent)
