@@ -36,6 +36,9 @@ import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
 import java.util.ArrayList
 
 abstract class BaseWidgetProvider : AppWidgetProvider() {
+    /** Keep the launcher update broadcast alive while selected collection widgets build RemoteViews. */
+    protected open val keepUpdateBroadcastAlive: Boolean = false
+
     override fun onReceive(context: Context, intent: android.content.Intent) {
         ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onReceive action=${intent.action} ids=${intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)?.contentToString()}")
         super.onReceive(context, intent)
@@ -158,13 +161,40 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         manager: AppWidgetManager,
         widgetIds: IntArray
     ) {
-        ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onUpdate ids=${widgetIds.contentToString()}")
-        updateDependencies(context)
-        context.setTheme(R.style.WidgetTheme)
-        Thread {
-            Looper.prepare()
-            for (id in widgetIds) update(context, manager, id)
-        }.start()
+        ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onUpdate ids=${widgetIds.contentToString()} keepBroadcastAlive=${keepUpdateBroadcastAlive}")
+        if (!keepUpdateBroadcastAlive) {
+            updateDependencies(context)
+            context.setTheme(R.style.WidgetTheme)
+            Thread {
+                Looper.prepare()
+                for (id in widgetIds) update(context, manager, id)
+            }.start()
+            return
+        }
+
+        // AppWidgetProvider normally returns from onReceive as soon as this method
+        // returns. A detached worker can then lose its process before RemoteViews
+        // are submitted, leaving the launcher with an empty/black widget surface.
+        // Hold this particular update broadcast until every requested instance has
+        // either submitted its views or reported a render failure.
+        val pendingResult = goAsync()
+        try {
+            Thread({
+                try {
+                    if (Looper.myLooper() == null) Looper.prepare()
+                    updateDependencies(context)
+                    context.setTheme(R.style.WidgetTheme)
+                    for (id in widgetIds) update(context, manager, id)
+                } catch (e: RuntimeException) {
+                    ComboWidgetTrace.logError(context, "${javaClass.simpleName} async onUpdate", e)
+                } finally {
+                    pendingResult.finish()
+                }
+            }, "WidgetUpdate-${javaClass.simpleName}").start()
+        } catch (e: RuntimeException) {
+            pendingResult.finish()
+            ComboWidgetTrace.logError(context, "${javaClass.simpleName} could not start update worker", e)
+        }
     }
 
     /**
