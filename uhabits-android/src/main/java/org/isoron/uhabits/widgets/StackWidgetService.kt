@@ -58,6 +58,7 @@ class StackWidgetService : RemoteViewsService() {
         const val WIDGET_TYPE = "WIDGET_TYPE"
         const val HABIT_IDS = "HABIT_IDS"
         const val DISPLAY_MODE = "DISPLAY_MODE"
+        const val REBIND_GENERATION = "REBIND_GENERATION"
     }
 }
 
