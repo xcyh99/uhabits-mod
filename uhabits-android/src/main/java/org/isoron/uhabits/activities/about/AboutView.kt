@@ -24,7 +24,6 @@ import android.view.LayoutInflater
 import android.widget.FrameLayout
 import org.isoron.uhabits.BuildConfig
 import org.isoron.uhabits.R
-import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.databinding.AboutBinding
 import org.isoron.uhabits.utils.applyBottomInset
 import org.isoron.uhabits.utils.applyRootViewInsets
@@ -34,7 +33,6 @@ import org.isoron.uhabits.utils.setupToolbar
 @SuppressLint("ViewConstructor")
 class AboutView(
     context: Context,
-    private val screen: AboutScreen
 ) : FrameLayout(context) {
 
     private var binding = AboutBinding.inflate(LayoutInflater.from(context))
@@ -43,19 +41,12 @@ class AboutView(
         addView(binding.root)
         setupToolbar(
             toolbar = binding.toolbar,
-            color = PaletteColor(11),
+            color = org.isoron.uhabits.core.models.PaletteColor(11),
             title = resources.getString(R.string.about),
             theme = currentTheme()
         )
-        val version = resources.getString(R.string.version_details)
-        binding.tvContributors.setOnClickListener { screen.showCodeContributorsWebsite() }
-        binding.tvFeedback.setOnClickListener { screen.showSendFeedbackScreen() }
-        binding.tvPrivacy.setOnClickListener { screen.showPrivacyPolicyWebsite() }
-        binding.tvRate.setOnClickListener { screen.showRateAppWebsite() }
-        binding.tvSource.setOnClickListener { screen.showSourceCodeWebsite() }
-        binding.tvTranslate.setOnClickListener { screen.showTranslationWebsite() }
-        binding.tvVersion.setOnClickListener { screen.onPressDeveloperCountdown() }
-        binding.tvVersion.text = String.format(version, BuildConfig.VERSION_NAME, BuildConfig.INTERNAL_VERSION)
+        binding.tvVersion.text = resources.getString(R.string.app_version, BuildConfig.VERSION_NAME)
+        binding.tvDevelopmentVersion.text = resources.getString(R.string.development_version, BuildConfig.INTERNAL_VERSION)
         binding.outerLinearLayout.applyBottomInset()
         applyRootViewInsets()
     }
