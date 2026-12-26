@@ -29,6 +29,7 @@ import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
 import org.isoron.uhabits.widgets.DaysSinceLastCheckinWidgetProvider
 import org.isoron.uhabits.widgets.FrequencyWidgetProvider
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
+import org.isoron.uhabits.widgets.StackWidget
 import org.isoron.uhabits.widgets.ScoreWidgetProvider
 import org.isoron.uhabits.widgets.StreakWidgetProvider
 import org.isoron.uhabits.widgets.TargetWidgetProvider
@@ -606,6 +607,11 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                             TimeRecordWidgetProvider.updateWidget(this, id)
                         else -> {
                             if (provider is org.isoron.uhabits.widgets.BaseWidgetProvider) {
+                                // Rebind collection identity before rebuilding these two affected widget types.
+                                if (entry.type == CheckmarkWidgetProvider::class.java ||
+                                    entry.type == HistoryWidgetProvider::class.java) {
+                                    StackWidget.forceRebindAdapter(this, id)
+                                }
                                 val failedIds = provider.refreshNow(this, manager, intArrayOf(id))
                                 if (failedIds.isNotEmpty()) throw IllegalStateException("内部视图生成或提交失败")
                             } else {
