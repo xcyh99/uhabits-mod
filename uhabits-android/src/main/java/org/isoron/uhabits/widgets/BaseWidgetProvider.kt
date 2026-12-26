@@ -266,13 +266,23 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
             ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} widgetId=$widgetId RemoteViews submitted")
             true
         } catch (e: RuntimeException) {
-            ComboWidgetTrace.logError(context, "${javaClass.simpleName} widgetId=$widgetId render/update", e)
-            runCatching { drawErrorWidget(context, manager, widgetId, e) }
-                .onFailure { ComboWidgetTrace.logError(context, "${javaClass.simpleName} widgetId=$widgetId fallback", it) }
+            ComboWidgetTrace.logError(context, "${javaClass.simpleName} widgetId=${widgetId} render/update", e)
+            // A generic error RemoteViews replaces the collection root layout and
+            // drops its RemoteAdapter + PendingIntent template. Preserve the last
+            // submitted collection surface so recovery can retry a safe rebind.
+            if (!isMultiHabitCollection(widgetId)) {
+                runCatching { drawErrorWidget(context, manager, widgetId, e) }
+                    .onFailure { ComboWidgetTrace.logError(context, "${javaClass.simpleName} widgetId=${widgetId} fallback", it) }
+            } else {
+                ComboWidgetTrace.log(context, "COLLECTION_UPDATE preserve_existing_remoteviews widgetId=${widgetId}")
+            }
             e.printStackTrace()
             false
         }
     }
+
+    private fun isMultiHabitCollection(widgetId: Int): Boolean =
+        runCatching { widgetPrefs.getHabitIdsFromWidgetId(widgetId).size > 1 }.getOrDefault(false)
 
     private fun updateDependencies(context: Context) {
         val app = context.applicationContext as HabitsApplication
