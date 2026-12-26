@@ -718,45 +718,50 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
 
         fun next() {
             if (index >= entries.size) {
-                val adapterTypes = mapOf(
-                    "CheckmarkWidgetProvider" to StackWidgetType.CHECKMARK,
-                    "FrequencyWidgetProvider" to StackWidgetType.FREQUENCY,
-                    "ScoreWidgetProvider" to StackWidgetType.SCORE,
-                    "HistoryWidgetProvider" to StackWidgetType.HISTORY,
-                    "StreakWidgetProvider" to StackWidgetType.STREAKS,
-                    "UnmarkedStreakWidgetProvider" to StackWidgetType.UNMARKED_STREAKS,
-                    "TargetWidgetProvider" to StackWidgetType.TARGET
-                )
-                val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
-                var rebound = 0
-                entries.filter { it.ids.isNotEmpty() && it.type.simpleName in adapterTypes }.forEach { entry ->
-                    val widgetType = adapterTypes.getValue(entry.type.simpleName)
-                    val provider = entry.type.getDeclaredConstructor().newInstance()
-                        as org.isoron.uhabits.widgets.BaseWidgetProvider
-                    entry.ids.forEach idLoop@ { id ->
-                        if (widgetPreferences.getHabitIdsFromWidgetId(id).size <= 1) return@idLoop
-                        runCatching {
-                            // Re-submit the collection RemoteViews (adapter + click template)
-                            // after the diagnostic scan, then notify the adapter for its mode.
-                            val failedIds = provider.refreshNow(this, manager, intArrayOf(id))
-                            if (failedIds.isNotEmpty()) throw IllegalStateException("组合视图重建失败")
-                            val mode = org.isoron.uhabits.widgets.MultiWidgetDisplayMode.fromValue(
-                                widgetPreferences.getWidgetDisplayMode(id)
-                            )
-                            val adapterId = StackWidgetType.getCollectionAdapterViewId(mode, widgetType)
-                            manager.notifyAppWidgetViewDataChanged(id, adapterId)
-                            rebound++
-                            ComboWidgetTrace.log(this, "FAULT_REFRESH collection_rebound widgetId=${id} provider=${entry.type.simpleName} mode=${mode} adapterViewId=${adapterId}")
-                        }.onFailure {
-                            failures.add(entry.label + " 组合实例 " + id + "：最终适配器重建失败（" +
-                                (it.message ?: it.javaClass.simpleName) + "）")
-                            ComboWidgetTrace.logError(this, "FAULT_REFRESH final collection rebind widgetId=" + id, it)
+                status.text = "故障扫描已完成，正在重新连接组合组件…"
+                Thread {
+                    val adapterTypes = mapOf(
+                        "CheckmarkWidgetProvider" to StackWidgetType.CHECKMARK,
+                        "FrequencyWidgetProvider" to StackWidgetType.FREQUENCY,
+                        "ScoreWidgetProvider" to StackWidgetType.SCORE,
+                        "HistoryWidgetProvider" to StackWidgetType.HISTORY,
+                        "StreakWidgetProvider" to StackWidgetType.STREAKS,
+                        "UnmarkedStreakWidgetProvider" to StackWidgetType.UNMARKED_STREAKS,
+                        "TargetWidgetProvider" to StackWidgetType.TARGET
+                    )
+                    val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
+                    var rebound = 0
+                    entries.filter { it.ids.isNotEmpty() && it.type.simpleName in adapterTypes }.forEach { entry ->
+                        val widgetType = adapterTypes.getValue(entry.type.simpleName)
+                        val provider = entry.type.getDeclaredConstructor().newInstance()
+                            as org.isoron.uhabits.widgets.BaseWidgetProvider
+                        entry.ids.forEach idLoop@ { id ->
+                            if (widgetPreferences.getHabitIdsFromWidgetId(id).size <= 1) return@idLoop
+                            runCatching {
+                                // Re-submit the collection RemoteViews (adapter + click template)
+                                // after the diagnostic scan, then notify the adapter for its mode.
+                                val failedIds = provider.refreshNow(this, manager, intArrayOf(id))
+                                if (failedIds.isNotEmpty()) throw IllegalStateException("组合视图重建失败")
+                                val mode = org.isoron.uhabits.widgets.MultiWidgetDisplayMode.fromValue(
+                                    widgetPreferences.getWidgetDisplayMode(id)
+                                )
+                                val adapterId = StackWidgetType.getCollectionAdapterViewId(mode, widgetType)
+                                manager.notifyAppWidgetViewDataChanged(id, adapterId)
+                                rebound++
+                                ComboWidgetTrace.log(this, "FAULT_REFRESH collection_rebound widgetId=${id} provider=${entry.type.simpleName} mode=${mode} adapterViewId=${adapterId}")
+                            }.onFailure {
+                                failures.add(entry.label + " 组合实例 " + id + "：最终适配器重建失败（" +
+                                    (it.message ?: it.javaClass.simpleName) + "）")
+                                ComboWidgetTrace.logError(this, "FAULT_REFRESH final collection rebind widgetId=" + id, it)
+                            }
                         }
                     }
-                }
-                updateResults.add("组合组件：重新提交视图/点击模板并按实际显示模式重建适配器 " +
-                    rebound + " 个")
-                finishReport()
+                    handler.post {
+                        updateResults.add("组合组件：重新提交视图/点击模板并按实际显示模式重建适配器 " +
+                            rebound + " 个")
+                        finishReport()
+                    }
+                }.start()
                 return
             }
 
