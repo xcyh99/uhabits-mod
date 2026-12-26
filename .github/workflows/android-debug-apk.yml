@@ -60,6 +60,7 @@ on:
       - 126.1-combo-widget-boot-restore-fix
       - 126.4-widget-refresh-modes-fix
       - 126.5-version-labels
+      - 126.8-detail-csv-export-fix
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
@@ -441,12 +442,14 @@ jobs:
         run: ./gradlew :uhabits-android:assembleDebug --no-daemon
 
       - name: Give test APK a readable filename
+        id: apk_name
         if: github.event_name != 'pull_request'
         run: |
           APK_PATH="$(find uhabits-android/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
           INTERNAL_VERSION="$(./gradlew -q :uhabits-android:printInternalVersion --no-daemon)"
           test -n "$INTERNAL_VERSION"
+          echo "value=$INTERNAL_VERSION" >> "$GITHUB_OUTPUT"
           OUTPUT_NAME="十字习惯_${INTERNAL_VERSION}.apk"
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
 
@@ -454,7 +457,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: shizi-habits-release
+          name: shizi-habits-release-${{ steps.apk_name.outputs.value }}
           path: uhabits-android/build/outputs/apk/release/十字习惯_*.apk
           if-no-files-found: error
           retention-days: 14

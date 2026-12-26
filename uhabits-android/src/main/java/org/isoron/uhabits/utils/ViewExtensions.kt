@@ -22,6 +22,7 @@ package org.isoron.uhabits.utils
 import android.app.Activity
 import android.app.Dialog
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
@@ -121,21 +122,24 @@ fun Activity.showMessage(msg: String) {
 }
 
 fun Activity.showSendFileScreen(archiveFilename: String) {
-    val uri = Uri.parse(archiveFilename)
-    val fileUri = if (uri.scheme == "content") {
-        uri
-    } else {
+    try {
+        val uri = Uri.parse(archiveFilename)
         val file = if (uri.scheme == "file") File(uri.path!!) else File(archiveFilename)
-        FileProvider.getUriForFile(this, "org.isoron.uhabits", file)
-    }
-    this.startActivitySafely(
-        Intent().apply {
-            action = Intent.ACTION_SEND
+        val fileUri = if (uri.scheme == "content") {
+            uri
+        } else {
+            FileProvider.getUriForFile(this, packageName, file)
+        }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
             putExtra(Intent.EXTRA_STREAM, fileUri)
-            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            clipData = ClipData.newUri(contentResolver, file.name, fileUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-    )
+        startActivity(Intent.createChooser(sendIntent, "分享CSV数据"))
+    } catch (error: Exception) {
+        showMessage(error.message ?: "无法打开分享应用列表")
+    }
 }
 
 fun Activity.startActivitySafely(intent: Intent) {
