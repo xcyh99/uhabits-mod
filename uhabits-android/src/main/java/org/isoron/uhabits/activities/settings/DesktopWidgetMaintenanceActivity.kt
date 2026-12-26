@@ -329,8 +329,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                 var rebound = 0
                 adapters.forEach { (providerClass, widgetType) ->
                     val ids = manager.getAppWidgetIds(android.content.ComponentName(this, providerClass))
-                    ids.forEach { id ->
-                        if (widgetPreferences.getHabitIdsFromWidgetId(id).size <= 1) return@forEach
+                    ids.forEach idLoop@ { id ->
+                        if (widgetPreferences.getHabitIdsFromWidgetId(id).size <= 1) return@idLoop
                         val mode = org.isoron.uhabits.widgets.MultiWidgetDisplayMode.fromValue(
                             widgetPreferences.getWidgetDisplayMode(id)
                         )
@@ -733,8 +733,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
                     val widgetType = adapterTypes.getValue(entry.type.simpleName)
                     val provider = entry.type.getDeclaredConstructor().newInstance()
                         as org.isoron.uhabits.widgets.BaseWidgetProvider
-                    entry.ids.forEach { id ->
-                        if (widgetPreferences.getHabitIdsFromWidgetId(id).size <= 1) return@forEach
+                    entry.ids.forEach idLoop@ { id ->
+                        if (widgetPreferences.getHabitIdsFromWidgetId(id).size <= 1) return@idLoop
                         runCatching {
                             // Re-submit the collection RemoteViews (adapter + click template)
                             // after the diagnostic scan, then notify the adapter for its mode.
