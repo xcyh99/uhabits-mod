@@ -60,14 +60,17 @@ internal object KeepAliveController {
         p.edit().putString(KEY_MODE, mode).putLong(KEY_END_AT, endAt)
             .putString(KEY_LAST_MODE, mode)
             .putLong(KEY_LAST_DURATION, if (mode == KeepAlivePolicy.MODE_TIMER) durationMillis.coerceAtLeast(60_000L) else 0L)
-            .apply()
+            .commit()
+
+        // Publish the new state to the launcher immediately; do not make the
+        // widget wait for timeout writes, alarm scheduling, or service startup.
+        updateWidget(context)
         applyCurrentTimeout(context)
         scheduleNext(context)
         if (autoStopOnScreenOff(context) && !startService(context)) {
             stop(context)
             return false
         }
-        updateWidget(context)
         return true
     }
 
@@ -83,20 +86,24 @@ internal object KeepAliveController {
     }
 
     fun stop(context: Context, stopService: Boolean = true): Boolean {
-        cancelAlarm(context)
         val p = prefs(context)
         val hasOriginal = p.getBoolean(KEY_HAS_ORIGINAL, false)
-        var timeoutRestored = !hasOriginal
-        if (hasOriginal && Settings.System.canWrite(context)) {
-            val original = p.getInt(KEY_ORIGINAL_TIMEOUT, 30_000).coerceAtLeast(1)
-            timeoutRestored = runCatching {
-                Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, original)
-            }.getOrDefault(false)
-        }
+        val original = p.getInt(KEY_ORIGINAL_TIMEOUT, 30_000).coerceAtLeast(1)
+
+        // Commit OFF first so every entry point immediately observes the
+        // stopped state, then refresh the launcher before slower system work.
         p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF).putLong(KEY_END_AT, 0L)
             .putBoolean(KEY_HAS_ORIGINAL, false)
             .remove(KEY_ORIGINAL_TIMEOUT).commit()
         updateWidget(context)
+
+        cancelAlarm(context)
+        var timeoutRestored = !hasOriginal
+        if (hasOriginal && Settings.System.canWrite(context)) {
+            timeoutRestored = runCatching {
+                Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, original)
+            }.getOrDefault(false)
+        }
         if (stopService) context.stopService(Intent(context, KeepAliveScreenService::class.java))
         return timeoutRestored
     }
