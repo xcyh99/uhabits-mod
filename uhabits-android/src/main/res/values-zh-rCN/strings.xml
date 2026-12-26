@@ -134,6 +134,7 @@
     <string name="translators">翻译者</string>
     <string name="developers">开发者</string>
     <string name="version_n">当前版本：%s</string>
+    <string name="version_details">应用版本号：%1$s\n开发版本号：%2$s</string>
     <string name="frequency">频率</string>
     <string name="checkmark">标记</string>
     <string name="days_since_last_checkin">距离上次打卡</string>
