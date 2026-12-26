@@ -71,6 +71,9 @@ class StackWidget(
         serviceIntent.putExtra(StackWidgetService.WIDGET_TYPE, widgetType.value)
         serviceIntent.putExtra(StackWidgetService.HABIT_IDS, habitIds)
         serviceIntent.putExtra(StackWidgetService.DISPLAY_MODE, displayMode.value)
+        val rebindGeneration = context.getSharedPreferences(REBIND_PREFS, Context.MODE_PRIVATE)
+            .getInt("widget_$id", 0)
+        serviceIntent.putExtra(StackWidgetService.REBIND_GENERATION, rebindGeneration)
         serviceIntent.data = Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME))
         ComboWidgetTrace.log(context, "StackWidget getRemoteViews binding adapter widgetId=$id type=$widgetType mode=$displayMode habits=${habits.size}")
         remoteViews.setRemoteAdapter(
@@ -122,5 +125,19 @@ class StackWidget(
         }
 
         return remoteViews
+    }
+
+    companion object {
+        private const val REBIND_PREFS = "stack_widget_adapter_rebind"
+
+        /** Force Android to create a fresh RemoteViewsFactory on the next widget rebuild. */
+        fun forceRebindAdapter(context: Context, widgetId: Int) {
+            val prefs = context.getSharedPreferences(REBIND_PREFS, Context.MODE_PRIVATE)
+            val next = prefs.getInt("widget_$widgetId", 0) + 1
+            check(prefs.edit().putInt("widget_$widgetId", next).commit()) {
+                "Could not persist collection adapter rebind generation for widget $widgetId"
+            }
+            ComboWidgetTrace.log(context, "StackWidget forced adapter rebind widgetId=$widgetId generation=$next")
+        }
     }
 }
