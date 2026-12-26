@@ -62,9 +62,9 @@ internal object KeepAliveController {
             .putLong(KEY_LAST_DURATION, if (mode == KeepAlivePolicy.MODE_TIMER) durationMillis.coerceAtLeast(60_000L) else 0L)
             .commit()
 
-        // Publish the new state to the launcher immediately; do not make the
-        // widget wait for timeout writes, alarm scheduling, or service startup.
-        updateWidget(context)
+        // Publish only the changed state through a lightweight partial update.
+        // This avoids rebuilding the widget background bitmap during a tap.
+        updateWidgetStateImmediately(context)
         applyCurrentTimeout(context)
         scheduleNext(context)
         if (autoStopOnScreenOff(context) && !startService(context)) {
@@ -90,12 +90,13 @@ internal object KeepAliveController {
         val hasOriginal = p.getBoolean(KEY_HAS_ORIGINAL, false)
         val original = p.getInt(KEY_ORIGINAL_TIMEOUT, 30_000).coerceAtLeast(1)
 
-        // Commit OFF first so every entry point immediately observes the
-        // stopped state, then refresh the launcher before slower system work.
+        // Commit OFF first, then send a lightweight partial widget update.
+        // The launcher can switch the bulb without waiting for bitmap rebuilding,
+        // timeout restoration, alarm cancellation, or service shutdown.
         p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF).putLong(KEY_END_AT, 0L)
             .putBoolean(KEY_HAS_ORIGINAL, false)
             .remove(KEY_ORIGINAL_TIMEOUT).commit()
-        updateWidget(context)
+        updateWidgetStateImmediately(context)
 
         cancelAlarm(context)
         var timeoutRestored = !hasOriginal
@@ -178,6 +179,13 @@ internal object KeepAliveController {
             context, REQUEST_ALARM, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
+
+    private fun updateWidgetStateImmediately(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val component = ComponentName(context, KeepAliveWidgetProvider::class.java)
+        val ids = manager.getAppWidgetIds(component)
+        if (ids.isNotEmpty()) KeepAliveWidgetProvider.updateStateImmediately(context, manager, ids)
     }
 
     fun updateWidget(context: Context) {
