@@ -52,18 +52,34 @@ internal object KeepAliveController {
     fun start(context: Context, mode: String, durationMillis: Long = 0L): Boolean {
         if (!Settings.System.canWrite(context)) return false
         val p = prefs(context)
-        if (!p.getBoolean(KEY_HAS_ORIGINAL, false)) {
-            val original = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 30_000)
-            p.edit().putInt(KEY_ORIGINAL_TIMEOUT, original).putBoolean(KEY_HAS_ORIGINAL, true).apply()
+
+        // A previous stop may have failed to restore the system timeout.
+        // Never overwrite that saved value with the already-extended timeout.
+        if (p.getBoolean(KEY_HAS_ORIGINAL, false) && !isActive(context)) {
+            if (!restoreOriginalTimeout(context)) return false
         }
-        val endAt = if (mode == KeepAlivePolicy.MODE_TIMER) System.currentTimeMillis() + durationMillis.coerceAtLeast(60_000L) else 0L
+        if (!p.getBoolean(KEY_HAS_ORIGINAL, false)) {
+            val original = Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.SCREEN_OFF_TIMEOUT,
+                30_000
+            ).coerceAtLeast(1)
+            p.edit().putInt(KEY_ORIGINAL_TIMEOUT, original)
+                .putBoolean(KEY_HAS_ORIGINAL, true).commit()
+        }
+
+        val safeDuration = durationMillis.coerceAtLeast(60_000L)
+        val endAt = if (mode == KeepAlivePolicy.MODE_TIMER) {
+            System.currentTimeMillis() + safeDuration
+        } else {
+            0L
+        }
         p.edit().putString(KEY_MODE, mode).putLong(KEY_END_AT, endAt)
             .putString(KEY_LAST_MODE, mode)
-            .putLong(KEY_LAST_DURATION, if (mode == KeepAlivePolicy.MODE_TIMER) durationMillis.coerceAtLeast(60_000L) else 0L)
+            .putLong(KEY_LAST_DURATION, if (mode == KeepAlivePolicy.MODE_TIMER) safeDuration else 0L)
             .commit()
 
         // Publish only the changed state through a lightweight partial update.
-        // This avoids rebuilding the widget background bitmap during a tap.
         updateWidgetStateImmediately(context)
         applyCurrentTimeout(context)
         scheduleNext(context)
@@ -87,31 +103,59 @@ internal object KeepAliveController {
 
     fun stop(context: Context, stopService: Boolean = true): Boolean {
         val p = prefs(context)
-        val hasOriginal = p.getBoolean(KEY_HAS_ORIGINAL, false)
-        val original = p.getInt(KEY_ORIGINAL_TIMEOUT, 30_000).coerceAtLeast(1)
 
-        // Commit OFF first, then send a lightweight partial widget update.
-        // The launcher can switch the bulb without waiting for bitmap rebuilding,
-        // timeout restoration, alarm cancellation, or service shutdown.
-        p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF).putLong(KEY_END_AT, 0L)
-            .putBoolean(KEY_HAS_ORIGINAL, false)
-            .remove(KEY_ORIGINAL_TIMEOUT).commit()
+        // Persist OFF before doing slower system work so queued alarms/services
+        // cannot re-enable the keep-awake timeout.
+        p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF)
+            .putLong(KEY_END_AT, 0L).commit()
         updateWidgetStateImmediately(context)
 
         cancelAlarm(context)
-        var timeoutRestored = !hasOriginal
-        if (hasOriginal && Settings.System.canWrite(context)) {
-            timeoutRestored = runCatching {
-                Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, original)
-            }.getOrDefault(false)
+        val timeoutRestored = restoreOriginalTimeout(context)
+        if (stopService) {
+            context.stopService(Intent(context, KeepAliveScreenService::class.java))
         }
-        if (stopService) context.stopService(Intent(context, KeepAliveScreenService::class.java))
         return timeoutRestored
+    }
+
+    /**
+     * Restore the timeout captured before long-light was enabled.
+     * Keep the saved value until a read-back confirms that Android accepted it,
+     * allowing a later OFF refresh/resume to retry after transient failures.
+     */
+    private fun restoreOriginalTimeout(context: Context): Boolean {
+        val p = prefs(context)
+        if (!p.getBoolean(KEY_HAS_ORIGINAL, false)) return true
+        if (!Settings.System.canWrite(context)) return false
+
+        val original = p.getInt(KEY_ORIGINAL_TIMEOUT, 30_000).coerceAtLeast(1)
+        val restored = runCatching {
+            val writeAccepted = Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.SCREEN_OFF_TIMEOUT,
+                original
+            )
+            val actual = Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.SCREEN_OFF_TIMEOUT,
+                -1
+            )
+            writeAccepted && actual == original
+        }.getOrDefault(false)
+
+        if (restored) {
+            p.edit().putBoolean(KEY_HAS_ORIGINAL, false)
+                .remove(KEY_ORIGINAL_TIMEOUT).commit()
+        }
+        return restored
     }
 
     fun refreshOrExpire(context: Context) {
         val currentMode = mode(context)
         if (currentMode == KeepAlivePolicy.MODE_OFF) {
+            cancelAlarm(context)
+            restoreOriginalTimeout(context)
+            context.stopService(Intent(context, KeepAliveScreenService::class.java))
             updateWidget(context)
             return
         }
