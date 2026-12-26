@@ -36,6 +36,9 @@ import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
 import java.util.ArrayList
 
 abstract class BaseWidgetProvider : AppWidgetProvider() {
+    /** Collection widgets must keep the launcher update broadcast alive until their RemoteViews are submitted. */
+    protected open val keepUpdateBroadcastAlive: Boolean = false
+
     override fun onReceive(context: Context, intent: android.content.Intent) {
         ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onReceive action=${intent.action} ids=${intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)?.contentToString()}")
         super.onReceive(context, intent)
@@ -158,13 +161,44 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         manager: AppWidgetManager,
         widgetIds: IntArray
     ) {
-        ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} onUpdate ids=${widgetIds.contentToString()}")
-        updateDependencies(context)
-        context.setTheme(R.style.WidgetTheme)
-        Thread {
-            Looper.prepare()
-            for (id in widgetIds) update(context, manager, id)
-        }.start()
+        ComboWidgetTrace.log(
+            context,
+            "provider=${javaClass.simpleName} onUpdate ids=${widgetIds.contentToString()} " +
+                "keepBroadcastAlive=${keepUpdateBroadcastAlive}"
+        )
+        if (!keepUpdateBroadcastAlive) {
+            updateDependencies(context)
+            context.setTheme(R.style.WidgetTheme)
+            Thread {
+                if (Looper.myLooper() == null) Looper.prepare()
+                for (id in widgetIds) update(context, manager, id)
+            }.start()
+            return
+        }
+
+        // AppWidgetProvider dispatches onUpdate from its broadcast receiver. Keep
+        // this broadcast pending while the collection RemoteViews (including the
+        // RemoteAdapter and click-intent template) are actually submitted. A
+        // detached worker could otherwise outlive the receiver process and leave
+        // the launcher showing only its empty/loading surface after boot.
+        val pendingResult = goAsync()
+        try {
+            Thread({
+                try {
+                    if (Looper.myLooper() == null) Looper.prepare()
+                    updateDependencies(context)
+                    context.setTheme(R.style.WidgetTheme)
+                    for (id in widgetIds) update(context, manager, id)
+                } catch (e: Exception) {
+                    ComboWidgetTrace.logError(context, "${javaClass.simpleName} async onUpdate", e)
+                } finally {
+                    pendingResult.finish()
+                }
+            }, "CollectionWidgetUpdate-${javaClass.simpleName}").start()
+        } catch (e: Exception) {
+            pendingResult.finish()
+            ComboWidgetTrace.logError(context, "${javaClass.simpleName} could not start update worker", e)
+        }
     }
 
     /**
