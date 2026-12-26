@@ -60,6 +60,33 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
             return bitmap
         }
 
+        // A tiny partial RemoteViews update is used on state transitions so the
+        // launcher can swap the bulb before timeout/alarm/service work begins.
+        fun updateStateImmediately(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            val active = KeepAliveController.isActive(context)
+            val lastMode = KeepAliveController.lastMode(context)
+            val lastDuration = KeepAliveController.lastDurationMillis(context)
+            val durationText = when (lastMode) {
+                KeepAlivePolicy.MODE_TIMER -> {
+                    val minutes = ((lastDuration + 59_999L) / 60_000L).coerceAtLeast(1L)
+                    "${minutes}分钟"
+                }
+                else -> "一直亮"
+            }
+            val stateColor = if (active) Color.rgb(255, 213, 79) else Color.rgb(158, 158, 158)
+            val views = RemoteViews(context.packageName, R.layout.widget_longlight).apply {
+                setImageViewResource(
+                    R.id.longlight_widget_bulb,
+                    if (active) R.drawable.ic_longlight_bulb_on else R.drawable.ic_longlight_bulb_off
+                )
+                setTextViewText(R.id.longlight_widget_status, if (active) "常亮中" else "已关闭")
+                setTextViewText(R.id.longlight_widget_duration, durationText)
+                setTextColor(R.id.longlight_widget_status, stateColor)
+                setTextColor(R.id.longlight_widget_duration, stateColor)
+            }
+            ids.forEach { manager.partiallyUpdateAppWidget(it, views) }
+        }
+
         fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val mode = KeepAliveController.mode(context)
             val active = mode != KeepAlivePolicy.MODE_OFF
