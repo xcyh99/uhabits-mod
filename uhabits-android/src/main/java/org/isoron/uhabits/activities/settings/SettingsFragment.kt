@@ -267,6 +267,10 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
         val key = preference.key ?: return false
         when (key) {
+            "aboutApp" -> {
+                startActivity(Intent(requireContext(), org.isoron.uhabits.activities.about.AboutActivity::class.java))
+                return true
+            }
             "createFullBackup" -> {
                 createFullBackup()
                 return true
