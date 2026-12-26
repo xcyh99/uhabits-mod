@@ -45,6 +45,7 @@ on:
   push:
     branches:
       - dev
+      - 126.1-history-checkmark-widget-rebind-fix
       - 121.1-mature-longlight-migration
       - 122.1-shortcut-menu-webdav
       - 123.1-main-checkin-lock-batch-order
