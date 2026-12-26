@@ -47,7 +47,7 @@ class AboutView(
             title = resources.getString(R.string.about),
             theme = currentTheme()
         )
-        val version = resources.getString(R.string.version_n)
+        val version = resources.getString(R.string.version_details)
         binding.tvContributors.setOnClickListener { screen.showCodeContributorsWebsite() }
         binding.tvFeedback.setOnClickListener { screen.showSendFeedbackScreen() }
         binding.tvPrivacy.setOnClickListener { screen.showPrivacyPolicyWebsite() }
@@ -55,7 +55,7 @@ class AboutView(
         binding.tvSource.setOnClickListener { screen.showSourceCodeWebsite() }
         binding.tvTranslate.setOnClickListener { screen.showTranslationWebsite() }
         binding.tvVersion.setOnClickListener { screen.onPressDeveloperCountdown() }
-        binding.tvVersion.text = String.format(version, BuildConfig.VERSION_NAME)
+        binding.tvVersion.text = String.format(version, BuildConfig.VERSION_NAME, BuildConfig.INTERNAL_VERSION)
         binding.outerLinearLayout.applyBottomInset()
         applyRootViewInsets()
     }
