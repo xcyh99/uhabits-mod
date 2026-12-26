@@ -70,7 +70,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
         countCard.setOnClickListener { chooseCount { maxCount = it; countText.text = "$it 项  ›"; persist(); render() } }
         root.addView(countCard)
         root.addView(TextView(this).apply {
-            text = "勾选决定是否显示；长按右侧手柄拖动排序。编辑可修改名称和图标样式。删除只会从快捷菜单移除，不会删除原功能。"
+            text = "勾选决定是否显示；长按中间手柄拖动排序。编辑可修改名称和图标样式。删除只会从快捷菜单移除，不会删除原功能。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(dp(2), dp(8), dp(2), dp(10))
@@ -190,22 +190,6 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(5), 0, dp(4), 0)
             }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            row.addView(TextView(this).apply {
-                text = "编辑"
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(150, 115, 35))
-                setPadding(dp(5), dp(10), dp(5), dp(10))
-                setOnClickListener { editEntry(key, entry.title) }
-            })
-            row.addView(TextView(this).apply {
-                text = "删除"
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(210, 75, 75))
-                setPadding(dp(5), dp(10), dp(5), dp(10))
-                setOnClickListener { confirmDelete(key) }
-            })
             lateinit var dragHandle: TextView
             dragHandle = TextView(this).apply {
                 text = "☷"
@@ -242,6 +226,22 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
             }
             row.addView(dragHandle, LinearLayout.LayoutParams(dp(40), dp(48)).apply {
                 gravity = Gravity.CENTER_VERTICAL
+            })
+            row.addView(TextView(this).apply {
+                text = "编辑"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(150, 115, 35))
+                setPadding(dp(5), dp(10), dp(5), dp(10))
+                setOnClickListener { editEntry(key, entry.title) }
+            })
+            row.addView(TextView(this).apply {
+                text = "删除"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(210, 75, 75))
+                setPadding(dp(5), dp(10), dp(5), dp(10))
+                setOnClickListener { confirmDelete(key) }
             })
             rowViews[key] = row
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
