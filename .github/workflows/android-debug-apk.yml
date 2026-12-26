@@ -476,3 +476,5 @@ jobs:
 # 119.3 detail-title refresh scope build trigger
 
 # 126.1 full validation build trigger after fast widget-state updates
+
+# 126.1 BuildConfig fix validation trigger
