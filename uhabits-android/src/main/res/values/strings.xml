@@ -153,7 +153,8 @@
     <string name="translators">Translators</string>
     <string name="developers">Developers</string>
     <string name="version_n">Version %s</string>
-    <string name="version_details">App version: %1$s\nDevelopment version: %2$s</string>
+    <string name="app_version">应用版本号：%1$s</string>
+    <string name="development_version">开发版本号：%1$s</string>
     <string name="frequency">Frequency</string>
     <string name="checkmark">Checkmark</string>
     <string name="days_since_last_checkin">Days since last check-in</string>
