@@ -60,6 +60,7 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.isoron.platform.time.DayOfWeek
 import org.isoron.platform.time.JavaLocalDateFormatter
+import org.isoron.uhabits.BuildConfig
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.habits.list.RESULT_BUG_REPORT
@@ -1268,17 +1269,16 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     private fun exportCurrentProgramApk() {
         val context = requireContext()
         try {
-            val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            val versionName = packageInfo.versionName?.replace(Regex("[^A-Za-z0-9._-]"), "_") ?: "unknown"
-            @Suppress("DEPRECATION")
-            val versionCode = packageInfo.versionCode
             val sourceApk = java.io.File(context.applicationInfo.sourceDir)
             if (!sourceApk.isFile) throw IllegalStateException("找不到当前程序安装包")
 
             // Match the known-working full-backup sharing flow: copy to app cache,
             // expose through FileProvider, and share as a generic binary file.
             val archiveDir = java.io.File(context.cacheDir, "program_archive").apply { mkdirs() }
-            val archiveFile = java.io.File(archiveDir, "十字习惯APP_v${versionName}_${versionCode}.apk")
+            val internalVersion = BuildConfig.INTERNAL_VERSION
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .ifBlank { "unknown" }
+            val archiveFile = java.io.File(archiveDir, "十字习惯_${internalVersion}.apk")
             sourceApk.inputStream().use { input ->
                 java.io.FileOutputStream(archiveFile).use { output -> input.copyTo(output) }
             }
