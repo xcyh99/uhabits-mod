@@ -58,6 +58,7 @@ on:
       - 123.12-from-123.10-habit-widget-restore
       - 126.1-longlight-off-after-reboot
       - 126.1-combo-widget-boot-restore-fix
+      - 126.4-widget-refresh-modes-fix
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
