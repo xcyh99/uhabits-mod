@@ -45,8 +45,19 @@ class WidgetRestoreJobService : JobService() {
         val updater = (application as HabitsApplication).component.widgetUpdater
         val bootRestore = params.jobId == 11750
         val modeKey = if (bootRestore) DesktopWidgetRefreshSettings.KEY_BOOT_MODE else DesktopWidgetRefreshSettings.KEY_INSTALL_MODE
-        val forceFull = DesktopWidgetRefreshSettings.isFullRefresh(this, modeKey, defaultFull = true)
-        val reason = if (bootRestore) "boot_completed_delayed_restore" else "package_replaced_delayed_restore"
+        // After a device reboot the launcher may retain the widget surface while
+        // its RemoteViewsService collection connection is gone. A data-only notify
+        // cannot recreate that adapter or its click-intent template. Always rebuild
+        // collection RemoteViews on boot; keep the user's selected install mode for
+        // package replacement and leave ordinary refresh preferences unchanged.
+        val forceFull = bootRestore ||
+            DesktopWidgetRefreshSettings.isFullRefresh(this, modeKey, defaultFull = true)
+        val reason = if (bootRestore) "boot_completed_collection_rebind" else "package_replaced_delayed_restore"
+        ComboWidgetTrace.log(
+            this,
+            "WIDGET_RESTORE_JOB mode jobId=${params.jobId} bootRestore=${bootRestore} " +
+                "forceCollectionRebind=${forceFull}"
+        )
         return try {
             updater.updateWidgetsWithRefreshMode(null, reason, forceFull) {
                 ComboWidgetTrace.log(
