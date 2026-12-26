@@ -38,6 +38,7 @@ import org.isoron.uhabits.widgets.UnmarkedStreakWidgetProvider
 import org.isoron.uhabits.activities.settings.WidgetFaultRefreshKeepAliveService
 import org.isoron.uhabits.widgets.ComboWidgetTrace
 import org.isoron.uhabits.widgets.DesktopWidgetRefreshSettings
+import org.isoron.uhabits.widgets.StackWidgetType
 import org.isoron.uhabits.widgets.DigitalClockWidgetProvider
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
 import org.isoron.uhabits.weather.WeatherWidgetProvider
