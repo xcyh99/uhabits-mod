@@ -59,6 +59,7 @@ on:
       - 126.1-longlight-off-after-reboot
       - 126.1-combo-widget-boot-restore-fix
       - 126.4-widget-refresh-modes-fix
+      - 126.5-version-labels
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
@@ -446,7 +447,7 @@ jobs:
           test -n "$APK_PATH"
           INTERNAL_VERSION="$(./gradlew -q :uhabits-android:printInternalVersion --no-daemon)"
           test -n "$INTERNAL_VERSION"
-          OUTPUT_NAME="ShiziHabits_${INTERNAL_VERSION}.apk"
+          OUTPUT_NAME="十字习惯_${INTERNAL_VERSION}.apk"
           cp "$APK_PATH" "uhabits-android/build/outputs/apk/release/$OUTPUT_NAME"
 
       - name: Upload signed release APK
@@ -454,7 +455,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shizi-habits-release
-          path: uhabits-android/build/outputs/apk/release/ShiziHabits_*.apk
+          path: uhabits-android/build/outputs/apk/release/十字习惯_*.apk
           if-no-files-found: error
           retention-days: 14
 
