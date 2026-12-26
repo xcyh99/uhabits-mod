@@ -336,30 +336,10 @@
 
     </PreferenceCategory>
 
-<PreferenceCategory
-            android:key="linksCategory"
-            android:title="@string/links">
-
-        <Preference
-                android:title="@string/help"
-                app:iconSpaceReserved="false">
-            <intent
-                    android:action="android.intent.action.VIEW"
-                    android:data="@string/helpURL" />
-        </Preference>
-
-        <Preference
-                android:key="rateApp"
-                android:title="@string/pref_rate_this_app"
-                app:iconSpaceReserved="false">
-        </Preference>
-
-        <Preference
-                android:key="aboutApp"
-                android:title="@string/about"
-                app:iconSpaceReserved="false" />
-
-    </PreferenceCategory>
+<Preference
+            android:key="aboutApp"
+            android:title="@string/about"
+            app:iconSpaceReserved="false" />
 
 <PreferenceCategory
             android:key="devCategory"
