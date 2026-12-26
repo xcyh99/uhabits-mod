@@ -21,6 +21,8 @@ package org.isoron.uhabits.widgets
 import android.content.Context
 
 class HistoryWidgetProvider : BaseWidgetProvider() {
+    override val keepUpdateBroadcastAlive: Boolean = true
+
     override fun getWidgetFromId(context: Context, id: Int): BaseWidget {
         val habits = getHabitsFromWidgetId(id)
         return if (habits.size == 1) {
