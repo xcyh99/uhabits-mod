@@ -22,6 +22,8 @@ package org.isoron.uhabits.widgets
 import android.content.Context
 
 class FrequencyWidgetProvider : BaseWidgetProvider() {
+    // Use the same goAsync-backed lifetime as the boot-restored history/check-in collections.
+    override val keepUpdateBroadcastAlive: Boolean = true
     override fun getWidgetFromId(context: Context, id: Int): BaseWidget {
         val habits = getHabitsFromWidgetId(id)
         return if (habits.size == 1) {
