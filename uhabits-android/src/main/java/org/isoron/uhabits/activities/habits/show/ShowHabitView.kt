@@ -27,6 +27,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.widget.ActionMenuView
+import com.google.android.material.R as MaterialR
 import android.widget.FrameLayout
 import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.R
@@ -136,7 +137,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             if (previous.color != data.color || previous.theme != data.theme) {
                 val resources = StyledResources(context)
                 val toolbarColor = if (!resources.getBoolean(R.attr.useHabitColorAsPrimary)) {
-                    resources.getColor(R.attr.colorPrimary)
+                    resources.getColor(MaterialR.attr.colorPrimary)
                 } else {
                     data.theme.color(data.color).toInt()
                 }
