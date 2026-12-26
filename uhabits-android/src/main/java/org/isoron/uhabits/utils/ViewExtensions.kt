@@ -51,6 +51,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.R as MaterialR
 import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
@@ -106,7 +107,7 @@ fun ViewGroup.buildToolbar(): Toolbar {
 fun View.showMessage(msg: String) {
     try {
         val snackbar = Snackbar.make(this, msg, Snackbar.LENGTH_SHORT)
-        val tvId = R.id.snackbar_text
+        val tvId = MaterialR.id.snackbar_text
         val tv = snackbar.view.findViewById<TextView>(tvId)
         tv?.setTextColor(Color.WHITE)
         snackbar.show()
@@ -185,7 +186,7 @@ fun View.setupToolbar(
     val res = StyledResources(context)
     toolbar.title = title
     val toolbarColor = if (!res.getBoolean(R.attr.useHabitColorAsPrimary)) {
-        StyledResources(context).getColor(R.attr.colorPrimary)
+        StyledResources(context).getColor(MaterialR.attr.colorPrimary)
     } else {
         theme.color(color).toInt()
     }
