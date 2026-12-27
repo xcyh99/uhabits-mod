@@ -1578,6 +1578,18 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             getString(R.string.webdav_test_connection),
             "#7E57C2"
         )
+        val fileManagerButton = actionButton("网盘管理", "#D6A52D").apply {
+            setTextColor(Color.rgb(35, 29, 12))
+        }
+        val connectionRow = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(testButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginEnd = dp(5)
+            })
+            addView(fileManagerButton, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginStart = dp(5)
+            })
+        }
         val uploadButton = actionButton(
             "数据上传",
             "#D32F2F"
@@ -1621,7 +1633,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             addView(server)
             addView(username)
             addView(password)
-            addView(testButton, LinearLayout.LayoutParams(
+            addView(connectionRow, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
             ).apply {
                 topMargin = dp(12)
@@ -1646,6 +1658,21 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
         testButton.setOnClickListener {
             runWebDavAction(server, username, password, prefs, 0)
+        }
+        fileManagerButton.setOnClickListener {
+            val url = server.text.toString().trim()
+            val user = username.text.toString().trim()
+            val pass = password.text.toString()
+            if (!url.startsWith("https://") || user.isBlank() || pass.isBlank()) {
+                Toast.makeText(requireContext(), R.string.webdav_https_required, Toast.LENGTH_LONG).show()
+            } else {
+                try {
+                    WebDavCredentialsStore(requireContext()).save(url, user, pass)
+                    startActivity(Intent(requireContext(), WebDavFileManagerActivity::class.java))
+                } catch (error: Exception) {
+                    Toast.makeText(requireContext(), error.message ?: "WebDAV 凭据保存失败", Toast.LENGTH_LONG).show()
+                }
+            }
         }
         uploadButton.setOnClickListener {
             runWebDavAction(server, username, password, prefs, 1)
