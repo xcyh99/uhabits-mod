@@ -86,8 +86,6 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tracePerformanceSection("ShowHabitActivity.onCreate") {
-
         val appComponent = (applicationContext as HabitsApplication).component
         habitList = appComponent.habitList
         habit = habitList.getById(ContentUris.parseId(intent.data!!))!!
@@ -145,7 +143,6 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         )
         view.applyRootViewInsets()
         setContentView(view)
-        }
     }
 
     fun compactToolbarActionSpacing() {
@@ -162,7 +159,6 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
     override fun onResume() {
         super.onResume()
-        tracePerformanceSection("ShowHabitActivity.onResume") {
         (application as HabitsApplication).refreshTodayIfNeeded()
         // refreshTodayIfNeeded() recomputes every habit when the logical day
         // changes. Habit data is also recomputed by the application on startup
@@ -173,7 +169,6 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             (it as HistoryEditorDialog).setOnDateClickedListener(presenter.historyCardPresenter)
         }
         screen.refresh()
-        }
     }
 
     override fun onPause() {
