@@ -222,7 +222,7 @@ class PendingIntentFactory(
         )
 
     fun collectionCheckmarkFillIn(habit: Habit, date: LocalDate) = Intent().apply {
-        putExtra(CollectionWidgetClickReceiver.EXTRA_HABIT_ID, habit.id)
+        putExtra(CollectionWidgetClickReceiver.EXTRA_HABIT_ID, habit.id!!)
         putExtra(CollectionWidgetClickReceiver.EXTRA_TIMESTAMP, date.unixTime)
         putExtra(CollectionWidgetClickReceiver.EXTRA_NUMERICAL, habit.isNumerical)
         if (!habit.isNumerical) data = Uri.parse(habit.uriString)
