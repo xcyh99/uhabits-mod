@@ -55,6 +55,16 @@ object ListHabitsPresenter {
             val id = habit.id ?: continue
             val score = habit.scores[today].value
             val entries = habit.computedEntries.getByInterval(dateFrom, today)
+            // Read the computed interval once. Building the three parallel display
+            // lists in one pass avoids three iterator traversals over the same entries.
+            val checkmarks = ArrayList<Int>(entries.size)
+            val completed = ArrayList<Boolean>(entries.size)
+            val notes = ArrayList<String>(entries.size)
+            for (entry in entries) {
+                checkmarks.add(entry.value)
+                completed.add(entry.completed)
+                notes.add(entry.notes)
+            }
             items.add(
                 HabitCardState(
                     id = id,
@@ -64,9 +74,9 @@ object ListHabitsPresenter {
                     isNumerical = habit.isNumerical,
                     archived = habit.isArchived,
                     score = score,
-                    checkmarks = entries.map { it.value },
-                    completed = entries.map { it.completed },
-                    notes = entries.map { it.notes },
+                    checkmarks = checkmarks,
+                    completed = completed,
+                    notes = notes,
                     category = habit.category
                 )
             )
