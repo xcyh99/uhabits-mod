@@ -228,8 +228,8 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             restartWithFade(ListHabitsActivity::class.java)
         }
         parseIntents()
-        super.onResume()
         }
+        super.onResume()
     }
 
     private fun openDesktopShortcutTarget(source: Intent) {
