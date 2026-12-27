@@ -61,7 +61,7 @@ class WebDavFullBackup(private val context: Context) {
                 val parser = Xml.newPullParser()
                 parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
                 val files = mutableListOf<WebDavSync.RemoteFile>()
-                val pattern = Regex("10_WEB_FULL_.+_\\d{6}_\\d{6}(?:_\\d{2,})?\\.uhabitsbackup")
+                val pattern = Regex("(?:10_WEB_FULL_.+_\\d{6}_\\d{6}(?:_\\d{2,})?|WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3})\\.uhabitsbackup")
                 var inResponse = false
                 var href: String? = null
                 var modified: String? = null
