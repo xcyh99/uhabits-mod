@@ -32,7 +32,9 @@ class WebDavFullBackup(private val context: Context) {
         val tempFile = File.createTempFile("shizi-full-backup-", ".uhabitsbackup", context.cacheDir)
         try {
             FullBackupManager(context).createBackup(tempFile)
-            val remoteName = "10_WEB_FULL_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup"
+            val baseName = "10_WEB_FULL_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup"
+            val existingNames = listBackupFiles(config).map { it.name }.toSet()
+            val remoteName = BackupFileName.uniqueName(baseName) { it in existingNames }
             withClient { client ->
                 val body = tempFile.asRequestBody("application/octet-stream".toMediaType())
                 request(client, config, "PUT", URL(serverUrl(config), Uri.encode(remoteName)), body = body)
