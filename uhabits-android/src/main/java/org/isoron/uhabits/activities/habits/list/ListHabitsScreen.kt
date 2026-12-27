@@ -90,7 +90,6 @@ import org.isoron.uhabits.utils.restartWithFade
 import org.isoron.uhabits.utils.showMessage
 import org.isoron.uhabits.utils.showSendEmailScreen
 import org.isoron.uhabits.utils.showSendFileScreen
-import org.isoron.uhabits.utils.tracePerformanceSection
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -140,7 +139,7 @@ class ListHabitsScreen(
     private val refreshRunnable = Runnable {
         refreshPosted = false
         if (!activity.isFinishing && !activity.isDestroyed) {
-            val state = tracePerformanceSection("ListHabitsScreen.buildState") {
+            adapter.setState(
                 ListHabitsPresenter.buildState(
                     allHabits = allHabits,
                     filter = adapter.filter,
@@ -149,10 +148,7 @@ class ListHabitsScreen(
                     checkmarkCount = MAX_CHECKMARK_COUNT,
                     theme = themeSwitcher.currentTheme!!
                 )
-            }
-            tracePerformanceSection("ListHabitsScreen.renderState") {
-                adapter.setState(state)
-            }
+            )
         }
     }
 
@@ -177,9 +173,7 @@ class ListHabitsScreen(
         activity.runOnUiThread {
             // MidnightTimer has already advanced the logical date. Rebuild derived
             // completion and unmarked-streak data for every habit before drawing.
-            tracePerformanceSection("ListHabitsScreen.midnightRecompute") {
-                allHabits.forEach { it.recompute() }
-            }
+            allHabits.forEach { it.recompute() }
             refresh()
         }
     }
