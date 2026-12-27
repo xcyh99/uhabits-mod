@@ -200,12 +200,8 @@ class WebDavFullBackup(private val context: Context) {
                 ?: throw IllegalStateException("请先在设置中选择本地备份文件夹")
             val folder = DocumentFile.fromTreeUri(context, Uri.parse(folderUri))
                 ?: throw IllegalStateException("无法打开所选本地备份文件夹")
-            var targetName = remoteFile.name
-            var suffix = 2
-            while (folder.findFile(targetName) != null) {
-                targetName = remoteFile.name.removeSuffix(".uhabitsbackup") +
-                    "_$suffix.uhabitsbackup"
-                suffix++
+            val targetName = BackupFileName.uniqueName(remoteFile.name) {
+                folder.findFile(it) != null
             }
             val outputFile = folder.createFile("application/octet-stream", targetName)
                 ?: throw IllegalStateException("无法在本地备份文件夹创建文件")
