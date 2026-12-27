@@ -111,8 +111,7 @@ class WidgetUpdater(
         reason: String,
         mode: String,
         onComplete: (() -> Unit)? = null,
-        onResult: ((Boolean) -> Unit)? = null,
-        retryFailedProviders: Boolean = false
+        onResult: ((Boolean) -> Unit)? = null
     ) {
         val forceRebind = mode != DesktopWidgetRefreshSettings.MODE_SIMPLE
         val retryFailures = mode == DesktopWidgetRefreshSettings.MODE_FAULT
@@ -148,7 +147,8 @@ class WidgetUpdater(
             ScoreWidgetProvider::class.java to StackWidgetType.SCORE,
             StreakWidgetProvider::class.java to StackWidgetType.STREAKS,
             FrequencyWidgetProvider::class.java to StackWidgetType.FREQUENCY,
-            TargetWidgetProvider::class.java to StackWidgetType.TARGET
+            TargetWidgetProvider::class.java to StackWidgetType.TARGET,
+            UnmarkedStreakWidgetProvider::class.java to StackWidgetType.UNMARKED_STREAKS
         )
         var notified = 0
         collections.forEach { (provider, type) ->
