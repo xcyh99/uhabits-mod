@@ -122,26 +122,30 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             }
         }
 
-        appComponent = (applicationContext as HabitsApplication).component
-        component = HabitsActivityComponent::class.create(
-            parent = appComponent,
-            activityContext = this
-        )
-        component.themeSwitcher.apply()
+        tracePerformanceSection("ListHabitsActivity.createComponent") {
+            appComponent = (applicationContext as HabitsApplication).component
+            component = HabitsActivityComponent::class.create(
+                parent = appComponent,
+                activityContext = this
+            )
+            component.themeSwitcher.apply()
 
-        prefs = appComponent.preferences
-        prefs.addListener(this)
-        pureBlack = prefs.isPureBlackEnabled
-        midnightTimer = appComponent.midnightTimer
-        rootView = component.listHabitsRootView
-        screen = component.listHabitsScreen
-        taskRunner = appComponent.taskRunner
-        menu = component.listHabitsMenu
-        Thread.setDefaultUncaughtExceptionHandler(BaseExceptionHandler(this))
-        component.listHabitsBehavior.onStartup()
-        rootView.applyRootViewInsets()
-        setContentView(rootView)
-        parseIntents()
+            prefs = appComponent.preferences
+            prefs.addListener(this)
+            pureBlack = prefs.isPureBlackEnabled
+            midnightTimer = appComponent.midnightTimer
+            rootView = component.listHabitsRootView
+            screen = component.listHabitsScreen
+            taskRunner = appComponent.taskRunner
+            menu = component.listHabitsMenu
+        }
+        tracePerformanceSection("ListHabitsActivity.attachMainScreen") {
+            Thread.setDefaultUncaughtExceptionHandler(BaseExceptionHandler(this))
+            component.listHabitsBehavior.onStartup()
+            rootView.applyRootViewInsets()
+            setContentView(rootView)
+            parseIntents()
+        }
         }
     }
 
