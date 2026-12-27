@@ -22,7 +22,11 @@ object DesktopWidgetRefreshSettings {
         val fallback = if (defaultFull) MODE_FULL else MODE_SIMPLE
         val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(key, fallback) ?: fallback
-        return if (key == KEY_MANUAL_MODE && saved == MODE_RESET) MODE_SIMULATED_RESTART else saved
+        return when (saved) {
+            MODE_RESET, MODE_SIMULATED_RESTART -> MODE_SIMULATED_RESTART
+            MODE_SIMPLE, MODE_FULL, MODE_FAULT -> saved
+            else -> fallback
+        }
     }
 
     fun isResetRefresh(context: Context, key: String): Boolean =
