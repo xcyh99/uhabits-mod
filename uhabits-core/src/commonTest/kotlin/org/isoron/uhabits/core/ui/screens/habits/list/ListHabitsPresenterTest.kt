@@ -158,6 +158,50 @@ class ListHabitsPresenterTest : BaseUnitTest() {
         assertEquals(expected, state)
     }
 
+    @Test
+    fun testBuildVisibleHabitsMatchesBuildStateForAllSortOrders() {
+        addHabit("Beta", PaletteColor(1), position = 0, completedOffsets = intArrayOf(0))
+        addHabit("Alpha", PaletteColor(1), position = 1, completedOffsets = intArrayOf(1))
+        addHabit("Gamma", PaletteColor(0), position = 2, completedOffsets = intArrayOf(0))
+        addHabit("Delta", PaletteColor(0), position = 3, archived = true)
+        addHabit("Yoga", PaletteColor(2), position = 4, numerical = true)
+        addHabit("Reading", PaletteColor(3), position = 5, category = "Books")
+
+        val filters = listOf(
+            HabitMatcher(),
+            HabitMatcher(isArchivedAllowed = true),
+            HabitMatcher(searchQuery = "a")
+        )
+
+        for (filter in filters) {
+            for (primaryOrder in Order.values()) {
+                for (secondaryOrder in Order.values()) {
+                    val expected = ListHabitsPresenter.buildState(
+                        allHabits = habitList,
+                        filter = filter,
+                        primaryOrder = primaryOrder,
+                        secondaryOrder = secondaryOrder,
+                        checkmarkCount = checkmarkCount,
+                        theme = theme
+                    ).items.map { it.id }
+
+                    val actual = ListHabitsPresenter.buildVisibleHabits(
+                        allHabits = habitList,
+                        filter = filter,
+                        primaryOrder = primaryOrder,
+                        secondaryOrder = secondaryOrder
+                    ).mapNotNull { it.id }
+
+                    assertEquals(
+                        expected,
+                        actual,
+                        "Navigation order differs for filter=$filter, primary=$primaryOrder, secondary=$secondaryOrder"
+                    )
+                }
+            }
+        }
+    }
+
     private fun addHabit(
         name: String,
         color: PaletteColor,
