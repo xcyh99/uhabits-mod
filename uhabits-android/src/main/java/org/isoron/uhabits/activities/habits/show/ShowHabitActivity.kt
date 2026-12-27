@@ -165,10 +165,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         super.onResume()
         tracePerformanceSection("ShowHabitActivity.onResume") {
         (application as HabitsApplication).refreshTodayIfNeeded()
-        // Rebuild this habit's derived streak intervals whenever its detail page
-        // becomes active. This prevents a cached interval ending yesterday from
-        // surviving when today's UNKNOWN day should extend it.
-        habit.recompute()
+        // refreshTodayIfNeeded() recomputes every habit when the logical day
+        // changes. Habit data is also recomputed by the application on startup
+        // and by the commands that mutate it, so repeating a full recompute here
+        // on every return from another screen only duplicates work.
         commandRunner.addListener(this)
         supportFragmentManager.findFragmentByTag("historyEditor")?.let {
             (it as HistoryEditorDialog).setOnDateClickedListener(presenter.historyCardPresenter)
