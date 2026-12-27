@@ -48,26 +48,10 @@ class ExportDBTask(
             val stagedPath = saveDatabaseCopy(context, backupDir)
             val stagedFile = File(stagedPath)
             if (legacyCompatible) convertColorsForLegacyApp(stagedFile)
-            val prefix = if (legacyCompatible) {
-                "10_ORG_${BackupFileName.deviceId()}_${BackupFileName.date()}"
-            } else {
-                "10_${BackupFileName.deviceId()}_${BackupFileName.date()}"
-            }
-            var finalFile = File(backupDir, "$prefix.db")
-            if (finalFile.exists()) {
-                finalFile = File(
-                    backupDir,
-                    "${prefix}_${BackupFileName.timestamp()}.db"
-                )
-                var suffix = 2
-                while (finalFile.exists()) {
-                    finalFile = File(
-                        backupDir,
-                        "${prefix}_${BackupFileName.timestamp()}_$suffix.db"
-                    )
-                    suffix++
-                }
-            }
+            val prefix = if (legacyCompatible) "10_ORG" else "10"
+            val baseName = "${prefix}_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.db"
+            val finalName = BackupFileName.uniqueName(baseName) { File(backupDir, it).exists() }
+            val finalFile = File(backupDir, finalName)
             if (stagedFile != finalFile && !stagedFile.renameTo(finalFile)) {
                 throw IOException("Unable to rename backup file")
             }
