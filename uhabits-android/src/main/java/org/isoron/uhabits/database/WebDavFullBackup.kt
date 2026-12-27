@@ -32,7 +32,7 @@ class WebDavFullBackup(private val context: Context) {
         val tempFile = File.createTempFile("shizi-full-backup-", ".uhabitsbackup", context.cacheDir)
         try {
             FullBackupManager(context).createBackup(tempFile)
-            val remoteName = "WEB_${BackupFileName.deviceId()}_FULL_${BackupFileName.timestamp()}.uhabitsbackup"
+            val remoteName = "10_WEB_FULL_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup"
             withClient { client ->
                 val body = tempFile.asRequestBody("application/octet-stream".toMediaType())
                 request(client, config, "PUT", URL(serverUrl(config), Uri.encode(remoteName)), body = body)
@@ -61,7 +61,7 @@ class WebDavFullBackup(private val context: Context) {
                 val parser = Xml.newPullParser()
                 parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
                 val files = mutableListOf<WebDavSync.RemoteFile>()
-                val pattern = Regex("WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3}\\.uhabitsbackup")
+                val pattern = Regex("10_WEB_FULL_.+_\\d{6}_\\d{6}(?:_\\d{2,})?\\.uhabitsbackup")
                 var inResponse = false
                 var href: String? = null
                 var modified: String? = null
