@@ -67,7 +67,7 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         AppWidgetManager.EXTRA_APPWIDGET_ID,
         AppWidgetManager.INVALID_APPWIDGET_ID
     )
-    private val habitIds: LongArray
+    @Volatile private var habitIds: LongArray
     private val widgetType: StackWidgetType
     private val displayMode: MultiWidgetDisplayMode
     override fun onCreate() {
@@ -105,9 +105,10 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
 
     override fun getViewAt(position: Int): RemoteViews? {
         Log.i("StackRemoteViewsFactory", "getViewAt $position started; mode=$displayMode; widgetId=$widgetId")
-        if (position < 0 || position >= habitIds.size) return null
+        val ids = habitIds
+        if (position < 0 || position >= ids.size) return null
         return try {
-            buildItemRemoteViews(position)
+            buildItemRemoteViews(position, ids)
         } catch (e: Exception) {
             Log.e("StackRemoteViewsFactory", "getViewAt failed; mode=$displayMode; position=$position; widgetId=$widgetId", e)
             RemoteViews(context.packageName, R.layout.widget_error).apply {
@@ -117,15 +118,15 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         }
     }
 
-    private fun buildItemRemoteViews(position: Int): RemoteViews? {
+    private fun buildItemRemoteViews(position: Int, ids: LongArray): RemoteViews? {
         Log.i("StackRemoteViewsFactory", "getViewAt $position started")
-        if (position < 0 || position >= habitIds.size) return null
+        if (position < 0 || position >= ids.size) return null
         val app = context.applicationContext as HabitsApplication
         val prefs = app.component.preferences
         val habitList = app.component.habitList
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId)
         if (Looper.myLooper() == null) Looper.prepare()
-        val habits = habitIds.map { habitList.getById(it) ?: throw HabitNotFoundException() }
+        val habits = ids.map { habitList.getById(it) ?: throw HabitNotFoundException() }
         val h = habits[position]
         val widgetPreferences = (context.applicationContext as HabitsApplication).component.widgetPreferences
         ComboWidgetTrace.log(context, "UnmarkedStyle FACTORY_BUILD widgetId=$widgetId mode=$displayMode position=$position habitId=${h.id} color=${widgetPreferences.getUnmarkedCardBackgroundColor(widgetId)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId)}")
@@ -135,10 +136,10 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         // Only the proven native STACK and FLIPPER collection paths remain.
         val marker: CharSequence = when (displayMode) {
             MultiWidgetDisplayMode.STACK -> "●".repeat(position + 1)
-            MultiWidgetDisplayMode.FLIPPER -> (0 until habitIds.size).joinToString(" ") { index ->
+            MultiWidgetDisplayMode.FLIPPER -> (0 until ids.size).joinToString(" ") { index ->
                 if (index == position) "●" else "○"
             }
-            MultiWidgetDisplayMode.MANUAL -> (0 until habitIds.size).joinToString(" ") { index ->
+            MultiWidgetDisplayMode.MANUAL -> (0 until ids.size).joinToString(" ") { index ->
                 if (index == position) "●" else "○"
             }
         }
@@ -200,7 +201,8 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     }
 
     override fun getItemId(position: Int): Long {
-        return habitIds[position]
+        val ids = habitIds
+        return ids.getOrElse(position) { Long.MIN_VALUE }
     }
 
     override fun hasStableIds(): Boolean {
@@ -208,7 +210,31 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     }
 
     override fun onDataSetChanged() {
-        ComboWidgetTrace.log(context, "Factory onDataSetChanged widgetId=$widgetId mode=$displayMode type=$widgetType")
+        // A RemoteViewsFactory can outlive the Activity and even an APK upgrade.
+        // Its original service Intent therefore may contain an obsolete HABIT_IDS
+        // snapshot. The widget instance's persisted configuration is authoritative:
+        // reload it before the launcher asks for the next card batch.
+        val configuredIds = runCatching {
+            (context.applicationContext as HabitsApplication)
+                .component.widgetPreferences.getHabitIdsFromWidgetId(widgetId)
+        }.getOrDefault(longArrayOf())
+        val refreshedIds = configuredIds.filter { it > 0L }.distinct().toLongArray()
+        if (refreshedIds.isNotEmpty()) {
+            val previousIds = habitIds
+            if (!previousIds.contentEquals(refreshedIds)) {
+                habitIds = refreshedIds
+                ComboWidgetTrace.log(
+                    context,
+                    "Factory refreshed habit IDs widgetId=$widgetId old=${previousIds.contentToString()} new=${refreshedIds.contentToString()}"
+                )
+            }
+        } else {
+            ComboWidgetTrace.log(
+                context,
+                "Factory retained adapter habit IDs widgetId=$widgetId reason=empty_persisted_mapping"
+            )
+        }
+        ComboWidgetTrace.log(context, "Factory onDataSetChanged widgetId=$widgetId mode=$displayMode type=$widgetType count=${habitIds.size}")
     }
 
     init {
