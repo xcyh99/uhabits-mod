@@ -259,9 +259,8 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                 )
                 if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
                 view.setState(state)
-                // Ask the same presenter used by the main habit table for its
-                // final row sequence. Navigation consumes only those resulting IDs;
-                // it does not implement its own sort or category ordering.
+                // Reuse the main habit list's exact filter and sort rules, but build only
+                // the visible habit sequence needed by previous/next navigation.
                 val matcher = if (preferences.areQuestionMarksEnabled) {
                     HabitMatcher(
                         isArchivedAllowed = preferences.showArchived,
