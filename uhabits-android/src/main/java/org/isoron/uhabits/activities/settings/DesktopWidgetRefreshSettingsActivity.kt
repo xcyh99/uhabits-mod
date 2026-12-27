@@ -83,7 +83,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
             RefreshSettings.MODE_FULL -> "完整刷新（快速）"
             else -> "简易刷新（最快速）"
         }
-        fun chooseMode(title: String, key: String, defaultFull: Boolean, allowReset: Boolean = false) {
+        fun chooseMode(title: String, key: String, defaultFull: Boolean) {
             val options = arrayOf(
                 "简易刷新（最快速）",
                 "完整刷新（快速）",
