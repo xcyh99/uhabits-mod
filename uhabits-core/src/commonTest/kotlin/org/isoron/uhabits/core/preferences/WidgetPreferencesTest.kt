@@ -14,12 +14,24 @@ class WidgetPreferencesTest {
 
     @Test
     fun getHabitIdsReadsLegacySingleLongValue() {
-        val storage = MemoryStorage()
+        val backing = MemoryStorage()
+        var migrated = false
+        val storage = object : Preferences.Storage by backing {
+            override fun getLongArray(key: String, defValue: LongArray): LongArray {
+                if (!migrated) throw ClassCastException("legacy scalar preference")
+                return backing.getLongArray(key, defValue)
+            }
+
+            override fun putLongArray(key: String, values: LongArray) {
+                migrated = true
+                backing.putLongArray(key, values)
+            }
+        }
         storage.putLong("widget-000042-habit", 27L)
         val preferences = WidgetPreferences(storage)
 
         assertContentEquals(longArrayOf(27L), preferences.getHabitIdsFromWidgetId(42))
-        // The legacy scalar must be rewritten as the current LongArray format.
+        assert(migrated)
         assertContentEquals(
             longArrayOf(27L),
             storage.getLongArray("widget-000042-habit", longArrayOf())
