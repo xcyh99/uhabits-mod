@@ -273,16 +273,13 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                         isCompletedAllowed = preferences.showCompleted
                     )
                 }
-                val tableState = ListHabitsPresenter.buildState(
+                val orderedVisibleHabits = ListHabitsPresenter.buildVisibleHabits(
                     allHabits = habitList,
                     filter = matcher,
                     primaryOrder = preferences.defaultPrimaryOrder,
-                    secondaryOrder = preferences.defaultSecondaryOrder,
-                    checkmarkCount = 1,
-                    theme = themeSwitcher.currentTheme!!
+                    secondaryOrder = preferences.defaultSecondaryOrder
                 )
                 if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
-                val orderedVisibleHabits = tableState.items.mapNotNull { habitList.getById(it.id) }
                 val currentHabitId = requestedHabit.id!!
                 view.setHabitNavigation(orderedVisibleHabits, currentHabitId) { selected ->
                     if (selected.id != habit.id) switchHabitInPlace(selected)
