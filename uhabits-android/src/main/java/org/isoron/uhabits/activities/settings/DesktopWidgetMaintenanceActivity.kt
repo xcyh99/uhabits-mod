@@ -186,13 +186,14 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             // Respect the selected simple/full mode. Full mode rebuilds collection
             // RemoteViews and adapters; simple mode updates collection data only.
             app.component.widgetUpdater.updateWidgetsWithRefreshMode(
-                null, "manual_desktop_refresh", fullRefresh
-            ) {
-                ComboWidgetTrace.log(
-                    this,
-                    "MANUAL_REFRESH core_widget_refresh_finished selectedFullMode=$fullRefresh forceCollectionRebind=$fullRefresh"
-                )
-            }
+                null, "manual_desktop_refresh", fullRefresh,
+                onComplete = {
+                    ComboWidgetTrace.log(
+                        this,
+                        "MANUAL_REFRESH core_widget_refresh_finished selectedFullMode=$fullRefresh forceCollectionRebind=$fullRefresh"
+                    )
+                }
+            )
         }.onFailure { ComboWidgetTrace.logError(this, "manual core widget refresh", it) }
         runCatching {
             val ids = manager.getAppWidgetIds(android.content.ComponentName(this, BigClockWidgetProvider::class.java))
