@@ -73,6 +73,7 @@ on:
       - 126.17-webdav-select-all-row-sync
       - 126.18-install-widget-full-restore
       - 126.19-widget-refresh-modes
+      - 126.20-performance-optimization
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
