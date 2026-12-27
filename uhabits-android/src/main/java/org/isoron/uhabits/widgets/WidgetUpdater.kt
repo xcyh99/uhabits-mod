@@ -94,7 +94,8 @@ class WidgetUpdater(
     fun updateWidgets(
         modifiedHabitId: Long?,
         reason: String = "explicit",
-        onComplete: (() -> Unit)? = null
+        onComplete: (() -> Unit)? = null,
+        onResult: ((Boolean) -> Unit)? = null
     ) {
         val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
             context, DesktopWidgetRefreshSettings.KEY_DAILY_MODE, defaultFull = false
@@ -158,6 +159,14 @@ class WidgetUpdater(
                     ComboWidgetTrace.log(
                         context,
                         "WidgetUpdater completion callback failed callId=$callId error=${error.javaClass.simpleName}: ${error.message}"
+                    )
+                }
+                try {
+                    onResult?.invoke(failedProviders.isEmpty())
+                } catch (error: Exception) {
+                    ComboWidgetTrace.log(
+                        context,
+                        "WidgetUpdater result callback failed callId=$callId error=${error.javaClass.simpleName}: ${error.message}"
                     )
                 }
             }
