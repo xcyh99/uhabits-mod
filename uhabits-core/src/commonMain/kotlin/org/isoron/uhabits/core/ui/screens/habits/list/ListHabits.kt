@@ -19,6 +19,7 @@
 package org.isoron.uhabits.core.ui.screens.habits.list
 
 import org.isoron.platform.time.getToday
+import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitList.Order
 import org.isoron.uhabits.core.models.HabitMatcher
@@ -46,7 +47,7 @@ object ListHabitsPresenter {
         filter: HabitMatcher?,
         primaryOrder: Order,
         secondaryOrder: Order
-    ): List<org.isoron.uhabits.core.models.Habit> {
+    ): List<Habit> {
         val view = allHabits.getFiltered(filter)
         view.primaryOrder = primaryOrder
         view.secondaryOrder = secondaryOrder
