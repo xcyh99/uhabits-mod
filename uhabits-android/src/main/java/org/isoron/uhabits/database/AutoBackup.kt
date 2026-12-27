@@ -35,7 +35,7 @@ import java.io.File
  */
 class AutoBackup(private val context: Context) {
 
-    private val backupPattern = Regex("^Shizi_Auto_Backup_\\d{8}_\\d{6}_\\d{3}\\.uhabitsbackup$")
+    private val backupPattern = Regex("^10_AUTO_.+_\\d{6}_\\d{6}(?:_\\d{2,})?\\.uhabitsbackup$")
 
     enum class Result { CREATED, SKIPPED, FAILED }
 
@@ -99,7 +99,7 @@ class AutoBackup(private val context: Context) {
             ?: emptyList()
         val newestTimestamp = files.lastOrNull()?.lastModified() ?: 0L
         if (force || System.currentTimeMillis() - newestTimestamp >= intervalMillis) {
-            val target = File(dir, "Shizi_Auto_Backup_${BackupFileName.timestamp()}.uhabitsbackup")
+            val target = File(dir, "10_AUTO_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup")
             return runCatching {
                 FullBackupManager(context).createBackup(target)
                 // Retention is applied only after the new archive has been written successfully.
