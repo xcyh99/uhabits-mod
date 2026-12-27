@@ -36,7 +36,7 @@ class ExportCSVTask(
             val exporter = HabitsCSVExporter(habitList, selectedHabits)
             val bytes = exporter.writeArchive()
             val date = getToday().toCSVString()
-            val zipFile = outputDir.resolve("Loop Habits CSV $date.zip")
+            val zipFile = outputDir.resolve("10_CSV_$date.zip")
             zipFile.writeBytes(bytes)
             archiveFilename = zipFile.pathString
         } catch (e: Exception) {
