@@ -289,11 +289,31 @@ class WidgetUpdater(
         val reason = if (logicalDayChanged) "activity_resume_logical_day_changed" else "activity_resume_ordinary"
         ComboWidgetTrace.log(context, "WidgetUpdater updateWidgetsOnResume reason=$reason logicalDayChanged=$logicalDayChanged")
         if (!logicalDayChanged) {
-            // Every real habit-data mutation already notifies the affected widgets
-            // through onCommandFinished(). Rebinding or reloading every collection
-            // whenever the main Activity merely resumes is redundant and can make
-            // stacked cards flash while the user returns to or leaves the app.
-            ComboWidgetTrace.log(context, "WidgetUpdater skip ordinary resume refresh; no logical-day or habit-data change")
+            // Keep the lightweight safety-net from the earlier resume path, but do
+            // not rebuild collection RemoteViews. A collection-only data notification
+            // lets its factory reload the persisted habit-ID mapping; this is
+            // important for older widgets whose adapter may still hold a stale ID
+            // snapshot after an upgrade or process recreation.
+            taskRunner.execute {
+                notifyAllCollectionData(reason + "_collection_dataset_reload")
+                listOf(
+                    CheckmarkWidgetProvider::class.java,
+                    DaysSinceLastCheckinWidgetProvider::class.java,
+                    HistoryWidgetProvider::class.java,
+                    ScoreWidgetProvider::class.java,
+                    StreakWidgetProvider::class.java,
+                    FrequencyWidgetProvider::class.java,
+                    TargetWidgetProvider::class.java,
+                    UnmarkedStreakWidgetProvider::class.java
+                ).forEach { providerClass ->
+                    updateWidgets(
+                        null,
+                        providerClass,
+                        skipMultiHabitCollections = true,
+                        reason = reason
+                    )
+                }
+            }
             return
         }
         updateWidgets(null, reason)
