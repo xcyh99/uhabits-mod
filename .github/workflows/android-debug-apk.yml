@@ -61,6 +61,7 @@ on:
       - 126.4-widget-refresh-modes-fix
       - 126.5-version-labels
       - 126.8-detail-csv-export-fix
+      - 126.9-unified-visible-file-names
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
