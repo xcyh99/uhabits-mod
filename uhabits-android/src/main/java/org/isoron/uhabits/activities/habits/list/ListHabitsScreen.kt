@@ -136,24 +136,40 @@ class ListHabitsScreen(
         midnightTimer.addListener(this)
     }
 
+    private var refreshPosted = false
+    private val refreshRunnable = Runnable {
+        refreshPosted = false
+        if (!activity.isFinishing && !activity.isDestroyed) {
+            tracePerformanceSection("ListHabitsScreen.refresh") {
+                adapter.setState(
+                    ListHabitsPresenter.buildState(
+                        allHabits = allHabits,
+                        filter = adapter.filter,
+                        primaryOrder = adapter.primaryOrder,
+                        secondaryOrder = adapter.secondaryOrder,
+                        checkmarkCount = MAX_CHECKMARK_COUNT,
+                        theme = themeSwitcher.currentTheme!!
+                    )
+                )
+            }
+        }
+    }
+
     fun onDetached() {
+        activity.window.decorView.removeCallbacks(refreshRunnable)
+        refreshPosted = false
         commandRunner.removeListener(this)
         midnightTimer.removeListener(this)
     }
 
     override fun refresh() {
-        tracePerformanceSection("ListHabitsScreen.refresh") {
-        adapter.setState(
-            ListHabitsPresenter.buildState(
-                allHabits = allHabits,
-                filter = adapter.filter,
-                primaryOrder = adapter.primaryOrder,
-                secondaryOrder = adapter.secondaryOrder,
-                checkmarkCount = MAX_CHECKMARK_COUNT,
-                theme = themeSwitcher.currentTheme!!
-            )
-        )
-        }
+        // Multiple refresh requests can arrive together (for example when a
+        // command finishes while the activity is returning to the foreground).
+        // Build the latest state once on the next frame instead of repeating
+        // the full list calculation in the same UI frame.
+        if (refreshPosted) return
+        refreshPosted = true
+        activity.window.decorView.postOnAnimation(refreshRunnable)
     }
 
     override fun atMidnight() {
