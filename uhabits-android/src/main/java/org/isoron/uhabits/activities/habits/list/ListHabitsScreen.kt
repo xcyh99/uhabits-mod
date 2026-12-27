@@ -90,6 +90,7 @@ import org.isoron.uhabits.utils.restartWithFade
 import org.isoron.uhabits.utils.showMessage
 import org.isoron.uhabits.utils.showSendEmailScreen
 import org.isoron.uhabits.utils.showSendFileScreen
+import org.isoron.uhabits.utils.tracePerformanceSection
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -141,6 +142,7 @@ class ListHabitsScreen(
     }
 
     override fun refresh() {
+        tracePerformanceSection("ListHabitsScreen.refresh") {
         adapter.setState(
             ListHabitsPresenter.buildState(
                 allHabits = allHabits,
@@ -151,6 +153,7 @@ class ListHabitsScreen(
                 theme = themeSwitcher.currentTheme!!
             )
         )
+        }
     }
 
     override fun atMidnight() {
