@@ -94,8 +94,7 @@ class WidgetUpdater(
     fun updateWidgets(
         modifiedHabitId: Long?,
         reason: String = "explicit",
-        onComplete: (() -> Unit)? = null,
-        onResult: ((Boolean) -> Unit)? = null
+        onComplete: (() -> Unit)? = null
     ) {
         val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
             context, DesktopWidgetRefreshSettings.KEY_DAILY_MODE, defaultFull = false
@@ -108,7 +107,8 @@ class WidgetUpdater(
         modifiedHabitId: Long?,
         reason: String,
         forceRebindCollections: Boolean,
-        onComplete: (() -> Unit)? = null
+        onComplete: (() -> Unit)? = null,
+        onResult: ((Boolean) -> Unit)? = null
     ) {
         // Capture the synchronous caller before work is dispatched to TaskRunner.
         // This identifies the exact Activity, command callback, or other code path
