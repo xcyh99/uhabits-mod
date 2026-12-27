@@ -36,6 +36,7 @@ import org.isoron.uhabits.activities.habits.show.ShowHabitActivity
 import org.isoron.uhabits.core.AppScope
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.inject.AppContext
+import org.isoron.uhabits.receivers.CollectionWidgetClickReceiver
 import org.isoron.uhabits.receivers.ReminderReceiver
 import org.isoron.uhabits.receivers.WidgetReceiver
 
@@ -206,5 +207,24 @@ class PendingIntentFactory(
     fun toggleCheckmarkFillIn(habit: Habit, date: LocalDate) = Intent().apply {
         data = Uri.parse(habit.uriString)
         putExtra("timestamp", date.unixTime)
+    }
+
+    /**
+     * One collection template must route both boolean and numerical habits.
+     * The clicked item's fill-in payload carries its own type and habit ID.
+     */
+    fun collectionCheckmarkTemplate(): PendingIntent =
+        getBroadcast(
+            context,
+            4,
+            Intent(context, CollectionWidgetClickReceiver::class.java),
+            getIntentTemplateFlags()
+        )
+
+    fun collectionCheckmarkFillIn(habit: Habit, date: LocalDate) = Intent().apply {
+        putExtra(CollectionWidgetClickReceiver.EXTRA_HABIT_ID, habit.id)
+        putExtra(CollectionWidgetClickReceiver.EXTRA_TIMESTAMP, date.unixTime)
+        putExtra(CollectionWidgetClickReceiver.EXTRA_NUMERICAL, habit.isNumerical)
+        if (!habit.isNumerical) data = Uri.parse(habit.uriString)
     }
 }
