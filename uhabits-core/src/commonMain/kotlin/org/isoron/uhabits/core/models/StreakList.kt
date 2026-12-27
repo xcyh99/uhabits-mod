@@ -215,7 +215,9 @@ class StreakList {
         // the older date and Streak.end is the newer date, as chart rendering expects.
         for (entry in originalEntries.getByInterval(firstCheckIn, today).asReversed()) {
             if (entry.date.isNewerThan(today)) continue
-            when (originalEntries.get(entry.date).value) {
+            // getByInterval() already returned the authoritative entry snapshot;
+            // avoid a second synchronized map lookup for every historical day.
+            when (entry.value) {
                 Entry.YES_MANUAL -> finishInterval()
                 else -> if (entry.value == Entry.UNKNOWN) {
                     if (intervalStart == null) intervalStart = entry.date
