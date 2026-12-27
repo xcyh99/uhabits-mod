@@ -37,10 +37,10 @@ object BackupFileName {
     }
 
     fun timestamp(date: Date = Date()): String =
-        SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(date)
+        SimpleDateFormat("yyMMdd_HHmmss", Locale.US).format(date)
 
     fun date(date: Date = Date()): String =
-        SimpleDateFormat("yyyyMMdd", Locale.US).format(date)
+        SimpleDateFormat("yyMMdd", Locale.US).format(date)
 
     /**
      * Sort key for remote backup lists. Parse the server's RFC 1123
@@ -56,7 +56,7 @@ object BackupFileName {
 
         // Older WebDAV servers may omit Last-Modified. Our generated names
         // still carry a sortable local timestamp as a fallback.
-        return Regex("_(\\d{8}_\\d{6}_\\d{3})\\.(?:db|uhabitsbackup)$")
+        return Regex("_(\\d{6}_\\d{6})(?:_\\d{2,})?\\.(?:db|uhabitsbackup|json)$")
             .find(name)
             ?.groupValues
             ?.getOrNull(1)
