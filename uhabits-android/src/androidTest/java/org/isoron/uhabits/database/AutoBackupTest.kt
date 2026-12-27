@@ -28,7 +28,7 @@ class AutoBackupTest : BaseAndroidTest() {
             .commit()
         val basedir = AndroidDirFinder(targetContext).getFilesDir("Backups")!!
         basedir.listFiles()
-            ?.filter { it.name.startsWith("Shizi_Auto_Backup_") && it.name.endsWith(".uhabitsbackup") }
+            ?.filter { it.name.startsWith("10_AUTO_") && it.name.endsWith(".uhabitsbackup") }
             ?.forEach { it.delete() }
         val manualBackup = File(basedir, "Shizi_Full_Backup_20200101_000000_000.uhabitsbackup")
         manualBackup.writeText("manual backup placeholder")
@@ -38,7 +38,7 @@ class AutoBackupTest : BaseAndroidTest() {
 
         assertTrue("Automatic retention must not delete manual full backups", manualBackup.isFile)
         val backup = basedir.listFiles()
-            ?.firstOrNull { it.name.startsWith("Shizi_Auto_Backup_") && it.name.endsWith(".uhabitsbackup") }
+            ?.firstOrNull { it.name.startsWith("10_AUTO_") && it.name.endsWith(".uhabitsbackup") }
         assertNotNull("Full backup archive should exist", backup)
         val info = FullBackupManager(targetContext).inspectBackup(Uri.fromFile(backup!!))
         assertTrue(info.entries.contains("database/uhabits.db"))
