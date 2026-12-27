@@ -183,10 +183,8 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
                 this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, defaultFull = true
             )
-            // Keep the selected simple/full behavior for ordinary widgets, but always
-            // apply the proven boot-restore rebind path to multi-habit collections.
-            // A data-only notify can refresh rows but cannot recreate a lost adapter
-            // or its click-intent template.
+            // Respect the selected simple/full mode. Full mode rebuilds collection
+            // RemoteViews and adapters; simple mode updates collection data only.
             app.component.widgetUpdater.updateWidgetsWithRefreshMode(
                 null, "manual_desktop_refresh", fullRefresh
             ) {
