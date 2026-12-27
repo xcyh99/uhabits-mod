@@ -162,7 +162,7 @@ class WebDavFileManager(private val config: WebDavSync.Config) {
         val body = object : RequestBody() {
             override fun contentType() = "application/octet-stream".toMediaType()
             override fun writeTo(sink: okio.BufferedSink) {
-                input.use { source -> sink.outputStream().use { source.copyTo(it) } }
+                input.use { source -> source.copyTo(sink.outputStream()) }
             }
         }
         execute("PUT", target, body = body).use { response ->
