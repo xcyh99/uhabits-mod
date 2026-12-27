@@ -66,6 +66,7 @@ import org.isoron.uhabits.utils.dismissCurrentDialog
 import org.isoron.uhabits.utils.showMessage
 import org.isoron.uhabits.utils.showSendFileScreen
 import org.isoron.uhabits.widgets.WidgetUpdater
+import org.isoron.uhabits.utils.tracePerformanceSection
 
 class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
@@ -86,6 +87,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tracePerformanceSection("ShowHabitActivity.onCreate") {
 
         val appComponent = (applicationContext as HabitsApplication).component
         habitList = appComponent.habitList
@@ -144,6 +146,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         )
         view.applyRootViewInsets()
         setContentView(view)
+        }
     }
 
     fun compactToolbarActionSpacing() {
@@ -160,6 +163,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
 
     override fun onResume() {
         super.onResume()
+        tracePerformanceSection("ShowHabitActivity.onResume") {
         (application as HabitsApplication).refreshTodayIfNeeded()
         // Rebuild this habit's derived streak intervals whenever its detail page
         // becomes active. This prevents a cached interval ending yesterday from
@@ -170,6 +174,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             (it as HistoryEditorDialog).setOnDateClickedListener(presenter.historyCardPresenter)
         }
         screen.refresh()
+        }
     }
 
     override fun onPause() {
