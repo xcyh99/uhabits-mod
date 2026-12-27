@@ -137,7 +137,7 @@ class DesktopWidgetRefreshSettingsActivity : AppCompatActivity() {
         row("日常自动刷新", "APP日常更新习惯数据时使用", modeLabel(RefreshSettings.KEY_DAILY_MODE, false)) {
             chooseMode("日常自动刷新方式", RefreshSettings.KEY_DAILY_MODE, false)
         }
-        row("安装新版后恢复", "安装新版 APK 后，等待设定时间再恢复桌面组件", modeLabel(RefreshSettings.KEY_INSTALL_MODE, true)) {
+        row("安装新版后恢复", "选择完整刷新后，延迟结束会重建全部桌面组件（含组合组件、时钟、天气、长亮等）；无需手动再刷新", modeLabel(RefreshSettings.KEY_INSTALL_MODE, true)) {
             chooseMode("安装新版后的刷新方式", RefreshSettings.KEY_INSTALL_MODE, true)
         }
         row("手机重启后恢复", "手机开机后，等待设定时间再恢复桌面组件", modeLabel(RefreshSettings.KEY_BOOT_MODE, true)) {
