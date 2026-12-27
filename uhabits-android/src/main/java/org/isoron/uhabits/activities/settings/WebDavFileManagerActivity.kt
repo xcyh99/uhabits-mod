@@ -288,7 +288,8 @@ class WebDavFileManagerActivity : AppCompatActivity() {
             .setNegativeButton("取消", null)
             .setPositiveButton("确认删除") { _, _ ->
                 runOperation("正在删除，请勿关闭页面……") {
-                    items.forEach { manager.delete(it) }
+                    // Delete explicitly selected descendants before their selected parent folders.
+                    items.sortedByDescending { it.href.length }.forEach { manager.delete(it) }
                 }
             }.show()
     }
