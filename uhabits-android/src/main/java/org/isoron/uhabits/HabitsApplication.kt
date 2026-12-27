@@ -70,19 +70,23 @@ class HabitsApplication : Application() {
             Log.e("HabitsApplication", "Pending full backup restore failed", it)
         }.getOrDefault(false)
 
-        try {
-            DatabaseUtils.initializeDatabase(context)
-        } catch (e: UnsupportedDatabaseVersionException) {
-            val db = DatabaseUtils.getDatabaseFile(context)
-            db.renameTo(File(db.absolutePath + ".invalid"))
-            DatabaseUtils.initializeDatabase(context)
+        tracePerformanceSection("HabitsApplication.databaseInit") {
+            try {
+                DatabaseUtils.initializeDatabase(context)
+            } catch (e: UnsupportedDatabaseVersionException) {
+                val db = DatabaseUtils.getDatabaseFile(context)
+                db.renameTo(File(db.absolutePath + ".invalid"))
+                DatabaseUtils.initializeDatabase(context)
+            }
         }
 
-        val db = DatabaseUtils.getDatabaseFile(this)
-        HabitsApplication.component = HabitsApplicationComponent::class.create(
-            appContext = context,
-            dbFile = db
-        )
+        tracePerformanceSection("HabitsApplication.createComponent") {
+            val db = DatabaseUtils.getDatabaseFile(this)
+            HabitsApplication.component = HabitsApplicationComponent::class.create(
+                appContext = context,
+                dbFile = db
+            )
+        }
 
         val prefs = component.preferences
         // Any preview left by a previous process is interrupted and must be discarded
@@ -94,8 +98,10 @@ class HabitsApplication : Application() {
         setToday(computeToday(component.preferences.midnightDelayHours, 0))
         setFirstWeekday(prefs.firstWeekday)
 
-        val habitList = component.habitList
-        for (h in habitList) h.recompute()
+        tracePerformanceSection("HabitsApplication.recomputeHabits") {
+            val habitList = component.habitList
+            for (h in habitList) h.recompute()
+        }
 
         widgetUpdater = component.widgetUpdater.apply {
             startListening()
