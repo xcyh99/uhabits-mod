@@ -36,6 +36,23 @@ data class ListHabitsState(
 )
 
 object ListHabitsPresenter {
+    /**
+     * Returns the visible habits in exactly the same filter and sort order as the
+     * main habit list, without building card display data that navigation does
+     * not use.
+     */
+    fun buildVisibleHabits(
+        allHabits: HabitList,
+        filter: HabitMatcher?,
+        primaryOrder: Order,
+        secondaryOrder: Order
+    ): List<org.isoron.uhabits.core.models.Habit> {
+        val view = allHabits.getFiltered(filter)
+        view.primaryOrder = primaryOrder
+        view.secondaryOrder = secondaryOrder
+        return view.filter { it.id != null }
+    }
+
     fun buildState(
         allHabits: HabitList,
         filter: HabitMatcher?,
