@@ -29,8 +29,8 @@ internal val webDavSharedClient: OkHttpClient by lazy {
 
 class WebDavSync(private val context: Context) {
     enum class UploadKind(val fileLabel: String) {
-        LOCAL_BACKUP("LOC"),
-        TWO_WAY_MERGED("MRG")
+        LOCAL_BACKUP("DB"),
+        TWO_WAY_MERGED("SYNC")
     }
 
     data class Config(val server: String, val username: String, val password: String)
@@ -109,7 +109,7 @@ class WebDavSync(private val context: Context) {
             if (!exists() && !mkdirs()) error("无法创建备份临时目录")
         }
         val file = File(DatabaseUtils.saveDatabaseCopy(context, dir))
-        val remoteName = "WEB_${BackupFileName.deviceId()}_${kind.fileLabel}_${BackupFileName.timestamp()}.db"
+        val remoteName = "10_WEB_${kind.fileLabel}_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.db"
 
         try {
             withClient { client ->
