@@ -17,6 +17,9 @@ object ComboWidgetTrace {
     private const val PREFS_NAME = "diagnostic_trace_settings"
     private const val KEY_ENABLED = "recording_enabled"
     private val lock = Any()
+    // Read the existing line count once per process. Appending each trace entry is
+    // much cheaper than reading and rewriting the entire log on every event.
+    private var cachedEntryCount: Int? = null
 
     fun isEnabled(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -35,8 +38,17 @@ object ComboWidgetTrace {
                 val file = File(context.applicationContext.filesDir, FILE_NAME)
                 val safeMessage = message.replace('\n', ' ').replace('\r', ' ').take(MAX_ENTRY_CHARS)
                 val entry = "${System.currentTimeMillis()} ${Thread.currentThread().name} $safeMessage"
-                val previous = if (file.exists()) file.readLines().takeLast(MAX_ENTRIES - 1) else emptyList()
-                file.writeText((previous + entry).joinToString(separator = "\n", postfix = "\n"))
+                val previousCount = cachedEntryCount
+                    ?: if (file.exists()) file.useLines { lines -> lines.count() } else 0
+                file.appendText(entry + "\n")
+                val nextCount = previousCount + 1
+                if (nextCount > MAX_ENTRIES) {
+                    val retained = file.readLines().takeLast(MAX_ENTRIES)
+                    file.writeText(retained.joinToString(separator = "\n", postfix = "\n"))
+                    cachedEntryCount = retained.size
+                } else {
+                    cachedEntryCount = nextCount
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Unable to persist diagnostic trace", e)
@@ -58,6 +70,7 @@ object ComboWidgetTrace {
             synchronized(lock) {
                 val file = File(context.applicationContext.filesDir, FILE_NAME)
                 if (file.exists()) file.writeText("")
+                cachedEntryCount = 0
             }
             Log.i(TAG, "Diagnostic trace cleared")
         } catch (e: Exception) {
