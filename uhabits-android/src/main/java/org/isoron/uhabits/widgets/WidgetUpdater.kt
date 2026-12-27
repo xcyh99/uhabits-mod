@@ -175,7 +175,8 @@ class WidgetUpdater(
         reason: String,
         forceRebindCollections: Boolean,
         onComplete: (() -> Unit)? = null,
-        onResult: ((Boolean) -> Unit)? = null
+        onResult: ((Boolean) -> Unit)? = null,
+        retryFailedProviders: Boolean = false
     ) {
         // Capture the synchronous caller before work is dispatched to TaskRunner.
         // This identifies the exact Activity, command callback, or other code path
