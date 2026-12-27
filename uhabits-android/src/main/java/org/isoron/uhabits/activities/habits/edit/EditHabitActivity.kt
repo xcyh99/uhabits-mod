@@ -58,7 +58,6 @@ import org.isoron.uhabits.utils.applyToolbarInsets
 import org.isoron.uhabits.utils.dismissCurrentAndShow
 import org.isoron.uhabits.utils.formatTime
 import org.isoron.uhabits.utils.toFormattedString
-import org.isoron.uhabits.utils.tracePerformanceSection
 
 fun formatFrequency(freqNum: Int, freqDen: Int, resources: Resources) = when {
     freqNum == 1 && (freqDen == 30 || freqDen == 31) -> resources.getString(R.string.every_month)
@@ -90,7 +89,6 @@ class EditHabitActivity : AppCompatActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        tracePerformanceSection("EditHabitActivity.onCreate") {
 
         val component = (application as HabitsApplication).component
         themeSwitcher = AndroidThemeSwitcher(this, component.preferences)
@@ -260,7 +258,6 @@ class EditHabitActivity : AppCompatActivity() {
 
         for (fragment in supportFragmentManager.fragments) {
             (fragment as DialogFragment).dismiss()
-        }
         }
     }
 

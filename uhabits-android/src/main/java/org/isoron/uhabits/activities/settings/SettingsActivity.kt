@@ -27,7 +27,6 @@ import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.databinding.SettingsActivityBinding
-import org.isoron.uhabits.utils.tracePerformanceSection
 import org.isoron.uhabits.utils.applyRootViewInsets
 import org.isoron.uhabits.utils.setupToolbar
 
@@ -55,7 +54,6 @@ class SettingsActivity : AppCompatActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tracePerformanceSection("SettingsActivity.onCreate") {
         val component = (application as HabitsApplication).component
         val themeSwitcher = AndroidThemeSwitcher(this, component.preferences)
         themeSwitcher.apply()
@@ -69,15 +67,12 @@ class SettingsActivity : AppCompatActivity() {
         )
         binding.root.applyRootViewInsets()
         setContentView(binding.root)
-        }
     }
 
     override fun onResume() {
         super.onResume()
-        tracePerformanceSection("SettingsActivity.onResume") {
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
             .edit().putString("startup_page_last", "settings").apply()
-        }
     }
 
     override fun onPause() {
