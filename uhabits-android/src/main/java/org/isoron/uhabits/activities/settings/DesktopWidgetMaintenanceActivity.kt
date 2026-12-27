@@ -188,11 +188,11 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             // A data-only notify can refresh rows but cannot recreate a lost adapter
             // or its click-intent template.
             app.component.widgetUpdater.updateWidgetsWithRefreshMode(
-                null, "manual_desktop_refresh", true
+                null, "manual_desktop_refresh", fullRefresh
             ) {
                 ComboWidgetTrace.log(
                     this,
-                    "MANUAL_REFRESH core_widget_requests_submitted selectedFullMode=$fullRefresh forceCollectionRebind=true"
+                    "MANUAL_REFRESH core_widget_refresh_finished selectedFullMode=$fullRefresh forceCollectionRebind=$fullRefresh"
                 )
             }
         }.onFailure { ComboWidgetTrace.logError(this, "manual core widget refresh", it) }
