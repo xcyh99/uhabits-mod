@@ -19,5 +19,10 @@ class WidgetPreferencesTest {
         val preferences = WidgetPreferences(storage)
 
         assertContentEquals(longArrayOf(27L), preferences.getHabitIdsFromWidgetId(42))
+        // The legacy scalar must be rewritten as the current LongArray format.
+        assertContentEquals(
+            longArrayOf(27L),
+            storage.getLongArray("widget-000042-habit", longArrayOf())
+        )
     }
 }
