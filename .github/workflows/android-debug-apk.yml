@@ -16,6 +16,7 @@ on:
     branches:
       - dev
       - 126.14-detail-navigation-performance
+      - 126.22-legacy-combo-click-rebind
       - 119.3-detail-title-refresh-scope
       - 118.9-history-widget-arrow-border
       - 116.5-click-counter
