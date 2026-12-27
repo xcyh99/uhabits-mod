@@ -122,7 +122,7 @@ class WebDavFullBackup(private val context: Context) {
         config: WebDavSync.Config,
         remoteFile: WebDavSync.RemoteFile
     ): File {
-        require(Regex("WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3}\\.uhabitsbackup").matches(remoteFile.name)) {
+        require(Regex("(?:10_WEB_FULL_.+_\\d{6}_\\d{6}(?:_\\d{2,})?|WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3})\\.uhabitsbackup").matches(remoteFile.name)) {
             "所选完整备份文件名无效"
         }
         val tempFile = File.createTempFile("shizi-full-restore-", ".uhabitsbackup", context.cacheDir)
@@ -161,7 +161,7 @@ class WebDavFullBackup(private val context: Context) {
     }
 
     fun download(config: WebDavSync.Config, remoteFile: WebDavSync.RemoteFile): String {
-        require(Regex("WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3}\\.uhabitsbackup").matches(remoteFile.name)) {
+        require(Regex("(?:10_WEB_FULL_.+_\\d{6}_\\d{6}(?:_\\d{2,})?|WEB_.+_FULL_\\d{8}_\\d{6}_\\d{3})\\.uhabitsbackup").matches(remoteFile.name)) {
             "所选完整备份文件名无效"
         }
         val tempFile = File.createTempFile("shizi-full-download-", ".uhabitsbackup", context.cacheDir)
