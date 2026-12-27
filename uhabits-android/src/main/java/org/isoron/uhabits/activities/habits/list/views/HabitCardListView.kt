@@ -112,13 +112,15 @@ class HabitCardListView(
         val cardView = holder.itemView as HabitCardView
         cardView.setState(state.copy(buttonCount = checkmarkCount))
 
+        return cardView
+    }
+
+    fun prepareCardView(holder: HabitCardViewHolder) {
         val detector = GestureDetector(context, CardViewGestureDetector(holder))
-        cardView.setOnTouchListener { _, ev ->
+        (holder.itemView as HabitCardView).setOnTouchListener { _, ev ->
             detector.onTouchEvent(ev)
             true
         }
-
-        return cardView
     }
 
     fun bindCategoryView(holder: CategoryViewHolder) {
