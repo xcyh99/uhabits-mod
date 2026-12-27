@@ -31,7 +31,7 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
 
     open fun getHabitIdsFromWidgetId(widgetId: Int): LongArray {
         val habitIdKey = getHabitIdKey(widgetId)
-        return try {
+        val storedIds = try {
             storage.getLongArray(habitIdKey, longArrayOf())
         } catch (e: ClassCastException) {
             // Up to Loop 1.7.11, this preference was not an array, but a single
@@ -41,6 +41,9 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
                 else -> longArrayOf(habitId)
             }
         }
+        // Keep the saved card order, but reject invalid and duplicate IDs. Duplicate
+        // stable IDs can make StackView reuse the wrong RemoteViews for a position.
+        return storedIds.filter { it > 0L }.distinct().toLongArray()
     }
 
     open fun setWidgetDisplayMode(widgetId: Int, mode: Int) {
