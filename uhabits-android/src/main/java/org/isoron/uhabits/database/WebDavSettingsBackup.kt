@@ -58,7 +58,10 @@ class WebDavSettingsBackup(private val context: Context) {
             .put("format", "SHIZI_SETTINGS")
             .put("version", 1)
             .put("settings", settings)
-        execute(config, "PUT", document.toString(2), fileName())
+        val baseName = fileName()
+        val existingNames = listBackupFiles(config).toSet()
+        val remoteName = BackupFileName.uniqueName(baseName) { it in existingNames }
+        execute(config, "PUT", document.toString(2), remoteName)
     }
 
     fun listBackupFiles(config: WebDavSync.Config): List<String> {
