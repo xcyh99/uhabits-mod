@@ -39,6 +39,8 @@ import java.util.concurrent.atomic.AtomicLong
  * A WidgetUpdater listens to the commands being executed by the application and
  * updates the home-screen widgets accordingly.
  */
+private const val COLLECTION_CLICK_REBIND_MIGRATION_KEY = "126.22_collection_click_template_rebind"
+
 @Inject
 class WidgetUpdater(
     @AppContext private val context: Context,
@@ -289,13 +291,38 @@ class WidgetUpdater(
         val reason = if (logicalDayChanged) "activity_resume_logical_day_changed" else "activity_resume_ordinary"
         ComboWidgetTrace.log(context, "WidgetUpdater updateWidgetsOnResume reason=$reason logicalDayChanged=$logicalDayChanged")
         if (!logicalDayChanged) {
-            // Keep the lightweight safety-net from the earlier resume path, but do
-            // not rebuild collection RemoteViews. A collection-only data notification
-            // lets its factory reload the persisted habit-ID mapping; this is
-            // important for older widgets whose adapter may still hold a stale ID
-            // snapshot after an upgrade or process recreation.
             taskRunner.execute {
-                notifyAllCollectionData(reason + "_collection_dataset_reload")
+                val migrationPrefs = context.getSharedPreferences(
+                    "widget_refresh_migrations",
+                    Context.MODE_PRIVATE
+                )
+                val clickTemplateMigrationDone = migrationPrefs.getBoolean(
+                    COLLECTION_CLICK_REBIND_MIGRATION_KEY,
+                    false
+                )
+                if (!clickTemplateMigrationDone) {
+                    // A data-only notification refreshes rows but does not replace
+                    // the collection root RemoteViews or its PendingIntentTemplate.
+                    // Rebind every existing multi-habit widget once after this app
+                    // version is installed so legacy cards receive the current click
+                    // template and RemoteAdapter, without requiring delete/recreate.
+                    val rebound = rebindAllCollectionWidgets(
+                        reason + "_legacy_click_template_migration"
+                    )
+                    if (rebound) {
+                        val saved = migrationPrefs.edit()
+                            .putBoolean(COLLECTION_CLICK_REBIND_MIGRATION_KEY, true)
+                            .commit()
+                        ComboWidgetTrace.log(
+                            context,
+                            "WidgetUpdater legacy collection click migration saved=$saved"
+                        )
+                    }
+                } else {
+                    // After the one-time root/template migration, ordinary resumes
+                    // return to the lightweight data-only collection refresh path.
+                    notifyAllCollectionData(reason + "_collection_dataset_reload")
+                }
                 listOf(
                     CheckmarkWidgetProvider::class.java,
                     DaysSinceLastCheckinWidgetProvider::class.java,
@@ -317,6 +344,61 @@ class WidgetUpdater(
             return
         }
         updateWidgets(null, reason)
+    }
+
+    /**
+     * Re-submit the outer RemoteViews for existing collection instances.
+     * This replaces both the RemoteAdapter binding and PendingIntentTemplate;
+     * notifyAppWidgetViewDataChanged() alone cannot perform this migration.
+     */
+    private fun rebindAllCollectionWidgets(reason: String): Boolean {
+        val manager = AppWidgetManager.getInstance(context)
+        val collections = listOf(
+            CheckmarkWidgetProvider::class.java,
+            HistoryWidgetProvider::class.java,
+            ScoreWidgetProvider::class.java,
+            StreakWidgetProvider::class.java,
+            FrequencyWidgetProvider::class.java,
+            TargetWidgetProvider::class.java,
+            UnmarkedStreakWidgetProvider::class.java
+        )
+        var succeeded = true
+        var rebound = 0
+        collections.forEach { provider ->
+            val installedIds = runCatching {
+                manager.getAppWidgetIds(ComponentName(context, provider))
+            }.getOrElse {
+                succeeded = false
+                ComboWidgetTrace.logError(context, "legacy click migration list ${provider.simpleName}", it)
+                intArrayOf()
+            }
+            val collectionIds = runCatching {
+                installedIds.filter { id -> widgetPrefs.getHabitIdsFromWidgetId(id).size > 1 }.toIntArray()
+            }.getOrElse {
+                succeeded = false
+                ComboWidgetTrace.logError(context, "legacy click migration map ${provider.simpleName}", it)
+                intArrayOf()
+            }
+            if (collectionIds.isNotEmpty()) {
+                runCatching {
+                    context.sendBroadcast(
+                        Intent(context, provider).apply {
+                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, collectionIds)
+                        }
+                    )
+                    rebound += collectionIds.size
+                }.onFailure {
+                    succeeded = false
+                    ComboWidgetTrace.logError(context, "legacy click migration rebind ${provider.simpleName}", it)
+                }
+            }
+        }
+        ComboWidgetTrace.log(
+            context,
+            "WidgetUpdater legacy collection root rebind reason=$reason count=$rebound success=$succeeded"
+        )
+        return succeeded
     }
 
     /**
