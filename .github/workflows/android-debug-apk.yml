@@ -70,6 +70,7 @@ on:
       - 126.14-detail-navigation-performance
       - 126.15-webdav-performance-file-manager
       - 126.16-webdav-select-all
+      - 126.17-webdav-select-all-row-sync
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
