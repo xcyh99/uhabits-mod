@@ -32,6 +32,7 @@ import org.isoron.uhabits.core.ui.NotificationTray
 import org.isoron.uhabits.inject.HabitsApplicationComponent
 import org.isoron.uhabits.inject.create
 import org.isoron.uhabits.utils.DatabaseUtils
+import org.isoron.uhabits.utils.tracePerformanceSection
 import org.isoron.uhabits.database.FullBackupManager
 import org.isoron.uhabits.widgets.TimeRecordWidgetProvider
 import org.isoron.uhabits.utils.WebDavCredentialsStore
@@ -51,6 +52,7 @@ class HabitsApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        tracePerformanceSection("HabitsApplication.onCreate") {
         context = this
 
         // Migrate any legacy plaintext WebDAV credentials into Android Keystore-backed storage.
@@ -127,6 +129,7 @@ class HabitsApplication : Application() {
             // user opens the app, including a full refresh if the logical day changed.
             TimeRecordWidgetProvider.updateAll(this)
             StatusBarDaysNotifier.update(this)
+        }
         }
     }
 
