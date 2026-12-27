@@ -146,7 +146,8 @@ class WidgetUpdater(
             ScoreWidgetProvider::class.java,
             StreakWidgetProvider::class.java,
             FrequencyWidgetProvider::class.java,
-            TargetWidgetProvider::class.java
+            TargetWidgetProvider::class.java,
+            UnmarkedStreakWidgetProvider::class.java
         )
         providers.forEach { provider ->
             val component = ComponentName(context, provider)
@@ -235,7 +236,8 @@ class WidgetUpdater(
                     ScoreWidgetProvider::class.java,
                     StreakWidgetProvider::class.java,
                     FrequencyWidgetProvider::class.java,
-                    TargetWidgetProvider::class.java
+                    TargetWidgetProvider::class.java,
+                    UnmarkedStreakWidgetProvider::class.java
                 ).forEach { providerClass ->
                     val refresh = {
                         updateWidgets(
@@ -335,6 +337,7 @@ class WidgetUpdater(
             StreakWidgetProvider::class.java -> StackWidgetType.STREAKS
             FrequencyWidgetProvider::class.java -> StackWidgetType.FREQUENCY
             TargetWidgetProvider::class.java -> StackWidgetType.TARGET
+            UnmarkedStreakWidgetProvider::class.java -> StackWidgetType.UNMARKED_STREAKS
             else -> null
         }
 
