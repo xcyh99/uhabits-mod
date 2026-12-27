@@ -125,16 +125,41 @@ class WidgetUpdater(
                 "modifiedHabitId=${modifiedHabitId ?: "all"} callerStack=${callerStack}"
         )
         taskRunner.execute {
+            val failedProviders = mutableListOf<String>()
             try {
-                updateWidgets(modifiedHabitId, CheckmarkWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
-                updateWidgets(modifiedHabitId, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
-                updateWidgets(modifiedHabitId, HistoryWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
-                updateWidgets(modifiedHabitId, ScoreWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
-                updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
-                updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
-                updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java, reason = reason, forceRebindCollections = forceRebindCollections)
+                listOf(
+                    CheckmarkWidgetProvider::class.java,
+                    DaysSinceLastCheckinWidgetProvider::class.java,
+                    HistoryWidgetProvider::class.java,
+                    ScoreWidgetProvider::class.java,
+                    StreakWidgetProvider::class.java,
+                    FrequencyWidgetProvider::class.java,
+                    TargetWidgetProvider::class.java
+                ).forEach { providerClass ->
+                    val succeeded = refreshProviderSafely(callId, reason, providerClass) {
+                        updateWidgets(
+                            modifiedHabitId,
+                            providerClass,
+                            reason = reason,
+                            forceRebindCollections = forceRebindCollections
+                        )
+                    }
+                    if (!succeeded) failedProviders += providerClass.simpleName
+                }
             } finally {
-                onComplete?.invoke()
+                ComboWidgetTrace.log(
+                    context,
+                    "WidgetUpdater refresh batch finished callId=$callId reason=$reason " +
+                        "failedProviders=${failedProviders.joinToString(",").ifEmpty { "none" }}"
+                )
+                try {
+                    onComplete?.invoke()
+                } catch (error: Exception) {
+                    ComboWidgetTrace.log(
+                        context,
+                        "WidgetUpdater completion callback failed callId=$callId error=${error.javaClass.simpleName}: ${error.message}"
+                    )
+                }
             }
         }
     }
@@ -155,14 +180,61 @@ class WidgetUpdater(
             context, DesktopWidgetRefreshSettings.KEY_DAILY_MODE, defaultFull = false
         )
         val skipCollections = !fullRefresh
+        val callId = updateCallSequence.incrementAndGet()
         taskRunner.execute {
-            updateWidgets(null, CheckmarkWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
-            updateWidgets(null, DaysSinceLastCheckinWidgetProvider::class.java, reason = reason, forceRebindCollections = fullRefresh)
-            updateWidgets(null, HistoryWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
-            updateWidgets(null, ScoreWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
-            updateWidgets(null, StreakWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
-            updateWidgets(null, FrequencyWidgetProvider::class.java, skipMultiHabitCollections = skipCollections, reason = reason, forceRebindCollections = fullRefresh)
-            updateWidgets(null, TargetWidgetProvider::class.java, reason = reason, forceRebindCollections = fullRefresh)
+            val failedProviders = mutableListOf<String>()
+            listOf(
+                CheckmarkWidgetProvider::class.java,
+                DaysSinceLastCheckinWidgetProvider::class.java,
+                HistoryWidgetProvider::class.java,
+                ScoreWidgetProvider::class.java,
+                StreakWidgetProvider::class.java,
+                FrequencyWidgetProvider::class.java,
+                TargetWidgetProvider::class.java
+            ).forEach { providerClass ->
+                val succeeded = refreshProviderSafely(callId, reason, providerClass) {
+                    updateWidgets(
+                        null,
+                        providerClass,
+                        skipMultiHabitCollections = skipCollections,
+                        reason = reason,
+                        forceRebindCollections = fullRefresh
+                    )
+                }
+                if (!succeeded) failedProviders += providerClass.simpleName
+            }
+            ComboWidgetTrace.log(
+                context,
+                "WidgetUpdater resume refresh finished callId=$callId reason=$reason " +
+                    "failedProviders=${failedProviders.joinToString(",").ifEmpty { "none" }}"
+            )
+        }
+    }
+
+    /**
+     * Isolate provider failures so one broken widget type cannot prevent the
+     * remaining providers from receiving their refresh request.
+     */
+    private fun refreshProviderSafely(
+        callId: Long,
+        reason: String,
+        providerClass: Class<*>,
+        refresh: () -> Unit
+    ): Boolean {
+        return try {
+            refresh()
+            ComboWidgetTrace.log(
+                context,
+                "WidgetUpdater provider refresh succeeded callId=$callId reason=$reason provider=${providerClass.simpleName}"
+            )
+            true
+        } catch (error: Exception) {
+            ComboWidgetTrace.log(
+                context,
+                "WidgetUpdater provider refresh failed callId=$callId reason=$reason provider=${providerClass.simpleName} " +
+                    "error=${error.javaClass.simpleName}: ${error.message}"
+            )
+            false
         }
     }
 
