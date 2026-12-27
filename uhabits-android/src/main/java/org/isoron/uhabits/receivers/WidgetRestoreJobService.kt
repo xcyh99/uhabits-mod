@@ -64,26 +64,33 @@ class WidgetRestoreJobService : JobService() {
             "WIDGET_RESTORE_JOB mode jobId=${params.jobId} bootRestore=${bootRestore} selectedMode=${selectedMode}"
         )
         return try {
-            updater.updateWidgetsWithMode(
-                null,
-                reason,
-                selectedMode,
-                onComplete = {
-                    ComboWidgetTrace.log(
-                        this,
-                        "WIDGET_RESTORE_JOB core_widget_refresh_finished jobId=${params.jobId} selectedMode=$selectedMode"
-                    )
-                },
-                onResult = { coreSucceeded ->
-                    val allSucceeded = coreSucceeded && preRefreshFailures.isEmpty()
-                    ComboWidgetTrace.log(
-                        this,
-                        "WIDGET_RESTORE_JOB batch_result jobId=${params.jobId} success=$allSucceeded " +
-                            "preRefreshFailures=${preRefreshFailures.joinToString(",").ifEmpty { "none" }}"
-                    )
-                    jobFinished(params, !allSucceeded)
-                }
-            )
+            val onComplete = {
+                ComboWidgetTrace.log(
+                    this,
+                    "WIDGET_RESTORE_JOB core_widget_refresh_finished jobId=${params.jobId} selectedMode=$selectedMode"
+                )
+            }
+            val onResult: (Boolean) -> Unit = { coreSucceeded ->
+                val allSucceeded = coreSucceeded && preRefreshFailures.isEmpty()
+                ComboWidgetTrace.log(
+                    this,
+                    "WIDGET_RESTORE_JOB batch_result jobId=${params.jobId} success=$allSucceeded " +
+                        "preRefreshFailures=${preRefreshFailures.joinToString(",").ifEmpty { "none" }}"
+                )
+                jobFinished(params, !allSucceeded)
+            }
+            if (bootRestore) {
+                // Keep the user's selected boot refresh strategy.
+                updater.updateWidgetsWithMode(null, reason, selectedMode, onComplete, onResult)
+            } else {
+                // On APK replacement, force collection adapter rebinding even when
+                // the daily/install preference is "simple". The old factory may have
+                // retained a pre-upgrade HABIT_IDS snapshot that data-only refresh
+                // cannot replace.
+                updater.updateWidgetsWithRefreshMode(
+                    null, reason, true, onComplete, onResult
+                )
+            }
             true
         } catch (error: Exception) {
             ComboWidgetTrace.logError(this, "restore core widgets", error)
