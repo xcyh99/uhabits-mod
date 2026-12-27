@@ -62,6 +62,7 @@ on:
       - 126.5-version-labels
       - 126.8-detail-csv-export-fix
       - 126.9-unified-visible-file-names
+      - 126.23-webdav-file-manager-port
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
