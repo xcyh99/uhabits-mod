@@ -114,12 +114,18 @@ class WidgetUpdater(
         // This identifies the exact Activity, command callback, or other code path
         // that requested a broad widget refresh.
         val callId = updateCallSequence.incrementAndGet()
-        val callerStack = Throwable().stackTrace
-            .drop(1)
-            .take(10)
-            .joinToString(" <- ") {
-                "${it.className}.${it.methodName}:${it.lineNumber}"
-            }
+        // Stack collection is useful for diagnostics but allocates a Throwable and
+        // stack-trace array. Avoid that work when diagnostic recording is disabled.
+        val callerStack = if (ComboWidgetTrace.isEnabled(context)) {
+            Throwable().stackTrace
+                .drop(1)
+                .take(10)
+                .joinToString(" <- ") {
+                    "${it.className}.${it.methodName}:${it.lineNumber}"
+                }
+        } else {
+            "disabled"
+        }
         ComboWidgetTrace.log(
             context,
             "WidgetUpdater updateWidgets scheduled callId=${callId} reason=${reason} " +
