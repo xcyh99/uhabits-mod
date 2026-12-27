@@ -64,6 +64,7 @@ on:
       - 126.9-unified-visible-file-names
       - 126.10-stability-fixes
       - 126.11-comprehensive-improvements
+      - 126.12-comprehensive-performance
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
