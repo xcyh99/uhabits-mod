@@ -32,6 +32,8 @@ class WebDavFileManagerActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
     private lateinit var pathLabel: TextView
     private lateinit var statusLabel: TextView
+    private lateinit var selectAllCheckBox: CheckBox
+    private var updatingSelectAll = false
     private val pathStack = mutableListOf<String>()
     private val selected = linkedMapOf<String, WebDavFileManager.Entry>()
     private var entries: List<WebDavFileManager.Entry> = emptyList()
@@ -89,6 +91,21 @@ class WebDavFileManagerActivity : AppCompatActivity() {
             setPadding(dp(3), dp(8), dp(3), dp(5))
         }
         root.addView(statusLabel)
+        selectAllCheckBox = CheckBox(this).apply {
+            text = "全选当前目录"
+            textSize = 13f
+            setTextColor(primary)
+            buttonTintList = android.content.res.ColorStateList.valueOf(Color.rgb(190, 145, 45))
+            setPadding(dp(2), dp(2), dp(2), dp(4))
+            setOnCheckedChangeListener { _, checked ->
+                if (updatingSelectAll) return@setOnCheckedChangeListener
+                selected.clear()
+                if (checked) entries.forEach { selected[it.href] = it }
+                updateSelectionUi()
+                statusLabel.text = "当前选择 ${selected.size} 项"
+            }
+        }
+        root.addView(selectAllCheckBox)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ScrollView(this).apply {
             isFillViewport = true
@@ -141,8 +158,16 @@ class WebDavFileManagerActivity : AppCompatActivity() {
         list.isEnabled = !busy
     }
 
+    private fun updateSelectionUi() {
+        updatingSelectAll = true
+        selectAllCheckBox.isEnabled = entries.isNotEmpty()
+        selectAllCheckBox.isChecked = entries.isNotEmpty() && selected.size == entries.size
+        updatingSelectAll = false
+    }
+
     private fun render() {
         pathLabel.text = "当前位置：${manager.displayPath(currentHref())}"
+        updateSelectionUi()
         list.removeAllViews()
         if (entries.isEmpty()) {
             list.addView(TextView(this).apply {
@@ -169,6 +194,7 @@ class WebDavFileManagerActivity : AppCompatActivity() {
                 setOnCheckedChangeListener { _, checked ->
                     if (checked) selected[entry.href] = entry else selected.remove(entry.href)
                     statusLabel.text = "当前选择 ${selected.size} 项"
+                    updateSelectionUi()
                 }
             }
             row.addView(check, LinearLayout.LayoutParams(dp(36), dp(44)))
