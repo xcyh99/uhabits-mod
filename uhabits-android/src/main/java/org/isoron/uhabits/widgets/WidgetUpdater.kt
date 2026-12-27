@@ -115,6 +115,7 @@ class WidgetUpdater(
     ) {
         val forceRebind = mode != DesktopWidgetRefreshSettings.MODE_SIMPLE
         val retryFailures = mode == DesktopWidgetRefreshSettings.MODE_FAULT
+        if (retryFailures) logFaultPreflight(reason)
         val completion: (() -> Unit)? = if (mode == DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART) {
             {
                 notifyAllCollectionData(reason + "_restart_reload")
@@ -133,6 +134,31 @@ class WidgetUpdater(
             onResult,
             retryFailures
         )
+    }
+
+    /** Lightweight background fault scan; detailed reports remain in the manual fault tool. */
+    private fun logFaultPreflight(reason: String) {
+        val manager = AppWidgetManager.getInstance(context)
+        val providers = listOf(
+            CheckmarkWidgetProvider::class.java,
+            DaysSinceLastCheckinWidgetProvider::class.java,
+            HistoryWidgetProvider::class.java,
+            ScoreWidgetProvider::class.java,
+            StreakWidgetProvider::class.java,
+            FrequencyWidgetProvider::class.java,
+            TargetWidgetProvider::class.java
+        )
+        providers.forEach { provider ->
+            val component = ComponentName(context, provider)
+            val ids = runCatching { manager.getAppWidgetIds(component) }.getOrDefault(intArrayOf())
+            val invalid = ids.filter { id ->
+                runCatching { manager.getAppWidgetInfo(id)?.provider != component }.getOrDefault(true)
+            }
+            ComboWidgetTrace.log(
+                context,
+                "WidgetUpdater fault preflight reason=$reason provider=${provider.simpleName} instances=${ids.size} invalidOwnership=${invalid.joinToString(",").ifEmpty { "none" }}"
+            )
+        }
     }
 
     /**
