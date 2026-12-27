@@ -67,6 +67,7 @@ on:
       - 126.12-comprehensive-performance
       - 126.13-fluid-performance-stability
       - 126.14-detail-navigation-performance
+      - 126.15-webdav-performance-file-manager
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
