@@ -290,6 +290,24 @@ class WidgetUpdater(
     fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
         val reason = if (logicalDayChanged) "activity_resume_logical_day_changed" else "activity_resume_ordinary"
         ComboWidgetTrace.log(context, "WidgetUpdater updateWidgetsOnResume reason=$reason logicalDayChanged=$logicalDayChanged")
+        if (logicalDayChanged) {
+            val migrationPrefs = context.getSharedPreferences(
+                "widget_refresh_migrations",
+                Context.MODE_PRIVATE
+            )
+            if (!migrationPrefs.getBoolean(COLLECTION_CLICK_REBIND_MIGRATION_KEY, false)) {
+                val rebound = rebindAllCollectionWidgets(reason + "_legacy_click_template_migration")
+                if (rebound) {
+                    val saved = migrationPrefs.edit()
+                        .putBoolean(COLLECTION_CLICK_REBIND_MIGRATION_KEY, true)
+                        .commit()
+                    ComboWidgetTrace.log(
+                        context,
+                        "WidgetUpdater legacy collection click migration saved=$saved"
+                    )
+                }
+            }
+        }
         if (!logicalDayChanged) {
             taskRunner.execute {
                 val migrationPrefs = context.getSharedPreferences(
