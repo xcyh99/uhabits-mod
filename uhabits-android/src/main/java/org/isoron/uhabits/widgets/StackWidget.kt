@@ -71,6 +71,12 @@ class StackWidget(
         serviceIntent.putExtra(StackWidgetService.WIDGET_TYPE, widgetType.value)
         serviceIntent.putExtra(StackWidgetService.HABIT_IDS, habitIds)
         serviceIntent.putExtra(StackWidgetService.DISPLAY_MODE, displayMode.value)
+        // Force Android/launcher adapters created by older APKs to receive a new
+        // service identity when the collection click-template contract changes.
+        serviceIntent.putExtra(
+            StackWidgetService.ADAPTER_BINDING_VERSION,
+            StackWidgetService.CURRENT_ADAPTER_BINDING_VERSION
+        )
         serviceIntent.data = Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME))
         ComboWidgetTrace.log(context, "StackWidget getRemoteViews binding adapter widgetId=$id type=$widgetType mode=$displayMode habits=${habits.size}")
         remoteViews.setRemoteAdapter(
