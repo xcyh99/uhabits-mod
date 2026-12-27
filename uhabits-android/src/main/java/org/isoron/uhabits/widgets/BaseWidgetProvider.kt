@@ -151,7 +151,16 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
                 val widget = getWidgetFromId(context, id)
                 widget.delete()
             } catch (e: HabitNotFoundException) {
+                // The selected habit may already have been removed. Its widget
+                // preferences still belong to this launcher instance and must not
+                // survive deletion, otherwise a later reused AppWidget ID can
+                // inherit an unrelated stale habit mapping.
+                ComboWidgetTrace.log(context, "provider=${javaClass.simpleName} deleted widgetId=$id with missing habit; clearing stale preferences")
                 e.printStackTrace()
+            } finally {
+                // Clear by the actual launcher widget ID even if constructing the
+                // widget failed before BaseWidget.delete() could run.
+                widgetPrefs.removeWidget(id)
             }
         }
     }
