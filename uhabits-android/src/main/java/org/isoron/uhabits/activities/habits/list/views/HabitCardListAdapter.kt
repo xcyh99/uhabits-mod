@@ -260,7 +260,9 @@ class HabitCardListAdapter(
     ): RecyclerView.ViewHolder {
         return when (viewType) {
             VIEW_TYPE_CATEGORY -> CategoryViewHolder(CategoryView(parent.context))
-            else -> HabitCardViewHolder(listView!!.createHabitCardView())
+            else -> HabitCardViewHolder(listView!!.createHabitCardView()).also {
+                listView!!.prepareCardView(it)
+            }
         }
     }
 
