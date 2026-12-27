@@ -34,6 +34,7 @@ class WebDavFileManagerActivity : AppCompatActivity() {
     private lateinit var statusLabel: TextView
     private lateinit var selectAllCheckBox: CheckBox
     private var updatingSelectAll = false
+    private val rowCheckBoxes = linkedMapOf<String, CheckBox>()
     private val pathStack = mutableListOf<String>()
     private val selected = linkedMapOf<String, WebDavFileManager.Entry>()
     private var entries: List<WebDavFileManager.Entry> = emptyList()
@@ -159,16 +160,26 @@ class WebDavFileManagerActivity : AppCompatActivity() {
     }
 
     private fun updateSelectionUi() {
+        // Keep the master checkbox and every visible row checkbox in sync.
+        // The guard prevents programmatic updates from re-entering listeners.
         updatingSelectAll = true
-        selectAllCheckBox.isEnabled = entries.isNotEmpty()
-        selectAllCheckBox.isChecked = entries.isNotEmpty() && selected.size == entries.size
-        updatingSelectAll = false
+        try {
+            selectAllCheckBox.isEnabled = entries.isNotEmpty()
+            selectAllCheckBox.isChecked = entries.isNotEmpty() &&
+                entries.all { selected.containsKey(it.href) }
+            rowCheckBoxes.forEach { (href, checkBox) ->
+                checkBox.isChecked = selected.containsKey(href)
+            }
+        } finally {
+            updatingSelectAll = false
+        }
     }
 
     private fun render() {
         pathLabel.text = "当前位置：${manager.displayPath(currentHref())}"
         updateSelectionUi()
         list.removeAllViews()
+        rowCheckBoxes.clear()
         if (entries.isEmpty()) {
             list.addView(TextView(this).apply {
                 text = "此目录为空"
@@ -192,11 +203,13 @@ class WebDavFileManagerActivity : AppCompatActivity() {
                 isChecked = selected.containsKey(entry.href)
                 buttonTintList = android.content.res.ColorStateList.valueOf(Color.rgb(190, 145, 45))
                 setOnCheckedChangeListener { _, checked ->
+                    if (updatingSelectAll) return@setOnCheckedChangeListener
                     if (checked) selected[entry.href] = entry else selected.remove(entry.href)
                     statusLabel.text = "当前选择 ${selected.size} 项"
                     updateSelectionUi()
                 }
             }
+            rowCheckBoxes[entry.href] = check
             row.addView(check, LinearLayout.LayoutParams(dp(36), dp(44)))
             val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             details.addView(TextView(this).apply {
