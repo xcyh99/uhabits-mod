@@ -42,6 +42,19 @@ object BackupFileName {
     fun date(date: Date = Date()): String =
         SimpleDateFormat("yyMMdd", Locale.US).format(date)
 
+    fun uniqueName(baseName: String, exists: (String) -> Boolean): String {
+        if (!exists(baseName)) return baseName
+        val extensionIndex = baseName.lastIndexOf(".")
+        val stem = if (extensionIndex > 0) baseName.substring(0, extensionIndex) else baseName
+        val extension = if (extensionIndex > 0) baseName.substring(extensionIndex) else ""
+        var index = 1
+        while (true) {
+            val candidate = "${stem}_${index.toString().padStart(2, '0')}${extension}"
+            if (!exists(candidate)) return candidate
+            index++
+        }
+    }
+
     /**
      * Sort key for remote backup lists. Parse the server's RFC 1123
      * Last-Modified value; fall back to the timestamp embedded in our filenames.
@@ -56,12 +69,10 @@ object BackupFileName {
 
         // Older WebDAV servers may omit Last-Modified. Our generated names
         // still carry a sortable local timestamp as a fallback.
-        return Regex("_(\\d{6}_\\d{6})(?:_\\d{2,})?\\.(?:db|uhabitsbackup|json)$")
-            .find(name)
-            ?.groupValues
-            ?.getOrNull(1)
-            ?.replace("_", "")
-            ?.toLongOrNull()
-            ?: Long.MIN_VALUE
+        val current = Regex("_(\\d{6}_\\d{6})(?:_\\d{2,})?\\.(?:db|uhabitsbackup|json)$")
+            .find(name)?.groupValues?.getOrNull(1)
+        val legacy = Regex("_(\\d{8}_\\d{6}_\\d{3})\\.(?:db|uhabitsbackup|json)$")
+            .find(name)?.groupValues?.getOrNull(1)
+        return (current ?: legacy)?.replace("_", "")?.toLongOrNull() ?: Long.MIN_VALUE
 }
 }
