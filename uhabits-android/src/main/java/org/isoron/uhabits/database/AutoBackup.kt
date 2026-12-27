@@ -99,7 +99,8 @@ class AutoBackup(private val context: Context) {
             ?: emptyList()
         val newestTimestamp = files.lastOrNull()?.lastModified() ?: 0L
         if (force || System.currentTimeMillis() - newestTimestamp >= intervalMillis) {
-            val target = File(dir, "10_AUTO_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup")
+            val baseName = "10_AUTO_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup"
+            val target = File(dir, BackupFileName.uniqueName(baseName) { File(dir, it).exists() })
             return runCatching {
                 FullBackupManager(context).createBackup(target)
                 // Retention is applied only after the new archive has been written successfully.
@@ -130,7 +131,8 @@ class AutoBackup(private val context: Context) {
             .sortedBy { it.lastModified() }
         val newestTimestamp = files.lastOrNull()?.lastModified() ?: 0L
         if (force || System.currentTimeMillis() - newestTimestamp >= intervalMillis) {
-            val name = "Shizi_Auto_Backup_${BackupFileName.timestamp()}.uhabitsbackup"
+            val baseName = "10_AUTO_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup"
+            val name = BackupFileName.uniqueName(baseName) { candidate -> dir.findFile(candidate) != null }
             val target = dir.createFile("application/octet-stream", name)
             if (target == null) {
                 recordFailure()
