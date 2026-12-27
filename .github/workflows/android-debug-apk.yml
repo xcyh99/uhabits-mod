@@ -490,3 +490,5 @@ jobs:
 # 126.1 full validation build trigger after fast widget-state updates
 
 # 126.1 BuildConfig fix validation trigger
+
+# 126.14 detail navigation performance validation build trigger
