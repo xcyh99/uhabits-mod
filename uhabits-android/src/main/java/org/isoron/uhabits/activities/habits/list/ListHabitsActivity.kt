@@ -47,6 +47,7 @@ import org.isoron.uhabits.inject.create
 import org.isoron.uhabits.utils.applyRootViewInsets
 import org.isoron.uhabits.utils.dismissCurrentDialog
 import org.isoron.uhabits.utils.restartWithFade
+import org.isoron.uhabits.utils.tracePerformanceSection
 
 class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
 
@@ -79,6 +80,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tracePerformanceSection("ListHabitsActivity.onCreate") {
 
         if (intent?.action == org.isoron.uhabits.activities.settings.DesktopShortcutActivity.ACTION_OPEN_DESKTOP_SHORTCUT) {
             openDesktopShortcutTarget(intent)
@@ -140,6 +142,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         rootView.applyRootViewInsets()
         setContentView(rootView)
         parseIntents()
+        }
     }
 
     override fun onPause() {
@@ -157,6 +160,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
     }
 
     override fun onResume() {
+        tracePerformanceSection("ListHabitsActivity.onResume") {
         org.isoron.uhabits.widgets.ComboWidgetTrace.log(
             this,
             "Activity onResume activity=${javaClass.simpleName} taskId=${taskId} intentAction=${intent?.action}"
@@ -225,6 +229,7 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         }
         parseIntents()
         super.onResume()
+        }
     }
 
     private fun openDesktopShortcutTarget(source: Intent) {
