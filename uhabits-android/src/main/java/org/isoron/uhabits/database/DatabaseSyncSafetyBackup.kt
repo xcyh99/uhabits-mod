@@ -25,9 +25,10 @@ class DatabaseSyncSafetyBackup(private val context: Context) {
         if (!backupDirectory.exists() && !backupDirectory.mkdirs()) {
             throw IOException("无法创建同步安全备份目录")
         }
+        val baseName = "10_WEB_SAF_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.db"
         val backup = File(
             backupDirectory,
-            "10_WEB_SAF_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.db"
+            BackupFileName.uniqueName(baseName) { File(backupDirectory, it).exists() }
         )
         if (!backup.createNewFile()) {
             throw IOException("无法创建唯一的同步安全备份文件")
