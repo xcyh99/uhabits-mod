@@ -38,7 +38,7 @@ class FullBackupManager(private val context: Context) {
     )
 
     fun suggestedFileName(): String =
-        "Shizi_Full_Backup_${BackupFileName.timestamp()}.uhabitsbackup"
+        "10_${BackupFileName.deviceId()}_${BackupFileName.timestamp()}.uhabitsbackup"
 
     @Throws(IOException::class)
     fun createBackup(destination: Uri) {
