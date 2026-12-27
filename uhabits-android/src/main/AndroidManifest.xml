@@ -143,6 +143,10 @@
             android:name="org.isoron.uhabits.activities.settings.ShortcutManagementActivity"
             android:exported="false"
             android:label="快捷中心" />
+        <activity
+            android:name="org.isoron.uhabits.activities.settings.WebDavFileManagerActivity"
+            android:exported="false"
+            android:label="网盘文件管理" />
 
         <activity
             android:name="org.isoron.uhabits.activities.settings.ShortcutEntryManagementActivity"
@@ -559,6 +563,11 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name="org.isoron.uhabits.receivers.CollectionWidgetClickReceiver"
+            android:enabled="true"
+            android:exported="false" />
 
         <receiver android:name="org.isoron.uhabits.receivers.WidgetReceiver"
             android:exported="true"
