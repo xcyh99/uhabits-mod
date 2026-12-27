@@ -126,7 +126,9 @@ class WebDavFileManager(private val config: WebDavSync.Config) {
     fun rename(entry: Entry, newName: String) {
         val clean = validateName(newName)
         val oldUrl = safeUrl(entry.href)
-        val parent = oldUrl.path.substringBeforeLast('/', "").let { if (it.endsWith("/")) it else "$it/" }
+        val oldPath = oldUrl.path.trimEnd('/')
+        val parentPath = oldPath.substringBeforeLast('/', "")
+        val parent = if (parentPath.endsWith("/")) parentPath else "$parentPath/"
         val destination = URL(baseUrl, parent + Uri.encode(clean) + if (entry.isDirectory) "/" else "")
         require(destination.host.equals(baseUrl.host, true) && destination.path.startsWith(baseUrl.path)) {
             "重命名目标路径无效"
