@@ -114,16 +114,20 @@ open class MemoryHabitList : HabitList {
         firstOrder: Order,
         secondOrder: Order?
     ): Comparator<Habit> {
+        // Build the order comparators once per configured sort, not once per
+        // comparison. Sorting invokes this comparator many times.
+        val firstComparator = getComparatorByOrder(firstOrder)
+        val secondComparator = secondOrder?.let { getComparatorByOrder(it) }
         return Comparator { h1: Habit, h2: Habit ->
             val categoryResult = categoryComparator.compare(h1, h2)
             if (categoryResult != 0) {
                 return@Comparator categoryResult
             }
-            val firstResult = getComparatorByOrder(firstOrder).compare(h1, h2)
-            if (firstResult != 0 || secondOrder == null) {
+            val firstResult = firstComparator.compare(h1, h2)
+            if (firstResult != 0 || secondComparator == null) {
                 return@Comparator firstResult
             }
-            getComparatorByOrder(secondOrder).compare(h1, h2)
+            secondComparator.compare(h1, h2)
         }
     }
 
