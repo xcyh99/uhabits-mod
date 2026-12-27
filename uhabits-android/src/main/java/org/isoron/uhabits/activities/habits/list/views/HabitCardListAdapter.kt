@@ -98,6 +98,10 @@ class HabitCardListAdapter(
             pendingState = state
             return
         }
+        // Returning to the foreground often rebuilds an identical presenter state.
+        // Avoid a full RecyclerView rebind when the visible data and presentation
+        // settings have not changed.
+        if (this.state == state) return
         pendingState = null
         this.state = state
         items = state.items.toMutableList()
