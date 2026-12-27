@@ -288,6 +288,14 @@ class WidgetUpdater(
     fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
         val reason = if (logicalDayChanged) "activity_resume_logical_day_changed" else "activity_resume_ordinary"
         ComboWidgetTrace.log(context, "WidgetUpdater updateWidgetsOnResume reason=$reason logicalDayChanged=$logicalDayChanged")
+        if (!logicalDayChanged) {
+            // Every real habit-data mutation already notifies the affected widgets
+            // through onCommandFinished(). Rebinding or reloading every collection
+            // whenever the main Activity merely resumes is redundant and can make
+            // stacked cards flash while the user returns to or leaves the app.
+            ComboWidgetTrace.log(context, "WidgetUpdater skip ordinary resume refresh; no logical-day or habit-data change")
+            return
+        }
         updateWidgets(null, reason)
     }
 
