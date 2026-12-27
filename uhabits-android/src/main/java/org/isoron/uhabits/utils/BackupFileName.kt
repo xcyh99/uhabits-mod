@@ -30,10 +30,10 @@ object BackupFileName {
         val brand = brandCodes[manufacturer]
             ?: manufacturer.replace(Regex("[^A-Z0-9]"), "").take(3).ifBlank { "AND" }
         val model = Build.MODEL.orEmpty().trim()
-            .replace(Regex("[^A-Za-z0-9._-]+"), "-")
-            .trim('-', '_', '.')
+            .replace(Regex("[^A-Za-z0-9.-]+"), "-")
+            .trim('-', '.')
             .ifBlank { "DEVICE" }
-        return "${brand}_${model}"
+        return "${brand}-${model}"
     }
 
     fun timestamp(date: Date = Date()): String =
