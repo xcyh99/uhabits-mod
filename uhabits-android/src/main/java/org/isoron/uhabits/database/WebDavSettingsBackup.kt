@@ -69,8 +69,8 @@ class WebDavSettingsBackup(private val context: Context) {
         require(base.protocol == "https") { "WebDAV 仅允许使用 HTTPS" }
         val xml = """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getlastmodified/></d:prop></d:propfind>"""
         val body = xml.toRequestBody("application/xml; charset=utf-8".toMediaType())
-        val client = OkHttpClient()
-        try {
+        val client = webDavSharedClient
+        run {
             val request = Request.Builder()
                 .url(base)
                 .header("Authorization", Credentials.basic(
@@ -120,9 +120,6 @@ class WebDavSettingsBackup(private val context: Context) {
                 }
                 return candidates.sortedByDescending { it.substringAfter("_SETTINGS_").removeSuffix(".json") }
             }
-        } finally {
-            client.dispatcher.executorService.shutdown()
-            client.connectionPool.evictAll()
         }
     }
 
@@ -174,8 +171,8 @@ class WebDavSettingsBackup(private val context: Context) {
         require(url.protocol == "https" && url.host.equals(base.host, ignoreCase = true) &&
             url.port == base.port) { "WebDAV 文件地址不安全" }
 
-        val client = OkHttpClient()
-        try {
+        val client = webDavSharedClient
+        run {
             val body = content?.toRequestBody("application/json; charset=utf-8".toMediaType())
             val request = Request.Builder()
                 .url(url)
@@ -198,9 +195,6 @@ class WebDavSettingsBackup(private val context: Context) {
                 return response.body?.string()
                     ?: throw IllegalStateException("服务器返回了空设置备份")
             }
-        } finally {
-            client.dispatcher.executorService.shutdown()
-            client.connectionPool.evictAll()
         }
     }
 }
