@@ -26,21 +26,26 @@ class WidgetRestoreJobService : JobService() {
         val manager = AppWidgetManager.getInstance(this)
         ComboWidgetTrace.log(this, "WIDGET_RESTORE_JOB started")
 
-        runCatching { BigClockWidgetProvider.updateAll(this) }
-            .onFailure { ComboWidgetTrace.logError(this, "restore BigClock", it) }
-        runCatching {
+        val preRefreshFailures = mutableListOf<String>()
+        fun runRestoreStep(label: String, action: () -> Unit) {
+            runCatching(action).onFailure {
+                preRefreshFailures += label
+                ComboWidgetTrace.logError(this, "restore $label", it)
+            }
+        }
+        runRestoreStep("BigClock") { BigClockWidgetProvider.updateAll(this) }
+        runRestoreStep("DigitalClock") {
             val ids = manager.getAppWidgetIds(ComponentName(this, DigitalClockWidgetProvider::class.java))
             DigitalClockWidgetProvider.updateAll(this, manager, ids)
-        }.onFailure { ComboWidgetTrace.logError(this, "restore DigitalClock", it) }
-        runCatching { TimeRecordWidgetProvider.updateAll(this) }
-            .onFailure { ComboWidgetTrace.logError(this, "restore TimeRecord", it) }
-        refreshProvider(BatchAddWidgetProvider::class.java, "BatchAdd")
-        refreshProvider(PictureShortcutWidgetProvider::class.java, "PictureShortcut")
-        refreshProvider(UnmarkedStreakWidgetProvider::class.java, "UnmarkedStreak")
-        runCatching {
+        }
+        runRestoreStep("TimeRecord") { TimeRecordWidgetProvider.updateAll(this) }
+        runRestoreStep("BatchAdd") { refreshProvider(BatchAddWidgetProvider::class.java, "BatchAdd") }
+        runRestoreStep("PictureShortcut") { refreshProvider(PictureShortcutWidgetProvider::class.java, "PictureShortcut") }
+        runRestoreStep("UnmarkedStreak") { refreshProvider(UnmarkedStreakWidgetProvider::class.java, "UnmarkedStreak") }
+        runRestoreStep("Weather") {
             sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
                 .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
-        }.onFailure { ComboWidgetTrace.logError(this, "restore Weather", it) }
+        }
 
         val updater = (application as HabitsApplication).component.widgetUpdater
         val bootRestore = params.jobId == 11750
@@ -59,13 +64,26 @@ class WidgetRestoreJobService : JobService() {
                 "forceCollectionRebind=${forceFull}"
         )
         return try {
-            updater.updateWidgetsWithRefreshMode(null, reason, forceFull) {
-                ComboWidgetTrace.log(
-                    this,
-                    "WIDGET_RESTORE_JOB core_widget_requests_submitted jobId=${params.jobId} fullRebind=$forceFull"
-                )
-                jobFinished(params, false)
-            }
+            updater.updateWidgetsWithRefreshMode(
+                null,
+                reason,
+                forceFull,
+                onComplete = {
+                    ComboWidgetTrace.log(
+                        this,
+                        "WIDGET_RESTORE_JOB core_widget_refresh_finished jobId=${params.jobId} fullRebind=$forceFull"
+                    )
+                },
+                onResult = { coreSucceeded ->
+                    val allSucceeded = coreSucceeded && preRefreshFailures.isEmpty()
+                    ComboWidgetTrace.log(
+                        this,
+                        "WIDGET_RESTORE_JOB batch_result jobId=${params.jobId} success=$allSucceeded " +
+                            "preRefreshFailures=${preRefreshFailures.joinToString(",").ifEmpty { "none" }}"
+                    )
+                    jobFinished(params, !allSucceeded)
+                }
+            )
             true
         } catch (error: Exception) {
             ComboWidgetTrace.logError(this, "restore core widgets", error)
@@ -75,17 +93,15 @@ class WidgetRestoreJobService : JobService() {
     }
 
     private fun refreshProvider(provider: Class<*>, label: String) {
-        runCatching {
-            val manager = AppWidgetManager.getInstance(this)
-            val ids = manager.getAppWidgetIds(ComponentName(this, provider))
-            if (ids.isNotEmpty()) {
-                sendBroadcast(Intent(this, provider).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                })
-            }
-            ComboWidgetTrace.log(this, "WIDGET_RESTORE_JOB $label ids=${ids.contentToString()}")
-        }.onFailure { ComboWidgetTrace.logError(this, "restore $label", it) }
+        val manager = AppWidgetManager.getInstance(this)
+        val ids = manager.getAppWidgetIds(ComponentName(this, provider))
+        if (ids.isNotEmpty()) {
+            sendBroadcast(Intent(this, provider).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            })
+        }
+        ComboWidgetTrace.log(this, "WIDGET_RESTORE_JOB $label ids=${ids.contentToString()}")
     }
 
     override fun onStopJob(params: JobParameters): Boolean = true
