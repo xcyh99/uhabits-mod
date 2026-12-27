@@ -96,10 +96,77 @@ class WidgetUpdater(
         reason: String = "explicit",
         onComplete: (() -> Unit)? = null
     ) {
-        val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
+        val mode = DesktopWidgetRefreshSettings.mode(
             context, DesktopWidgetRefreshSettings.KEY_DAILY_MODE, defaultFull = false
         )
-        updateWidgetsWithRefreshMode(modifiedHabitId, reason, fullRefresh, onComplete)
+        updateWidgetsWithMode(modifiedHabitId, reason, mode, onComplete)
+    }
+
+    /**
+     * Execute one of the four refresh strategies. Every strategy reaches the
+     * existing collection-widget refresh implementation; only its depth differs.
+     */
+    fun updateWidgetsWithMode(
+        modifiedHabitId: Long?,
+        reason: String,
+        mode: String,
+        onComplete: (() -> Unit)? = null,
+        onResult: ((Boolean) -> Unit)? = null,
+        retryFailedProviders: Boolean = false
+    ) {
+        val forceRebind = mode != DesktopWidgetRefreshSettings.MODE_SIMPLE
+        val retryFailures = mode == DesktopWidgetRefreshSettings.MODE_FAULT
+        val completion: (() -> Unit)? = if (mode == DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART) {
+            {
+                notifyAllCollectionData(reason + "_restart_reload")
+                onComplete?.invoke()
+            }
+        } else onComplete
+        ComboWidgetTrace.log(
+            context,
+            "WidgetUpdater selectedMode=$mode reason=$reason forceCollectionRebind=$forceRebind retryFailures=$retryFailures"
+        )
+        updateWidgetsWithRefreshMode(
+            modifiedHabitId,
+            reason,
+            forceRebind,
+            completion,
+            onResult,
+            retryFailures
+        )
+    }
+
+    /**
+     * After a restart-style rebind, explicitly request a fresh collection data
+     * load for every multi-habit widget. Existing IDs and user configuration stay.
+     */
+    private fun notifyAllCollectionData(reason: String) {
+        val manager = AppWidgetManager.getInstance(context)
+        val collections = listOf(
+            CheckmarkWidgetProvider::class.java to StackWidgetType.CHECKMARK,
+            HistoryWidgetProvider::class.java to StackWidgetType.HISTORY,
+            ScoreWidgetProvider::class.java to StackWidgetType.SCORE,
+            StreakWidgetProvider::class.java to StackWidgetType.STREAKS,
+            FrequencyWidgetProvider::class.java to StackWidgetType.FREQUENCY,
+            TargetWidgetProvider::class.java to StackWidgetType.TARGET
+        )
+        var notified = 0
+        collections.forEach { (provider, type) ->
+            val ids = manager.getAppWidgetIds(ComponentName(context, provider))
+            ids.forEach { id ->
+                if (widgetPrefs.getHabitIdsFromWidgetId(id).size > 1) {
+                    val displayMode = MultiWidgetDisplayMode.fromValue(widgetPrefs.getWidgetDisplayMode(id))
+                    val viewId = StackWidgetType.getCollectionAdapterViewId(displayMode, type)
+                    runCatching {
+                        manager.notifyAppWidgetViewDataChanged(id, viewId)
+                        notified++
+                    }.onFailure {
+                        ComboWidgetTrace.logError(context, "restart collection notify widgetId=$id", it)
+                    }
+                }
+            }
+        }
+        ComboWidgetTrace.log(context, "WidgetUpdater restart collection data reload reason=$reason notified=$notified")
     }
 
     /** Refreshes core widgets using the selected mode for a specific lifecycle scenario. */
@@ -143,13 +210,18 @@ class WidgetUpdater(
                     FrequencyWidgetProvider::class.java,
                     TargetWidgetProvider::class.java
                 ).forEach { providerClass ->
-                    val succeeded = refreshProviderSafely(callId, reason, providerClass) {
+                    val refresh = {
                         updateWidgets(
                             modifiedHabitId,
                             providerClass,
                             reason = reason,
                             forceRebindCollections = forceRebindCollections
                         )
+                    }
+                    var succeeded = refreshProviderSafely(callId, reason, providerClass, refresh)
+                    if (!succeeded && retryFailedProviders) {
+                        ComboWidgetTrace.log(context, "WidgetUpdater retrying failed provider callId=$callId provider=${providerClass.simpleName}")
+                        succeeded = refreshProviderSafely(callId, reason + "_retry", providerClass, refresh)
                     }
                     if (!succeeded) failedProviders += providerClass.simpleName
                 }
@@ -186,44 +258,8 @@ class WidgetUpdater(
      */
     fun updateWidgetsOnResume(logicalDayChanged: Boolean) {
         val reason = if (logicalDayChanged) "activity_resume_logical_day_changed" else "activity_resume_ordinary"
-        ComboWidgetTrace.log(context, "WidgetUpdater updateWidgetsOnResume reason=${reason} logicalDayChanged=${logicalDayChanged}")
-        if (logicalDayChanged) {
-            updateWidgets(null, reason)
-            return
-        }
-        val fullRefresh = DesktopWidgetRefreshSettings.isFullRefresh(
-            context, DesktopWidgetRefreshSettings.KEY_DAILY_MODE, defaultFull = false
-        )
-        val skipCollections = !fullRefresh
-        val callId = updateCallSequence.incrementAndGet()
-        taskRunner.execute {
-            val failedProviders = mutableListOf<String>()
-            listOf(
-                CheckmarkWidgetProvider::class.java,
-                DaysSinceLastCheckinWidgetProvider::class.java,
-                HistoryWidgetProvider::class.java,
-                ScoreWidgetProvider::class.java,
-                StreakWidgetProvider::class.java,
-                FrequencyWidgetProvider::class.java,
-                TargetWidgetProvider::class.java
-            ).forEach { providerClass ->
-                val succeeded = refreshProviderSafely(callId, reason, providerClass) {
-                    updateWidgets(
-                        null,
-                        providerClass,
-                        skipMultiHabitCollections = skipCollections,
-                        reason = reason,
-                        forceRebindCollections = fullRefresh
-                    )
-                }
-                if (!succeeded) failedProviders += providerClass.simpleName
-            }
-            ComboWidgetTrace.log(
-                context,
-                "WidgetUpdater resume refresh finished callId=$callId reason=$reason " +
-                    "failedProviders=${failedProviders.joinToString(",").ifEmpty { "none" }}"
-            )
-        }
+        ComboWidgetTrace.log(context, "WidgetUpdater updateWidgetsOnResume reason=$reason logicalDayChanged=$logicalDayChanged")
+        updateWidgets(null, reason)
     }
 
     /**
