@@ -82,12 +82,12 @@ class DesktopWidgetMaintenanceActivity : AppCompatActivity() {
             setOnClickListener { action() }
         }
         root.addView(heading("桌面组件刷新"))
-        root.addView(note("直接选择一种刷新模式并执行。故障刷新最彻底、耗时最长，会逐个检查组件注册、实例归属和更新过程；不会删除组件实例或改变桌面位置、尺寸及有效配置。"))
+        root.addView(note("四种模式速度依次为：简易刷新（最快速）、完整刷新（快速）、故障刷新（稍慢）、重启刷新（最慢）。四种模式都会刷新组合组件；重启刷新会重新建立组件视图、适配器和数据连接，但不删除习惯数据、组件ID或桌面布局。"))
         val refreshModeOptions = listOf(
-            DesktopWidgetRefreshSettings.MODE_SIMPLE to "简易刷新",
-            DesktopWidgetRefreshSettings.MODE_FULL to "完整刷新",
-            DesktopWidgetRefreshSettings.MODE_FAULT to "故障刷新",
-            DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART to "模拟重启刷新"
+            DesktopWidgetRefreshSettings.MODE_SIMPLE to "简易刷新（最快速）",
+            DesktopWidgetRefreshSettings.MODE_FULL to "完整刷新（快速）",
+            DesktopWidgetRefreshSettings.MODE_FAULT to "故障刷新（稍慢）",
+            DesktopWidgetRefreshSettings.MODE_SIMULATED_RESTART to "重启刷新（最慢）"
         )
         val selectedRefreshMode = DesktopWidgetRefreshSettings.mode(this, DesktopWidgetRefreshSettings.KEY_MANUAL_MODE, true)
         val refreshModeGroup = RadioGroup(this).apply {
