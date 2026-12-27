@@ -57,28 +57,21 @@ class WidgetRestoreJobService : JobService() {
         val updater = (application as HabitsApplication).component.widgetUpdater
         val bootRestore = params.jobId == 11750
         val modeKey = if (bootRestore) DesktopWidgetRefreshSettings.KEY_BOOT_MODE else DesktopWidgetRefreshSettings.KEY_INSTALL_MODE
-        // After a device reboot the launcher may retain the widget surface while
-        // its RemoteViewsService collection connection is gone. A data-only notify
-        // cannot recreate that adapter or its click-intent template. Always rebuild
-        // collection RemoteViews on boot; keep the user's selected install mode for
-        // package replacement and leave ordinary refresh preferences unchanged.
-        val forceFull = bootRestore ||
-            DesktopWidgetRefreshSettings.isFullRefresh(this, modeKey, defaultFull = true)
-        val reason = if (bootRestore) "boot_completed_collection_rebind" else "package_replaced_delayed_restore"
+        val selectedMode = DesktopWidgetRefreshSettings.mode(this, modeKey, defaultFull = true)
+        val reason = if (bootRestore) "boot_completed_selected_mode" else "package_replaced_selected_mode"
         ComboWidgetTrace.log(
             this,
-            "WIDGET_RESTORE_JOB mode jobId=${params.jobId} bootRestore=${bootRestore} " +
-                "forceCollectionRebind=${forceFull}"
+            "WIDGET_RESTORE_JOB mode jobId=${params.jobId} bootRestore=${bootRestore} selectedMode=${selectedMode}"
         )
         return try {
-            updater.updateWidgetsWithRefreshMode(
+            updater.updateWidgetsWithMode(
                 null,
                 reason,
-                forceFull,
+                selectedMode,
                 onComplete = {
                     ComboWidgetTrace.log(
                         this,
-                        "WIDGET_RESTORE_JOB core_widget_refresh_finished jobId=${params.jobId} fullRebind=$forceFull"
+                        "WIDGET_RESTORE_JOB core_widget_refresh_finished jobId=${params.jobId} selectedMode=$selectedMode"
                     )
                 },
                 onResult = { coreSucceeded ->
