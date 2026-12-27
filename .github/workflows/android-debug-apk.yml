@@ -74,6 +74,7 @@ on:
       - 126.18-install-widget-full-restore
       - 126.19-widget-refresh-modes
       - 126.20-performance-optimization
+      - 126.21-combo-widget-id-refresh
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
