@@ -111,13 +111,11 @@ class HabitsApplication : Application() {
             reminderScheduler.scheduleAll()
             if (restoredPendingFullBackup) {
                 // The full restore replaced the habit database and rebound local
-                // widget IDs. Force a full RemoteViews/collection rebind now so no
-                // launcher keeps rendering the pre-restore habit selections.
-                // Use the same lightweight refresh path as the app's manual
-                // "简易刷新": notify collection data without forcing RemoteViews
-                // and adapter rebinding immediately after a full backup restore.
+                // widget IDs. Rebind collection RemoteViews as well: an existing
+                // RemoteViewsFactory may still hold the pre-restore HABIT_IDS snapshot,
+                // which a data-only notification cannot replace.
                 widgetUpdater.updateWidgetsWithRefreshMode(
-                    null, "full_backup_restore_simple_refresh", false
+                    null, "full_backup_restore_rebind", true
                 )
             }
             // The launcher keeps widget instances while the app process may be recreated.
