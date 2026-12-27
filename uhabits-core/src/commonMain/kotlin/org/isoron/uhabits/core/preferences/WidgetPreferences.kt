@@ -35,15 +35,21 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
             storage.getLongArray(habitIdKey, longArrayOf())
         } catch (e: ClassCastException) {
             // Up to Loop 1.7.11, this preference was not an array, but a single
-            // long. Trying to read the old preference causes a cast exception.
-            when (val habitId = storage.getLong(habitIdKey, -1)) {
-                -1L -> longArrayOf()
-                else -> longArrayOf(habitId)
-            }
+            // long. Convert it to the current array representation immediately;
+            // otherwise every read keeps taking the legacy branch and other code
+            // can observe a different preference type for the same widget.
+            val legacyId = storage.getLong(habitIdKey, -1)
+            val migrated = if (legacyId > 0L) longArrayOf(legacyId) else longArrayOf()
+            storage.putLongArray(habitIdKey, migrated)
+            migrated
         }
         // Keep the saved card order, but reject invalid and duplicate IDs. Duplicate
         // stable IDs can make StackView reuse the wrong RemoteViews for a position.
-        return storedIds.filter { it > 0L }.distinct().toLongArray()
+        val normalized = storedIds.filter { it > 0L }.distinct().toLongArray()
+        if (!normalized.contentEquals(storedIds)) {
+            storage.putLongArray(habitIdKey, normalized)
+        }
+        return normalized
     }
 
     open fun setWidgetDisplayMode(widgetId: Int, mode: Int) {
