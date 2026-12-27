@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.longlight.KeepAliveWidgetProvider
 import org.isoron.uhabits.weather.WeatherWidgetProvider
 import org.isoron.uhabits.widgets.BatchAddWidgetProvider
 import org.isoron.uhabits.widgets.BigClockWidgetProvider
@@ -45,6 +46,12 @@ class WidgetRestoreJobService : JobService() {
         runRestoreStep("Weather") {
             sendBroadcast(Intent(this, WeatherWidgetProvider::class.java)
                 .setAction("org.isoron.habits.action.REFRESH_WEATHER"))
+        }
+        // The long-light tile is also an AppWidgetProvider. It is outside the
+        // habit WidgetUpdater batch, so rebuild it explicitly during a full
+        // install/boot restore instead of leaving its old RemoteViews on screen.
+        runRestoreStep("KeepAlive") {
+            refreshProvider(KeepAliveWidgetProvider::class.java, "KeepAlive")
         }
 
         val updater = (application as HabitsApplication).component.widgetUpdater
