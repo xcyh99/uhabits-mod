@@ -58,6 +58,9 @@ class StackWidgetService : RemoteViewsService() {
         const val WIDGET_TYPE = "WIDGET_TYPE"
         const val HABIT_IDS = "HABIT_IDS"
         const val DISPLAY_MODE = "DISPLAY_MODE"
+        // Bump this value whenever the collection row click payload/template contract changes.
+        const val ADAPTER_BINDING_VERSION = "ADAPTER_BINDING_VERSION"
+        const val CURRENT_ADAPTER_BINDING_VERSION = 2
     }
 }
 
