@@ -140,17 +140,18 @@ class ListHabitsScreen(
     private val refreshRunnable = Runnable {
         refreshPosted = false
         if (!activity.isFinishing && !activity.isDestroyed) {
-            tracePerformanceSection("ListHabitsScreen.refresh") {
-                adapter.setState(
-                    ListHabitsPresenter.buildState(
-                        allHabits = allHabits,
-                        filter = adapter.filter,
-                        primaryOrder = adapter.primaryOrder,
-                        secondaryOrder = adapter.secondaryOrder,
-                        checkmarkCount = MAX_CHECKMARK_COUNT,
-                        theme = themeSwitcher.currentTheme!!
-                    )
+            val state = tracePerformanceSection("ListHabitsScreen.buildState") {
+                ListHabitsPresenter.buildState(
+                    allHabits = allHabits,
+                    filter = adapter.filter,
+                    primaryOrder = adapter.primaryOrder,
+                    secondaryOrder = adapter.secondaryOrder,
+                    checkmarkCount = MAX_CHECKMARK_COUNT,
+                    theme = themeSwitcher.currentTheme!!
                 )
+            }
+            tracePerformanceSection("ListHabitsScreen.renderState") {
+                adapter.setState(state)
             }
         }
     }
@@ -176,7 +177,9 @@ class ListHabitsScreen(
         activity.runOnUiThread {
             // MidnightTimer has already advanced the logical date. Rebuild derived
             // completion and unmarked-streak data for every habit before drawing.
-            allHabits.forEach { it.recompute() }
+            tracePerformanceSection("ListHabitsScreen.midnightRecompute") {
+                allHabits.forEach { it.recompute() }
+            }
             refresh()
         }
     }
