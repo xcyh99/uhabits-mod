@@ -209,7 +209,7 @@ class WebDavFileManager(private val config: WebDavSync.Config) {
     private fun childUrl(parentHref: String, name: String, directory: Boolean): URL {
         val parent = safeUrl(parentHref)
         val base = parent.toString().let { if (it.endsWith("/")) it else "$it/" }
-        return URL(base + Uri.encode(name) + if (directory) "/" else "")
+        return URL(parent, Uri.encode(name) + if (directory) "/" else "")
     }
 
     private fun validateName(value: String): String {
