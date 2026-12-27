@@ -290,7 +290,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             // Keep the existing Activity and view tree alive. Recreate only the
             // habit-bound presenters; fixed controls and card views stay attached.
             habit = selected
-            habit.recompute()
+            // Habits in habitList already have derived data computed at startup,
+            // on logical-day changes, and by commands that mutate their entries.
+            // Switching the detail view does not change the model, so recomputing
+            // here would repeat the full history scan for no data change.
 
             presenter = ShowHabitPresenter(
                 commandRunner = commandRunner,
