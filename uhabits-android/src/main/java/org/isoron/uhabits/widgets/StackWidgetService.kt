@@ -50,7 +50,7 @@ class StackWidgetService : RemoteViewsService() {
     }
 
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
-        ComboWidgetTrace.log(applicationContext, "StackWidgetService onGetViewFactory widgetId=${intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)} type=${intent.getIntExtra(WIDGET_TYPE, -1)} mode=${intent.getIntExtra(DISPLAY_MODE, -1)} habits=${intent.getStringExtra(HABIT_IDS)}")
+        ComboWidgetTrace.log(applicationContext, "StackWidgetService onGetViewFactory widgetId=${intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)} type=${intent.getIntExtra(WIDGET_TYPE, -1)} mode=${intent.getIntExtra(DISPLAY_MODE, -1)} adapterVersion=${intent.getIntExtra(ADAPTER_BINDING_VERSION, -1)} habits=${intent.getStringExtra(HABIT_IDS)}")
         return StackRemoteViewsFactory(this.applicationContext, intent)
     }
 
