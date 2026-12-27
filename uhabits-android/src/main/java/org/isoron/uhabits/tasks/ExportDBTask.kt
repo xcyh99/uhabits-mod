@@ -48,8 +48,11 @@ class ExportDBTask(
             val stagedPath = saveDatabaseCopy(context, backupDir)
             val stagedFile = File(stagedPath)
             if (legacyCompatible) convertColorsForLegacyApp(stagedFile)
-            val type = if (legacyCompatible) "ORG" else "FULL"
-            val prefix = "EXP_${BackupFileName.deviceId()}_${type}_${BackupFileName.date()}"
+            val prefix = if (legacyCompatible) {
+                "10_ORG_${BackupFileName.deviceId()}_${BackupFileName.date()}"
+            } else {
+                "10_${BackupFileName.deviceId()}_${BackupFileName.date()}"
+            }
             var finalFile = File(backupDir, "$prefix.db")
             if (finalFile.exists()) {
                 finalFile = File(
