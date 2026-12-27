@@ -120,7 +120,6 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             }
         }
 
-        tracePerformanceSection("ListHabitsActivity.createComponent") {
             appComponent = (applicationContext as HabitsApplication).component
             component = HabitsActivityComponent::class.create(
                 parent = appComponent,
@@ -136,14 +135,11 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
             screen = component.listHabitsScreen
             taskRunner = appComponent.taskRunner
             menu = component.listHabitsMenu
-        }
-        tracePerformanceSection("ListHabitsActivity.attachMainScreen") {
             Thread.setDefaultUncaughtExceptionHandler(BaseExceptionHandler(this))
             component.listHabitsBehavior.onStartup()
             rootView.applyRootViewInsets()
             setContentView(rootView)
             parseIntents()
-        }
     }
 
     override fun onPause() {

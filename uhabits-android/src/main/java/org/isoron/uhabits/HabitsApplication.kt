@@ -68,7 +68,6 @@ class HabitsApplication : Application() {
             Log.e("HabitsApplication", "Pending full backup restore failed", it)
         }.getOrDefault(false)
 
-        tracePerformanceSection("HabitsApplication.databaseInit") {
             try {
                 DatabaseUtils.initializeDatabase(context)
             } catch (e: UnsupportedDatabaseVersionException) {
@@ -76,15 +75,12 @@ class HabitsApplication : Application() {
                 db.renameTo(File(db.absolutePath + ".invalid"))
                 DatabaseUtils.initializeDatabase(context)
             }
-        }
 
-        tracePerformanceSection("HabitsApplication.createComponent") {
             val db = DatabaseUtils.getDatabaseFile(this)
             HabitsApplication.component = HabitsApplicationComponent::class.create(
                 appContext = context,
                 dbFile = db
             )
-        }
 
         val prefs = component.preferences
         // Any preview left by a previous process is interrupted and must be discarded
@@ -96,10 +92,8 @@ class HabitsApplication : Application() {
         setToday(computeToday(component.preferences.midnightDelayHours, 0))
         setFirstWeekday(prefs.firstWeekday)
 
-        tracePerformanceSection("HabitsApplication.recomputeHabits") {
             val habitList = component.habitList
             for (h in habitList) h.recompute()
-        }
 
         widgetUpdater = component.widgetUpdater.apply {
             startListening()
