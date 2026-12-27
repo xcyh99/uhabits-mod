@@ -15,6 +15,7 @@ import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.databinding.TimeRecordsActivityBinding
+import org.isoron.uhabits.utils.tracePerformanceSection
 import org.isoron.uhabits.utils.applyRootViewInsets
 import org.isoron.uhabits.utils.setupToolbar
 
@@ -46,6 +47,7 @@ class TimeRecordsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tracePerformanceSection("TimeRecordsActivity.onCreate") {
         val component = (application as HabitsApplication).component
         val themeSwitcher = AndroidThemeSwitcher(this, component.preferences)
         themeSwitcher.apply()
@@ -59,5 +61,6 @@ class TimeRecordsActivity : AppCompatActivity() {
         )
         binding.root.applyRootViewInsets()
         setContentView(binding.root)
+        }
     }
 }
