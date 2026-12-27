@@ -19,6 +19,7 @@
 package org.isoron.uhabits.activities.habits.list.views
 
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import me.tatarka.inject.annotations.Inject
 import org.isoron.uhabits.core.models.Habit
@@ -99,16 +100,46 @@ class HabitCardListAdapter(
             return
         }
         // Returning to the foreground often rebuilds an identical presenter state.
-        // Avoid a full RecyclerView rebind when the visible data and presentation
-        // settings have not changed.
+        // Avoid both identical-state work and full-list rebinds for small changes.
         if (this.state == state) return
         pendingState = null
-        this.state = state
-        items = state.items.toMutableList()
+
+        val previousState = this.state
+        val previousRows = rows
+        val nextItems = state.items.toMutableList()
+        val nextRows = buildRows(nextItems)
+        val globalPresentationChanged =
+            previousState?.checkmarkCount != state.checkmarkCount ||
+                previousState?.theme != state.theme
+
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = previousRows.size
+            override fun getNewListSize() = nextRows.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val oldRow = previousRows[oldItemPosition]
+                val newRow = nextRows[newItemPosition]
+                return when {
+                    oldRow is Row.Habit && newRow is Row.Habit ->
+                        oldRow.card.id == newRow.card.id
+                    oldRow is Row.Category && newRow is Row.Category ->
+                        oldRow.id == newRow.id
+                    else -> false
+                }
+            }
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                if (globalPresentationChanged) return false
+                return previousRows[oldItemPosition] == nextRows[newItemPosition]
+            }
+        })
+
         val visibleIds = state.items.mapTo(mutableSetOf()) { it.id }
         selected.retainAll(visibleIds)
-        rows = buildRows(items).toMutableList()
-        notifyDataSetChanged()
+        this.state = state
+        items = nextItems
+        rows = nextRows.toMutableList()
+        diff.dispatchUpdatesTo(this)
         observable.notifyListeners()
     }
 
