@@ -252,32 +252,38 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             val requestedHabit = habit
             val generation = ++refreshGeneration
             scope.launch {
-                val state = ShowHabitPresenter.buildState(
-                    habit = requestedHabit,
-                    preferences = preferences,
-                    theme = themeSwitcher.currentTheme
-                )
-                if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
-                view.setState(state)
-                // Reuse the main habit list's exact filter and sort rules, but build only
-                // the visible habit sequence needed by previous/next navigation.
-                val matcher = if (preferences.areQuestionMarksEnabled) {
-                    HabitMatcher(
-                        isArchivedAllowed = preferences.showArchived,
-                        isEnteredAllowed = preferences.showCompleted
-                    )
-                } else {
-                    HabitMatcher(
-                        isArchivedAllowed = preferences.showArchived,
-                        isCompletedAllowed = preferences.showCompleted
+                val state = tracePerformanceSection("ShowHabitActivity.buildState") {
+                    ShowHabitPresenter.buildState(
+                        habit = requestedHabit,
+                        preferences = preferences,
+                        theme = themeSwitcher.currentTheme
                     )
                 }
-                val orderedVisibleHabits = ListHabitsPresenter.buildVisibleHabits(
-                    allHabits = habitList,
-                    filter = matcher,
-                    primaryOrder = preferences.defaultPrimaryOrder,
-                    secondaryOrder = preferences.defaultSecondaryOrder
-                )
+                if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
+                tracePerformanceSection("ShowHabitActivity.renderState") {
+                    view.setState(state)
+                }
+                // Reuse the main habit list's exact filter and sort rules, but build only
+                // the visible habit sequence needed by previous/next navigation.
+                val orderedVisibleHabits = tracePerformanceSection("ShowHabitActivity.buildNavigation") {
+                    val matcher = if (preferences.areQuestionMarksEnabled) {
+                        HabitMatcher(
+                            isArchivedAllowed = preferences.showArchived,
+                            isEnteredAllowed = preferences.showCompleted
+                        )
+                    } else {
+                        HabitMatcher(
+                            isArchivedAllowed = preferences.showArchived,
+                            isCompletedAllowed = preferences.showCompleted
+                        )
+                    }
+                    ListHabitsPresenter.buildVisibleHabits(
+                        allHabits = habitList,
+                        filter = matcher,
+                        primaryOrder = preferences.defaultPrimaryOrder,
+                        secondaryOrder = preferences.defaultSecondaryOrder
+                    )
+                }
                 if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
                 val currentHabitId = requestedHabit.id!!
                 view.setHabitNavigation(orderedVisibleHabits, currentHabitId) { selected ->
