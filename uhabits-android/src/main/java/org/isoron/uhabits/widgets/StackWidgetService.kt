@@ -153,7 +153,9 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         widget.setPositionMarker(
             marker,
             displayMode == MultiWidgetDisplayMode.FLIPPER || displayMode == MultiWidgetDisplayMode.MANUAL,
-            displayMode == MultiWidgetDisplayMode.MANUAL
+            displayMode == MultiWidgetDisplayMode.MANUAL,
+            historyStackPosition = displayMode == MultiWidgetDisplayMode.STACK &&
+                widgetType == StackWidgetType.HISTORY
         )
         if (displayMode == MultiWidgetDisplayMode.MANUAL) {
             widget.setManualMarkerStatuses(habits.map { it.isCompletedToday() }, position)
