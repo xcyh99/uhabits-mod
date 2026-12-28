@@ -71,7 +71,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
     private var useHistoryStackMarkerPosition: Boolean = false
-    private var historyStackMarkerTopPaddingDp: Float = 1f
+    private var historyStackMarkerTopPaddingDp: Float = 6f
     private var useCheckmarkStackMarkerPosition: Boolean = false
     private var checkmarkStackMarkerTopPaddingDp: Float = 5f
     private var manualMarkerStatuses: List<Boolean>? = null
