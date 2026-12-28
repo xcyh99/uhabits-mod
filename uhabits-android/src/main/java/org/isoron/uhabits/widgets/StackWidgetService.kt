@@ -27,6 +27,7 @@ import android.util.Log
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import android.widget.RemoteViewsService.RemoteViewsFactory
+import org.isoron.platform.gui.toInt
 import org.isoron.platform.time.getToday
 import org.isoron.platform.utils.StringUtils.Companion.splitLongs
 import org.isoron.uhabits.HabitsApplication
@@ -34,6 +35,7 @@ import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitNotFoundException
 import org.isoron.uhabits.core.preferences.Preferences
+import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.intents.IntentFactory
 import org.isoron.uhabits.intents.PendingIntentFactory
 import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
@@ -132,9 +134,10 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         if (displayMode == MultiWidgetDisplayMode.STACK && widgetType == StackWidgetType.HISTORY) {
             // Each visible sequence dot belongs to the habit at the same index.
-            // Reuse that habit's actual rendered title text color.
+            // Use the same palette color as that habit's check-in widget, not
+            // the title text color, so each dot follows its own habit color.
             val markerColors = habits.take(position + 1).map { markerHabit ->
-                HistoryWidget(context, widgetId, markerHabit, true).titleTextColor()
+                WidgetTheme().color(markerHabit.color).toInt()
             }
             widget.setStackMarkerColors(markerColors)
         }
