@@ -96,7 +96,7 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
 
     /** Global settings used only by HISTORY widgets in STACK display mode. */
     open fun getHistoryStackMarkerPositionDp(): Float =
-        (storage.getLong("history-stack-marker-position-tenths-dp", 10L).toInt().coerceIn(0, 300)) / 10f
+        (storage.getLong("history-stack-marker-position-tenths-dp", 60L).toInt().coerceIn(0, 300)) / 10f
 
     open fun setHistoryStackMarkerPositionDp(value: Float) {
         val tenths = (value.coerceIn(0f, 30f) * 10f).let { kotlin.math.round(it).toInt() }
