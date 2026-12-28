@@ -189,6 +189,15 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
             }
             widget.setStackMarkerColors(List(position + 1) { markerColor })
             widget.setHistoryStackMarkerTopPaddingDp(widgetPreferences.getHistoryStackMarkerPositionDp())
+        } else if (displayMode == MultiWidgetDisplayMode.STACK && widgetType == StackWidgetType.CHECKMARK) {
+            val source = if (h.isCompletedToday()) {
+                widgetPreferences.getCheckmarkStackCompletedMarkerColorSource()
+            } else {
+                widgetPreferences.getCheckmarkStackUnmarkedMarkerColorSource()
+            }
+            val markerColor = if (source == 1) STACK_MARKER_TITLE_COLOR else WidgetTheme().color(h.color).toInt()
+            widget.setStackMarkerColors(List(position + 1) { markerColor })
+            widget.setCheckmarkStackMarkerTopPaddingDp(widgetPreferences.getCheckmarkStackMarkerPositionDp())
         }
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
@@ -207,7 +216,9 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
             displayMode == MultiWidgetDisplayMode.FLIPPER || displayMode == MultiWidgetDisplayMode.MANUAL,
             displayMode == MultiWidgetDisplayMode.MANUAL,
             historyStackPosition = displayMode == MultiWidgetDisplayMode.STACK &&
-                widgetType == StackWidgetType.HISTORY
+                widgetType == StackWidgetType.HISTORY,
+            checkmarkStackPosition = displayMode == MultiWidgetDisplayMode.STACK &&
+                widgetType == StackWidgetType.CHECKMARK
         )
         if (displayMode == MultiWidgetDisplayMode.MANUAL) {
             widget.setManualMarkerStatuses(habits.map { it.isCompletedToday() }, position)
