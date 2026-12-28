@@ -336,6 +336,8 @@ class HistoryChart(
         val value = if (offset >= series.size) defaultSquare else series[offset]
         val hasNotes = if (offset >= notesIndicators.size) false else notesIndicators[offset]
         val circleColor: Color
+        // Keep the configured habit color available for note indicators on non-ON days.
+        val color = theme.color(paletteColor)
         val squareColor = getSquareColor(value)
 
         canvas.setColor(squareColor)
