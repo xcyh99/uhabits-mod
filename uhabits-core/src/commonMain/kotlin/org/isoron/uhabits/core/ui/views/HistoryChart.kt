@@ -291,7 +291,8 @@ class HistoryChart(
      * identical to the corresponding history calendar date numbers.
      */
     fun getTodayDateTextColor(): Color {
-        val value = series.lastOrNull() ?: defaultSquare
+        // HistoryCardPresenter supplies entries newest-first; index zero is today.
+        val value = series.firstOrNull() ?: defaultSquare
         return getDateTextColor(value, getSquareColor(value))
     }
 
