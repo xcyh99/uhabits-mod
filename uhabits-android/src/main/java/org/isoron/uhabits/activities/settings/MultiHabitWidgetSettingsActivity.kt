@@ -6,7 +6,11 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.ViewGroup
@@ -54,18 +58,11 @@ class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
         root.addView(managerButton, LinearLayout.LayoutParams(-1, dp(50)))
 
         root.addView(TextView(this).apply {
-            text = "历史组合组件·层叠模式标记点设置"
+            text = "历史组合组件"
             textSize = 16f
             setTextColor(primary)
             setPadding(0, dp(22), 0, dp(6))
         })
-        root.addView(TextView(this).apply {
-            text = "以下设置只作用于历史组合组件的层叠模式，不影响标记打卡组合组件或其他组合组件。"
-            textSize = 13f
-            setTextColor(secondary)
-            setPadding(0, 0, 0, dp(10))
-        })
-
         root.addView(TextView(this).apply {
             text = "标记点垂直位置（dp）"
             textSize = 14f
@@ -94,30 +91,50 @@ class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
         root.addView(positionRow)
 
         var lastSavedPosition = widgetPreferences.getHistoryStackMarkerPositionDp()
-        fun savePosition() {
+        val saveHandler = Handler(Looper.getMainLooper())
+        fun savePosition(normalizeText: Boolean = false) {
             val raw = positionInput.text.toString().trim().toFloatOrNull()
             if (raw == null || !raw.isFinite() || raw !in 0f..30f) {
-                positionInput.error = "请输入 0.0–30.0"
+                if (normalizeText) positionInput.error = "请输入 0.0–30.0"
                 return
             }
             val value = round(raw * 10f) / 10f
             positionInput.error = null
-            positionInput.setText(formatPosition(value))
             if (value != lastSavedPosition) {
                 widgetPreferences.setHistoryStackMarkerPositionDp(value)
                 lastSavedPosition = value
                 refreshHistoryStackWidgets()
             }
+            if (normalizeText) {
+                val formatted = formatPosition(value)
+                if (positionInput.text.toString() != formatted) {
+                    positionInput.setText(formatted)
+                    positionInput.setSelection(formatted.length)
+                }
+            }
         }
+        val delayedSave = Runnable { savePosition() }
+        positionInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                saveHandler.removeCallbacks(delayedSave)
+                saveHandler.postDelayed(delayedSave, 400L)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
         positionInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
-                savePosition()
+                saveHandler.removeCallbacks(delayedSave)
+                savePosition(normalizeText = true)
                 positionInput.clearFocus()
                 true
             } else false
         }
         positionInput.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) savePosition()
+            if (!hasFocus) {
+                saveHandler.removeCallbacks(delayedSave)
+                savePosition(normalizeText = true)
+            }
         }
 
         root.addView(TextView(this).apply {
