@@ -69,6 +69,7 @@ on:
       - 129-history-stack-marker-habit-color
       - 128-3-history-stack-marker-settings
       - 128-6-history-marker-autosave
+      - 128-8-history-marker-checkmark-position
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
