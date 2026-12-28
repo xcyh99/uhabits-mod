@@ -130,6 +130,14 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widgetPreferences = (context.applicationContext as HabitsApplication).component.widgetPreferences
         ComboWidgetTrace.log(context, "UnmarkedStyle FACTORY_BUILD widgetId=$widgetId mode=$displayMode position=$position habitId=${h.id} color=${widgetPreferences.getUnmarkedCardBackgroundColor(widgetId)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId)}")
         val widget = constructWidget(h, prefs)
+        if (displayMode == MultiWidgetDisplayMode.STACK && widgetType == StackWidgetType.HISTORY) {
+            // Each visible sequence dot belongs to the habit at the same index.
+            // Reuse that habit's actual HistoryChart date-number color.
+            val markerColors = habits.take(position + 1).map { markerHabit ->
+                HistoryWidget(context, widgetId, markerHabit, true).todayDateTextColor()
+            }
+            widget.setStackMarkerColors(markerColors)
+        }
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
         // Only the proven native STACK and FLIPPER collection paths remain.

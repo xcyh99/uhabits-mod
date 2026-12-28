@@ -284,6 +284,46 @@ class HistoryChart(
         headerOverflow = max(0.0, headerOverflow - squareSize)
     }
 
+    /**
+     * Returns the exact text color used for today's date number in this chart.
+     * HistoryCardPresenter supplies entries newest-first, so today's square is first.
+     * This is shared with the stack navigation markers to keep their colors
+     * identical to the corresponding history calendar date numbers.
+     */
+    fun getTodayDateTextColor(): Color {
+        // HistoryCardPresenter supplies entries newest-first; index zero is today.
+        val value = series.firstOrNull() ?: defaultSquare
+        return getDateTextColor(value, getSquareColor(value))
+    }
+
+    private fun getSquareColor(value: Square): Color {
+        val color = theme.color(paletteColor)
+        return when (value) {
+            Square.ON -> color
+            Square.OFF -> theme.lowContrastTextColor
+            Square.GREY -> theme.mediumContrastTextColor
+            Square.DIMMED, Square.HATCHED -> color.blendWith(theme.cardBackgroundColor, 0.5)
+        }
+    }
+
+    private fun getDateTextColor(value: Square, squareColor: Color): Color {
+        return if (value == Square.ON) {
+            if (WeightedTextColor.shouldUseWhiteText(
+                    squareColor.red,
+                    squareColor.green,
+                    squareColor.blue,
+                    whitePreferenceWeight
+                )
+            ) Color.WHITE else Color.BLACK
+        } else if (theme.cardBackgroundColor == Color.TRANSPARENT) {
+            theme.highContrastTextColor
+        } else {
+            val c1 = squareColor.contrast(theme.cardBackgroundColor)
+            val c2 = squareColor.contrast(theme.mediumContrastTextColor)
+            if (c1 > c2) theme.cardBackgroundColor else theme.mediumContrastTextColor
+        }
+    }
+
     private fun drawSquare(
         canvas: Canvas,
         x: Double,
@@ -295,23 +335,8 @@ class HistoryChart(
     ) {
         val value = if (offset >= series.size) defaultSquare else series[offset]
         val hasNotes = if (offset >= notesIndicators.size) false else notesIndicators[offset]
-        val squareColor: Color
         val circleColor: Color
-        val color = theme.color(paletteColor)
-        squareColor = when (value) {
-            Square.ON -> {
-                color
-            }
-            Square.OFF -> {
-                theme.lowContrastTextColor
-            }
-            Square.GREY -> {
-                theme.mediumContrastTextColor
-            }
-            Square.DIMMED, Square.HATCHED -> {
-                color.blendWith(theme.cardBackgroundColor, 0.5)
-            }
-        }
+        val squareColor = getSquareColor(value)
 
         canvas.setColor(squareColor)
         canvas.fillRoundRect(x, y, width, height, width * 0.15)
@@ -343,23 +368,7 @@ class HistoryChart(
         // Choose completed-square date text by weighted black/white contrast.
         // A larger white preference weight makes white text appear more often.
         // Keep the existing handling for transparent cards and other square states.
-        val textColor = if (value == Square.ON) {
-            // Completed squares use the shared weighted contrast rule against
-            // the actual habit check-in color. Other states keep their old logic.
-            if (WeightedTextColor.shouldUseWhiteText(
-                    squareColor.red,
-                    squareColor.green,
-                    squareColor.blue,
-                    whitePreferenceWeight
-                )
-            ) Color.WHITE else Color.BLACK
-        } else if (theme.cardBackgroundColor == Color.TRANSPARENT) {
-            theme.highContrastTextColor
-        } else {
-            val c1 = squareColor.contrast(theme.cardBackgroundColor)
-            val c2 = squareColor.contrast(theme.mediumContrastTextColor)
-            if (c1 > c2) theme.cardBackgroundColor else theme.mediumContrastTextColor
-        }
+        val textColor = getDateTextColor(value, squareColor)
 
         canvas.setColor(textColor)
         canvas.setTextAlign(TextAlign.CENTER)

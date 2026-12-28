@@ -24,6 +24,9 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
@@ -62,6 +65,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     }
     private var dimensions: WidgetDimensions
     private var positionMarker: CharSequence? = null
+    private var stackMarkerColors: List<Int>? = null
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
     private var manualMarkerStatuses: List<Boolean>? = null
@@ -75,6 +79,15 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
         useManualNavigationMarkers = manualNavigation
+    }
+
+    /**
+     * Optional per-position colors for the native STACK marker row.
+     * Set only by history stack items; all other widget types and display
+     * modes continue using the original single marker text color.
+     */
+    fun setStackMarkerColors(colors: List<Int>?) {
+        stackMarkerColors = colors
     }
 
     fun setManualMarkerStatuses(completed: List<Boolean>, currentIndex: Int) {
@@ -151,10 +164,25 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
             } else {
                 R.id.widgetPositionMarker
             }
-            remoteViews.setTextViewText(markerId, marker)
             val titleColor = view.findViewById<TextView>(R.id.label)?.currentTextColor
-            if (titleColor != null) {
-                remoteViews.setTextColor(markerId, titleColor)
+            val stackColors = stackMarkerColors
+            if (stackColors != null && !useFlipperMarkerStyle && !useManualNavigationMarkers) {
+                val markerText = marker.toString()
+                val coloredMarker = SpannableString(markerText)
+                stackColors.take(markerText.length).forEachIndexed { index, color ->
+                    coloredMarker.setSpan(
+                        ForegroundColorSpan(color),
+                        index,
+                        index + 1,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+                remoteViews.setTextViewText(markerId, coloredMarker)
+            } else {
+                remoteViews.setTextViewText(markerId, marker)
+                if (titleColor != null) {
+                    remoteViews.setTextColor(markerId, titleColor)
+                }
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
             if (useManualNavigationMarkers) {
