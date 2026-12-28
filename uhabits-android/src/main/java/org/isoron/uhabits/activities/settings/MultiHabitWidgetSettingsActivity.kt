@@ -7,6 +7,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
+import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -22,6 +24,8 @@ import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
 import org.isoron.uhabits.widgets.MultiWidgetDisplayMode
 import org.isoron.uhabits.widgets.StackWidgetType
+import java.util.Locale
+import kotlin.math.round
 
 class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
     private val density by lazy { resources.displayMetrics.density }
@@ -49,113 +53,109 @@ class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
         }
         root.addView(managerButton, LinearLayout.LayoutParams(-1, dp(50)))
 
-        val sectionTitle = TextView(this).apply {
+        root.addView(TextView(this).apply {
             text = "历史组合组件·层叠模式标记点设置"
             textSize = 16f
             setTextColor(primary)
             setPadding(0, dp(22), 0, dp(6))
-        }
-        root.addView(sectionTitle)
+        })
         root.addView(TextView(this).apply {
-            text = "以下两项只作用于历史组合组件的层叠模式，不影响标记打卡组合组件或其他组合组件。"
+            text = "以下设置只作用于历史组合组件的层叠模式，不影响标记打卡组合组件或其他组合组件。"
             textSize = 13f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(10))
         })
 
-        val positionButton = Button(this).apply {
-            text = "标记点垂直位置：${formatPosition(widgetPreferences.getHistoryStackMarkerPositionDp())} dp"
-            setOnClickListener { showPositionDialog() }
+        root.addView(TextView(this).apply {
+            text = "标记点垂直位置（dp）"
+            textSize = 14f
+            setTextColor(primary)
+        })
+        val positionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(12))
         }
-        root.addView(positionButton, LinearLayout.LayoutParams(-1, dp(48)))
+        val positionInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setSingleLine(true)
+            textSize = 16f
+            setText(formatPosition(widgetPreferences.getHistoryStackMarkerPositionDp()))
+            hint = "0.0–30.0"
+            setSelectAllOnFocus(true)
+        }
+        positionRow.addView(positionInput, LinearLayout.LayoutParams(dp(112), dp(48)))
+        positionRow.addView(TextView(this).apply {
+            text = "  dp（支持一位小数，默认 1.0）"
+            textSize = 12f
+            setTextColor(secondary)
+        })
+        root.addView(positionRow)
 
-        val colorButton = Button(this).apply {
-            text = "标记点颜色来源：${colorSourceLabel()}"
-            setOnClickListener {
-                showColorSourceDialog {
-                    text = "标记点颜色来源：${colorSourceLabel()}"
-                }
+        var lastSavedPosition = widgetPreferences.getHistoryStackMarkerPositionDp()
+        fun savePosition() {
+            val raw = positionInput.text.toString().trim().toFloatOrNull()
+            if (raw == null || !raw.isFinite() || raw !in 0f..30f) {
+                positionInput.error = "请输入 0.0–30.0"
+                return
+            }
+            val value = round(raw * 10f) / 10f
+            positionInput.error = null
+            positionInput.setText(formatPosition(value))
+            if (value != lastSavedPosition) {
+                widgetPreferences.setHistoryStackMarkerPositionDp(value)
+                lastSavedPosition = value
+                refreshHistoryStackWidgets()
             }
         }
-        root.addView(colorButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
-            topMargin = dp(6)
+        positionInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                savePosition()
+                positionInput.clearFocus()
+                true
+            } else false
+        }
+        positionInput.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) savePosition()
+        }
+
+        root.addView(TextView(this).apply {
+            text = "标记点颜色来源"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(6), 0, dp(4))
         })
+        val colorGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        val project = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "根据项目颜色"
+            textSize = 14f
+        }
+        val titleColor = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "根据标题颜色"
+            textSize = 14f
+        }
+        colorGroup.addView(project)
+        colorGroup.addView(titleColor)
+        val initialSource = widgetPreferences.getHistoryStackMarkerColorSource()
+        colorGroup.check(if (initialSource == 1) titleColor.id else project.id)
+        colorGroup.setOnCheckedChangeListener { _, checkedId ->
+            val newSource = if (checkedId == titleColor.id) 1 else 0
+            if (newSource != widgetPreferences.getHistoryStackMarkerColorSource()) {
+                widgetPreferences.setHistoryStackMarkerColorSource(newSource)
+                refreshHistoryStackWidgets()
+            }
+        }
+        root.addView(colorGroup)
         setContentView(root)
     }
 
-    private fun formatPosition(value: Float): String = String.format(java.util.Locale.US, "%.1f", value)
-
-    private fun colorSourceLabel(): String =
-        if (widgetPreferences.getHistoryStackMarkerColorSource() == 1) "标题颜色" else "项目颜色"
-
-    private fun showPositionDialog() {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setSingleLine(true)
-            setText(formatPosition(widgetPreferences.getHistoryStackMarkerPositionDp()))
-            selectAll()
-            hint = "0.0–30.0"
-        }
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(12), dp(24), dp(4))
-            addView(input, LinearLayout.LayoutParams(-1, dp(52)))
-            addView(TextView(this@MultiHabitWidgetSettingsActivity).apply {
-                text = "单位 dp，支持一位小数，范围 0.0–30.0。默认 1.0 dp。"
-                textSize = 12f
-                setPadding(0, dp(6), 0, 0)
-            })
-        }
-        AlertDialog.Builder(this)
-            .setTitle("设置历史组合组件标记点位置")
-            .setView(panel)
-            .setNegativeButton("取消", null)
-            .setNeutralButton("恢复默认") { _, _ ->
-                widgetPreferences.setHistoryStackMarkerPositionDp(1.0f)
-                refreshHistoryStackWidgets()
-                recreate()
-            }
-            .setPositiveButton("保存") { _, _ ->
-                val value = input.text.toString().trim().toFloatOrNull()
-                if (value == null || !value.isFinite() || value !in 0f..30f) {
-                    Toast.makeText(this, "请输入 0.0 到 30.0 之间的数字", Toast.LENGTH_SHORT).show()
-                } else {
-                    val rounded = kotlin.math.round(value * 10f) / 10f
-                    widgetPreferences.setHistoryStackMarkerPositionDp(rounded)
-                    refreshHistoryStackWidgets()
-                    recreate()
-                }
-            }
-            .show()
-    }
-
-    private fun showColorSourceDialog(onChanged: () -> Unit) {
-        val group = RadioGroup(this).apply {
-            orientation = RadioGroup.VERTICAL
-            setPadding(dp(24), dp(12), dp(24), dp(4))
-        }
-        val project = RadioButton(this).apply {
-            id = ViewGroup.generateViewId()
-            text = "根据项目颜色"
-        }
-        val title = RadioButton(this).apply {
-            id = ViewGroup.generateViewId()
-            text = "根据标题颜色"
-        }
-        group.addView(project)
-        group.addView(title)
-        if (widgetPreferences.getHistoryStackMarkerColorSource() == 1) title.isChecked = true else project.isChecked = true
-        AlertDialog.Builder(this)
-            .setTitle("选择历史组合组件标记点颜色")
-            .setView(group)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("确定") { _, _ ->
-                widgetPreferences.setHistoryStackMarkerColorSource(if (title.isChecked) 1 else 0)
-                refreshHistoryStackWidgets()
-                onChanged()
-            }
-            .show()
-    }
+    private fun formatPosition(value: Float): String = String.format(Locale.US, "%.1f", value)
 
     /** Refresh only HISTORY collection widgets whose saved display mode is STACK. */
     private fun refreshHistoryStackWidgets() {
