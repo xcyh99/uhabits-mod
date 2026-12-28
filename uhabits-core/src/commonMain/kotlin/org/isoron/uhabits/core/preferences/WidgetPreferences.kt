@@ -111,6 +111,24 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
         storage.putLong("history-stack-marker-color-source", value.coerceIn(0, 1).toLong())
     }
 
+    /** 0 = project color, 1 = card title color; title preserves the original marker appearance. */
+    open fun getCheckmarkStackUnmarkedMarkerColorSource(): Int =
+        storage.getLong("checkmark-stack-unmarked-marker-color-source", 1L).toInt().coerceIn(0, 1)
+    open fun setCheckmarkStackUnmarkedMarkerColorSource(value: Int) {
+        storage.putLong("checkmark-stack-unmarked-marker-color-source", value.coerceIn(0, 1).toLong())
+    }
+    open fun getCheckmarkStackCompletedMarkerColorSource(): Int =
+        storage.getLong("checkmark-stack-completed-marker-color-source", 1L).toInt().coerceIn(0, 1)
+    open fun setCheckmarkStackCompletedMarkerColorSource(value: Int) {
+        storage.putLong("checkmark-stack-completed-marker-color-source", value.coerceIn(0, 1).toLong())
+    }
+    open fun getCheckmarkStackMarkerPositionDp(): Float =
+        (storage.getLong("checkmark-stack-marker-position-tenths-dp", 50L).toInt().coerceIn(0, 300)) / 10f
+    open fun setCheckmarkStackMarkerPositionDp(value: Float) {
+        val tenths = (value.coerceIn(0f, 30f) * 10f).let { kotlin.math.round(it).toInt() }
+        storage.putLong("checkmark-stack-marker-position-tenths-dp", tenths.toLong())
+    }
+
     open fun getSnoozeTime(id: Long): Long {
         return storage.getLong(getSnoozeKey(id), 0)
     }
