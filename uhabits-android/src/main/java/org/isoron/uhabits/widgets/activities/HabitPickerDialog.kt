@@ -105,6 +105,14 @@ open class HabitPickerDialog : Activity() {
         }
 
         setContentView(R.layout.widget_configure_activity)
+        // This picker is displayed with a dialog theme. Give it a bounded,
+        // screen-aware height so the habit list can scroll while the display
+        // mode choices and Save button remain reachable on smaller screens.
+        window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.92f).toInt()
+                .coerceAtMost((520 * resources.displayMetrics.density).toInt()),
+            (resources.displayMetrics.heightPixels * 0.85f).toInt()
+        )
         val listView = findViewById<ListView>(R.id.listView)
         val saveButton = findViewById<Button>(R.id.buttonSave)
         val displayModeGroup = findViewById<RadioGroup>(R.id.displayModeGroup)

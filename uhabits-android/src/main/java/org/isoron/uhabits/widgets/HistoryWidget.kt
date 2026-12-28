@@ -21,6 +21,7 @@ package org.isoron.uhabits.widgets
 
 import android.app.PendingIntent
 import android.content.Context
+import android.graphics.Color as AndroidColor
 import android.view.View
 import org.isoron.platform.gui.AndroidDataView
 import org.isoron.platform.time.JavaLocalDateFormatter
@@ -32,6 +33,7 @@ import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
 import org.isoron.uhabits.widgets.views.GraphWidgetView
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class HistoryWidget(
     context: Context,
@@ -83,6 +85,38 @@ class HistoryWidget(
             // Apply the live parameter-center value on every widget refresh.
             historyChart.whitePreferenceWeight = prefs.historyChartWhiteWeight
         }
+    }
+
+    /**
+     * Uses the same HistoryChart date-text calculation as the calendar itself.
+     * This value is used only for this habit's dot in a HISTORY/STACK sequence.
+     */
+    fun todayDateTextColor(): Int {
+        val theme = widgetTheme()
+        val model = HistoryCardPresenter.buildState(
+            habit = habit,
+            firstWeekday = prefs.firstWeekday,
+            theme = theme,
+            whitePreferenceWeight = prefs.historyChartWhiteWeight
+        )
+        val chart = HistoryChart(
+            today = model.today,
+            paletteColor = habit.color,
+            theme = model.theme,
+            dateFormatter = JavaLocalDateFormatter(Locale.getDefault()),
+            firstWeekday = model.firstWeekday,
+            series = model.series,
+            defaultSquare = model.defaultSquare,
+            notesIndicators = model.notesIndicators,
+            whitePreferenceWeight = model.whitePreferenceWeight
+        )
+        val color = chart.getTodayDateTextColor()
+        return AndroidColor.argb(
+            (color.alpha * 255).roundToInt(),
+            (color.red * 255).roundToInt(),
+            (color.green * 255).roundToInt(),
+            (color.blue * 255).roundToInt()
+        )
     }
 
     override fun buildView() =

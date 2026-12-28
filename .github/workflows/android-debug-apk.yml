@@ -63,6 +63,7 @@ on:
       - 126.8-detail-csv-export-fix
       - 126.9-unified-visible-file-names
       - 126.23-webdav-file-manager-port
+      - 127.1-history-stack-dots-date-color
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
