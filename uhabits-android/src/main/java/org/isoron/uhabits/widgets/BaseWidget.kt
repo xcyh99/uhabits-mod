@@ -68,17 +68,20 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var stackMarkerColors: List<Int>? = null
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
+    private var useHistoryStackMarkerPosition: Boolean = false
     private var manualMarkerStatuses: List<Boolean>? = null
     private var manualMarkerCurrentIndex: Int = 0
 
     fun setPositionMarker(
         marker: CharSequence?,
         flipperStyle: Boolean = false,
-        manualNavigation: Boolean = false
+        manualNavigation: Boolean = false,
+        historyStackPosition: Boolean = false
     ) {
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
         useManualNavigationMarkers = manualNavigation
+        useHistoryStackMarkerPosition = historyStackPosition
     }
 
     /**
@@ -159,10 +162,10 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         val bitmap = getBitmapFromView(view)
         remoteViews.setImageViewBitmap(R.id.imageView, bitmap)
         positionMarker?.let { marker ->
-            val markerId = if (useFlipperMarkerStyle) {
-                R.id.widgetPositionMarkerFlipper
-            } else {
-                R.id.widgetPositionMarker
+            val markerId = when {
+                useHistoryStackMarkerPosition -> R.id.widgetPositionMarkerHistoryStack
+                useFlipperMarkerStyle -> R.id.widgetPositionMarkerFlipper
+                else -> R.id.widgetPositionMarker
             }
             val titleColor = view.findViewById<TextView>(R.id.label)?.currentTextColor
             val stackColors = stackMarkerColors
