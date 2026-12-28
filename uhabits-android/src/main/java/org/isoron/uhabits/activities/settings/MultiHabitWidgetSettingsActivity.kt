@@ -85,7 +85,7 @@ class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
         }
         positionRow.addView(positionInput, LinearLayout.LayoutParams(dp(112), dp(48)))
         positionRow.addView(TextView(this).apply {
-            text = "  dp（支持一位小数，默认 1.0）"
+            text = "  dp（支持一位小数，默认 6.0）"
             textSize = 12f
             setTextColor(secondary)
         })
