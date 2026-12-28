@@ -94,6 +94,23 @@ open class WidgetPreferences(private val storage: Preferences.Storage) {
         storage.remove(getHistoryCardAlphaKey(id))
     }
 
+    /** Global settings used only by HISTORY widgets in STACK display mode. */
+    open fun getHistoryStackMarkerPositionDp(): Float =
+        (storage.getLong("history-stack-marker-position-tenths-dp", 10L).toInt().coerceIn(0, 300)) / 10f
+
+    open fun setHistoryStackMarkerPositionDp(value: Float) {
+        val tenths = (value.coerceIn(0f, 30f) * 10f).let { kotlin.math.round(it).toInt() }
+        storage.putLong("history-stack-marker-position-tenths-dp", tenths.toLong())
+    }
+
+    /** 0 = habit/project color, 1 = rendered history-card title color. */
+    open fun getHistoryStackMarkerColorSource(): Int =
+        storage.getLong("history-stack-marker-color-source", 0L).toInt().coerceIn(0, 1)
+
+    open fun setHistoryStackMarkerColorSource(value: Int) {
+        storage.putLong("history-stack-marker-color-source", value.coerceIn(0, 1).toLong())
+    }
+
     open fun getSnoozeTime(id: Long): Long {
         return storage.getLong(getSnoozeKey(id), 0)
     }
