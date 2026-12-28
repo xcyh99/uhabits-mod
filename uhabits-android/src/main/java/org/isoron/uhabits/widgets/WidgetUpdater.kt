@@ -204,6 +204,11 @@ class WidgetUpdater(
             if (refreshedCollectionData) {
                 val mode = MultiWidgetDisplayMode.fromValue(widgetPrefs.getWidgetDisplayMode(widgetId))
                 val adapterViewId = StackWidgetType.getCollectionAdapterViewId(mode, stackWidgetType!!)
+                if (mode == MultiWidgetDisplayMode.STACK) {
+                    // Keep the native StackView adapter, but invalidate only the changed
+                    // card's cached RemoteViews. A null ID means the whole data set changed.
+                    StackWidgetRefreshCache.markDirty(context, widgetId, modifiedHabitId)
+                }
                 manager.notifyAppWidgetViewDataChanged(widgetId, adapterViewId)
                 ComboWidgetTrace.log(
                     context,

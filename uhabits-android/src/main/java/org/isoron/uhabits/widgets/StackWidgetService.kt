@@ -33,6 +33,7 @@ import org.isoron.platform.utils.StringUtils.Companion.splitLongs
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Habit
+import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitNotFoundException
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.views.WidgetTheme
@@ -63,6 +64,38 @@ class StackWidgetService : RemoteViewsService() {
     }
 }
 
+internal object StackWidgetRefreshCache {
+    private const val PREFERENCES_NAME = "stack_widget_refresh_cache"
+    private const val KEY_PREFIX = "dirty_habits_"
+    private const val ALL_HABITS = "*"
+    private val lock = Any()
+
+    fun markDirty(context: Context, widgetId: Int, habitId: Long?) {
+        synchronized(lock) {
+            val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            val key = KEY_PREFIX + widgetId
+            val dirtyIds = preferences.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+            if (habitId == null) {
+                dirtyIds.clear()
+                dirtyIds.add(ALL_HABITS)
+            } else if (!dirtyIds.contains(ALL_HABITS)) {
+                dirtyIds.add(habitId.toString())
+            }
+            preferences.edit().putStringSet(key, dirtyIds).apply()
+        }
+    }
+
+    fun consumeDirty(context: Context, widgetId: Int): Set<String> {
+        synchronized(lock) {
+            val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            val key = KEY_PREFIX + widgetId
+            val dirtyIds = preferences.getStringSet(key, emptySet())?.toSet() ?: emptySet()
+            preferences.edit().remove(key).apply()
+            return dirtyIds
+        }
+    }
+}
+
 internal class StackRemoteViewsFactory(private val context: Context, intent: Intent) :
     RemoteViewsFactory {
     private val widgetId: Int = intent.getIntExtra(
@@ -72,6 +105,8 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     private val habitIds: LongArray
     private val widgetType: StackWidgetType
     private val displayMode: MultiWidgetDisplayMode
+    private val cachedRemoteViews = mutableMapOf<Long, RemoteViews>()
+    private var cachedHabitsForIntent: List<Habit>? = null
     override fun onCreate() {
         ComboWidgetTrace.log(context, "Factory onCreate widgetId=$widgetId mode=$displayMode type=$widgetType")
     }
@@ -109,7 +144,15 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         Log.i("StackRemoteViewsFactory", "getViewAt $position started; mode=$displayMode; widgetId=$widgetId")
         if (position < 0 || position >= habitIds.size) return null
         return try {
-            buildItemRemoteViews(position)
+            val habitId = habitIds[position]
+            if (displayMode == MultiWidgetDisplayMode.STACK) {
+                cachedRemoteViews[habitId] ?: buildItemRemoteViews(position)?.also {
+                    cachedRemoteViews[habitId] = it
+                    ComboWidgetTrace.log(context, "Factory CACHE_MISS widgetId=$widgetId habitId=$habitId position=$position")
+                }
+            } else {
+                buildItemRemoteViews(position)
+            }
         } catch (e: Exception) {
             Log.e("StackRemoteViewsFactory", "getViewAt failed; mode=$displayMode; position=$position; widgetId=$widgetId", e)
             RemoteViews(context.packageName, R.layout.widget_error).apply {
@@ -127,8 +170,14 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val habitList = app.component.habitList
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId)
         if (Looper.myLooper() == null) Looper.prepare()
-        val habits = habitIds.map { habitList.getById(it) ?: throw HabitNotFoundException() }
-        val h = habits[position]
+        val h = habitList.getById(habitIds[position]) ?: throw HabitNotFoundException()
+        val habits = when {
+            displayMode == MultiWidgetDisplayMode.MANUAL ->
+                habitIds.map { habitList.getById(it) ?: throw HabitNotFoundException() }
+            widgetType == StackWidgetType.CHECKMARK ->
+                getCachedHabitsForIntent(habitList)
+            else -> listOf(h)
+        }
         val widgetPreferences = (context.applicationContext as HabitsApplication).component.widgetPreferences
         ComboWidgetTrace.log(context, "UnmarkedStyle FACTORY_BUILD widgetId=$widgetId mode=$displayMode position=$position habitId=${h.id} color=${widgetPreferences.getUnmarkedCardBackgroundColor(widgetId)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId)}")
         val widget = constructWidget(h, prefs)
@@ -176,6 +225,12 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         return remoteViews
     }
 
+    private fun getCachedHabitsForIntent(habitList: HabitList): List<Habit> {
+        cachedHabitsForIntent?.let { return it }
+        return habitIds.map { habitList.getById(it) ?: throw HabitNotFoundException() }
+            .also { cachedHabitsForIntent = it }
+    }
+
     private fun getItemDimensions(dimensions: WidgetDimensions): WidgetDimensions = dimensions
 
     private fun constructWidget(
@@ -221,7 +276,21 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
     }
 
     override fun onDataSetChanged() {
-        ComboWidgetTrace.log(context, "Factory onDataSetChanged widgetId=$widgetId mode=$displayMode type=$widgetType")
+        if (displayMode == MultiWidgetDisplayMode.STACK) {
+            val dirtyIds = StackWidgetRefreshCache.consumeDirty(context, widgetId)
+            if (dirtyIds.isEmpty() || dirtyIds.contains("*")) {
+                cachedRemoteViews.clear()
+            } else {
+                dirtyIds.forEach { it.toLongOrNull()?.let(cachedRemoteViews::remove) }
+            }
+            ComboWidgetTrace.log(
+                context,
+                "Factory onDataSetChanged widgetId=$widgetId mode=$displayMode type=$widgetType " +
+                    "dirtyHabitIds=$dirtyIds cachedCards=${cachedRemoteViews.size}"
+            )
+        } else {
+            ComboWidgetTrace.log(context, "Factory onDataSetChanged widgetId=$widgetId mode=$displayMode type=$widgetType")
+        }
     }
 
     init {
