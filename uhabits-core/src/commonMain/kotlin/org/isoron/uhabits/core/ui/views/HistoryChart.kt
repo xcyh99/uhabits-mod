@@ -286,7 +286,7 @@ class HistoryChart(
 
     /**
      * Returns the exact text color used for today's date number in this chart.
-     * The history series is ordered oldest-to-newest, so today's square is last.
+     * HistoryCardPresenter supplies entries newest-first, so today's square is first.
      * This is shared with the stack navigation markers to keep their colors
      * identical to the corresponding history calendar date numbers.
      */
