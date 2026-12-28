@@ -26,6 +26,7 @@ import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
+import org.isoron.uhabits.widgets.CheckmarkWidgetProvider
 import org.isoron.uhabits.widgets.MultiWidgetDisplayMode
 import org.isoron.uhabits.widgets.StackWidgetType
 import java.util.Locale
@@ -169,10 +170,133 @@ class MultiHabitWidgetSettingsActivity : AppCompatActivity() {
             }
         }
         root.addView(colorGroup)
+
+        root.addView(TextView(this).apply {
+            text = "标记组合组件·层叠模式标记点设置"
+            textSize = 16f
+            setTextColor(primary)
+            setPadding(0, dp(22), 0, dp(6))
+        })
+        root.addView(TextView(this).apply {
+            text = "标记点垂直位置（dp）"
+            textSize = 14f
+            setTextColor(primary)
+        })
+        val checkmarkPositionInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setSingleLine(true)
+            textSize = 16f
+            setText(formatPosition(widgetPreferences.getCheckmarkStackMarkerPositionDp()))
+            hint = "0.0–30.0"
+            setSelectAllOnFocus(true)
+        }
+        root.addView(checkmarkPositionInput, LinearLayout.LayoutParams(dp(112), dp(48)))
+        var lastSavedCheckmarkPosition = widgetPreferences.getCheckmarkStackMarkerPositionDp()
+        val checkmarkSaveHandler = Handler(Looper.getMainLooper())
+        fun saveCheckmarkPosition(normalizeText: Boolean = false) {
+            val raw = checkmarkPositionInput.text.toString().trim().toFloatOrNull()
+            if (raw == null || !raw.isFinite() || raw !in 0f..30f) {
+                if (normalizeText) checkmarkPositionInput.error = "请输入 0.0–30.0"
+                return
+            }
+            val value = round(raw * 10f) / 10f
+            checkmarkPositionInput.error = null
+            if (value != lastSavedCheckmarkPosition) {
+                widgetPreferences.setCheckmarkStackMarkerPositionDp(value)
+                lastSavedCheckmarkPosition = value
+                refreshCheckmarkStackWidgets()
+            }
+            if (normalizeText) {
+                val formatted = formatPosition(value)
+                if (checkmarkPositionInput.text.toString() != formatted) {
+                    checkmarkPositionInput.setText(formatted)
+                    checkmarkPositionInput.setSelection(formatted.length)
+                }
+            }
+        }
+        val delayedCheckmarkSave = Runnable { saveCheckmarkPosition() }
+        checkmarkPositionInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                checkmarkSaveHandler.removeCallbacks(delayedCheckmarkSave)
+                checkmarkSaveHandler.postDelayed(delayedCheckmarkSave, 400L)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        checkmarkPositionInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                checkmarkSaveHandler.removeCallbacks(delayedCheckmarkSave)
+                saveCheckmarkPosition(normalizeText = true)
+                checkmarkPositionInput.clearFocus()
+                true
+            } else false
+        }
+        checkmarkPositionInput.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                checkmarkSaveHandler.removeCallbacks(delayedCheckmarkSave)
+                saveCheckmarkPosition(normalizeText = true)
+            }
+        }
+
+        fun addCheckmarkColorSourceGroup(label: String, initialSource: Int, onSave: (Int) -> Unit) {
+            root.addView(TextView(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(primary)
+                setPadding(0, dp(8), 0, dp(4))
+            })
+            val group = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+            val projectOption = RadioButton(this).apply {
+                id = View.generateViewId()
+                text = "根据项目颜色"
+                textSize = 14f
+            }
+            val titleOption = RadioButton(this).apply {
+                id = View.generateViewId()
+                text = "根据标题颜色"
+                textSize = 14f
+            }
+            group.addView(projectOption)
+            group.addView(titleOption)
+            group.check(if (initialSource == 0) projectOption.id else titleOption.id)
+            group.setOnCheckedChangeListener { _, checkedId ->
+                onSave(if (checkedId == titleOption.id) 1 else 0)
+            }
+            root.addView(group)
+        }
+        addCheckmarkColorSourceGroup("未打卡标记点颜色来源", widgetPreferences.getCheckmarkStackUnmarkedMarkerColorSource()) { source ->
+            if (source != widgetPreferences.getCheckmarkStackUnmarkedMarkerColorSource()) {
+                widgetPreferences.setCheckmarkStackUnmarkedMarkerColorSource(source)
+                refreshCheckmarkStackWidgets()
+            }
+        }
+        addCheckmarkColorSourceGroup("已打卡标记点颜色来源", widgetPreferences.getCheckmarkStackCompletedMarkerColorSource()) { source ->
+            if (source != widgetPreferences.getCheckmarkStackCompletedMarkerColorSource()) {
+                widgetPreferences.setCheckmarkStackCompletedMarkerColorSource(source)
+                refreshCheckmarkStackWidgets()
+            }
+        }
         setContentView(root)
     }
 
     private fun formatPosition(value: Float): String = String.format(Locale.US, "%.1f", value)
+
+    /** Refresh only CHECKMARK collection widgets whose saved display mode is STACK. */
+    private fun refreshCheckmarkStackWidgets() {
+        val manager = AppWidgetManager.getInstance(this)
+        val provider = ComponentName(this, CheckmarkWidgetProvider::class.java)
+        manager.getAppWidgetIds(provider).forEach { widgetId ->
+            val habitIds = widgetPreferences.getHabitIdsFromWidgetId(widgetId)
+            val mode = MultiWidgetDisplayMode.fromValue(widgetPreferences.getWidgetDisplayMode(widgetId))
+            if (habitIds.size > 1 && mode == MultiWidgetDisplayMode.STACK) {
+                manager.notifyAppWidgetViewDataChanged(
+                    widgetId,
+                    StackWidgetType.getStackWidgetAdapterViewId(StackWidgetType.CHECKMARK)
+                )
+            }
+        }
+    }
 
     /** Refresh only HISTORY collection widgets whose saved display mode is STACK. */
     private fun refreshHistoryStackWidgets() {
