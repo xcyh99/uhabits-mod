@@ -133,11 +133,13 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         ComboWidgetTrace.log(context, "UnmarkedStyle FACTORY_BUILD widgetId=$widgetId mode=$displayMode position=$position habitId=${h.id} color=${widgetPreferences.getUnmarkedCardBackgroundColor(widgetId)?.let { String.format("#%08X", it) } ?: "default"} alpha=${widgetPreferences.getUnmarkedCardBackgroundAlpha(widgetId)}")
         val widget = constructWidget(h, prefs)
         if (displayMode == MultiWidgetDisplayMode.STACK && widgetType == StackWidgetType.HISTORY) {
-            // All dots on this history card use this card's habit check-in color.
-            // The dots are a single position marker, not per-habit color indicators.
-            val markerColor = WidgetTheme().color(h.color).toInt()
-            val markerColors = List(position + 1) { markerColor }
-            widget.setStackMarkerColors(markerColors)
+            // These preferences are intentionally scoped to HISTORY + STACK only.
+            val markerColor = when (widgetPreferences.getHistoryStackMarkerColorSource()) {
+                1 -> (widget as HistoryWidget).titleTextColor()
+                else -> WidgetTheme().color(h.color).toInt()
+            }
+            widget.setStackMarkerColors(List(position + 1) { markerColor })
+            widget.setHistoryStackMarkerTopPaddingDp(widgetPreferences.getHistoryStackMarkerPositionDp())
         }
         val fullDimensions = getDimensionsFromOptions(context, options)
         widget.setDimensions(getItemDimensions(fullDimensions))
