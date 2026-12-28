@@ -67,6 +67,7 @@ on:
       - 127.3-batch-save-history-stack-dot-colors
       - 127.4-history-stack-marker-position
       - 129-history-stack-marker-habit-color
+      - 128-3-history-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
