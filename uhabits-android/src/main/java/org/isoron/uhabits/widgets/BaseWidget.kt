@@ -43,6 +43,7 @@ import org.isoron.uhabits.intents.PendingIntentFactory
 import org.isoron.uhabits.utils.ColorUtils.getContrastingTextColor
 import org.isoron.uhabits.utils.StyledResources
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolean) {
     private val widgetPrefs: WidgetPreferences
@@ -69,6 +70,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
     private var useHistoryStackMarkerPosition: Boolean = false
+    private var useCheckmarkStackMarkerPosition: Boolean = false
     private var manualMarkerStatuses: List<Boolean>? = null
     private var manualMarkerCurrentIndex: Int = 0
 
@@ -76,12 +78,14 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         marker: CharSequence?,
         flipperStyle: Boolean = false,
         manualNavigation: Boolean = false,
-        historyStackPosition: Boolean = false
+        historyStackPosition: Boolean = false,
+        checkmarkStackPosition: Boolean = false
     ) {
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
         useManualNavigationMarkers = manualNavigation
         useHistoryStackMarkerPosition = historyStackPosition
+        useCheckmarkStackMarkerPosition = checkmarkStackPosition
     }
 
     /**
@@ -164,6 +168,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         positionMarker?.let { marker ->
             val markerId = when {
                 useHistoryStackMarkerPosition -> R.id.widgetPositionMarkerHistoryStack
+                useCheckmarkStackMarkerPosition -> R.id.widgetPositionMarkerCheckmarkStack
                 useFlipperMarkerStyle -> R.id.widgetPositionMarkerFlipper
                 else -> R.id.widgetPositionMarker
             }
@@ -188,6 +193,21 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 }
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
+            if (useHistoryStackMarkerPosition || useCheckmarkStackMarkerPosition) {
+                val key = if (useHistoryStackMarkerPosition) {
+                    StackMarkerPositionSettings.KEY_HISTORY
+                } else {
+                    StackMarkerPositionSettings.KEY_CHECKMARK
+                }
+                val defaultValue = if (useHistoryStackMarkerPosition) {
+                    StackMarkerPositionSettings.DEFAULT_HISTORY_DP
+                } else {
+                    StackMarkerPositionSettings.DEFAULT_CHECKMARK_DP
+                }
+                val offsetDp = StackMarkerPositionSettings.get(context, key, defaultValue)
+                val offsetPx = (offsetDp * context.resources.displayMetrics.density).roundToInt()
+                remoteViews.setViewPadding(markerId, 0, offsetPx, 0, 0)
+            }
             if (useManualNavigationMarkers) {
                 // Recreate the original marker row at the same top position, with
                 // equal outer diameters for filled and hollow circles. Completed
