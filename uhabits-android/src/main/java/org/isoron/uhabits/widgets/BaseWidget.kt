@@ -69,6 +69,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
     private var useHistoryStackMarkerPosition: Boolean = false
+    private var historyStackMarkerTopPaddingDp: Float = 1f
     private var manualMarkerStatuses: List<Boolean>? = null
     private var manualMarkerCurrentIndex: Int = 0
 
@@ -91,6 +92,11 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
      */
     fun setStackMarkerColors(colors: List<Int>?) {
         stackMarkerColors = colors
+    }
+
+    /** Vertical offset for the HISTORY/STACK marker only, in dp. */
+    fun setHistoryStackMarkerTopPaddingDp(value: Float) {
+        historyStackMarkerTopPaddingDp = value.coerceIn(0f, 30f)
     }
 
     fun setManualMarkerStatuses(completed: List<Boolean>, currentIndex: Int) {
@@ -188,6 +194,10 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 }
             }
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
+            if (useHistoryStackMarkerPosition) {
+                val topPadding = (historyStackMarkerTopPaddingDp * context.resources.displayMetrics.density + 0.5f).toInt()
+                remoteViews.setViewPadding(markerId, 0, topPadding, 0, 0)
+            }
             if (useManualNavigationMarkers) {
                 // Recreate the original marker row at the same top position, with
                 // equal outer diameters for filled and hollow circles. Completed
