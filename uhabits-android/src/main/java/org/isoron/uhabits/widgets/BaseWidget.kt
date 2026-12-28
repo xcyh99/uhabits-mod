@@ -65,6 +65,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var useFlipperMarkerStyle: Boolean = false
     private var useManualNavigationMarkers: Boolean = false
     private var manualMarkerStatuses: List<Boolean>? = null
+    private var manualMarkerStatusColors: List<Int>? = null
     private var manualMarkerCurrentIndex: Int = 0
 
     fun setPositionMarker(
@@ -80,6 +81,11 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     fun setManualMarkerStatuses(completed: List<Boolean>, currentIndex: Int) {
         manualMarkerStatuses = completed
         manualMarkerCurrentIndex = currentIndex
+    }
+
+    /** Optional per-habit colors for the small completion indicators in manual navigation. */
+    fun setManualMarkerStatusColors(colors: List<Int>?) {
+        manualMarkerStatusColors = colors
     }
 
     /**
@@ -189,6 +195,8 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                         color = titleColor ?: android.graphics.Color.WHITE
                     }
                     statuses.forEachIndexed { index, completed ->
+                        // The main navigation circles keep the original title color.
+                        dotPaint.color = titleColor ?: android.graphics.Color.WHITE
                         val charStart = index * 2
                         val prefixWidth = markerPaint.measureText(markerText.substring(0, charStart))
                         val symbolWidth = markerPaint.measureText(markerText.substring(charStart, charStart + 1))
@@ -208,6 +216,11 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                         canvas.drawCircle(centerX, centerY, circleRadius, dotPaint)
 
                         if (completed) {
+                            // A history-combo indicator can match that habit's own
+                            // current-day calendar numeral without recoloring the
+                            // main navigation circles or other widget types.
+                            dotPaint.color = manualMarkerStatusColors?.getOrNull(index)
+                                ?: titleColor ?: android.graphics.Color.WHITE
                             dotPaint.style = Paint.Style.FILL
                             canvas.drawRoundRect(
                                 centerX - statusHalfWidth,

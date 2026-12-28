@@ -23,12 +23,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.view.View
 import org.isoron.platform.gui.AndroidDataView
+import org.isoron.platform.gui.toInt
 import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
 import org.isoron.uhabits.core.ui.views.HistoryChart
 import org.isoron.uhabits.core.ui.views.WidgetTheme
+import org.isoron.uhabits.core.ui.views.WeightedTextColor
+import org.isoron.uhabits.core.ui.views.HistoryChart.Square.ON
 import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
 import org.isoron.uhabits.widgets.views.GraphWidgetView
 import java.util.Locale
@@ -54,6 +57,35 @@ class HistoryWidget(
 
     override fun getOnClickPendingIntent(context: Context): PendingIntent {
         return pendingIntentFactory.showHabit(habit)
+    }
+
+    /**
+     * Returns the exact black/white-or-theme text color used for this habit's
+     * current-day number in the history calendar. Used only by the history
+     * combination widget's small manual-navigation completion indicator.
+     */
+    fun todayDateTextColor(): Int {
+        val theme = widgetTheme()
+        val state = HistoryCardPresenter.buildState(
+            habit = habit,
+            firstWeekday = prefs.firstWeekday,
+            theme = theme,
+            whitePreferenceWeight = prefs.historyChartWhiteWeight
+        )
+        val todaySquare = state.series.firstOrNull() ?: state.defaultSquare
+        if (todaySquare == ON) {
+            val squareColor = theme.color(habit.color)
+            return if (WeightedTextColor.shouldUseWhiteText(
+                    squareColor.red,
+                    squareColor.green,
+                    squareColor.blue,
+                    prefs.historyChartWhiteWeight
+                )
+            ) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+        }
+        // HistoryChart uses the widget's high-contrast text color for
+        // non-completed squares because the calendar card is transparent.
+        return theme.highContrastTextColor.toInt()
     }
 
     override fun refreshData(view: View) {

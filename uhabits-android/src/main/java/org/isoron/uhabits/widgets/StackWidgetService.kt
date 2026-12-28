@@ -149,6 +149,13 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         )
         if (displayMode == MultiWidgetDisplayMode.MANUAL) {
             widget.setManualMarkerStatuses(habits.map { it.isCompletedToday() }, position)
+            if (widgetType == StackWidgetType.HISTORY) {
+                // Each history card may use a different black/white date numeral
+                // based on its own habit color and the live calendar preference.
+                widget.setManualMarkerStatusColors(
+                    habits.map { HistoryWidget(context, widgetId, it, true).todayDateTextColor() }
+                )
+            }
         }
         val landscapeViews = widget.landscapeRemoteViews
         val portraitViews = widget.portraitRemoteViews
