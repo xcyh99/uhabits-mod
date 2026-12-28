@@ -64,6 +64,7 @@ on:
       - 126.9-unified-visible-file-names
       - 126.23-webdav-file-manager-port
       - 127.3-batch-save-history-stack-dot-colors
+      - 127.4-history-stack-marker-position
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
       - 117.39-bigclock-widget-fixes
