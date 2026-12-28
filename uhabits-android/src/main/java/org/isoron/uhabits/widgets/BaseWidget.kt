@@ -44,6 +44,8 @@ import org.isoron.uhabits.utils.ColorUtils.getContrastingTextColor
 import org.isoron.uhabits.utils.StyledResources
 import kotlin.math.max
 
+internal const val STACK_MARKER_TITLE_COLOR = Int.MIN_VALUE
+
 abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolean) {
     private val widgetPrefs: WidgetPreferences
     protected val prefs: Preferences
@@ -70,6 +72,8 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     private var useManualNavigationMarkers: Boolean = false
     private var useHistoryStackMarkerPosition: Boolean = false
     private var historyStackMarkerTopPaddingDp: Float = 1f
+    private var useCheckmarkStackMarkerPosition: Boolean = false
+    private var checkmarkStackMarkerTopPaddingDp: Float = 5f
     private var manualMarkerStatuses: List<Boolean>? = null
     private var manualMarkerCurrentIndex: Int = 0
 
@@ -77,12 +81,14 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         marker: CharSequence?,
         flipperStyle: Boolean = false,
         manualNavigation: Boolean = false,
-        historyStackPosition: Boolean = false
+        historyStackPosition: Boolean = false,
+        checkmarkStackPosition: Boolean = false
     ) {
         positionMarker = marker
         useFlipperMarkerStyle = flipperStyle
         useManualNavigationMarkers = manualNavigation
         useHistoryStackMarkerPosition = historyStackPosition
+        useCheckmarkStackMarkerPosition = checkmarkStackPosition
     }
 
     /**
@@ -97,6 +103,10 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     /** Vertical offset for the HISTORY/STACK marker only, in dp. */
     fun setHistoryStackMarkerTopPaddingDp(value: Float) {
         historyStackMarkerTopPaddingDp = value.coerceIn(0f, 30f)
+    }
+
+    fun setCheckmarkStackMarkerTopPaddingDp(value: Float) {
+        checkmarkStackMarkerTopPaddingDp = value.coerceIn(0f, 30f)
     }
 
     fun setManualMarkerStatuses(completed: List<Boolean>, currentIndex: Int) {
@@ -170,6 +180,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         positionMarker?.let { marker ->
             val markerId = when {
                 useHistoryStackMarkerPosition -> R.id.widgetPositionMarkerHistoryStack
+                useCheckmarkStackMarkerPosition -> R.id.widgetPositionMarkerCheckmarkStack
                 useFlipperMarkerStyle -> R.id.widgetPositionMarkerFlipper
                 else -> R.id.widgetPositionMarker
             }
@@ -179,8 +190,11 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 val markerText = marker.toString()
                 val coloredMarker = SpannableString(markerText)
                 stackColors.take(markerText.length).forEachIndexed { index, color ->
+                    val resolvedColor = if (color == STACK_MARKER_TITLE_COLOR) {
+                        titleColor ?: android.graphics.Color.WHITE
+                    } else color
                     coloredMarker.setSpan(
-                        ForegroundColorSpan(color),
+                        ForegroundColorSpan(resolvedColor),
                         index,
                         index + 1,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -196,6 +210,9 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
             remoteViews.setViewVisibility(markerId, View.VISIBLE)
             if (useHistoryStackMarkerPosition) {
                 val topPadding = (historyStackMarkerTopPaddingDp * context.resources.displayMetrics.density + 0.5f).toInt()
+                remoteViews.setViewPadding(markerId, 0, topPadding, 0, 0)
+            } else if (useCheckmarkStackMarkerPosition) {
+                val topPadding = (checkmarkStackMarkerTopPaddingDp * context.resources.displayMetrics.density + 0.5f).toInt()
                 remoteViews.setViewPadding(markerId, 0, topPadding, 0, 0)
             }
             if (useManualNavigationMarkers) {
