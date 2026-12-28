@@ -132,9 +132,9 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         val widget = constructWidget(h, prefs)
         if (displayMode == MultiWidgetDisplayMode.STACK && widgetType == StackWidgetType.HISTORY) {
             // Each visible sequence dot belongs to the habit at the same index.
-            // Reuse that habit's actual HistoryChart date-number color.
+            // Reuse that habit's actual rendered title text color.
             val markerColors = habits.take(position + 1).map { markerHabit ->
-                HistoryWidget(context, widgetId, markerHabit, true).todayDateTextColor()
+                HistoryWidget(context, widgetId, markerHabit, true).titleTextColor()
             }
             widget.setStackMarkerColors(markerColors)
         }

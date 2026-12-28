@@ -88,6 +88,15 @@ class HistoryWidget(
     }
 
     /**
+     * Returns the exact color applied to this history widget's title text.
+     * Stack sequence dots represent whole widgets, not the changing date status.
+     */
+    fun titleTextColor(): Int {
+        val titleView = buildView()!!.findViewById<android.widget.TextView>(org.isoron.uhabits.R.id.title)
+        return titleView.currentTextColor
+    }
+
+    /**
      * Uses the same HistoryChart date-text calculation as the calendar itself.
      * This value is used only for this habit's dot in a HISTORY/STACK sequence.
      */
