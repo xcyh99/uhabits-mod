@@ -206,7 +206,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
                 }
                 val offsetDp = StackMarkerPositionSettings.get(context, key, defaultValue)
                 val offsetPx = (offsetDp * context.resources.displayMetrics.density).roundToInt()
-                remoteViews.setViewPadding(markerId, 0, offsetPx, 0, 0)
+                remoteViews.setFloat(markerId, "setTranslationY", offsetPx.toFloat())
             }
             if (useManualNavigationMarkers) {
                 // Recreate the original marker row at the same top position, with
