@@ -45,6 +45,7 @@ import org.isoron.uhabits.core.ui.views.Theme
 import kotlin.math.roundToInt
 
 data class HistoryCardState(
+    val habitId: Long,
     val color: PaletteColor,
     val firstWeekday: DayOfWeek,
     val series: List<HistoryChart.Square>,
@@ -189,6 +190,7 @@ class HistoryCardPresenter(
             }
 
             return HistoryCardState(
+                habitId = habit.id!!,
                 color = habit.color,
                 firstWeekday = firstWeekday,
                 today = today,

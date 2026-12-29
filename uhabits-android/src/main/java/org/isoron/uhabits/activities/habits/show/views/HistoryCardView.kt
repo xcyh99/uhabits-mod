@@ -37,6 +37,7 @@ import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardState
 import org.isoron.uhabits.core.ui.views.HistoryChart
+import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.databinding.ShowHabitHistoryBinding
 import java.util.Locale
 
@@ -231,6 +232,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             series = state.series,
             defaultSquare = state.defaultSquare,
             notesIndicators = state.notesIndicators,
+            specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, state.habitId),
             firstWeekday = state.firstWeekday,
             whitePreferenceWeight = state.whitePreferenceWeight
         ).apply {
@@ -245,6 +247,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.series = state.series
             chart.defaultSquare = state.defaultSquare
             chart.notesIndicators = state.notesIndicators
+            chart.specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
             chart.firstWeekday = state.firstWeekday
             chart.whitePreferenceWeight = state.whitePreferenceWeight
             chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }

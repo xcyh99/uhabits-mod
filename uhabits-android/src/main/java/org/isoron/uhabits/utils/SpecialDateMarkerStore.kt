@@ -1,0 +1,82 @@
+package org.isoron.uhabits.utils
+
+import android.content.Context
+import org.isoron.platform.gui.Color
+import org.isoron.uhabits.core.ui.views.SpecialDateMarker
+import org.json.JSONObject
+
+/**
+ * Stores date-corner markers independently from repetition values and notes.
+ * Keys are scoped by habit ID and ISO date, so one date on one habit cannot
+ * overwrite another habit's marker.
+ */
+object SpecialDateMarkerStore {
+    private const val PREFS = "special_date_markers"
+
+    private fun key(habitId: Long, date: String) = "${habitId}|${date}"
+
+    fun getMarkers(context: Context, habitId: Long): Map<String, SpecialDateMarker> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefix = "${habitId}|"
+        return prefs.all.mapNotNull { (key, raw) ->
+            if (!key.startsWith(prefix) || raw !is String) return@mapNotNull null
+            try {
+                val json = JSONObject(raw)
+                if (!json.optBoolean("enabled", false)) return@mapNotNull null
+                val date = key.removePrefix(prefix)
+                val follows = json.optBoolean("followJournal", true)
+                val color = Color(json.optInt("color", 0xFFFFC107.toInt()))
+                date to SpecialDateMarker(follows, color)
+            } catch (_: Exception) {
+                null
+            }
+        }.toMap()
+    }
+
+    fun get(context: Context, habitId: Long, date: String): SpecialDateMarker? {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(key(habitId, date), null) ?: return null
+        return try {
+            val json = JSONObject(raw)
+            if (!json.optBoolean("enabled", false)) return null
+            SpecialDateMarker(
+                json.optBoolean("followJournal", true),
+                Color(json.optInt("color", 0xFFFFC107.toInt()))
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun set(
+        context: Context,
+        habitId: Long,
+        date: String,
+        enabled: Boolean,
+        followJournal: Boolean,
+        color: Int
+    ) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = key(habitId, date)
+        if (!enabled) {
+            prefs.edit().remove(key).apply()
+            return
+        }
+        val value = JSONObject()
+            .put("enabled", true)
+            .put("followJournal", followJournal)
+            .put("color", color)
+        prefs.edit().putString(key, value.toString()).apply()
+    }
+
+    fun allValues(context: Context): Map<String, String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all
+            .mapNotNull { (key, value) -> (value as? String)?.let { key to it } }
+            .toMap()
+
+    fun replaceAll(context: Context, values: Map<String, String>) {
+        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear()
+        values.forEach { (key, value) -> editor.putString(key, value) }
+        check(editor.commit()) { "特殊日期标记恢复失败" }
+    }
+}

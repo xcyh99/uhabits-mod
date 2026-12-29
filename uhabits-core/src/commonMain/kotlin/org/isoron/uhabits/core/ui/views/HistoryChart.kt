@@ -33,6 +33,11 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
+data class SpecialDateMarker(
+    val followsJournalColor: Boolean,
+    val color: Color
+)
+
 interface OnDateClickedListener {
     fun onDateShortPress(date: LocalDate) {}
     fun onDateLongPress(date: LocalDate) {}
@@ -52,6 +57,9 @@ class HistoryChart(
     var compactWeekdayLabels: Boolean = false,
     var whitePreferenceWeight: Double = 6.6
 ) : DataView {
+
+    /** Special folded-corner markers keyed by ISO date (yyyy-MM-dd). */
+    var specialDateMarkers: Map<String, SpecialDateMarker> = emptyMap()
 
     enum class Square {
         ON,
@@ -375,6 +383,21 @@ class HistoryChart(
         canvas.setColor(textColor)
         canvas.setTextAlign(TextAlign.CENTER)
         canvas.drawText(date.day.toString(), x + width / 2, y + width / 2)
+
+        val specialMarker = specialDateMarkers[date.toString()]
+        if (specialMarker != null) {
+            val markerColor = if (specialMarker.followsJournalColor) {
+                if (value == Square.ON) textColor else color
+            } else {
+                specialMarker.color
+            }
+            val markerSize = min(width, height) * 0.42
+            canvas.setColor(markerColor)
+            canvas.fillTopLeftTriangle(x, y, markerSize)
+            canvas.setColor(markerColor.blendWith(theme.cardBackgroundColor, 0.22))
+            canvas.setStrokeWidth(max(0.6, markerSize * 0.045))
+            canvas.drawLine(x + markerSize * 0.58, y + markerSize * 0.58, x + markerSize, y + markerSize)
+        }
 
         if (hasNotes) {
             circleColor = if (value == Square.ON) {

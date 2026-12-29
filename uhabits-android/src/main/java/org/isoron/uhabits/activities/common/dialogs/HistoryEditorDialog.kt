@@ -34,6 +34,7 @@ import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
 import org.isoron.uhabits.core.ui.views.HistoryChart
+import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.core.ui.views.LightTheme
 import org.isoron.uhabits.core.ui.views.OnDateClickedListener
 import java.util.Locale
@@ -121,6 +122,7 @@ class HistoryEditorDialog : AppCompatDialogFragment(), CommandRunner.Listener {
         chart?.series = model.series
         chart?.defaultSquare = model.defaultSquare
         chart?.notesIndicators = model.notesIndicators
+        chart?.specialDateMarkers = SpecialDateMarkerStore.getMarkers(requireContext(), habit.id!!)
         dataView.postInvalidate()
     }
 

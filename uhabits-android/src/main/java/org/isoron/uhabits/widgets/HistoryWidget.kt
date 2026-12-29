@@ -29,6 +29,7 @@ import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
 import org.isoron.uhabits.core.ui.views.HistoryChart
+import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
 import org.isoron.uhabits.widgets.views.GraphWidgetView
@@ -82,6 +83,7 @@ class HistoryWidget(
             historyChart.series = model.series
             historyChart.defaultSquare = model.defaultSquare
             historyChart.notesIndicators = model.notesIndicators
+            historyChart.specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, habit.id!!)
             // Apply the live parameter-center value on every widget refresh.
             historyChart.whitePreferenceWeight = prefs.historyChartWhiteWeight
         }

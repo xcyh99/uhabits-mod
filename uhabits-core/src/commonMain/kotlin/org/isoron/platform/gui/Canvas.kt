@@ -55,6 +55,15 @@ interface Canvas {
     )
     fun fillCircle(centerX: Double, centerY: Double, radius: Double)
     fun setTextAlign(align: TextAlign)
+
+    /** Fills a right triangle whose right-angle corner is at the top-left. */
+    fun fillTopLeftTriangle(x: Double, y: Double, size: Double) {
+        val steps = 16
+        for (step in 0 until steps) {
+            val fraction = step.toDouble() / steps
+            fillRect(x, y + size * fraction, size * (1.0 - fraction), size / steps + 0.02)
+        }
+    }
     fun toImage(): Image
     fun measureText(text: String): Double
 
