@@ -224,17 +224,24 @@ object SpecialDateMarkerColorSettings {
                 isFocusable = true
                 // Deliberately no background: yellow text only.
                 setOnClickListener {
-                    SpecialDateColorPaletteStore.reset(context)
-                    colorDialog?.dismiss()
-                    activity.window.decorView.post {
-                        show(
-                            activity, fragmentManager, habitColor, followJournalColor,
-                            customMarkerColor,
-                            projectUsesUnifiedColor = projectUsesUnifiedColor,
-                            isUnifiedSettingsEntry = isUnifiedSettingsEntry,
-                            onSelected = onSelected
-                        )
-                    }
+                    AlertDialog.Builder(context)
+                        .setTitle("恢复默认颜色")
+                        .setMessage("确定将20个常用颜色恢复为默认颜色吗？当前自定义的常用颜色将被重置。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("确认恢复") { _, _ ->
+                            SpecialDateColorPaletteStore.reset(context)
+                            colorDialog?.dismiss()
+                            activity.window.decorView.post {
+                                show(
+                                    activity, fragmentManager, habitColor, followJournalColor,
+                                    customMarkerColor,
+                                    projectUsesUnifiedColor = projectUsesUnifiedColor,
+                                    isUnifiedSettingsEntry = isUnifiedSettingsEntry,
+                                    onSelected = onSelected
+                                )
+                            }
+                        }
+                        .show()
                 }
             })
             paletteHeading.addView(titleRow)
@@ -301,7 +308,10 @@ object SpecialDateMarkerColorSettings {
                 })
             }
             paletteScroll.addView(paletteRow)
-            content.addView(paletteScroll)
+            // Match the existing 7dp spacing used between adjacent choice rows.
+            content.addView(paletteScroll, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(7)
+            })
             if (focusPaletteIndex != null) {
                 paletteScroll.post {
                     focusedChip?.let { chip ->
