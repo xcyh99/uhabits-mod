@@ -25,6 +25,7 @@ import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.FrameLayout
@@ -62,6 +63,9 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private var onWeekdayLabelClick: ((Int) -> Unit)? = null
 
     init {
+        // Selector circles may extend beyond their ten-column cells.
+        clipChildren = false
+        clipToPadding = false
         // Preserve the original eight XML viewports and append twenty identical
         // viewports for the expanded 1–28 calendar-block range.
         repeat(20) {
@@ -286,28 +290,30 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         // and selectors 1–8 occupy columns 3–10. Later rows use all ten columns.
         firstRowContainer.visibility = View.VISIBLE
         remainingRowsContainer.visibility = View.VISIBLE
-        // All selector rows use the circle itself as the positioning reference.
-        // Allow the complete 32dp circle to draw even when a grid cell is narrower.
+
+        // A circle is positioned from the actual hidden "88" template view,
+        // left-aligned in each equal-width cell. The visible number never
+        // participates in measuring or positioning the circle.
+        clipChildren = false
+        clipToPadding = false
         firstRowContainer.clipChildren = false
         firstRowContainer.clipToPadding = false
         remainingRowsContainer.clipChildren = false
         remainingRowsContainer.clipToPadding = false
+        (firstRowContainer.parent as? ViewGroup)?.apply {
+            clipChildren = false
+            clipToPadding = false
+        }
 
         fun createSelector(number: Int): TextView {
             val selector = TextView(context).apply {
                 text = number.toString()
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
-                // The hidden "88" template defines the circle center in every
-                // ten-column cell. Actual one- or two-digit labels are always
-                // centered inside that fixed selector footprint.
                 gravity = android.view.Gravity.CENTER
                 includeFontPadding = false
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
-            // The selector's 32dp circular footprint is the anchor: its left
-            // edge starts at the cell's left edge, so its center is exactly 16dp
-            // from that edge. The displayed number is centered inside the circle.
             return selector
         }
 
@@ -317,8 +323,28 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 clipChildren = false
                 clipToPadding = false
             }
+
             if (number != null && number <= maxRowCount) {
+                // This invisible TextView is the virtual "88" template.
+                // It is laid out at the cell's START edge using the same
+                // typeface and text size as the real selector labels.
+                val template = TextView(context).apply {
+                    text = "88"
+                    textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
+                    gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                    includeFontPadding = false
+                    visibility = View.INVISIBLE
+                }
                 val selector = createSelector(number)
+
+                slot.addView(
+                    template,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        dp(32),
+                        android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                    )
+                )
                 slot.addView(
                     selector,
                     FrameLayout.LayoutParams(
@@ -327,6 +353,13 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                         android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
                     )
                 )
+
+                // Center the fixed 32dp circle on the virtual template's
+                // measured "88" bounds. This preserves the circle anchor even
+                // when the actual displayed number has a different width.
+                template.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                    selector.translationX = view.width / 2f - dp(16)
+                }
             }
             row.addView(slot)
         }
@@ -352,9 +385,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             container.addView(row)
         }
 
-        // The title occupies columns 1–2. The eight remaining columns
-        // hold the visible selectors right-aligned as a group. Each selector
-        // itself is anchored to the left edge of its equal-width grid cell.
+        // Keep the title in columns 1–2. The first row's up-to-eight
+        // selectors remain right-aligned in columns 3–10.
         val firstRowCount = minOf(maxRowCount, 8)
         val emptyLeadingSlots = 8 - firstRowCount
         val firstRow = LinearLayout(context).apply {
