@@ -230,6 +230,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             applyColorTextOutline(binding.title, androidColor)
         }
         updateRowSelectorStyles()
+        // Read the per-habit marker map once; all 38 rows share the same snapshot.
+        val specialMarkers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
 
         fun createCalendar(index: Int) = HistoryChart(
             today = state.today,
@@ -242,7 +244,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             firstWeekday = state.firstWeekday,
             whitePreferenceWeight = state.whitePreferenceWeight
         ).apply {
-            specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
+            specialDateMarkers = specialMarkers
             onWeekdayLabelClick = { this@HistoryCardView.onWeekdayLabelClick?.invoke(index) }
         }
 
@@ -254,7 +256,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.series = state.series
             chart.defaultSquare = state.defaultSquare
             chart.notesIndicators = state.notesIndicators
-            chart.specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
+            chart.specialDateMarkers = specialMarkers
             chart.firstWeekday = state.firstWeekday
             chart.whitePreferenceWeight = state.whitePreferenceWeight
             chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }

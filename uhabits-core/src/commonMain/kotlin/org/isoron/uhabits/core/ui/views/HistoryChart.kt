@@ -392,7 +392,7 @@ class HistoryChart(
             canvas.fillTopLeftTriangle(x, y, markerSize)
             canvas.setColor(markerColor.blendWith(Color.BLACK, 0.15))
             canvas.setStrokeWidth(max(0.6, markerSize * 0.045))
-            canvas.drawLine(x + markerSize, y, x, y + markerSize)
+            canvas.drawLine(x + markerSize * 0.58, y + markerSize * 0.58, x + markerSize, y + markerSize)
         }
 
         canvas.setColor(textColor)

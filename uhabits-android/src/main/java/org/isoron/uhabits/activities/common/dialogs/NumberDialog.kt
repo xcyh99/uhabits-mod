@@ -49,9 +49,6 @@ class NumberDialog : AppCompatDialogFragment() {
         }
         if (!prefs.isSkipEnabled) view.skipBtnNumber.visibility = View.GONE
         if (!prefs.areQuestionMarksEnabled) view.unknownBtnNumber.visibility = View.GONE
-        // The special-date control belongs to the boolean checkmark popup.
-        // Keep the numeric-entry popup's original compact layout unchanged.
-        view.specialDateRow.visibility = View.GONE
         view.numberButtons.visibility = View.VISIBLE
         fixDecimalSeparator(view)
         originalNotes = requireArguments().getString("notes")!!
