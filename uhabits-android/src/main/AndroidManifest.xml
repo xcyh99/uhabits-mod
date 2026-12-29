@@ -247,6 +247,10 @@
             android:exported="false"
             android:label="天数组件设置" />
         <activity
+            android:name="org.isoron.uhabits.activities.settings.HistoryWidgetSettingsActivity"
+            android:exported="false"
+            android:label="历史组件设置" />
+        <activity
             android:name="org.isoron.uhabits.activities.settings.ComponentAddActivity"
             android:exported="false"
             android:label="添加组件" />
