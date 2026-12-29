@@ -232,10 +232,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             series = state.series,
             defaultSquare = state.defaultSquare,
             notesIndicators = state.notesIndicators,
-            specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, state.habitId),
             firstWeekday = state.firstWeekday,
             whitePreferenceWeight = state.whitePreferenceWeight
         ).apply {
+            specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
             onWeekdayLabelClick = { this@HistoryCardView.onWeekdayLabelClick?.invoke(index) }
         }
 

@@ -25,6 +25,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View.GONE
 import android.view.View.VISIBLE
+import android.graphics.drawable.GradientDrawable
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDialogFragment
@@ -49,6 +50,7 @@ class CheckmarkDialog : AppCompatDialogFragment() {
     private var customMarkerColor = 0xFFFFC107.toInt()
     private var markerEnabled = false
     private var markerChanged = false
+    private var habitColor = 0xFFFFC107.toInt()
 
     private var dismissedViaSaveAction = false
     private var originalNotes: String = ""
@@ -62,6 +64,7 @@ class CheckmarkDialog : AppCompatDialogFragment() {
         val prefs = appComponent.preferences
         view = CheckmarkPopupBinding.inflate(LayoutInflater.from(context))
         val color = requireArguments().getInt("color")
+        habitColor = color
         arrayOf(view.yesBtn, view.skipBtn).forEach {
             it.setTextColor(color)
         }
@@ -125,6 +128,12 @@ class CheckmarkDialog : AppCompatDialogFragment() {
         } else {
             "自选颜色  ›"
         }
+        val swatchColor = if (followJournalColor) habitColor else customMarkerColor
+        view.specialDateColorSwatch.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(swatchColor)
+            setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), 0xFF888888.toInt())
+        }
     }
 
     private fun saveMarker() {
@@ -142,8 +151,16 @@ class CheckmarkDialog : AppCompatDialogFragment() {
     }
 
     private fun showSpecialDateColorSettings() {
+        val palette = try {
+            org.isoron.uhabits.utils.StyledResources(requireContext()).getPalette()
+                .mapIndexed { index, color -> "项目色 ${index + 1}" to color }
+        } catch (_: Exception) {
+            emptyList()
+        }
         val favorites = SpecialDateMarkerStore.getFavorites(requireContext())
-        val labels = listOf("跟随日记颜色", "自选颜色…") + favorites.map { "常用：${it.first}" }
+            .map { "常用：${it.first}" to it.second }
+        val presets = palette + favorites
+        val labels = listOf("跟随日记颜色", "自选颜色…") + presets.map { it.first }
         AlertDialog.Builder(requireContext())
             .setTitle("特殊日期颜色")
             .setItems(labels.toTypedArray()) { _, which ->
@@ -151,15 +168,14 @@ class CheckmarkDialog : AppCompatDialogFragment() {
                     0 -> {
                         followJournalColor = true
                         updateSpecialDateColorLabel()
-                        if (markerEnabled) saveMarker()
+                        saveMarker()
                     }
                     1 -> openCustomMarkerColorPicker()
                     else -> {
-                        val favorite = favorites[which - 2]
                         followJournalColor = false
-                        customMarkerColor = favorite.second
+                        customMarkerColor = presets[which - 2].second
                         updateSpecialDateColorLabel()
-                        if (markerEnabled) saveMarker()
+                        saveMarker()
                     }
                 }
             }
@@ -175,7 +191,7 @@ class CheckmarkDialog : AppCompatDialogFragment() {
                 followJournalColor = false
                 customMarkerColor = picked.argb
                 updateSpecialDateColorLabel()
-                if (markerEnabled) saveMarker()
+                saveMarker()
                 val nameInput = EditText(requireContext()).apply {
                     hint = "常用颜色名称（可留空）"
                     setSingleLine(true)

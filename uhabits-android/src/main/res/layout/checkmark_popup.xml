@@ -61,6 +61,13 @@
             android:text="特殊日期"
             android:textSize="12sp" />
 
+        <View
+            android:id="@+id/specialDateColorSwatch"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginEnd="5dp"
+            android:background="@drawable/checkmark_dialog_bg" />
+
         <TextView
             android:id="@+id/specialDateColorChoice"
             android:layout_width="wrap_content"
