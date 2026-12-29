@@ -260,7 +260,11 @@ object SpecialDateMarkerColorSettings {
                 paletteScroll.post {
                     focusedChip?.let { chip ->
                         chip.requestFocus()
-                        paletteScroll.scrollTo(chip.left, 0)
+                        // Center the edited slot in the visible palette viewport,
+                        // leaving neighboring colors visible on both sides.
+                        val targetScrollX = chip.left + chip.width / 2 - paletteScroll.width / 2
+                        val maxScrollX = (paletteRow.width - paletteScroll.width).coerceAtLeast(0)
+                        paletteScroll.scrollTo(targetScrollX.coerceIn(0, maxScrollX), 0)
                     }
                 }
             }
