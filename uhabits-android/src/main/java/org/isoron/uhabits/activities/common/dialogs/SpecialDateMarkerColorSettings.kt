@@ -159,10 +159,10 @@ object SpecialDateMarkerColorSettings {
                     }
                     setOnClickListener {
                         onSelected(false, color)
-                        colorDialog.dismiss()
+                        colorDialog?.dismiss()
                     }
                     setOnLongClickListener {
-                        colorDialog.dismiss()
+                        colorDialog?.dismiss()
                         openPaletteSlotColorPicker(activity, fragmentManager, index, color, habitColor, followJournalColor, customMarkerColor, onSelected)
                         true
                     }
@@ -199,7 +199,7 @@ object SpecialDateMarkerColorSettings {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                colorDialog.dismiss()
+                colorDialog?.dismiss()
                 AlertDialog.Builder(context)
                     .setTitle("恢复默认颜色")
                     .setMessage("仅恢复上方20个颜色格子的默认颜色，不影响纪念日标记和其他设置。")
@@ -219,7 +219,7 @@ object SpecialDateMarkerColorSettings {
             customMarkerColor,
             false
         ) {
-            colorDialog.dismiss()
+            colorDialog?.dismiss()
             openCustomMarkerColorPicker(activity, fragmentManager, customMarkerColor, onSelected)
         }
 
