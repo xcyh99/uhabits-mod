@@ -35,7 +35,8 @@ import kotlin.math.round
 
 data class SpecialDateMarker(
     val followsJournalColor: Boolean,
-    val color: Color
+    val color: Color,
+    val cornerPosition: String = "top_left"
 )
 
 interface OnDateClickedListener {
@@ -391,7 +392,11 @@ class HistoryChart(
             canvas.setColor(markerColor)
             // Match the calendar square's 15% rounded outer corner.
             // No crease/shadow line: keep the marker as a clean solid fold.
-            canvas.fillTopLeftRoundedTriangle(x, y, markerSize, width * 0.15)
+            val markerX = if (specialMarker.cornerPosition == "bottom_right") x + width - markerSize else x
+            val markerY = if (specialMarker.cornerPosition == "bottom_left" || specialMarker.cornerPosition == "bottom_right") {
+                y + height - markerSize
+            } else y
+            canvas.fillRoundedCornerTriangle(markerX, markerY, markerSize, width * 0.15, specialMarker.cornerPosition)
         }
 
         canvas.setColor(textColor)
