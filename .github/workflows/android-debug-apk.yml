@@ -1,3 +1,4 @@
+# 128.22 edited palette slot focus, selection, and marker application
 # 128.20 project marker mode indicator and detail settings order
 # 128.19 immediate marker refresh and palette focus validation build
 # 127.4 history stack marker 6dp validation build
@@ -86,6 +87,7 @@ on:
       - 128-19-marker-refresh-palette-focus
       - 128-20-project-marker-mode-and-settings-order
       - 128-21-marker-color-mode-operation-status
+      - 128-22-custom-marker-color-reselect
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
