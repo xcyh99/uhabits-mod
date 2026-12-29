@@ -87,6 +87,165 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         }
 
         divider()
+        sectionTitle("历史日历")
+        root.addView(TextView(this).apply {
+            text = "日历最多显示行数"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        val currentMaxCalendarRows = prefs.getInt(KEY_MAX_CALENDAR_ROWS, 3).coerceIn(1, MAX_CALENDAR_ROWS)
+        val calendarRowsLabel = TextView(this).apply {
+            text = "${currentMaxCalendarRows} 行"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.END
+        }
+        root.addView(calendarRowsLabel, LinearLayout.LayoutParams(-1, dp(24)))
+        root.addView(SeekBar(this).apply {
+            max = MAX_CALENDAR_ROWS - 1
+            progress = currentMaxCalendarRows - 1
+            contentDescription = "日历最多显示行数"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val rows = progress + 1
+                    calendarRowsLabel.text = "${rows} 行"
+                    prefs.edit().putInt(KEY_MAX_CALENDAR_ROWS, rows).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        root.addView(TextView(this).apply {
+            text = "默认最多显示 3 行，可调整为 1–38 行；日历标题位于9、10上方，其余各行每行10个位置均匀排列。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(1), 0, dp(6))
+        })
+
+        divider()
+        sectionTitle("特殊日期角标")
+        val habitId = intent.getLongExtra(EXTRA_HABIT_ID, -1L)
+        if (habitId > 0L) {
+            val current = SpecialDateMarkerStore.getUnifiedSettings(this, habitId)
+            val markerModeGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+            val individualId = View.generateViewId()
+            val unifiedId = View.generateViewId()
+            markerModeGroup.addView(RadioButton(this).apply {
+                id = individualId
+                text = "单独角标颜色"
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = !current.enabled
+            }, LinearLayout.LayoutParams(-1, dp(40)))
+            markerModeGroup.addView(RadioButton(this).apply {
+                id = unifiedId
+                text = "统一角标颜色"
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = current.enabled
+            }, LinearLayout.LayoutParams(-1, dp(40)))
+            lateinit var unifiedColorButton: TextView
+            markerModeGroup.setOnCheckedChangeListener { _, checkedId ->
+                val enabled = checkedId == unifiedId
+                SpecialDateMarkerStore.setUnifiedEnabled(this, habitId, enabled)
+                unifiedColorButton.visibility = if (enabled) View.VISIBLE else View.GONE
+                if (enabled) showUnifiedMarkerColorMenu(habitId)
+                (application as HabitsApplication).component.widgetUpdater.updateWidgets()
+            }
+            root.addView(markerModeGroup)
+            unifiedColorButton = TextView(this).apply {
+                text = "设置统一角标颜色规则  ›"
+                textSize = 14f
+                setTextColor(primary)
+                setPadding(dp(8), dp(8), 0, dp(8))
+                isClickable = true
+                isFocusable = true
+                visibility = if (current.enabled) View.VISIBLE else View.GONE
+                setOnClickListener { showUnifiedMarkerColorMenu(habitId) }
+            }
+            root.addView(unifiedColorButton, LinearLayout.LayoutParams(-1, dp(42)))
+        } else {
+            root.addView(TextView(this).apply {
+                text = "当前项目未识别，无法设置角标颜色。"
+                textSize = 12f
+                setTextColor(secondary)
+            })
+        }
+
+        divider()
+        sectionTitle("标签栏")
+        root.addView(TextView(this).apply {
+            text = "未选中标签颜色透明度"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        val currentTransparency = prefs.getInt(KEY_UNSELECTED_TRANSPARENCY, 70).coerceIn(0, 100)
+        val valueLabel = TextView(this).apply {
+            text = "$currentTransparency%"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.END
+        }
+        root.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(20)))
+        root.addView(SeekBar(this).apply {
+            max = 100
+            progress = currentTransparency
+            contentDescription = "未选中标签颜色透明度"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    valueLabel.text = "$progress%"
+                    prefs.edit().putInt(KEY_UNSELECTED_TRANSPARENCY, progress).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams(-1, dp(38)))
+        root.addView(TextView(this).apply {
+            text = "100%：项目颜色完全透明，保留原底色；0%：项目颜色完全覆盖原底色。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(1), 0, dp(6))
+        })
+
+        root.addView(TextView(this).apply {
+            text = "未选中卡片边框粗细"
+            textSize = 14f
+            setTextColor(primary)
+            setPadding(0, dp(6), 0, dp(2))
+        })
+        val currentBorderWidth = prefs.getInt(KEY_UNSELECTED_BORDER_WIDTH, 1).coerceIn(1, 6)
+        val borderWidthLabel = TextView(this).apply {
+            text = "$currentBorderWidth dp"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.END
+        }
+        root.addView(borderWidthLabel, LinearLayout.LayoutParams(-1, dp(24)))
+        root.addView(SeekBar(this).apply {
+            max = 5
+            progress = currentBorderWidth - 1
+            contentDescription = "未选中卡片边框粗细"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val widthDp = progress + 1
+                    borderWidthLabel.text = "$widthDp dp"
+                    prefs.edit().putInt(KEY_UNSELECTED_BORDER_WIDTH, widthDp).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        root.addView(TextView(this).apply {
+            text = "只调整未选中标签的边框；选中标签保持原样。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, dp(1), 0, dp(6))
+        })
+
+
+        divider()
         sectionTitle("标题显示")
         settingSwitch("隐藏大字标题", KEY_HIDE_PROJECT_TITLE, false)
 
@@ -186,165 +345,6 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             prefs.edit().putInt(KEY_TITLE_REFRESH_MODE, mode).apply()
         }
         root.addView(refreshScopeGroup)
-
-        divider()
-        sectionTitle("历史日历")
-        root.addView(TextView(this).apply {
-            text = "日历最多显示行数"
-            textSize = 14f
-            setTextColor(primary)
-            setPadding(0, dp(3), 0, dp(2))
-        })
-        val currentMaxCalendarRows = prefs.getInt(KEY_MAX_CALENDAR_ROWS, 3).coerceIn(1, MAX_CALENDAR_ROWS)
-        val calendarRowsLabel = TextView(this).apply {
-            text = "${currentMaxCalendarRows} 行"
-            textSize = 14f
-            setTextColor(primary)
-            gravity = Gravity.END
-        }
-        root.addView(calendarRowsLabel, LinearLayout.LayoutParams(-1, dp(24)))
-        root.addView(SeekBar(this).apply {
-            max = MAX_CALENDAR_ROWS - 1
-            progress = currentMaxCalendarRows - 1
-            contentDescription = "日历最多显示行数"
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val rows = progress + 1
-                    calendarRowsLabel.text = "${rows} 行"
-                    prefs.edit().putInt(KEY_MAX_CALENDAR_ROWS, rows).apply()
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-            })
-        }, LinearLayout.LayoutParams(-1, dp(42)))
-        root.addView(TextView(this).apply {
-            text = "默认最多显示 3 行，可调整为 1–38 行；日历标题位于9、10上方，其余各行每行10个位置均匀排列。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(0, dp(1), 0, dp(6))
-        })
-
-        divider()
-        sectionTitle("标签栏")
-        root.addView(TextView(this).apply {
-            text = "未选中标签颜色透明度"
-            textSize = 14f
-            setTextColor(primary)
-            setPadding(0, dp(3), 0, dp(2))
-        })
-        val currentTransparency = prefs.getInt(KEY_UNSELECTED_TRANSPARENCY, 70).coerceIn(0, 100)
-        val valueLabel = TextView(this).apply {
-            text = "$currentTransparency%"
-            textSize = 14f
-            setTextColor(primary)
-            gravity = Gravity.END
-        }
-        root.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(20)))
-        root.addView(SeekBar(this).apply {
-            max = 100
-            progress = currentTransparency
-            contentDescription = "未选中标签颜色透明度"
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    valueLabel.text = "$progress%"
-                    prefs.edit().putInt(KEY_UNSELECTED_TRANSPARENCY, progress).apply()
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-            })
-        }, LinearLayout.LayoutParams(-1, dp(38)))
-        root.addView(TextView(this).apply {
-            text = "100%：项目颜色完全透明，保留原底色；0%：项目颜色完全覆盖原底色。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(0, dp(1), 0, dp(6))
-        })
-
-        root.addView(TextView(this).apply {
-            text = "未选中卡片边框粗细"
-            textSize = 14f
-            setTextColor(primary)
-            setPadding(0, dp(6), 0, dp(2))
-        })
-        val currentBorderWidth = prefs.getInt(KEY_UNSELECTED_BORDER_WIDTH, 1).coerceIn(1, 6)
-        val borderWidthLabel = TextView(this).apply {
-            text = "$currentBorderWidth dp"
-            textSize = 14f
-            setTextColor(primary)
-            gravity = Gravity.END
-        }
-        root.addView(borderWidthLabel, LinearLayout.LayoutParams(-1, dp(24)))
-        root.addView(SeekBar(this).apply {
-            max = 5
-            progress = currentBorderWidth - 1
-            contentDescription = "未选中卡片边框粗细"
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val widthDp = progress + 1
-                    borderWidthLabel.text = "$widthDp dp"
-                    prefs.edit().putInt(KEY_UNSELECTED_BORDER_WIDTH, widthDp).apply()
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-            })
-        }, LinearLayout.LayoutParams(-1, dp(42)))
-        root.addView(TextView(this).apply {
-            text = "只调整未选中标签的边框；选中标签保持原样。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(0, dp(1), 0, dp(6))
-        })
-
-
-        divider()
-        sectionTitle("特殊日期角标")
-        val habitId = intent.getLongExtra(EXTRA_HABIT_ID, -1L)
-        if (habitId > 0L) {
-            val current = SpecialDateMarkerStore.getUnifiedSettings(this, habitId)
-            val markerModeGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-            val individualId = View.generateViewId()
-            val unifiedId = View.generateViewId()
-            markerModeGroup.addView(RadioButton(this).apply {
-                id = individualId
-                text = "单独角标颜色"
-                textSize = 14f
-                setTextColor(primary)
-                isChecked = !current.enabled
-            }, LinearLayout.LayoutParams(-1, dp(40)))
-            markerModeGroup.addView(RadioButton(this).apply {
-                id = unifiedId
-                text = "统一角标颜色"
-                textSize = 14f
-                setTextColor(primary)
-                isChecked = current.enabled
-            }, LinearLayout.LayoutParams(-1, dp(40)))
-            lateinit var unifiedColorButton: TextView
-            markerModeGroup.setOnCheckedChangeListener { _, checkedId ->
-                val enabled = checkedId == unifiedId
-                SpecialDateMarkerStore.setUnifiedEnabled(this, habitId, enabled)
-                unifiedColorButton.visibility = if (enabled) View.VISIBLE else View.GONE
-                if (enabled) showUnifiedMarkerColorMenu(habitId)
-                (application as HabitsApplication).component.widgetUpdater.updateWidgets()
-            }
-            root.addView(markerModeGroup)
-            unifiedColorButton = TextView(this).apply {
-                text = "设置统一角标颜色规则  ›"
-                textSize = 14f
-                setTextColor(primary)
-                setPadding(dp(8), dp(8), 0, dp(8))
-                isClickable = true
-                isFocusable = true
-                visibility = if (current.enabled) View.VISIBLE else View.GONE
-                setOnClickListener { showUnifiedMarkerColorMenu(habitId) }
-            }
-            root.addView(unifiedColorButton, LinearLayout.LayoutParams(-1, dp(42)))
-        } else {
-            root.addView(TextView(this).apply {
-                text = "当前项目未识别，无法设置角标颜色。"
-                textSize = 12f
-                setTextColor(secondary)
-            })
-        }
 
         divider()
         sectionTitle("切换方式")
