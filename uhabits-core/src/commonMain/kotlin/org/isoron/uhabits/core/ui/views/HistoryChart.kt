@@ -389,10 +389,9 @@ class HistoryChart(
             }
             val markerSize = min(width, height) * 0.42
             canvas.setColor(markerColor)
-            canvas.fillTopLeftTriangle(x, y, markerSize)
-            canvas.setColor(markerColor.blendWith(Color.BLACK, 0.15))
-            canvas.setStrokeWidth(max(0.6, markerSize * 0.045))
-            canvas.drawLine(x + markerSize * 0.58, y + markerSize * 0.58, x + markerSize, y + markerSize)
+            // Match the calendar square's 15% rounded outer corner.
+            // No crease/shadow line: keep the marker as a clean solid fold.
+            canvas.fillTopLeftRoundedTriangle(x, y, markerSize, width * 0.15)
         }
 
         canvas.setColor(textColor)
