@@ -321,19 +321,22 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             markerModeGroup.setOnCheckedChangeListener { _, checkedId ->
                 val enabled = checkedId == unifiedId
                 SpecialDateMarkerStore.setUnifiedEnabled(this, habitId, enabled)
+                unifiedColorButton.visibility = if (enabled) View.VISIBLE else View.GONE
                 if (enabled) showUnifiedMarkerColorMenu(habitId)
                 (application as HabitsApplication).component.widgetUpdater.updateWidgets()
             }
             root.addView(markerModeGroup)
-            root.addView(TextView(this).apply {
+            val unifiedColorButton = TextView(this).apply {
                 text = "设置统一角标颜色规则  ›"
                 textSize = 14f
                 setTextColor(primary)
                 setPadding(dp(8), dp(8), 0, dp(8))
                 isClickable = true
                 isFocusable = true
+                visibility = if (current.enabled) View.VISIBLE else View.GONE
                 setOnClickListener { showUnifiedMarkerColorMenu(habitId) }
-            }, LinearLayout.LayoutParams(-1, dp(42)))
+            }
+            root.addView(unifiedColorButton, LinearLayout.LayoutParams(-1, dp(42)))
         } else {
             root.addView(TextView(this).apply {
                 text = "当前项目未识别，无法设置角标颜色。"
@@ -394,7 +397,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         SpecialDateMarkerColorSettings.show(
             this,
             supportFragmentManager,
-            android.graphics.Color.YELLOW,
+            intent.getIntExtra(EXTRA_HABIT_COLOR, android.graphics.Color.YELLOW),
             current.followJournalColor,
             current.color
         ) { follows, selectedColor ->
@@ -405,6 +408,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_HABIT_ID = "detail_settings_habit_id"
+        const val EXTRA_HABIT_COLOR = "detail_settings_habit_color"
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
