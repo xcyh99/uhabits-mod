@@ -318,6 +318,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
                 setTextColor(primary)
                 isChecked = current.enabled
             }, LinearLayout.LayoutParams(-1, dp(40)))
+            lateinit var unifiedColorButton: TextView
             markerModeGroup.setOnCheckedChangeListener { _, checkedId ->
                 val enabled = checkedId == unifiedId
                 SpecialDateMarkerStore.setUnifiedEnabled(this, habitId, enabled)
@@ -326,7 +327,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
                 (application as HabitsApplication).component.widgetUpdater.updateWidgets()
             }
             root.addView(markerModeGroup)
-            val unifiedColorButton = TextView(this).apply {
+            unifiedColorButton = TextView(this).apply {
                 text = "设置统一角标颜色规则  ›"
                 textSize = 14f
                 setTextColor(primary)
