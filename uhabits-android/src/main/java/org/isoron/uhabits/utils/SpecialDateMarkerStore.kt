@@ -33,12 +33,17 @@ object SpecialDateMarkerStore {
         }.toMap()
     }
 
+    fun isEnabled(context: Context, habitId: Long, date: String): Boolean {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(key(habitId, date), null) ?: return false
+        return try { JSONObject(raw).optBoolean("enabled", false) } catch (_: Exception) { false }
+    }
+
     fun get(context: Context, habitId: Long, date: String): SpecialDateMarker? {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(key(habitId, date), null) ?: return null
         return try {
             val json = JSONObject(raw)
-            if (!json.optBoolean("enabled", false)) return null
             SpecialDateMarker(
                 json.optBoolean("followJournal", true),
                 Color(json.optInt("color", 0xFFFFC107.toInt()))
@@ -58,12 +63,8 @@ object SpecialDateMarkerStore {
     ) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = key(habitId, date)
-        if (!enabled) {
-            prefs.edit().remove(key).apply()
-            return
-        }
         val value = JSONObject()
-            .put("enabled", true)
+            .put("enabled", enabled)
             .put("followJournal", followJournal)
             .put("color", color)
         prefs.edit().putString(key, value.toString()).apply()

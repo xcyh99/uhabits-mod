@@ -25,7 +25,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View.GONE
 import android.view.View.VISIBLE
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.appcompat.widget.SwitchCompat
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Entry.Companion.NO
@@ -35,10 +38,17 @@ import org.isoron.uhabits.core.models.Entry.Companion.YES_MANUAL
 import org.isoron.uhabits.databinding.CheckmarkPopupBinding
 import org.isoron.uhabits.utils.InterfaceUtils.getFontAwesome
 import org.isoron.uhabits.utils.sres
+import org.isoron.uhabits.utils.SpecialDateMarkerStore
 
 class CheckmarkDialog : AppCompatDialogFragment() {
     var onToggle: (Int, String) -> Unit = { _, _ -> }
     var onDismiss: () -> Unit = {}
+    var onMarkerChanged: () -> Unit = {}
+
+    private var followJournalColor = true
+    private var customMarkerColor = 0xFFFFC107.toInt()
+    private var markerEnabled = false
+    private var markerChanged = false
 
     private var dismissedViaSaveAction = false
     private var originalNotes: String = ""
@@ -65,7 +75,24 @@ class CheckmarkDialog : AppCompatDialogFragment() {
         originalValue = requireArguments().getInt("value")
         habitId = requireArguments().getLong("habitId", -1L)
         selectedDate = requireArguments().getString("date").orEmpty()
+        markerEnabled = SpecialDateMarkerStore.isEnabled(requireContext(), habitId, selectedDate)
+        SpecialDateMarkerStore.get(requireContext(), habitId, selectedDate)?.let {
+            followJournalColor = it.followsJournalColor
+            customMarkerColor = android.graphics.Color.argb(
+                255,
+                (it.color.red * 255).toInt(),
+                (it.color.green * 255).toInt(),
+                (it.color.blue * 255).toInt()
+            )
+        }
         view.notes.setText(originalNotes)
+        view.specialDateToggle.isChecked = markerEnabled
+        updateSpecialDateColorLabel()
+        view.specialDateToggle.setOnCheckedChangeListener { _, checked ->
+            markerEnabled = checked
+            saveMarker()
+        }
+        view.specialDateColorChoice.setOnClickListener { showSpecialDateColorSettings() }
         if (!prefs.isSkipEnabled) view.skipBtn.visibility = GONE
         if (!prefs.areQuestionMarksEnabled) view.unknownBtn.visibility = GONE
         view.booleanButtons.visibility = VISIBLE
@@ -92,6 +119,83 @@ class CheckmarkDialog : AppCompatDialogFragment() {
         return dialog
     }
 
+    private fun updateSpecialDateColorLabel() {
+        view.specialDateColorChoice.text = if (followJournalColor) {
+            "跟随日记颜色  ›"
+        } else {
+            "自选颜色  ›"
+        }
+    }
+
+    private fun saveMarker() {
+        if (habitId <= 0L || selectedDate.isBlank()) return
+        SpecialDateMarkerStore.set(
+            requireContext(),
+            habitId,
+            selectedDate,
+            markerEnabled,
+            followJournalColor,
+            customMarkerColor
+        )
+        markerChanged = true
+        (requireActivity().application as HabitsApplication).component.widgetUpdater.updateWidgets()
+    }
+
+    private fun showSpecialDateColorSettings() {
+        val favorites = SpecialDateMarkerStore.getFavorites(requireContext())
+        val labels = listOf("跟随日记颜色", "自选颜色…") + favorites.map { "常用：${it.first}" }
+        AlertDialog.Builder(requireContext())
+            .setTitle("特殊日期颜色")
+            .setItems(labels.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> {
+                        followJournalColor = true
+                        updateSpecialDateColorLabel()
+                        if (markerEnabled) saveMarker()
+                    }
+                    1 -> openCustomMarkerColorPicker()
+                    else -> {
+                        val favorite = favorites[which - 2]
+                        followJournalColor = false
+                        customMarkerColor = favorite.second
+                        updateSpecialDateColorLabel()
+                        if (markerEnabled) saveMarker()
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun openCustomMarkerColorPicker() {
+        ColorPickerDialog().apply {
+            setInitialColor(customMarkerColor)
+            setDialogTitle("自选特殊日期颜色")
+            setListener { picked ->
+                followJournalColor = false
+                customMarkerColor = picked.argb
+                updateSpecialDateColorLabel()
+                if (markerEnabled) saveMarker()
+                val nameInput = EditText(requireContext()).apply {
+                    hint = "常用颜色名称（可留空）"
+                    setSingleLine(true)
+                }
+                AlertDialog.Builder(requireContext())
+                    .setTitle("保存为常用颜色")
+                    .setView(nameInput)
+                    .setNegativeButton("暂不保存", null)
+                    .setPositiveButton("保存") { _, _ ->
+                        SpecialDateMarkerStore.saveFavorite(
+                            requireContext(),
+                            nameInput.text.toString(),
+                            customMarkerColor
+                        )
+                    }
+                    .show()
+            }
+        }.show(childFragmentManager, "specialDateColorPicker")
+    }
+
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
 
@@ -102,5 +206,6 @@ class CheckmarkDialog : AppCompatDialogFragment() {
             }
         }
         onDismiss()
+        if (markerChanged) onMarkerChanged()
     }
 }

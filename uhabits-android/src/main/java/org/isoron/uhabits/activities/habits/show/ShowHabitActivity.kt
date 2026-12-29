@@ -363,6 +363,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                 putString("notes", notes)
             }
             dialog.onToggle = { v, n -> callback.onNotesSaved(v, n) }
+            dialog.onMarkerChanged = { screen.refresh() }
             dialog.dismissCurrentAndShow(supportFragmentManager, "checkmarkDialog")
         }
 
