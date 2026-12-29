@@ -52,7 +52,8 @@ internal object FullBackupModuleRegistry {
         DesktopWidgetRefreshSettingsModule,
         AppPreferencesModule,
         FloatingTimerModule,
-        SpecialDateMarkersModule
+        SpecialDateMarkersModule,
+        SpecialDateColorPaletteModule
     )
 
     val requiredEntries: Set<String>
@@ -60,6 +61,54 @@ internal object FullBackupModuleRegistry {
 
     val allEntries: Set<String>
         get() = create().flatMap { it.entries }.toSet()
+
+    private object SpecialDateColorPaletteModule : FullBackupModule {
+        private const val ENTRY = "settings/special_date_color_palette.json"
+        override val id = "special_date_color_palette"
+        override val entries = setOf(ENTRY)
+        // Optional so archives created before editable palette support remain restorable.
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val colors = org.isoron.uhabits.utils.SpecialDateColorPaletteStore.getColors(context)
+            if (colors.size != 20) throw IOException("常用颜色数量异常")
+            val values = JSONArray()
+            colors.forEach { values.put(it) }
+            writePayload(
+                stagingRoot,
+                ENTRY,
+                JSONObject()
+                    .put("format", "SHIZI_SPECIAL_DATE_COLOR_PALETTE")
+                    .put("version", 1)
+                    .put("colors", values)
+                    .toString()
+            )
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            val root = jsonPayload(payloads, ENTRY)
+            val colors = root.optJSONArray("colors")
+            if (root.optString("format") != "SHIZI_SPECIAL_DATE_COLOR_PALETTE" ||
+                root.optInt("version", -1) != 1 ||
+                colors == null || colors.length() != 20
+            ) throw IOException("特殊日期常用颜色备份格式不受支持")
+            for (index in 0 until colors.length()) {
+                if (colors.opt(index) !is Number) {
+                    throw IOException("特殊日期常用颜色数据无效：第${index + 1}项")
+                }
+            }
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
+
+        override fun restore(context: Context, restoreRoot: File) {
+            val colors = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONArray("colors")
+            val restored = IntArray(20) { index -> colors.getInt(index) }
+            org.isoron.uhabits.utils.SpecialDateColorPaletteStore.replaceColors(context, restored)
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
 
     private object SpecialDateMarkersModule : FullBackupModule {
         private const val ENTRY = "modules/special_date_markers.json"
