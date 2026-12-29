@@ -1,0 +1,268 @@
+package org.isoron.uhabits.activities.common.dialogs
+
+import android.content.res.Configuration
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.app.FragmentManager
+import org.isoron.uhabits.utils.SpecialDateColorPaletteStore
+
+/** Shared second-level color menu used by date editing and project settings. */
+object SpecialDateMarkerColorSettings {
+    fun show(
+        activity: FragmentActivity,
+        fragmentManager: FragmentManager,
+        habitColor: Int,
+        followJournalColor: Boolean,
+        customMarkerColor: Int,
+        onSelected: (Boolean, Int) -> Unit
+    ) {
+        val context = activity
+        val density = activity.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
+
+        val dark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val primaryText = if (dark) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+        val secondaryText = if (dark) 0xFFB8BEC9.toInt() else 0xFF666666.toInt()
+        val surface = if (dark) 0xFF292C32.toInt() else 0xFFF5F6F8.toInt()
+        val card = if (dark) 0xFF363A42.toInt() else android.graphics.Color.WHITE
+        val accent = if (dark) 0xFFFFC94A.toInt() else 0xFFB77900.toInt()
+
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(12))
+            setBackgroundColor(surface)
+        }
+        val scroll = ScrollView(context).apply {
+            isFillViewport = true
+            addView(content)
+        }
+
+        fun addSection(title: String, subtitle: String? = null) {
+            val heading = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(2), dp(12), dp(2), dp(8))
+            }
+            heading.addView(TextView(context).apply {
+                text = title
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primaryText)
+            })
+            if (subtitle != null) {
+                heading.addView(TextView(context).apply {
+                    text = subtitle
+                    textSize = 11f
+                    setTextColor(secondaryText)
+                    setPadding(0, dp(3), 0, 0)
+                })
+            }
+            content.addView(heading)
+        }
+
+        fun addChoice(
+            title: String,
+            subtitle: String,
+            color: Int,
+            selected: Boolean,
+            onClick: () -> Unit
+        ) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                isClickable = true
+                isFocusable = true
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(10).toFloat()
+                    setColor(card)
+                    setStroke(dp(if (selected) 2 else 1), if (selected) accent else
+                        if (dark) 0xFF4A4F59.toInt() else 0xFFE1E4E8.toInt())
+                }
+                setOnClickListener { onClick() }
+            }
+            row.addView(View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
+                    marginEnd = dp(12)
+                }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    setStroke(dp(1), if (dark) 0xFF777D88.toInt() else 0xFFB8BDC5.toInt())
+                }
+            })
+            val labels = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
+            labels.addView(TextView(context).apply {
+                text = title
+                textSize = 13f
+                setTextColor(primaryText)
+            })
+            labels.addView(TextView(context).apply {
+                text = subtitle
+                textSize = 10f
+                setTextColor(secondaryText)
+                setPadding(0, dp(3), 0, 0)
+            })
+            row.addView(labels)
+            row.addView(TextView(context).apply {
+                text = if (selected) "✓" else "›"
+                textSize = if (selected) 17f else 22f
+                setTextColor(if (selected) accent else secondaryText)
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(dp(24), -1))
+            content.addView(row, LinearLayout.LayoutParams(-1, dp(58)).apply {
+                bottomMargin = dp(7)
+            })
+        }
+
+        addSection("颜色来源", "跟随当天日记小圆点，或为特殊日期单独指定颜色")
+        addChoice(
+            "跟随日记小圆点颜色",
+            "自动匹配当天日记标记的实际颜色",
+            habitColor,
+            followJournalColor
+        ) {
+            onSelected(true, customMarkerColor)
+            colorDialog.dismiss()
+        }
+
+        val palette = org.isoron.uhabits.utils.SpecialDateColorPaletteStore.getColors(context)
+        if (palette.isNotEmpty()) {
+            addSection("常用颜色", "点击色块直接应用；长按色块可修改该位置的颜色")
+            val paletteScroll = android.widget.HorizontalScrollView(context).apply {
+                isHorizontalScrollBarEnabled = false
+            }
+            val paletteRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            palette.forEachIndexed { index, color ->
+                val selected = !followJournalColor && customMarkerColor == color
+                val chip = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(5), dp(7), dp(5), dp(5))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(8).toFloat()
+                        setColor(card)
+                        setStroke(dp(if (selected) 2 else 1), if (selected) accent else
+                            if (dark) 0xFF4A4F59.toInt() else 0xFFE1E4E8.toInt())
+                    }
+                    setOnClickListener {
+                        onSelected(false, color)
+                        colorDialog.dismiss()
+                    }
+                    setOnLongClickListener {
+                        colorDialog.dismiss()
+                        openPaletteSlotColorPicker(activity, fragmentManager, index, color, habitColor, followJournalColor, customMarkerColor, onSelected)
+                        true
+                    }
+                }
+                chip.addView(View(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(color)
+                        setStroke(dp(1), if (dark) 0xFF777D88.toInt() else 0xFFB8BDC5.toInt())
+                    }
+                })
+                chip.addView(TextView(context).apply {
+                    text = "色" + (index + 1)
+                    textSize = 10f
+                    setTextColor(if (selected) accent else secondaryText)
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(4), 0, 0)
+                })
+                paletteRow.addView(chip, LinearLayout.LayoutParams(dp(52), dp(62)).apply {
+                    marginEnd = dp(6)
+                })
+            }
+            paletteScroll.addView(paletteRow)
+            content.addView(paletteScroll)
+        }
+
+        val resetPalette = TextView(context).apply {
+            text = "恢复默认颜色"
+            textSize = 13f
+            setTextColor(accent)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(14), 0, dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                colorDialog.dismiss()
+                AlertDialog.Builder(context)
+                    .setTitle("恢复默认颜色")
+                    .setMessage("仅恢复上方20个颜色格子的默认颜色，不影响纪念日标记和其他设置。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("恢复") { _, _ ->
+                        org.isoron.uhabits.utils.SpecialDateColorPaletteStore.reset(context)
+                        activity.window.decorView.post { show(activity, fragmentManager, habitColor, followJournalColor, customMarkerColor, onSelected) }
+                    }
+                    .show()
+            }
+        }
+        content.addView(resetPalette, LinearLayout.LayoutParams(-1, dp(44)))
+
+        addChoice(
+            "自定义颜色…",
+            "打开调色板，可输入 HEX 色值并直接应用",
+            customMarkerColor,
+            false
+        ) {
+            colorDialog.dismiss()
+            openCustomMarkerColorPicker(activity, fragmentManager, customMarkerColor, onSelected)
+        }
+
+        colorDialog = AlertDialog.Builder(context)
+            .setTitle("特殊日期颜色")
+            .setView(scroll)
+            .setNegativeButton("关闭", null)
+            .create()
+        colorDialog.show()
+    }
+
+
+    private fun openPaletteSlotColorPicker(
+        activity: FragmentActivity,
+        fragmentManager: FragmentManager,
+        index: Int,
+        currentColor: Int,
+        habitColor: Int,
+        followJournalColor: Boolean,
+        customMarkerColor: Int,
+        onSelected: (Boolean, Int) -> Unit
+    ) {
+        ColorPickerDialog().apply {
+            setInitialColor(currentColor)
+            setDialogTitle("修改常用颜色 ${index + 1}")
+            setListener { picked ->
+                SpecialDateColorPaletteStore.setColor(activity, index, picked.argb)
+                activity.window.decorView.post {
+                    show(activity, fragmentManager, habitColor, followJournalColor, customMarkerColor, onSelected)
+                }
+            }
+        }.show(fragmentManager, "specialDatePaletteSlot${index}")
+    }
+
+    private fun openCustomMarkerColorPicker(
+        activity: FragmentActivity,
+        fragmentManager: FragmentManager,
+        currentColor: Int,
+        onSelected: (Boolean, Int) -> Unit
+    ) {
+        ColorPickerDialog().apply {
+            setInitialColor(currentColor)
+            setDialogTitle("自选特殊日期颜色")
+            setListener { picked -> onSelected(false, picked.argb) }
+        }.show(fragmentManager, "specialDateColorPicker")
+    }
+}
