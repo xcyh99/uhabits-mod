@@ -51,11 +51,7 @@ class HistoryWidget(
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
 
-    // AppWidget dimensions are supplied in pixels. the history widget declares a 100dp minimum height for two cells.
-    // Including Android's 30dp outer grid allowance gives a 65dp cell.
-    // Keep this local to this render so portrait and landscape are classified
-    // independently by BaseWidget's two RemoteViews builds.
-    private var currentHeightSpan = 2
+    // Width and height are independently classified for each portrait/landscape render.
     private var currentWeekCount = 19
     private var currentRowCount = 1
 
