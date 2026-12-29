@@ -25,7 +25,7 @@
     android:layout_height="wrap_content"
     android:background="@drawable/checkmark_dialog_bg"
     android:minWidth="208dp"
-    android:minHeight="128dp"
+    android:minHeight="158dp"
     android:orientation="vertical"
     app:divider="@drawable/checkmark_dialog_divider"
     app:showDividers="middle">
