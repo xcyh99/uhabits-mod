@@ -1,6 +1,7 @@
 package org.isoron.uhabits.utils
 
 import android.content.Context
+import androidx.preference.PreferenceManager
 import org.isoron.platform.gui.Color
 import org.isoron.uhabits.core.ui.views.SpecialDateMarker
 import org.json.JSONObject
@@ -26,7 +27,9 @@ object SpecialDateMarkerStore {
                 val date = key.removePrefix(prefix)
                 val follows = json.optBoolean("followJournal", true)
                 val color = Color(json.optInt("color", 0xFFFFC107.toInt()))
-                date to SpecialDateMarker(follows, color)
+                val position = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getString("pref_special_date_marker_position", "top_left") ?: "top_left"
+                date to SpecialDateMarker(follows, color, position)
             } catch (_: Exception) {
                 null
             }
