@@ -339,7 +339,7 @@ object SpecialDateMarkerColorSettings {
                     // Keep the just-edited slot selected when the menu reopens,
                     // so the user can immediately apply that color to the marker.
                     show(
-                        activity, fragmentManager, habitColor, followJournalColor,
+                        activity, fragmentManager, habitColor, false,
                         picked.argb, projectUsesUnifiedColor = projectUsesUnifiedColor,
                         isUnifiedSettingsEntry = isUnifiedSettingsEntry,
                         onSelected = onSelected,
