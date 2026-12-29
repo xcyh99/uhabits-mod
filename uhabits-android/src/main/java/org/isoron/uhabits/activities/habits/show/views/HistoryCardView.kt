@@ -287,33 +287,38 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         firstRowContainer.visibility = View.VISIBLE
         remainingRowsContainer.visibility = View.VISIBLE
 
-        fun createSelector(number: Int): TextView {
+        fun createSelector(number: Int, leftAlignNumber: Boolean): TextView {
             val selector = TextView(context).apply {
                 text = number.toString()
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
-                // The number and its selection outline are one view/group.
-                // Keep a 32dp minimum touch target, but let the group measure
-                // from its number content so the outline always travels with it.
-                gravity = android.view.Gravity.CENTER
+                // Every row uses the same 32dp selector footprint at the same
+                // ten-column slot position. The reference (third) row places
+                // its number at the start of each cell; rows one and two keep
+                // their labels centered inside the matching selector circle.
+                gravity = if (leftAlignNumber) {
+                    android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                } else {
+                    android.view.Gravity.CENTER
+                }
                 includeFontPadding = false
                 minWidth = dp(32)
-                setPadding(dp(4), 0, dp(4), 0)
+                setPadding(if (leftAlignNumber) 0 else dp(4), 0, dp(4), 0)
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
             return selector
         }
 
-        fun addSlot(row: LinearLayout, number: Int?) {
+        fun addSlot(row: LinearLayout, number: Int?, leftAlignNumber: Boolean = false) {
             val slot = FrameLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
             }
             if (number != null && number <= maxRowCount) {
-                val selector = createSelector(number)
+                val selector = createSelector(number, leftAlignNumber)
                 slot.addView(
                     selector,
                     FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        dp(32),
                         dp(32),
                         android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
                     )
@@ -325,7 +330,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         fun createRow(
             numbers: IntRange,
             columnCount: Int,
-            container: LinearLayout
+            container: LinearLayout,
+            leftAlignNumbers: Boolean = false
         ) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -336,7 +342,11 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             }
             for (column in 0 until columnCount) {
                 val number = numbers.first + column
-                addSlot(row, if (number <= numbers.last) number else null)
+                addSlot(
+                    row,
+                    if (number <= numbers.last) number else null,
+                    leftAlignNumber = leftAlignNumbers
+                )
             }
             container.addView(row)
         }
@@ -362,7 +372,12 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             createRow(9..18, columnCount = 10, container = remainingRowsContainer)
         }
         if (maxRowCount >= 19) {
-            createRow(19..28, columnCount = 10, container = remainingRowsContainer)
+            createRow(
+                19..28,
+                columnCount = 10,
+                container = remainingRowsContainer,
+                leftAlignNumbers = true
+            )
         }
 
         updateRowSelectorStyles()
