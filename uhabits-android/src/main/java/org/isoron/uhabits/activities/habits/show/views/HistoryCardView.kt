@@ -289,8 +289,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         // The fixed circle may extend slightly beyond its cell because its
         // center is based on the left-aligned "88" template. Keep that overflow
         // visible instead of clipping the circle at a cell or row boundary.
-        firstRowContainer.clipChildren = false
-        firstRowContainer.clipToPadding = false
+        // Only the extended rows need to draw selector circles beyond their
+        // own grid-cell bounds. Keep the first-row layout's clipping unchanged.
         remainingRowsContainer.clipChildren = false
         remainingRowsContainer.clipToPadding = false
 
@@ -318,11 +318,13 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }.paint
         val templateCenterOffset = templatePaint.measureText("88") / 2f
 
-        fun addSlot(row: LinearLayout, number: Int?) {
+        fun addSlot(row: LinearLayout, number: Int?, allowCircleOverflow: Boolean = false) {
             val slot = FrameLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
-                clipChildren = false
-                clipToPadding = false
+                if (allowCircleOverflow) {
+                    clipChildren = false
+                    clipToPadding = false
+                }
             }
             if (number != null && number <= maxRowCount) {
                 val selector = createSelector(number, templateCenterOffset)
@@ -357,6 +359,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 addSlot(
                     row,
                     if (number <= numbers.last) number else null,
+                    allowCircleOverflow = true,
                 )
             }
             container.addView(row)
@@ -369,8 +372,6 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         val emptyLeadingSlots = 8 - firstRowCount
         val firstRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            clipChildren = false
-            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(32)
