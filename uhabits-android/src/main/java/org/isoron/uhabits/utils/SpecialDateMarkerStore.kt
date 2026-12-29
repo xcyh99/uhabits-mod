@@ -67,7 +67,9 @@ object SpecialDateMarkerStore {
             .put("enabled", enabled)
             .put("followJournal", followJournal)
             .put("color", color)
-        prefs.edit().putString(key, value.toString()).apply()
+        check(prefs.edit().putString(key, value.toString()).commit()) {
+            "特殊日期标记保存失败"
+        }
     }
 
     fun getFavorites(context: Context): List<Pair<String, Int>> {
@@ -94,7 +96,9 @@ object SpecialDateMarkerStore {
         (values + (name to color)).forEach { (title, value) ->
             array.put(JSONObject().put("label", title).put("color", value))
         }
-        prefs.edit().putString("favorites", array.toString()).apply()
+        check(prefs.edit().putString("favorites", array.toString()).commit()) {
+            "常用颜色保存失败"
+        }
     }
 
     fun allValues(context: Context): Map<String, String> =
