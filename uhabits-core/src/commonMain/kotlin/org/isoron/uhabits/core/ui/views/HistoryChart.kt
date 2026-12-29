@@ -85,6 +85,8 @@ class HistoryChart(
     private var lastPrintedMonth = ""
     private var lastPrintedYear = ""
     private var headerOverflow = 0.0
+    private var weekdayColumnWidth = 0.0
+    private var horizontalContentOffset = 0.0
 
     override val dataColumnWidth: Double
         get() = squareSize
@@ -117,16 +119,16 @@ class HistoryChart(
         val row = ((y - padding) / squareSize).toInt()
         val weekdayColumnLeft = padding + nColumns * squareSize
         // Row 0 is the month-header row; rows 1..7 are weekday labels.
-        return x >= weekdayColumnLeft && x <= width - padding && row in 0..7
+        return x >= weekdayColumnLeft && x <= weekdayColumnLeft + weekdayColumnWidth && row in 0..7
     }
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
         if (width <= 0.0) throw IllegalStateException("onClick must be called after draw(canvas)")
         // floor is required here: a partially visible leading column has a negative x index.
-        val col = floor((x - padding - horizontalPixelOffset) / squareSize).toInt()
+        val col = floor((x - padding - horizontalContentOffset - horizontalPixelOffset) / squareSize).toInt()
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
-        if (x - padding < 0 || row == 0 || row > 7 || col == nColumns) return
+        if (x - padding - horizontalContentOffset < 0 || row == 0 || row > 7 || col == nColumns) return
         val clickedDate = topLeftDate.plus(offset)
         if (clickedDate.isNewerThan(today)) return
         if (isLongClick) {
@@ -145,7 +147,7 @@ class HistoryChart(
 
         canvas.setFontSize(min(14.0, height * 0.06))
 
-        val weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
+        weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
         val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
         squareSize = if (targetColumns == null) {
             round((height - 2 * padding) / 8.0)
@@ -157,6 +159,8 @@ class HistoryChart(
         }
 
         nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
+        val contentWidth = nColumns * squareSize + weekdayColumnWidth
+        horizontalContentOffset = ((width - 2 * padding - contentWidth) / 2).coerceAtLeast(0.0)
         val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
@@ -175,9 +179,9 @@ class HistoryChart(
         // whole-column position.
         val firstDrawnColumn = if (horizontalPixelOffset > 0.0) -1 else 0
         canvas.withClipRect(
+            padding + horizontalContentOffset,
             padding,
-            padding,
-            padding + nColumns * squareSize,
+            padding + horizontalContentOffset + nColumns * squareSize,
             height - padding
         ) {
             for (column in firstDrawnColumn until nColumns) {
@@ -191,7 +195,7 @@ class HistoryChart(
         // column below. Keep the existing weekday positions and vertical layout.
         canvas.setColor(theme.mediumContrastTextColor)
         canvas.setTextAlign(TextAlign.LEFT)
-        canvas.drawText("编辑", padding + nColumns * squareSize + 1.5, padding + squareSize / 2)
+        canvas.drawText("编辑", padding + horizontalContentOffset + nColumns * squareSize + 1.5, padding + squareSize / 2)
 
         // Draw week day names
         canvas.setColor(theme.mediumContrastTextColor)
@@ -204,7 +208,7 @@ class HistoryChart(
                 canvas.setTextAlign(TextAlign.RIGHT)
                 canvas.drawText(
                     weekdayLabel,
-                    width - padding,
+                    padding + horizontalContentOffset + nColumns * squareSize + weekdayColumnWidth,
                     padding + squareSize * (row + 1) + squareSize / 2
                 )
             } else {
@@ -264,7 +268,7 @@ class HistoryChart(
             if (offset < 0) return
             drawSquare(
                 canvas,
-                padding + column * squareSize + horizontalPixelOffset,
+                padding + horizontalContentOffset + column * squareSize + horizontalPixelOffset,
                 padding + (row + 1) * squareSize,
                 squareSize - squareSpacing,
                 squareSize - squareSpacing,
