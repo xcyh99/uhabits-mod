@@ -197,9 +197,55 @@ object SpecialDateMarkerColorSettings {
             colorDialog?.dismiss()
         }
 
-        val palette = org.isoron.uhabits.utils.SpecialDateColorPaletteStore.getColors(context)
+        val palette = SpecialDateColorPaletteStore.getColors(context)
         if (palette.isNotEmpty()) {
-            addSection("常用颜色", "点击色块直接应用；长按色块可修改该位置的颜色")
+            val paletteHeading = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(2), dp(12), dp(2), dp(8))
+            }
+            val titleRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            titleRow.addView(TextView(context).apply {
+                text = "常用颜色"
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(primaryText)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            titleRow.addView(TextView(context).apply {
+                text = "恢复默认颜色"
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFFFC247.toInt())
+                setPadding(dp(8), dp(5), dp(2), dp(5))
+                isClickable = true
+                isFocusable = true
+                // Deliberately no background: yellow text only.
+                setOnClickListener {
+                    SpecialDateColorPaletteStore.reset(context)
+                    colorDialog?.dismiss()
+                    activity.window.decorView.post {
+                        show(
+                            activity, fragmentManager, habitColor, followJournalColor,
+                            customMarkerColor,
+                            projectUsesUnifiedColor = projectUsesUnifiedColor,
+                            isUnifiedSettingsEntry = isUnifiedSettingsEntry,
+                            onSelected = onSelected
+                        )
+                    }
+                }
+            })
+            paletteHeading.addView(titleRow)
+            paletteHeading.addView(TextView(context).apply {
+                text = "点击色块直接应用；长按色块可修改该位置的颜色"
+                textSize = 11f
+                setTextColor(secondaryText)
+                setPadding(0, dp(3), 0, 0)
+            })
+            content.addView(paletteHeading)
+
             val paletteScroll = android.widget.HorizontalScrollView(context).apply {
                 isHorizontalScrollBarEnabled = false
             }
