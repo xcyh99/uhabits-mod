@@ -56,12 +56,34 @@ class HistoryWidget(
     // Keep this local to this render so portrait and landscape are classified
     // independently by BaseWidget's two RemoteViews builds.
     private var currentHeightSpan = 2
+    private var currentWeekCount = 19
+    private var currentRowCount = 1
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
+        val widthDp = width / density
         val heightDp = height / density
-        currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceIn(1, 6)
+        val widthSpan = ((widthDp + 30f) / 65f).roundToInt().coerceAtLeast(1).coerceAtMost(5)
+        currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceAtLeast(2)
+        val defaults = intArrayOf(1, 6, 10, 15, 19)
+        val key = "history_widget_weeks_$widthSpan"
+        currentWeekCount = androidx.preference.PreferenceManager
+            .getDefaultSharedPreferences(context)
+            .getInt(key, defaults[widthSpan - 1])
+            .coerceAtLeast(1)
+        val rowHeight = calculateRowHeight(width, density).coerceAtMost(height).coerceAtLeast(1)
+        currentRowCount = (height / rowHeight).coerceAtLeast(1)
         return super.getRemoteViews(width, height)
+    }
+
+    private fun calculateRowHeight(widthPx: Int, density: Float): Int {
+        // HistoryChart reserves a narrow weekday-label column. Keep a little
+        // extra width here so every configured week column remains fully visible.
+        val chartPadding = 5f
+        val weekdayLabelReserve = 16f * density
+        val squareSize = (widthPx - chartPadding - weekdayLabelReserve)
+            .coerceAtLeast(1f) / currentWeekCount.coerceAtLeast(1)
+        return kotlin.math.ceil(squareSize * 8f + chartPadding).toInt().coerceAtLeast(1)
     }
 
     private fun widgetTheme(): WidgetTheme {
@@ -150,11 +172,8 @@ class HistoryWidget(
             HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
-                chartCount = when (currentHeightSpan) {
-                    in 4..5 -> 2
-                    in 6..Int.MAX_VALUE -> 3
-                    else -> 1
-                },
+                weekCount = currentWeekCount,
+                chartCount = currentRowCount,
                 createChart = {
                     HistoryChart(
                         today = getToday(),
@@ -167,7 +186,8 @@ class HistoryWidget(
                         notesIndicators = listOf(),
                         padding = 2.5,
                         compactWeekdayLabels = true,
-                        whitePreferenceWeight = prefs.historyChartWhiteWeight
+                        whitePreferenceWeight = prefs.historyChartWhiteWeight,
+                        targetVisibleColumnCount = currentWeekCount
                     )
                 }
             )
@@ -185,6 +205,7 @@ class HistoryWidget(
 private class HistoryWidgetCalendarRowsView(
     context: Context,
     private val heightSpan: Int,
+    private val weekCount: Int,
     chartCount: Int,
     createChart: () -> HistoryChart
 ) : LinearLayout(context) {
@@ -239,16 +260,16 @@ private class HistoryWidgetCalendarRowsView(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
+        val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
         val density = resources.displayMetrics.density
-        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
-        val rowHeight = if (heightSpan <= 3) {
-            // Heights 2 and 3 retain the original one-chart measurement exactly.
-            totalHeight
-        } else {
-            // Remove the extra grid cells beyond a two-cell widget. The result
-            // is the original height-2 calendar viewport, reused for every row.
-            (totalHeight - extraGridHeight.roundToInt()).coerceAtLeast((40f * density).roundToInt())
-        }
+        val chartPadding = 5f
+        val weekdayLabelReserve = 16f * density
+        val squareSize = (availableWidth - chartPadding - weekdayLabelReserve)
+            .coerceAtLeast(1f) / weekCount.coerceAtLeast(1)
+        val desiredRowHeight = kotlin.math.ceil(squareSize * 8f + chartPadding).toInt().coerceAtLeast(1)
+        // If the widget is too short for the width-derived ideal, one complete
+        // row still fits by using the available height; multiple rows never clip.
+        val rowHeight = minOf(desiredRowHeight, (totalHeight / rows.size.coerceAtLeast(1)).coerceAtLeast(1))
         rows.forEach { row ->
             val params = row.layoutParams as LayoutParams
             if (params.height != rowHeight) {
@@ -259,7 +280,7 @@ private class HistoryWidgetCalendarRowsView(
 
         val contentHeight = rowHeight * rows.size
         val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
-        val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
+        val topSpace = freeHeight / 2
         setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
