@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - dev
+      - 128-16-global-special-date-marker-position
       - 126.14-detail-navigation-performance
       - 126.22-legacy-combo-click-rebind
       - 119.3-detail-title-refresh-scope
