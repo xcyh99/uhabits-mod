@@ -245,6 +245,16 @@
     <string name="widget_opacity_title">Widget opacity</string>
     <string name="widget_opacity_description">Makes widgets more transparent or more opaque in your home screen.</string>
     <string name="first_day_of_the_week">First day of the week</string>
+    <string-array name="special_date_marker_position_entries">
+        <item>左上角</item>
+        <item>左下角</item>
+        <item>右下角</item>
+    </string-array>
+    <string-array name="special_date_marker_position_values">
+        <item>top_left</item>
+        <item>bottom_left</item>
+        <item>bottom_right</item>
+    </string-array>
     <string name="default_reminder_question">Have you completed this habit today?</string>
     <string name="notes">Notes</string>
     <string name="history_notes">History notes</string>
