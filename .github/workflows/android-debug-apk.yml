@@ -75,6 +75,7 @@ on:
       - 128-11-history-selector-circle-centered-numbers
       - 128-12-history-selector-virtual-88-circle-anchor
       - 128-13-history-selector-38-rows
+      - 128-14-special-date-corner-fold
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
