@@ -56,6 +56,9 @@ class ShowHabitMenu(
                     ).putExtra(
                         org.isoron.uhabits.activities.settings.DetailPageSettingsActivity.EXTRA_HABIT_ID,
                         android.content.ContentUris.parseId(activity.intent.data!!)
+                    ).putExtra(
+                        org.isoron.uhabits.activities.settings.DetailPageSettingsActivity.EXTRA_HABIT_COLOR,
+                        activity.currentHabitColorInt()
                     )
                 )
                 return true
