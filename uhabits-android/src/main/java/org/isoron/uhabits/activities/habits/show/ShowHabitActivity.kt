@@ -364,9 +364,13 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             }
             dialog.onToggle = { v, n -> callback.onNotesSaved(v, n) }
             dialog.onMarkerChanged = {
-                screen.refresh()
+                // The expanded editor and the underlying detail calendar are
+                // separate DataViews. Refresh both explicitly: ShowHabitState
+                // equality can otherwise skip rebinding the detail card.
+                view.refreshSpecialDateMarkers()
                 (supportFragmentManager.findFragmentByTag("historyEditor") as? HistoryEditorDialog)
                     ?.refreshSpecialDateMarkers()
+                widgetUpdater.updateWidgets()
             }
             dialog.dismissCurrentAndShow(supportFragmentManager, "checkmarkDialog")
         }
