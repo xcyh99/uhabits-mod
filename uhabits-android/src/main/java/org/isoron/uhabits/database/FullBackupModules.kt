@@ -70,16 +70,18 @@ internal object FullBackupModuleRegistry {
         override val requiredEntries = emptySet<String>()
 
         override fun export(context: Context, stagingRoot: File) {
-            val colors = org.isoron.uhabits.utils.SpecialDateColorPaletteStore.getColors(context)
-            if (colors.size != 20) throw IOException("常用颜色数量异常")
+            // Store only user overrides. This avoids resolving theme attributes
+            // from the application context during a background backup.
+            val colors = org.isoron.uhabits.utils.SpecialDateColorPaletteStore.getStoredColors(context)
             val values = JSONArray()
-            colors.forEach { values.put(it) }
+            colors?.forEach { values.put(it) }
             writePayload(
                 stagingRoot,
                 ENTRY,
                 JSONObject()
                     .put("format", "SHIZI_SPECIAL_DATE_COLOR_PALETTE")
                     .put("version", 1)
+                    .put("customized", colors != null)
                     .put("colors", values)
                     .toString()
             )
@@ -88,9 +90,12 @@ internal object FullBackupModuleRegistry {
         override fun validate(payloads: Map<String, ByteArray>) {
             val root = jsonPayload(payloads, ENTRY)
             val colors = root.optJSONArray("colors")
+            val customized = root.optBoolean("customized", false)
             if (root.optString("format") != "SHIZI_SPECIAL_DATE_COLOR_PALETTE" ||
                 root.optInt("version", -1) != 1 ||
-                colors == null || colors.length() != 20
+                colors == null ||
+                (customized && colors.length() != 20) ||
+                (!customized && colors.length() != 0)
             ) throw IOException("特殊日期常用颜色备份格式不受支持")
             for (index in 0 until colors.length()) {
                 if (colors.opt(index) !is Number) {
@@ -102,9 +107,14 @@ internal object FullBackupModuleRegistry {
         override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
 
         override fun restore(context: Context, restoreRoot: File) {
-            val colors = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONArray("colors")
-            val restored = IntArray(20) { index -> colors.getInt(index) }
-            org.isoron.uhabits.utils.SpecialDateColorPaletteStore.replaceColors(context, restored)
+            val root = JSONObject(readPayload(restoreRoot, ENTRY))
+            if (root.optBoolean("customized", false)) {
+                val colors = root.getJSONArray("colors")
+                val restored = IntArray(20) { index -> colors.getInt(index) }
+                org.isoron.uhabits.utils.SpecialDateColorPaletteStore.replaceColors(context, restored)
+            } else {
+                org.isoron.uhabits.utils.SpecialDateColorPaletteStore.reset(context)
+            }
         }
 
         override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
