@@ -380,7 +380,7 @@ class HistoryChart(
         // Keep the existing handling for transparent cards and other square states.
         val textColor = getDateTextColor(value, squareColor)
 
-        val specialMarker = specialDateMarkers[date.toString()]
+        val specialMarker = specialDateMarkers[date.toCSVString()]
         if (specialMarker != null) {
             val markerColor = if (specialMarker.followsJournalColor) {
                 if (value == Square.ON) textColor else color

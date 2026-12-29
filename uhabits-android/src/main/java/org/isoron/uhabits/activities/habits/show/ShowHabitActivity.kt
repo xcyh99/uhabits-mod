@@ -360,7 +360,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                 putInt("value", selectedValue)
                 putString("notes", notes)
                 putLong("habitId", habitId)
-                putString("date", date.toString())
+                putString("date", date.toCSVString())
             }
             dialog.onToggle = { v, n -> callback.onNotesSaved(v, n) }
             dialog.onMarkerChanged = {
