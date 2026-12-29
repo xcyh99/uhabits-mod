@@ -510,3 +510,5 @@ jobs:
 # 126.1 full validation build trigger after fast widget-state updates
 
 # 126.1 BuildConfig fix validation trigger
+
+# 128.21 compact project-mode and operation status validation
