@@ -66,10 +66,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         // viewports for the expanded 1–28 calendar-block range.
         repeat(20) {
             val view = AndroidDataView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LayoutParams.MATCH_PARENT,
-                    dp(160)
-                ).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, dp(160)).apply {
                     topMargin = dp(4)
                 }
                 visibility = View.GONE
@@ -99,7 +96,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 oldLocalY <= calendarViews[index].bottom
         }
 
-        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
         visibleRowCount = count.coerceIn(1, maxRowCount)
         if (persist) preferences.edit().putInt(KEY_ROW_COUNT, visibleRowCount).apply()
         calendarViews.forEachIndexed { index, view ->
@@ -141,7 +138,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     /** Re-read settings even when the habit's rendered data has not changed. */
     fun refreshCalendarSettings() {
-        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
         if (configuredMaxRows != maxRowCount) {
             maxRowCount = configuredMaxRows
             rebuildRowSelectors()
@@ -202,7 +199,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     fun setState(state: HistoryCardState) {
-        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
         if (configuredMaxRows != maxRowCount) {
             maxRowCount = configuredMaxRows
             rebuildRowSelectors()
@@ -249,7 +246,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }
         }
 
-        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
         rebuildRowSelectors()
         visibleRowCount = visibleRowCount.coerceIn(1, maxRowCount)
         for (index in 0 until 28) {
