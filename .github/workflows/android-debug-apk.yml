@@ -85,6 +85,7 @@ on:
       - 128-18-project-marker-unified-setting
       - 128-19-marker-refresh-palette-focus
       - 128-20-project-marker-mode-and-settings-order
+      - 128-21-marker-color-mode-operation-status
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
