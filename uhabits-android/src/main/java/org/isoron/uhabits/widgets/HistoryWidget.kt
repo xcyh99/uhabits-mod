@@ -166,7 +166,6 @@ class HistoryWidget(
             context,
             HistoryWidgetCalendarRowsView(
                 context = context,
-                heightSpan = currentHeightSpan,
                 weekCount = currentWeekCount,
                 chartCount = currentRowCount,
                 createChart = {
