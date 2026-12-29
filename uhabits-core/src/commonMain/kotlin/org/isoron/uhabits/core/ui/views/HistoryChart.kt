@@ -380,10 +380,6 @@ class HistoryChart(
         // Keep the existing handling for transparent cards and other square states.
         val textColor = getDateTextColor(value, squareColor)
 
-        canvas.setColor(textColor)
-        canvas.setTextAlign(TextAlign.CENTER)
-        canvas.drawText(date.day.toString(), x + width / 2, y + width / 2)
-
         val specialMarker = specialDateMarkers[date.toString()]
         if (specialMarker != null) {
             val markerColor = if (specialMarker.followsJournalColor) {
@@ -394,10 +390,14 @@ class HistoryChart(
             val markerSize = min(width, height) * 0.42
             canvas.setColor(markerColor)
             canvas.fillTopLeftTriangle(x, y, markerSize)
-            canvas.setColor(markerColor.blendWith(theme.cardBackgroundColor, 0.22))
+            canvas.setColor(markerColor.blendWith(Color.BLACK, 0.15))
             canvas.setStrokeWidth(max(0.6, markerSize * 0.045))
             canvas.drawLine(x + markerSize * 0.58, y + markerSize * 0.58, x + markerSize, y + markerSize)
         }
+
+        canvas.setColor(textColor)
+        canvas.setTextAlign(TextAlign.CENTER)
+        canvas.drawText(date.day.toString(), x + width / 2, y + width / 2)
 
         if (hasNotes) {
             circleColor = if (value == Square.ON) {

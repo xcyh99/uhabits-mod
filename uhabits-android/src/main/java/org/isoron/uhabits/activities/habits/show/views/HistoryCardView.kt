@@ -210,7 +210,14 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             rebuildRowSelectors()
             if (visibleRowCount > maxRowCount) setVisibleRowCount(maxRowCount)
         }
-        if (lastState == state) return
+        if (lastState == state) {
+            val markers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
+            calendars.forEach { it?.specialDateMarkers = markers }
+            calendarViews.forEachIndexed { index, calendar ->
+                if (index < visibleRowCount) calendar.postInvalidate()
+            }
+            return
+        }
 
         val androidColor = state.theme.color(state.color).toInt()
         projectColor = androidColor
