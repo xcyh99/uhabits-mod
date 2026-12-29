@@ -15,14 +15,19 @@ object SpecialDateColorPaletteStore {
 
     fun getColors(context: Context): IntArray {
         val defaults = StyledResources(context).getPalette()
+        return getStoredColors(context)?.takeIf { defaults.size == SLOT_COUNT } ?: defaults
+    }
+
+    /** Returns only an explicitly customized palette; safe to call without a themed UI context. */
+    fun getStoredColors(context: Context): IntArray? {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_COLORS, null) ?: return defaults
+            .getString(KEY_COLORS, null) ?: return null
         return try {
             val values = JSONArray(raw)
-            if (values.length() != SLOT_COUNT || defaults.size != SLOT_COUNT) return defaults
+            if (values.length() != SLOT_COUNT) return null
             IntArray(SLOT_COUNT) { index -> values.getInt(index) }
         } catch (_: Exception) {
-            defaults
+            null
         }
     }
 
