@@ -12,6 +12,8 @@ import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import org.isoron.uhabits.HabitsApplication
+import org.isoron.uhabits.activities.common.dialogs.SpecialDateMarkerColorSettings
+import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 
 /** Unified settings page for the habit detail screen. */
@@ -293,6 +295,53 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(1), 0, dp(6))
         })
 
+
+        divider()
+        sectionTitle("特殊日期角标")
+        val habitId = intent.getLongExtra(EXTRA_HABIT_ID, -1L)
+        if (habitId > 0L) {
+            val current = SpecialDateMarkerStore.getUnifiedSettings(this, habitId)
+            val markerModeGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+            val individualId = View.generateViewId()
+            val unifiedId = View.generateViewId()
+            markerModeGroup.addView(RadioButton(this).apply {
+                id = individualId
+                text = "单独角标颜色"
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = !current.enabled
+            }, LinearLayout.LayoutParams(-1, dp(40)))
+            markerModeGroup.addView(RadioButton(this).apply {
+                id = unifiedId
+                text = "统一角标颜色"
+                textSize = 14f
+                setTextColor(primary)
+                isChecked = current.enabled
+            }, LinearLayout.LayoutParams(-1, dp(40)))
+            markerModeGroup.setOnCheckedChangeListener { _, checkedId ->
+                val enabled = checkedId == unifiedId
+                SpecialDateMarkerStore.setUnifiedEnabled(this, habitId, enabled)
+                if (enabled) showUnifiedMarkerColorMenu(habitId)
+                (application as HabitsApplication).component.widgetUpdater.updateWidgets()
+            }
+            root.addView(markerModeGroup)
+            root.addView(TextView(this).apply {
+                text = "设置统一角标颜色规则  ›"
+                textSize = 14f
+                setTextColor(primary)
+                setPadding(dp(8), dp(8), 0, dp(8))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { showUnifiedMarkerColorMenu(habitId) }
+            }, LinearLayout.LayoutParams(-1, dp(42)))
+        } else {
+            root.addView(TextView(this).apply {
+                text = "当前项目未识别，无法设置角标颜色。"
+                textSize = 12f
+                setTextColor(secondary)
+            })
+        }
+
         divider()
         sectionTitle("切换方式")
         settingSwitch("滑动到中间自动切换详情", KEY_AUTO_SWITCH, true)
@@ -340,7 +389,22 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         })
     }
 
+    private fun showUnifiedMarkerColorMenu(habitId: Long) {
+        val current = SpecialDateMarkerStore.getUnifiedSettings(this, habitId)
+        SpecialDateMarkerColorSettings.show(
+            this,
+            supportFragmentManager,
+            android.graphics.Color.YELLOW,
+            current.followJournalColor,
+            current.color
+        ) { follows, selectedColor ->
+            SpecialDateMarkerStore.setUnifiedColor(this, habitId, follows, selectedColor)
+            (application as HabitsApplication).component.widgetUpdater.updateWidgets()
+        }
+    }
+
     companion object {
+        const val EXTRA_HABIT_ID = "detail_settings_habit_id"
         private const val KEY_UNSELECTED_TRANSPARENCY = "unselected_color_transparency"
         private const val KEY_UNSELECTED_BORDER_WIDTH = "unselected_border_width_dp"
         private const val KEY_AUTO_SWITCH = "auto_switch_to_center"
