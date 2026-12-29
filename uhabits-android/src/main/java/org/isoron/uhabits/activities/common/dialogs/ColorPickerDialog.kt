@@ -137,7 +137,10 @@ class ColorPickerDialog : DialogFragment() {
         }
         root.addView(field)
         root.addView(hue)
-        root.addView(hex)
+        // Keep the custom HEX color input visually separated from the hue slider.
+        root.addView(hex, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(8) })
         root.addView(preview)
 
         defaultColor?.let { color ->
