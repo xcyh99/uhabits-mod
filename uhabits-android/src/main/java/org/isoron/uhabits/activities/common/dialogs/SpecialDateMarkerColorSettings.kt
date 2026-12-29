@@ -183,7 +183,7 @@ object SpecialDateMarkerColorSettings {
                     }
                     setOnLongClickListener {
                         colorDialog?.dismiss()
-                        openPaletteSlotColorPicker(activity, fragmentManager, index, color, habitColor, followJournalColor, customMarkerColor, onSelected)
+                        openPaletteSlotColorPicker(activity, fragmentManager, index, color, habitColor, followJournalColor, customMarkerColor, projectUsesUnifiedColor, onSelected)
                         true
                     }
                 }
@@ -226,7 +226,13 @@ object SpecialDateMarkerColorSettings {
                     .setNegativeButton("取消", null)
                     .setPositiveButton("恢复") { _, _ ->
                         org.isoron.uhabits.utils.SpecialDateColorPaletteStore.reset(context)
-                        activity.window.decorView.post { show(activity, fragmentManager, habitColor, followJournalColor, customMarkerColor, onSelected) }
+                        activity.window.decorView.post {
+                            show(
+                                activity, fragmentManager, habitColor, followJournalColor,
+                                customMarkerColor, projectUsesUnifiedColor = projectUsesUnifiedColor,
+                                onSelected = onSelected
+                            )
+                        }
                     }
                     .show()
             }
@@ -260,6 +266,7 @@ object SpecialDateMarkerColorSettings {
         habitColor: Int,
         followJournalColor: Boolean,
         customMarkerColor: Int,
+        projectUsesUnifiedColor: Boolean?,
         onSelected: (Boolean, Int) -> Unit
     ) {
         ColorPickerDialog().apply {
@@ -270,7 +277,11 @@ object SpecialDateMarkerColorSettings {
                 activity.window.decorView.post {
                     // Keep the just-edited slot selected when the menu reopens,
                     // so the user can immediately apply that color to the marker.
-                    show(activity, fragmentManager, habitColor, followJournalColor, picked.argb, onSelected)
+                    show(
+                        activity, fragmentManager, habitColor, followJournalColor,
+                        picked.argb, projectUsesUnifiedColor = projectUsesUnifiedColor,
+                        onSelected = onSelected
+                    )
                 }
             }
         }.show(fragmentManager, "specialDatePaletteSlot${index}")
