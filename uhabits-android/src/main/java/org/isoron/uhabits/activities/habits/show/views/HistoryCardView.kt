@@ -278,14 +278,14 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         val container = binding.rowCountContainer
         if (rowSelectors.size == maxRowCount) return
 
-        // Three horizontal rows share the same ten equal-width slots.
-        // The title occupies slots 1–2; selectors 1–8 occupy slots 3–10.
-        // In rows two and three, all ten selectors occupy one slot each.
+        // Keep the "Calendar" title in its original XML position above the
+        // selector grid. The three selector rows use ten equal-width slots:
+        // row one reserves its first two slots, placing 1–8 under columns 3–10.
         container.removeAllViews()
         rowSelectors.clear()
 
-        fun addWeightedSlot(row: LinearLayout, weight: Float, view: View) {
-            row.addView(view, LinearLayout.LayoutParams(0, dp(32), weight))
+        fun addWeightedSlot(row: LinearLayout, view: View) {
+            row.addView(view, LinearLayout.LayoutParams(0, dp(32), 1f))
         }
 
         fun createSelector(number: Int): TextView {
@@ -305,14 +305,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
-        // Move the existing XML title into the first two slots without replacing
-        // its ViewBinding reference or losing its configured text styling.
-        (binding.title.parent as? android.view.ViewGroup)?.removeView(binding.title)
-        binding.title.gravity = android.view.Gravity.CENTER
-        addWeightedSlot(firstRow, 2f, binding.title)
+        repeat(2) { addWeightedSlot(firstRow, View(context)) }
         for (number in 1..8) {
             val cell = if (number <= maxRowCount) createSelector(number) else View(context)
-            addWeightedSlot(firstRow, 1f, cell)
+            addWeightedSlot(firstRow, cell)
         }
         container.addView(firstRow)
 

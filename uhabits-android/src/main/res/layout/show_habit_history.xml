@@ -5,22 +5,27 @@
     android:paddingBottom="0dp">
 
     <LinearLayout
-        android:id="@+id/rowCountContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
-
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
         <TextView
             android:id="@+id/title"
             style="@style/CardHeader"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="32dp"
             android:layout_marginBottom="0dp"
-            android:gravity="center_vertical"
             android:paddingTop="0dp"
             android:paddingBottom="0dp"
+            android:layout_weight="1"
             android:text="@string/calendar" />
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/rowCountContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
 
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/chart"
