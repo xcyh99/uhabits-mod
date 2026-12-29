@@ -117,7 +117,7 @@ class HistoryChart(
     private fun isWeekdayLabelHit(x: Double, y: Double): Boolean {
         if (width <= 0.0 || squareSize <= 0.0) return false
         val row = ((y - padding) / squareSize).toInt()
-        val weekdayColumnLeft = padding + nColumns * squareSize
+        val weekdayColumnLeft = padding + horizontalContentOffset + nColumns * squareSize
         // Row 0 is the month-header row; rows 1..7 are weekday labels.
         return x >= weekdayColumnLeft && x <= weekdayColumnLeft + weekdayColumnWidth && row in 0..7
     }
@@ -128,7 +128,7 @@ class HistoryChart(
         val col = floor((x - padding - horizontalContentOffset - horizontalPixelOffset) / squareSize).toInt()
         val row = ((y - padding) / squareSize).toInt()
         val offset = col * 7 + (row - 1)
-        if (x - padding - horizontalContentOffset < 0 || row == 0 || row > 7 || col == nColumns) return
+        if (x - padding - horizontalContentOffset < 0 || row == 0 || row > 7 || col >= nColumns) return
         val clickedDate = topLeftDate.plus(offset)
         if (clickedDate.isNewerThan(today)) return
         if (isLongClick) {
