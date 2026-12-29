@@ -4,9 +4,9 @@
  * This file is part of Loop Habit Tracker.
  *
  * Loop Habit Tracker is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by the
- * Free Software Foundation, either version 3 of the License, or (at your
- * option) any later version.
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
  * Loop Habit Tracker is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
@@ -23,15 +23,20 @@ import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.RemoteViews
 import org.isoron.platform.gui.AndroidDataView
+import org.isoron.platform.gui.CalendarScrollController
 import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardPresenter
+import org.isoron.uhabits.core.ui.screens.habits.show.views.HistoryCardState
 import org.isoron.uhabits.core.ui.views.HistoryChart
-import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
+import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.widgets.views.GraphWidgetView
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -45,6 +50,19 @@ class HistoryWidget(
 
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
+
+    // AppWidget dimensions are supplied in pixels. Android's standard launcher
+    // grid uses 70dp cells with 30dp removed from the span's outer dimension.
+    // Keep this local to this render so portrait and landscape are classified
+    // independently by BaseWidget's two RemoteViews builds.
+    private var currentHeightSpan = 2
+
+    override fun getRemoteViews(width: Int, height: Int): RemoteViews {
+        val density = context.resources.displayMetrics.density
+        val heightDp = height / density
+        currentHeightSpan = ((heightDp + 30f) / 70f).roundToInt().coerceIn(1, 6)
+        return super.getRemoteViews(width, height)
+    }
 
     private fun widgetTheme(): WidgetTheme {
         val calendar = prefs.getWhiteOutlineSettings(WhiteOutlineTarget.WIDGET_CALENDAR)
@@ -78,15 +96,11 @@ class HistoryWidget(
             firstWeekday = prefs.firstWeekday,
             theme = widgetTheme()
         )
-        (widgetView.dataView as AndroidDataView).apply {
-            val historyChart = (this.view as HistoryChart)
-            historyChart.series = model.series
-            historyChart.defaultSquare = model.defaultSquare
-            historyChart.notesIndicators = model.notesIndicators
-            historyChart.specialDateMarkers = SpecialDateMarkerStore.getMarkers(context, habit.id!!)
-            // Apply the live parameter-center value on every widget refresh.
-            historyChart.whitePreferenceWeight = prefs.historyChartWhiteWeight
-        }
+        (widgetView.dataView as HistoryWidgetCalendarRowsView).setState(
+            model,
+            SpecialDateMarkerStore.getMarkers(context, habit.id!!),
+            prefs.historyChartWhiteWeight
+        )
     }
 
     /**
@@ -133,23 +147,120 @@ class HistoryWidget(
     override fun buildView() =
         GraphWidgetView(
             context,
-            AndroidDataView(context).apply {
-                view = HistoryChart(
-                    today = getToday(),
-                    paletteColor = habit.color,
-                    theme = widgetTheme(),
-                    dateFormatter = JavaLocalDateFormatter(Locale.getDefault()),
-                    firstWeekday = prefs.firstWeekday,
-                    series = listOf(),
-                    defaultSquare = HistoryChart.Square.OFF,
-                    notesIndicators = listOf(),
-                    padding = 2.5,
-                    compactWeekdayLabels = true,
-                    whitePreferenceWeight = prefs.historyChartWhiteWeight
-                )
-            }
+            HistoryWidgetCalendarRowsView(
+                context = context,
+                heightSpan = currentHeightSpan,
+                chartCount = when (currentHeightSpan) {
+                    in 4..5 -> 2
+                    in 6..Int.MAX_VALUE -> 3
+                    else -> 1
+                },
+                createChart = {
+                    HistoryChart(
+                        today = getToday(),
+                        paletteColor = habit.color,
+                        theme = widgetTheme(),
+                        dateFormatter = JavaLocalDateFormatter(Locale.getDefault()),
+                        firstWeekday = prefs.firstWeekday,
+                        series = listOf(),
+                        defaultSquare = HistoryChart.Square.OFF,
+                        notesIndicators = listOf(),
+                        padding = 2.5,
+                        compactWeekdayLabels = true,
+                        whitePreferenceWeight = prefs.historyChartWhiteWeight
+                    )
+                }
+            )
         ).apply {
             setTitle(habit.name)
             applyWidgetTitleColor(this)
         }
+}
+
+/**
+ * Multiple fixed-height viewports onto one continuous HistoryChart date strip.
+ * This deliberately mirrors HistoryCardView's shared-row dataOffset strategy:
+ * each following viewport starts exactly one visible row of week columns older.
+ */
+private class HistoryWidgetCalendarRowsView(
+    context: Context,
+    private val heightSpan: Int,
+    chartCount: Int,
+    createChart: () -> HistoryChart
+) : LinearLayout(context) {
+
+    private val scrollController = CalendarScrollController(context)
+    private val charts = List(chartCount) { createChart() }
+    private val rows = charts.map { chart ->
+        AndroidDataView(context).apply {
+            view = chart
+            layoutParams = LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            onDataDrawn = { configureSharedRows() }
+        }
+    }
+
+    init {
+        orientation = VERTICAL
+        clipChildren = true
+        clipToPadding = true
+        rows.forEach { addView(it) }
+    }
+
+    fun setState(
+        state: HistoryCardState,
+        markers: Map<String, org.isoron.uhabits.core.ui.views.SpecialDateMarker>,
+        whitePreferenceWeight: Double
+    ) {
+        charts.forEach { chart ->
+            chart.today = state.today
+            chart.paletteColor = state.color
+            chart.theme = state.theme
+            chart.dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
+            chart.firstWeekday = state.firstWeekday
+            chart.series = state.series
+            chart.defaultSquare = state.defaultSquare
+            chart.notesIndicators = state.notesIndicators
+            chart.specialDateMarkers = markers
+            chart.whitePreferenceWeight = whitePreferenceWeight
+        }
+        rows.forEach { it.postInvalidate() }
+    }
+
+    private fun configureSharedRows() {
+        val columns = charts.firstOrNull()?.visibleColumnCount ?: 0
+        if (columns <= 0) return
+        rows.forEachIndexed { index, row ->
+            row.useSharedCalendarScrollController(scrollController, index, columns)
+        }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
+        val density = resources.displayMetrics.density
+        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 70f * density
+        val rowHeight = if (heightSpan <= 3) {
+            // Heights 2 and 3 retain the original one-chart measurement exactly.
+            totalHeight
+        } else {
+            // Remove the extra grid cells beyond a two-cell widget. The result
+            // is the original height-2 calendar viewport, reused for every row.
+            (totalHeight - extraGridHeight.roundToInt()).coerceAtLeast((40f * density).roundToInt())
+        }
+        rows.forEach { row ->
+            val params = row.layoutParams as LayoutParams
+            if (params.height != rowHeight) {
+                params.height = rowHeight
+                row.layoutParams = params
+            }
+        }
+
+        val contentHeight = rowHeight * rows.size
+        val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
+        val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
+        setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
 }
