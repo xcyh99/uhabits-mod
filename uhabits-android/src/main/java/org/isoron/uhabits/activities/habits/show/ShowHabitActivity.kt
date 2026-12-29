@@ -150,6 +150,8 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         view.compactToolbarActionSpacing()
     }
 
+    fun currentHabitColorInt(): Int = view.currentTheme().color(habit.color).toInt()
+
     override fun onCreateOptionsMenu(m: Menu): Boolean {
         return menu.onCreateOptionsMenu(m)
     }
