@@ -273,10 +273,10 @@ class CheckmarkDialog : AppCompatDialogFragment() {
             colorDialog.dismiss()
         }
 
-        val palette = try {
+        val palette: IntArray = try {
             org.isoron.uhabits.utils.StyledResources(context).getPalette()
         } catch (_: Exception) {
-            emptyList()
+            intArrayOf()
         }
         if (palette.isNotEmpty()) {
             addSection("项目颜色", "直接使用当前项目主题色")
