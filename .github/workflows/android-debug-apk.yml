@@ -1,3 +1,4 @@
+# 128.27 continuous multi-row history widget validation
 # 128.26 detail marker mode label colors
 # 128.25 palette reset confirmation and unified picker spacing
 # 128.23 remove palette restore-default action
@@ -95,6 +96,7 @@ on:
       - 128-24-classic-palette-reset-action
       - 128-25-unified-color-picker-spacing
       - 128-26-detail-marker-mode-label-colors
+      - 128-27-history-widget-multiline
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
@@ -521,3 +523,5 @@ jobs:
 # 126.1 BuildConfig fix validation trigger
 
 # 128.21 compact project-mode and operation status validation
+
+# 128.27 continuous multi-row history widget validation
