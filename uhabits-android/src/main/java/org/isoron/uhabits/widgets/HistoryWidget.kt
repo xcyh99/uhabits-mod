@@ -58,9 +58,8 @@ class HistoryWidget(
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
         val widthDp = width / density
-        val heightDp = height / density
         val widthSpan = ((widthDp + 30f) / 65f).roundToInt().coerceAtLeast(1).coerceAtMost(5)
-        currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceAtLeast(2)
+        // The widget provider's minHeight/minResizeHeight keeps the footprint at two cells or taller.
         val defaults = intArrayOf(1, 6, 10, 15, 19)
         val key = "history_widget_weeks_$widthSpan"
         currentWeekCount = androidx.preference.PreferenceManager
