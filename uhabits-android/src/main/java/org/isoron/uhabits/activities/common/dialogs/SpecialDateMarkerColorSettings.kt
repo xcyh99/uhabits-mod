@@ -22,7 +22,7 @@ object SpecialDateMarkerColorSettings {
         customMarkerColor: Int,
         onSelected: (Boolean, Int) -> Unit
     ) {
-        lateinit var colorDialog: AlertDialog
+        var colorDialog: AlertDialog? = null
         val context = activity
         val density = activity.resources.displayMetrics.density
         fun dp(value: Int) = (value * density + 0.5f).toInt()
@@ -133,7 +133,7 @@ object SpecialDateMarkerColorSettings {
             followJournalColor
         ) {
             onSelected(true, customMarkerColor)
-            colorDialog.dismiss()
+            colorDialog?.dismiss()
         }
 
         val palette = org.isoron.uhabits.utils.SpecialDateColorPaletteStore.getColors(context)
@@ -228,7 +228,7 @@ object SpecialDateMarkerColorSettings {
             .setView(scroll)
             .setNegativeButton("关闭", null)
             .create()
-        colorDialog.show()
+        colorDialog?.show()
     }
 
 
