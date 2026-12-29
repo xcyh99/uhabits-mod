@@ -22,7 +22,8 @@ object SpecialDateMarkerColorSettings {
         customMarkerColor: Int,
         projectUsesUnifiedColor: Boolean? = null,
         isUnifiedSettingsEntry: Boolean = false,
-        onSelected: (Boolean, Int) -> Unit
+        onSelected: (Boolean, Int) -> Unit,
+        focusPaletteIndex: Int? = null
     ) {
         var colorDialog: AlertDialog? = null
         val context = activity
@@ -205,12 +206,18 @@ object SpecialDateMarkerColorSettings {
             val paletteRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
             }
+            var focusedChip: View? = null
             palette.forEachIndexed { index, color ->
-                val selected = !followJournalColor && customMarkerColor == color
+                val selected = if (focusPaletteIndex != null) {
+                    index == focusPaletteIndex && !followJournalColor && customMarkerColor == color
+                } else {
+                    !followJournalColor && customMarkerColor == color
+                }
                 val chip = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     setPadding(dp(5), dp(7), dp(5), dp(5))
+                    isFocusable = true
                     background = GradientDrawable().apply {
                         cornerRadius = dp(8).toFloat()
                         setColor(card)
@@ -227,6 +234,7 @@ object SpecialDateMarkerColorSettings {
                         true
                     }
                 }
+                if (index == focusPaletteIndex) focusedChip = chip
                 chip.addView(View(context).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
                     background = GradientDrawable().apply {
@@ -248,6 +256,14 @@ object SpecialDateMarkerColorSettings {
             }
             paletteScroll.addView(paletteRow)
             content.addView(paletteScroll)
+            if (focusPaletteIndex != null) {
+                paletteScroll.post {
+                    focusedChip?.let { chip ->
+                        chip.requestFocus()
+                        paletteScroll.scrollTo(chip.left, 0)
+                    }
+                }
+            }
         }
 
         val resetPalette = TextView(context).apply {
@@ -316,6 +332,9 @@ object SpecialDateMarkerColorSettings {
             setDialogTitle("修改常用颜色 ${index + 1}")
             setListener { picked ->
                 SpecialDateColorPaletteStore.setColor(activity, index, picked.argb)
+                // Commit the edited slot as the actual marker color immediately;
+                // reopening the menu is only for visible focus/selection feedback.
+                onSelected(false, picked.argb)
                 activity.window.decorView.post {
                     // Keep the just-edited slot selected when the menu reopens,
                     // so the user can immediately apply that color to the marker.
@@ -323,7 +342,8 @@ object SpecialDateMarkerColorSettings {
                         activity, fragmentManager, habitColor, followJournalColor,
                         picked.argb, projectUsesUnifiedColor = projectUsesUnifiedColor,
                         isUnifiedSettingsEntry = isUnifiedSettingsEntry,
-                        onSelected = onSelected
+                        onSelected = onSelected,
+                        focusPaletteIndex = index
                     )
                 }
             }
