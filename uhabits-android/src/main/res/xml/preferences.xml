@@ -288,6 +288,15 @@
                 android:title="@string/first_day_of_the_week"
                 app:iconSpaceReserved="false" />
 
+        <ListPreference
+                android:defaultValue="top_left"
+                android:entries="@array/special_date_marker_position_entries"
+                android:entryValues="@array/special_date_marker_position_values"
+                android:key="pref_special_date_marker_position"
+                android:title="特殊日期标记位置"
+                android:summary="统一设置所有习惯的特殊日期角标位置"
+                app:iconSpaceReserved="false" />
+
     </PreferenceCategory>
 
 <PreferenceCategory
