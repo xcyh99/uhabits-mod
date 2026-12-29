@@ -333,13 +333,23 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             container.addView(row)
         }
 
-        // The title takes two of the ten equal columns in the XML header.
-        // The remaining selector container therefore represents exactly eight columns.
-        createRow(
-            1..8,
-            columnCount = 8,
-            container = firstRowContainer
-        )
+        // The title occupies columns 1–2. The eight remaining columns
+        // hold the visible selectors right-aligned as a group. Each selector
+        // itself is anchored to the left edge of its equal-width grid cell.
+        val firstRowCount = minOf(maxRowCount, 8)
+        val emptyLeadingSlots = 8 - firstRowCount
+        val firstRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(32)
+            )
+        }
+        repeat(emptyLeadingSlots) { addSlot(firstRow, null) }
+        for (number in 1..firstRowCount) {
+            addSlot(firstRow, number)
+        }
+        firstRowContainer.addView(firstRow)
         if (maxRowCount >= 9) {
             createRow(9..18, columnCount = 10, container = remainingRowsContainer)
         }
