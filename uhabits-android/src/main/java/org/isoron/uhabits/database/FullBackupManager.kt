@@ -213,10 +213,9 @@ class FullBackupManager(private val context: Context) {
             if (manifest.optString("backup_scope") != "portable_app_data") {
                 throw IOException("备份范围标记无效")
             }
-            // Version 1 archives were complete for the registry that existed
-            // when they were created. Permit newly introduced optional modules
-            // to be absent, while still checking their declared/present modules
-            // exactly above. Version 2 archives must contain today's full set.
+            // Older archives remain complete for the registry available at
+            // creation time. Version 2 omits only the marker module introduced
+            // in this release; version 3 requires the current complete set.
             val requiredForThisArchiveVersion = if (moduleManifestVersion == 2) {
                 // Version-2 archives were created before special-date markers
                 // joined the optional module registry. Keep those archives
