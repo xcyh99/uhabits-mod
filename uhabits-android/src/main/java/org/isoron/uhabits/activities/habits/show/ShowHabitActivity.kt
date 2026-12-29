@@ -340,8 +340,6 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             dialog.arguments = Bundle().apply {
                 putDouble("value", value)
                 putString("notes", notes)
-                putLong("habitId", habitId)
-                putString("date", date.toString())
             }
             dialog.onToggle = { v, n -> callback.onNumberPicked(v, n) }
             dialog.dismissCurrentAndShow(supportFragmentManager, "numberDialog")
@@ -361,6 +359,8 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                 putInt("color", theme.color(color).toInt())
                 putInt("value", selectedValue)
                 putString("notes", notes)
+                putLong("habitId", habitId)
+                putString("date", date.toString())
             }
             dialog.onToggle = { v, n -> callback.onNotesSaved(v, n) }
             dialog.onMarkerChanged = {
