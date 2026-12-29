@@ -345,7 +345,9 @@ class CheckmarkDialog : AppCompatDialogFragment() {
                     .setNegativeButton("取消", null)
                     .setPositiveButton("恢复") { _, _ ->
                         org.isoron.uhabits.utils.SpecialDateColorPaletteStore.reset(context)
-                        showSpecialDateColorSettings()
+                        requireActivity().window.decorView.post {
+                            if (isAdded) showSpecialDateColorSettings()
+                        }
                     }
                     .show()
             }
@@ -380,7 +382,9 @@ class CheckmarkDialog : AppCompatDialogFragment() {
                     index,
                     picked.argb
                 )
-                showSpecialDateColorSettings()
+                requireActivity().window.decorView.post {
+                    if (isAdded) showSpecialDateColorSettings()
+                }
             }
         }.show(childFragmentManager, "specialDatePaletteSlot$index")
     }
