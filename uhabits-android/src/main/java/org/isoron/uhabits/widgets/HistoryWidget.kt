@@ -66,8 +66,11 @@ class HistoryWidget(
             .getDefaultSharedPreferences(context)
             .getInt(key, defaults[widthSpan - 1])
             .coerceAtLeast(1)
-        val rowHeight = calculateRowHeight(width, density).coerceAtMost(height).coerceAtLeast(1)
-        currentRowCount = (height / rowHeight).coerceAtLeast(1)
+        // GraphWidgetView reserves its title and frame insets before the calendar viewport.
+        // Keep a conservative 40dp allowance so row-count selection matches the actual chart area.
+        val availableCalendarHeight = (height - 40f * density).toInt().coerceAtLeast(1)
+        val rowHeight = calculateRowHeight(width, density)
+        currentRowCount = (availableCalendarHeight / rowHeight).coerceAtLeast(1)
         return super.getRemoteViews(width, height)
     }
 
