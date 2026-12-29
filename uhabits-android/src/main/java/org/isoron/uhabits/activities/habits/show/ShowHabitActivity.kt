@@ -340,12 +340,16 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             dialog.arguments = Bundle().apply {
                 putDouble("value", value)
                 putString("notes", notes)
+                putLong("habitId", habitId)
+                putString("date", date.toString())
             }
             dialog.onToggle = { v, n -> callback.onNumberPicked(v, n) }
             dialog.dismissCurrentAndShow(supportFragmentManager, "numberDialog")
         }
 
         override fun showCheckmarkPopup(
+            date: org.isoron.platform.time.LocalDate,
+            habitId: Long,
             selectedValue: Int,
             notes: String,
             color: PaletteColor,

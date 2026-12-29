@@ -92,6 +92,8 @@ class HistoryCardPresenter(
     private fun showCheckmarkPopup(date: LocalDate) {
         val entry = habit.computedEntries.get(date)
         screen.showCheckmarkPopup(
+            date,
+            habit.id!!,
             entry.value,
             entry.notes,
             habit.color
@@ -209,6 +211,8 @@ class HistoryCardPresenter(
         )
 
         fun showCheckmarkPopup(
+            date: LocalDate,
+            habitId: Long,
             selectedValue: Int,
             notes: String,
             color: PaletteColor,

@@ -43,6 +43,8 @@ class CheckmarkDialog : AppCompatDialogFragment() {
     private var dismissedViaSaveAction = false
     private var originalNotes: String = ""
     private var originalValue: Int = 0
+    private var habitId: Long = -1L
+    private var selectedDate: String = ""
     private lateinit var view: CheckmarkPopupBinding
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -61,6 +63,8 @@ class CheckmarkDialog : AppCompatDialogFragment() {
         }
         originalNotes = requireArguments().getString("notes")!!
         originalValue = requireArguments().getInt("value")
+        habitId = requireArguments().getLong("habitId", -1L)
+        selectedDate = requireArguments().getString("date").orEmpty()
         view.notes.setText(originalNotes)
         if (!prefs.isSkipEnabled) view.skipBtn.visibility = GONE
         if (!prefs.areQuestionMarksEnabled) view.unknownBtn.visibility = GONE
