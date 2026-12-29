@@ -38,13 +38,6 @@ object SpecialDateColorPaletteStore {
         replaceColors(context, values)
     }
 
-    fun reset(context: Context) {
-        check(
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().remove(KEY_COLORS).commit()
-        ) { "常用颜色恢复默认失败" }
-    }
-
     fun replaceColors(context: Context, colors: IntArray) {
         require(colors.size == SLOT_COUNT) { "常用颜色必须正好包含20项" }
         val values = JSONArray()
