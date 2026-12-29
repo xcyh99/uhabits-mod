@@ -172,6 +172,10 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             (it as HistoryEditorDialog).setOnDateClickedListener(presenter.historyCardPresenter)
         }
         screen.refresh()
+        // Settings screens update marker preferences while this Activity remains
+        // alive. Reload the marker map directly on return instead of waiting for
+        // the process or detail page to be recreated.
+        view.refreshSpecialDateMarkers()
     }
 
     override fun onPause() {
