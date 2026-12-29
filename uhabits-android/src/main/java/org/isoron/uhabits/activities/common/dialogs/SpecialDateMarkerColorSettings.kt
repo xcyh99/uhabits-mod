@@ -22,8 +22,8 @@ object SpecialDateMarkerColorSettings {
         customMarkerColor: Int,
         projectUsesUnifiedColor: Boolean? = null,
         isUnifiedSettingsEntry: Boolean = false,
-        onSelected: (Boolean, Int) -> Unit,
-        focusPaletteIndex: Int? = null
+        focusPaletteIndex: Int? = null,
+        onSelected: (Boolean, Int) -> Unit
     ) {
         var colorDialog: AlertDialog? = null
         val context = activity
