@@ -113,6 +113,11 @@ class HistoryEditorDialog : AppCompatDialogFragment(), CommandRunner.Listener {
         chart?.onDateClickedListener = listener
     }
 
+    fun refreshSpecialDateMarkers() {
+        chart?.specialDateMarkers = SpecialDateMarkerStore.getMarkers(requireContext(), habit.id!!)
+        dataView.postInvalidate()
+    }
+
     private fun refreshData() {
         val model = HistoryCardPresenter.buildState(
             habit,

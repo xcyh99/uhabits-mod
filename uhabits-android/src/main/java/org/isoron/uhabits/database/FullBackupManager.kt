@@ -98,8 +98,8 @@ class FullBackupManager(private val context: Context) {
             .put("android_sdk", Build.VERSION.SDK_INT)
             .put("device", Build.MANUFACTURER + " " + Build.MODEL)
             .put("modules", JSONArray(listOf("habits_database") + registeredModules.map { it.id }))
-            // Version 2 records the expanded module registry. Version-1 marked
-            // archives remain restorable when they omit modules introduced later.
+            // Version 3 adds the optional special-date marker module. Version-2
+            // archives remain restorable without that newer module.
             .put("module_manifest_version", 3)
             .put("backup_scope", "portable_app_data")
             .put("excluded_data", JSONArray(listOf(

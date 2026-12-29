@@ -363,7 +363,11 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                 putString("notes", notes)
             }
             dialog.onToggle = { v, n -> callback.onNotesSaved(v, n) }
-            dialog.onMarkerChanged = { screen.refresh() }
+            dialog.onMarkerChanged = {
+                screen.refresh()
+                (supportFragmentManager.findFragmentByTag("historyEditor") as? HistoryEditorDialog)
+                    ?.refreshSpecialDateMarkers()
+            }
             dialog.dismissCurrentAndShow(supportFragmentManager, "checkmarkDialog")
         }
 
