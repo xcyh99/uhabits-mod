@@ -322,6 +322,7 @@ object SpecialDateMarkerColorSettings {
                     show(
                         activity, fragmentManager, habitColor, followJournalColor,
                         picked.argb, projectUsesUnifiedColor = projectUsesUnifiedColor,
+                        isUnifiedSettingsEntry = isUnifiedSettingsEntry,
                         onSelected = onSelected
                     )
                 }
