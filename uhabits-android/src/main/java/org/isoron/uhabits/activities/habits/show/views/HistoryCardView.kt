@@ -27,6 +27,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ScrollView
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.TextView
 import org.isoron.platform.gui.AndroidDataView
 import org.isoron.platform.gui.CalendarScrollController
@@ -81,7 +82,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         rebuildRowSelectors()
         setVisibleRowCount(visibleRowCount, persist = false)
         binding.title.includeFontPadding = false
-        binding.title.gravity = android.view.Gravity.CENTER_VERTICAL
+        binding.title.gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
         binding.title.setOnClickListener { returnToToday() }
     }
 
@@ -281,19 +282,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         remainingRowsContainer.removeAllViews()
         rowSelectors.clear()
 
-        // Keep the title in the original 128.8 header position. The first
-        // selector row shares that header line; later rows start at the same
-        // horizontal position as the first row's ten-column selector grid.
+        // The header is a ten-column grid: the title spans columns 1–2,
+        // and selectors 1–8 occupy columns 3–10. Later rows use all ten columns.
         firstRowContainer.visibility = View.VISIBLE
         remainingRowsContainer.visibility = View.VISIBLE
-        binding.title.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(dp(32), View.MeasureSpec.EXACTLY)
-        )
-
-        fun addWeightedSlot(row: LinearLayout, view: View) {
-            row.addView(view, LinearLayout.LayoutParams(0, dp(32), 1f))
-        }
 
         fun createSelector(number: Int): TextView {
             val selector = TextView(context).apply {
@@ -308,11 +300,24 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             return selector
         }
 
+        fun addSlot(row: LinearLayout, number: Int?) {
+            val slot = FrameLayout(context).apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            }
+            if (number != null && number <= maxRowCount) {
+                val selector = createSelector(number)
+                slot.addView(
+                    selector,
+                    FrameLayout.LayoutParams(dp(32), dp(32), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL)
+                )
+            }
+            row.addView(slot)
+        }
+
         fun createRow(
             numbers: IntRange,
-            leadingEmptySlots: Int = 0,
-            container: LinearLayout,
-            alignAfterTitle: Boolean
+            columnCount: Int,
+            container: LinearLayout
         ) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -321,36 +326,25 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                     dp(32)
                 )
             }
-            if (alignAfterTitle) {
-                row.addView(
-                    View(context),
-                    LinearLayout.LayoutParams(binding.title.measuredWidth, dp(32))
-                )
-            }
-            repeat(leadingEmptySlots) { addWeightedSlot(row, View(context)) }
-            for (number in numbers) {
-                val cell = if (number <= maxRowCount) createSelector(number) else View(context)
-                addWeightedSlot(row, cell)
-            }
-            val usedSlots = leadingEmptySlots + numbers.count()
-            repeat((10 - usedSlots).coerceAtLeast(0)) {
-                addWeightedSlot(row, View(context))
+            for (column in 0 until columnCount) {
+                val number = numbers.first + column
+                addSlot(row, if (number <= numbers.last) number else null)
             }
             container.addView(row)
         }
 
-        val firstRowCount = minOf(maxRowCount, 8)
+        // The title takes two of the ten equal columns in the XML header.
+        // The remaining selector container therefore represents exactly eight columns.
         createRow(
-            1..firstRowCount,
-            leadingEmptySlots = 10 - firstRowCount,
-            container = firstRowContainer,
-            alignAfterTitle = false
+            1..8,
+            columnCount = 8,
+            container = firstRowContainer
         )
         if (maxRowCount >= 9) {
-            createRow(9..18, container = remainingRowsContainer, alignAfterTitle = true)
+            createRow(9..18, columnCount = 10, container = remainingRowsContainer)
         }
         if (maxRowCount >= 19) {
-            createRow(19..28, container = remainingRowsContainer, alignAfterTitle = true)
+            createRow(19..28, columnCount = 10, container = remainingRowsContainer)
         }
 
         updateRowSelectorStyles()
