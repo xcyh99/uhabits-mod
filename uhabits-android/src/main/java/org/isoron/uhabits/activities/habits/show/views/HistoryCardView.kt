@@ -286,6 +286,13 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         // and selectors 1–8 occupy columns 3–10. Later rows use all ten columns.
         firstRowContainer.visibility = View.VISIBLE
         remainingRowsContainer.visibility = View.VISIBLE
+        // The fixed circle may extend slightly beyond its cell because its
+        // center is based on the left-aligned "88" template. Keep that overflow
+        // visible instead of clipping the circle at a cell or row boundary.
+        firstRowContainer.clipChildren = false
+        firstRowContainer.clipToPadding = false
+        remainingRowsContainer.clipChildren = false
+        remainingRowsContainer.clipToPadding = false
 
         fun createSelector(number: Int, templateCenterOffset: Float): TextView {
             val selector = TextView(context).apply {
@@ -314,6 +321,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         fun addSlot(row: LinearLayout, number: Int?) {
             val slot = FrameLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+                clipChildren = false
+                clipToPadding = false
             }
             if (number != null && number <= maxRowCount) {
                 val selector = createSelector(number, templateCenterOffset)
@@ -336,6 +345,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         ) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
+                clipChildren = false
+                clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     dp(32)
@@ -358,6 +369,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         val emptyLeadingSlots = 8 - firstRowCount
         val firstRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(32)
