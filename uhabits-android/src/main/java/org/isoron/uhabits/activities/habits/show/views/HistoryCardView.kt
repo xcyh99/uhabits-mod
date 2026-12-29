@@ -275,18 +275,11 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     private fun rebuildRowSelectors() {
-        val container = binding.rowCountContainer
-        if (rowSelectors.size == maxRowCount) return
-
-        // Keep the "Calendar" title in its original XML position above the
-        // selector grid. The three selector rows use ten equal-width slots:
-        // row one reserves its first two slots, placing 1–8 under columns 3–10.
-        container.removeAllViews()
+        val originalContainer = binding.rowCountContainer
+        val extendedContainer = binding.extendedRowCountContainer
+        originalContainer.removeAllViews()
+        extendedContainer.removeAllViews()
         rowSelectors.clear()
-
-        fun addWeightedSlot(row: LinearLayout, view: View) {
-            row.addView(view, LinearLayout.LayoutParams(0, dp(32), 1f))
-        }
 
         fun createSelector(number: Int): TextView {
             val selector = TextView(context).apply {
@@ -301,39 +294,48 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             return selector
         }
 
-        val firstRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        }
-        repeat(2) { addWeightedSlot(firstRow, View(context)) }
-        for (number in 1..8) {
-            val cell = if (number <= maxRowCount) createSelector(number) else View(context)
-            addWeightedSlot(firstRow, cell)
-        }
-        container.addView(firstRow)
+        if (maxRowCount <= 8) {
+            // Exact 128.8 layout: keep the title and compact selector row
+            // together, with the same 32dp buttons and 3dp start margins.
+            originalContainer.visibility = View.VISIBLE
+            extendedContainer.visibility = View.GONE
+            for (number in 1..maxRowCount) {
+                val selector = createSelector(number)
+                val params = LinearLayout.LayoutParams(dp(32), dp(32)).apply {
+                    marginStart = dp(3)
+                }
+                originalContainer.addView(selector, params)
+            }
+        } else {
+            // Only when a second row exists do we switch to the ten-column
+            // alignment grid. The title remains in its original 128.8 header
+            // position; selectors 1–8 occupy columns 3–10.
+            originalContainer.visibility = View.GONE
+            extendedContainer.visibility = View.VISIBLE
 
-        if (maxRowCount >= 9) {
-            val secondRow = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            fun addWeightedSlot(row: LinearLayout, view: View) {
+                row.addView(view, LinearLayout.LayoutParams(0, dp(32), 1f))
             }
-            for (number in 9..18) {
-                val cell = if (number <= maxRowCount) createSelector(number) else View(context)
-                addWeightedSlot(secondRow, 1f, cell)
-            }
-            container.addView(secondRow)
-        }
 
-        if (maxRowCount >= 19) {
-            val thirdRow = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            fun createSelectorRow(numbers: IntRange, firstRow: Boolean = false) {
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dp(32)
+                    )
+                }
+                if (firstRow) repeat(2) { addWeightedSlot(row, View(context)) }
+                for (number in numbers) {
+                    val cell = if (number <= maxRowCount) createSelector(number) else View(context)
+                    addWeightedSlot(row, cell)
+                }
+                extendedContainer.addView(row)
             }
-            for (number in 19..28) {
-                val cell = if (number <= maxRowCount) createSelector(number) else View(context)
-                addWeightedSlot(thirdRow, 1f, cell)
-            }
-            container.addView(thirdRow)
+
+            createSelectorRow(1..8, firstRow = true)
+            createSelectorRow(9..18)
+            if (maxRowCount >= 19) createSelectorRow(19..28)
         }
         updateRowSelectorStyles()
     }
