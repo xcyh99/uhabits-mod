@@ -286,15 +286,14 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         // and selectors 1–8 occupy columns 3–10. Later rows use all ten columns.
         firstRowContainer.visibility = View.VISIBLE
         remainingRowsContainer.visibility = View.VISIBLE
-        // The fixed circle may extend slightly beyond its cell because its
-        // center is based on the left-aligned "88" template. Keep that overflow
-        // visible instead of clipping the circle at a cell or row boundary.
-        // Only the extended rows need to draw selector circles beyond their
-        // own grid-cell bounds. Keep the first-row layout's clipping unchanged.
+        // All selector rows use the circle itself as the positioning reference.
+        // Allow the complete 32dp circle to draw even when a grid cell is narrower.
+        firstRowContainer.clipChildren = false
+        firstRowContainer.clipToPadding = false
         remainingRowsContainer.clipChildren = false
         remainingRowsContainer.clipToPadding = false
 
-        fun createSelector(number: Int, templateCenterOffset: Float): TextView {
+        fun createSelector(number: Int): TextView {
             val selector = TextView(context).apply {
                 text = number.toString()
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
@@ -306,28 +305,20 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
-            selector.translationX = templateCenterOffset - dp(16)
+            // The selector's 32dp circular footprint is the anchor: its left
+            // edge starts at the cell's left edge, so its center is exactly 16dp
+            // from that edge. The displayed number is centered inside the circle.
             return selector
         }
 
-        // Measure the widest two-digit template once using the same typeface
-        // and text size as the visible row selectors. Its left edge is the
-        // cell's left edge; its midpoint is the shared circle-center offset.
-        val templatePaint = TextView(context).apply {
-            textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
-        }.paint
-        val templateCenterOffset = templatePaint.measureText("88") / 2f
-
-        fun addSlot(row: LinearLayout, number: Int?, allowCircleOverflow: Boolean = false) {
+        fun addSlot(row: LinearLayout, number: Int?) {
             val slot = FrameLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
-                if (allowCircleOverflow) {
-                    clipChildren = false
-                    clipToPadding = false
-                }
+                clipChildren = false
+                clipToPadding = false
             }
             if (number != null && number <= maxRowCount) {
-                val selector = createSelector(number, templateCenterOffset)
+                val selector = createSelector(number)
                 slot.addView(
                     selector,
                     FrameLayout.LayoutParams(
@@ -356,11 +347,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             }
             for (column in 0 until columnCount) {
                 val number = numbers.first + column
-                addSlot(
-                    row,
-                    if (number <= numbers.last) number else null,
-                    allowCircleOverflow = true,
-                )
+                addSlot(row, if (number <= numbers.last) number else null)
             }
             container.addView(row)
         }
@@ -372,6 +359,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         val emptyLeadingSlots = 8 - firstRowCount
         val firstRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(32)
