@@ -22,6 +22,7 @@ object SpecialDateMarkerColorSettings {
         customMarkerColor: Int,
         onSelected: (Boolean, Int) -> Unit
     ) {
+        lateinit var colorDialog: AlertDialog
         val context = activity
         val density = activity.resources.displayMetrics.density
         fun dp(value: Int) = (value * density + 0.5f).toInt()
