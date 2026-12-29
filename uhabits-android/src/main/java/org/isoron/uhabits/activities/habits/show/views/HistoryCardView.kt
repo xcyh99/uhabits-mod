@@ -291,9 +291,13 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             val selector = TextView(context).apply {
                 text = number.toString()
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
+                // The number and its selection outline are one view/group.
+                // Keep a 32dp minimum touch target, but let the group measure
+                // from its number content so the outline always travels with it.
                 gravity = android.view.Gravity.CENTER
                 includeFontPadding = false
-                setPadding(0, 0, 0, 0)
+                minWidth = dp(32)
+                setPadding(dp(4), 0, dp(4), 0)
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
@@ -308,7 +312,11 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 val selector = createSelector(number)
                 slot.addView(
                     selector,
-                    FrameLayout.LayoutParams(dp(32), dp(32), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL)
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        dp(32),
+                        android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                    )
                 )
             }
             row.addView(slot)
