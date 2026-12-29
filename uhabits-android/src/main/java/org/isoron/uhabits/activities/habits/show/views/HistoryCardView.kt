@@ -303,7 +303,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
         val firstRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         // Move the existing XML title into the first two slots without replacing
         // its ViewBinding reference or losing its configured text styling.
@@ -319,7 +319,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         if (maxRowCount >= 9) {
             val secondRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             }
             for (number in 9..18) {
                 val cell = if (number <= maxRowCount) createSelector(number) else View(context)
@@ -331,7 +331,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         if (maxRowCount >= 19) {
             val thirdRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             }
             for (number in 19..28) {
                 val cell = if (number <= maxRowCount) createSelector(number) else View(context)

@@ -287,7 +287,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             })
         }, LinearLayout.LayoutParams(-1, dp(42)))
         root.addView(TextView(this).apply {
-            text = "默认最多显示 3 行，可调整为 1–28 行；日历标题旁会显示对应数量的选择按钮。"
+            text = "默认最多显示 3 行，可调整为 1–28 行；日历标题位于9、10上方，第二、三行各10个位置均匀排列。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(1), 0, dp(6))
