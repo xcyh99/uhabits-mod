@@ -162,7 +162,10 @@ class CheckmarkDialog : AppCompatDialogFragment() {
             childFragmentManager,
             habitColor,
             followJournalColor,
-            customMarkerColor
+            customMarkerColor,
+            projectUsesUnifiedColor = SpecialDateMarkerStore.getUnifiedSettings(
+                requireContext(), habitId
+            ).enabled
         ) { follows, selectedColor ->
             followJournalColor = follows
             customMarkerColor = selectedColor
