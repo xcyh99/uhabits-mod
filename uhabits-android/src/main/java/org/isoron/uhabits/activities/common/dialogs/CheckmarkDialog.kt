@@ -373,7 +373,7 @@ class CheckmarkDialog : AppCompatDialogFragment() {
     private fun openPaletteSlotColorPicker(index: Int, currentColor: Int) {
         ColorPickerDialog().apply {
             setInitialColor(currentColor)
-            setDialogTitle("修改常用颜色 \${index + 1}")
+            setDialogTitle("修改常用颜色 ${index + 1}")
             setListener { picked ->
                 org.isoron.uhabits.utils.SpecialDateColorPaletteStore.setColor(
                     requireContext(),
@@ -382,7 +382,7 @@ class CheckmarkDialog : AppCompatDialogFragment() {
                 )
                 showSpecialDateColorSettings()
             }
-        }.show(childFragmentManager, "specialDatePaletteSlot\$index")
+        }.show(childFragmentManager, "specialDatePaletteSlot$index")
     }
 
     private fun openCustomMarkerColorPicker() {
