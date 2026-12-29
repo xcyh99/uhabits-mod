@@ -135,14 +135,16 @@ class DetailPageSettingsActivity : AppCompatActivity() {
                 id = individualId
                 text = "单独角标颜色"
                 textSize = 14f
-                setTextColor(primary)
+                // Match the blue used by the "single setting" project-mode indicator.
+                setTextColor(0xFF64B5F6.toInt())
                 isChecked = !current.enabled
             }, LinearLayout.LayoutParams(-1, dp(40)))
             markerModeGroup.addView(RadioButton(this).apply {
                 id = unifiedId
                 text = "统一角标颜色"
                 textSize = 14f
-                setTextColor(primary)
+                // Match the gold used by the "unified setting" project-mode indicator.
+                setTextColor(0xFFFFC247.toInt())
                 isChecked = current.enabled
             }, LinearLayout.LayoutParams(-1, dp(40)))
             lateinit var unifiedColorButton: TextView
