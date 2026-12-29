@@ -75,23 +75,33 @@ interface Canvas {
         y: Double,
         size: Double,
         cornerRadius: Double
+    ) = fillRoundedCornerTriangle(x, y, size, cornerRadius, "top_left")
+
+    /** Fills a folded-corner triangle at one of the three supported corners. */
+    fun fillRoundedCornerTriangle(
+        x: Double,
+        y: Double,
+        size: Double,
+        cornerRadius: Double,
+        position: String
     ) {
         val steps = 32
         val radius = cornerRadius.coerceIn(0.0, size)
         for (step in 0 until steps) {
             val fraction = (step + 0.5) / steps
-            val localY = size * fraction
-            val leftInset = if (localY < radius) {
-                val dy = radius - localY
-                radius - kotlin.math.sqrt((radius * radius - dy * dy).coerceAtLeast(0.0))
-            } else {
-                0.0
-            }
-            val rightEdge = size * (1.0 - fraction)
-            val bandHeight = size / steps + 0.025
-            val bandWidth = (rightEdge - leftInset).coerceAtLeast(0.0)
-            if (bandWidth > 0.0) {
-                fillRect(x + leftInset, y + step * size / steps, bandWidth, bandHeight)
+            val local = size * fraction
+            val inset = if (local < radius) {
+                val delta = radius - local
+                radius - kotlin.math.sqrt((radius * radius - delta * delta).coerceAtLeast(0.0))
+            } else 0.0
+            val band = size * (1.0 - fraction)
+            val bandSize = size / steps + 0.025
+            val width = (band - inset).coerceAtLeast(0.0)
+            if (width <= 0.0) continue
+            when (position) {
+                "bottom_left" -> fillRect(x + inset, y + size - (step + 1) * size / steps, width, bandSize)
+                "bottom_right" -> fillRect(x + size - band, y + size - (step + 1) * size / steps, width, bandSize)
+                else -> fillRect(x + inset, y + step * size / steps, width, bandSize)
             }
         }
     }
