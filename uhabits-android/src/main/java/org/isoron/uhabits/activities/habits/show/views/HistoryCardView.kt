@@ -156,6 +156,16 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         }
     }
 
+    /** Reload marker preferences and redraw every visible detail-calendar row immediately. */
+    fun refreshSpecialDateMarkers() {
+        val state = lastState ?: return
+        val markers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
+        calendars.forEach { it?.specialDateMarkers = markers }
+        calendarViews.forEachIndexed { index, calendar ->
+            if (index < visibleRowCount) calendar.postInvalidate()
+        }
+    }
+
     /** Return every visible calendar block to the current date. */
     fun returnToToday() {
         val firstChart = calendars[0] ?: return
