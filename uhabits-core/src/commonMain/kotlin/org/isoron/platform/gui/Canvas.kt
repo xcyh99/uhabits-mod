@@ -64,6 +64,37 @@ interface Canvas {
             fillRect(x, y + size * fraction, size * (1.0 - fraction), size / steps + 0.02)
         }
     }
+
+    /**
+     * Fills a top-left folded-corner triangle while retaining the rounded
+     * outside corner of the calendar square. The curved boundary is sampled
+     * from the same quarter-circle radius used by fillRoundRect.
+     */
+    fun fillTopLeftRoundedTriangle(
+        x: Double,
+        y: Double,
+        size: Double,
+        cornerRadius: Double
+    ) {
+        val steps = 32
+        val radius = cornerRadius.coerceIn(0.0, size)
+        for (step in 0 until steps) {
+            val fraction = (step + 0.5) / steps
+            val localY = size * fraction
+            val leftInset = if (localY < radius) {
+                val dy = radius - localY
+                radius - kotlin.math.sqrt((radius * radius - dy * dy).coerceAtLeast(0.0))
+            } else {
+                0.0
+            }
+            val rightEdge = size * (1.0 - fraction)
+            val bandHeight = size / steps + 0.025
+            val bandWidth = (rightEdge - leftInset).coerceAtLeast(0.0)
+            if (bandWidth > 0.0) {
+                fillRect(x + leftInset, y + step * size / steps, bandWidth, bandHeight)
+            }
+        }
+    }
     fun toImage(): Image
     fun measureText(text: String): Double
 
