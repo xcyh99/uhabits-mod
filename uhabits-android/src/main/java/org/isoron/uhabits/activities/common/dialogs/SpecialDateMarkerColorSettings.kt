@@ -280,36 +280,6 @@ object SpecialDateMarkerColorSettings {
             }
         }
 
-        val resetPalette = TextView(context).apply {
-            text = "恢复默认颜色"
-            textSize = 13f
-            setTextColor(accent)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, dp(8))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                colorDialog?.dismiss()
-                AlertDialog.Builder(context)
-                    .setTitle("恢复默认颜色")
-                    .setMessage("仅恢复上方20个颜色格子的默认颜色，不影响纪念日标记和其他设置。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("恢复") { _, _ ->
-                        org.isoron.uhabits.utils.SpecialDateColorPaletteStore.reset(context)
-                        activity.window.decorView.post {
-                            show(
-                                activity, fragmentManager, habitColor, followJournalColor,
-                                customMarkerColor, projectUsesUnifiedColor = projectUsesUnifiedColor,
-                                isUnifiedSettingsEntry = isUnifiedSettingsEntry,
-                                onSelected = onSelected
-                            )
-                        }
-                    }
-                    .show()
-            }
-        }
-        content.addView(resetPalette, LinearLayout.LayoutParams(-1, dp(44)))
-
         addChoice(
             "自定义颜色…",
             "打开调色板，可输入 HEX 色值并直接应用",
