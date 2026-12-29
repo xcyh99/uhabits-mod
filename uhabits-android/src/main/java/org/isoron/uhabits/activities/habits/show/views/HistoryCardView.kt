@@ -54,8 +54,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
     private val calendarScrollController = CalendarScrollController(context)
     private val rowSelectors = mutableListOf<TextView>()
-    private val calendars = arrayOfNulls<HistoryChart>(28)
-    private var maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
+    private val calendars = arrayOfNulls<HistoryChart>(MAX_ROW_COUNT)
+    private var maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
     private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 3).coerceIn(1, maxRowCount)
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
@@ -66,9 +66,9 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         // Selector circles may extend beyond their ten-column cells.
         clipChildren = false
         clipToPadding = false
-        // Preserve the original eight XML viewports and append twenty identical
-        // viewports for the expanded 1–28 calendar-block range.
-        repeat(20) {
+        // Preserve the original eight XML viewports and append thirty identical
+        // viewports for the expanded 1–38 calendar-block range.
+        repeat(MAX_ROW_COUNT - 8) {
             val view = AndroidDataView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(-1, dp(160)).apply {
                     topMargin = dp(4)
@@ -100,7 +100,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 oldLocalY <= calendarViews[index].bottom
         }
 
-        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
+        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
         visibleRowCount = count.coerceIn(1, maxRowCount)
         if (persist) preferences.edit().putInt(KEY_ROW_COUNT, visibleRowCount).apply()
         calendarViews.forEachIndexed { index, view ->
@@ -142,7 +142,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     /** Re-read settings even when the habit's rendered data has not changed. */
     fun refreshCalendarSettings() {
-        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
+        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
         if (configuredMaxRows != maxRowCount) {
             maxRowCount = configuredMaxRows
             rebuildRowSelectors()
@@ -203,7 +203,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     fun setState(state: HistoryCardState) {
-        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
+        val configuredMaxRows = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
         if (configuredMaxRows != maxRowCount) {
             maxRowCount = configuredMaxRows
             rebuildRowSelectors()
@@ -250,10 +250,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             chart.onWeekdayLabelClick = { onWeekdayLabelClick?.invoke(index) }
         }
 
-        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
+        maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
         rebuildRowSelectors()
         visibleRowCount = visibleRowCount.coerceIn(1, maxRowCount)
-        for (index in 0 until 28) {
+        for (index in 0 until MAX_ROW_COUNT) {
             val chart = calendars[index] ?: createCalendar(index).also {
                 calendars[index] = it
                 calendarViews[index].view = it
@@ -413,6 +413,9 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 container = remainingRowsContainer
             )
         }
+        if (maxRowCount >= 29) {
+            createRow(29..38, columnCount = 10, container = remainingRowsContainer)
+        }
 
         updateRowSelectorStyles()
     }
@@ -423,5 +426,6 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     companion object {
         private const val KEY_ROW_COUNT = "visible_calendar_rows"
         private const val KEY_MAX_ROW_COUNT = "max_calendar_rows"
+        private const val MAX_ROW_COUNT = 38
     }
 }
