@@ -58,6 +58,11 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         installToolbarTitleClickListener()
     }
 
+    /** Refresh special-date corner markers without requiring a full state rebuild. */
+    fun refreshSpecialDateMarkers() {
+        binding.historyCard.refreshSpecialDateMarkers()
+    }
+
     fun returnCalendarToToday() {
         binding.historyCard.returnToToday()
     }
