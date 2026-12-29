@@ -51,8 +51,8 @@ class HistoryWidget(
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
 
-    // AppWidget dimensions are supplied in pixels. Android's standard launcher
-    // grid uses 70dp cells with 30dp removed from the span's outer dimension.
+    // AppWidget dimensions are supplied in pixels. the history widget declares a 100dp minimum height for two cells.
+    // Including Android's 30dp outer grid allowance gives a 65dp cell.
     // Keep this local to this render so portrait and landscape are classified
     // independently by BaseWidget's two RemoteViews builds.
     private var currentHeightSpan = 2
@@ -60,7 +60,7 @@ class HistoryWidget(
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
-        currentHeightSpan = ((heightDp + 30f) / 70f).roundToInt().coerceIn(1, 6)
+        currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceIn(1, 6)
         return super.getRemoteViews(width, height)
     }
 
@@ -240,7 +240,7 @@ private class HistoryWidgetCalendarRowsView(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
-        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 70f * density
+        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
         val rowHeight = if (heightSpan <= 3) {
             // Heights 2 and 3 retain the original one-chart measurement exactly.
             totalHeight
