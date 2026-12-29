@@ -79,6 +79,7 @@ on:
       - 128-15-special-date-marker-ui-fixes # validated build branch
       - 128-15-special-date-marker-ui-fixes-verify
       - 128-16-global-special-date-marker-position
+      - 128-17-customizable-color-palette-backup
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
