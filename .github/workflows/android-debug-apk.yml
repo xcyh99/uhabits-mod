@@ -1,3 +1,4 @@
+# 128.26 detail marker mode label colors
 # 128.25 palette reset confirmation and unified picker spacing
 # 128.23 remove palette restore-default action
 # 128.22 final validation: reveal edited slot only when outside viewport
@@ -93,6 +94,7 @@ on:
       - 128-23-remove-palette-reset
       - 128-24-classic-palette-reset-action
       - 128-25-unified-color-picker-spacing
+      - 128-26-detail-marker-mode-label-colors
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
