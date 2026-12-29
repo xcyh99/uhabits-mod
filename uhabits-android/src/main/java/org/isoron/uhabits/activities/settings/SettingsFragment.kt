@@ -2695,7 +2695,8 @@ private fun showRemoteDataDownloadPicker(
         sharedPreferences: SharedPreferences,
         key: String?
     ) {
-        if (key == "pref_widget_opacity" && widgetUpdater != null) {
+        if ((key == "pref_widget_opacity" ||
+                key == "pref_special_date_marker_position") && widgetUpdater != null) {
             Log.d("SettingsFragment", "updating widgets")
             widgetUpdater!!.updateWidgets()
         }
