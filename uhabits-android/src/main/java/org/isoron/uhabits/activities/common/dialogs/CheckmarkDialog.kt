@@ -131,7 +131,7 @@ class CheckmarkDialog : AppCompatDialogFragment() {
 
     private fun updateSpecialDateColorLabel() {
         view.specialDateColorChoice.text = if (followJournalColor) {
-            "跟随日记小圆点颜色  ›"
+            "跟随日记颜色  ›"
         } else {
             "自选颜色  ›"
         }
