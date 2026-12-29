@@ -264,7 +264,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
             setPadding(0, dp(3), 0, dp(2))
         })
-        val currentMaxCalendarRows = prefs.getInt(KEY_MAX_CALENDAR_ROWS, 3).coerceIn(1, 28)
+        val currentMaxCalendarRows = prefs.getInt(KEY_MAX_CALENDAR_ROWS, 3).coerceIn(1, MAX_CALENDAR_ROWS)
         val calendarRowsLabel = TextView(this).apply {
             text = "${currentMaxCalendarRows} 行"
             textSize = 14f
@@ -273,7 +273,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         }
         root.addView(calendarRowsLabel, LinearLayout.LayoutParams(-1, dp(24)))
         root.addView(SeekBar(this).apply {
-            max = 27
+            max = MAX_CALENDAR_ROWS - 1
             progress = currentMaxCalendarRows - 1
             contentDescription = "日历最多显示行数"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -287,7 +287,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             })
         }, LinearLayout.LayoutParams(-1, dp(42)))
         root.addView(TextView(this).apply {
-            text = "默认最多显示 3 行，可调整为 1–28 行；日历标题位于9、10上方，第二、三行各10个位置均匀排列。"
+            text = "默认最多显示 3 行，可调整为 1–38 行；日历标题位于9、10上方，其余各行每行10个位置均匀排列。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(1), 0, dp(6))
@@ -348,6 +348,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_CLICK_AUTO_CENTER = "click_auto_center"
         private const val KEY_HEADER_FREEZE_ROWS = "detail_header_freeze_rows"
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
+        private const val MAX_CALENDAR_ROWS = 38
         private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
         private const val KEY_HIDDEN_TITLE_SPACE_MODE = "hidden_title_space_mode"
         private const val MODE_TITLE_SPACE_NORMAL = 0
