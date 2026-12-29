@@ -244,7 +244,7 @@ object SpecialDateMarkerColorSettings {
                     }
                 })
                 chip.addView(TextView(context).apply {
-                    text = "色" + (index + 1)
+                    text = if (selected) "✓ 已选中" else "色" + (index + 1)
                     textSize = 10f
                     setTextColor(if (selected) accent else secondaryText)
                     gravity = Gravity.CENTER
