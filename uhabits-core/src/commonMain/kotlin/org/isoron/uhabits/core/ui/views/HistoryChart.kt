@@ -56,7 +56,9 @@ class HistoryChart(
     var onDateClickedListener: OnDateClickedListener = object : OnDateClickedListener {},
     var padding: Double = 0.0,
     var compactWeekdayLabels: Boolean = false,
-    var whitePreferenceWeight: Double = 6.6
+    var whitePreferenceWeight: Double = 6.6,
+    /** Optional fixed number of week columns for history-widget rows. */
+    var targetVisibleColumnCount: Int? = null
 ) : DataView {
 
     /** Special folded-corner markers keyed by ISO date (yyyy-MM-dd). */
@@ -141,12 +143,20 @@ class HistoryChart(
         canvas.setColor(theme.cardBackgroundColor)
         canvas.fill()
 
-        squareSize = round((height - 2 * padding) / 8.0)
         canvas.setFontSize(min(14.0, height * 0.06))
 
         val weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
+        val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
+        squareSize = if (targetColumns == null) {
+            round((height - 2 * padding) / 8.0)
+        } else {
+            min(
+                (height - 2 * padding) / 8.0,
+                (width - 2 * padding - weekdayColumnWidth) / targetColumns
+            )
+        }
 
-        nColumns = calcNumOfColumns(weekdayColumnWidth)
+        nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
         val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
