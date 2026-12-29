@@ -287,34 +287,36 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         firstRowContainer.visibility = View.VISIBLE
         remainingRowsContainer.visibility = View.VISIBLE
 
-        fun createSelector(number: Int, leftAlignNumber: Boolean): TextView {
+        fun createSelector(number: Int, templateCenterOffset: Float): TextView {
             val selector = TextView(context).apply {
                 text = number.toString()
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
-                // Every row uses the same 32dp selector footprint at the same
-                // ten-column slot position. The reference (third) row places
-                // its number at the start of each cell; rows one and two keep
-                // their labels centered inside the matching selector circle.
-                gravity = if (leftAlignNumber) {
-                    android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-                } else {
-                    android.view.Gravity.CENTER
-                }
+                // The hidden "88" template defines the circle center in every
+                // ten-column cell. Actual one- or two-digit labels are always
+                // centered inside that fixed selector footprint.
+                gravity = android.view.Gravity.CENTER
                 includeFontPadding = false
-                minWidth = dp(32)
-                setPadding(if (leftAlignNumber) 0 else dp(4), 0, dp(4), 0)
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
+            selector.translationX = templateCenterOffset - dp(16)
             return selector
         }
 
-        fun addSlot(row: LinearLayout, number: Int?, leftAlignNumber: Boolean = false) {
+        // Measure the widest two-digit template once using the same typeface
+        // and text size as the visible row selectors. Its left edge is the
+        // cell's left edge; its midpoint is the shared circle-center offset.
+        val templatePaint = TextView(context).apply {
+            textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
+        }.paint
+        val templateCenterOffset = templatePaint.measureText("88") / 2f
+
+        fun addSlot(row: LinearLayout, number: Int?) {
             val slot = FrameLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
             }
             if (number != null && number <= maxRowCount) {
-                val selector = createSelector(number, leftAlignNumber)
+                val selector = createSelector(number, templateCenterOffset)
                 slot.addView(
                     selector,
                     FrameLayout.LayoutParams(
@@ -330,8 +332,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         fun createRow(
             numbers: IntRange,
             columnCount: Int,
-            container: LinearLayout,
-            leftAlignNumbers: Boolean = false
+            container: LinearLayout
         ) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -345,7 +346,6 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 addSlot(
                     row,
                     if (number <= numbers.last) number else null,
-                    leftAlignNumber = leftAlignNumbers
                 )
             }
             container.addView(row)
@@ -375,8 +375,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             createRow(
                 19..28,
                 columnCount = 10,
-                container = remainingRowsContainer,
-                leftAlignNumbers = true
+                container = remainingRowsContainer
             )
         }
 

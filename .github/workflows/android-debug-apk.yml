@@ -72,6 +72,7 @@ on:
       - 128-8-history-marker-checkmark-position
       - 128-9-history-calendar-28-rows
       - 128-10-history-selector-number-circle-follow
+      - 128-11-history-selector-circle-centered-numbers
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
