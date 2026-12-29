@@ -21,6 +21,7 @@ object SpecialDateMarkerColorSettings {
         followJournalColor: Boolean,
         customMarkerColor: Int,
         projectUsesUnifiedColor: Boolean? = null,
+        isUnifiedSettingsEntry: Boolean = false,
         onSelected: (Boolean, Int) -> Unit
     ) {
         var colorDialog: AlertDialog? = null
@@ -127,22 +128,61 @@ object SpecialDateMarkerColorSettings {
         }
 
         projectUsesUnifiedColor?.let { unified ->
-            val modeColor = if (unified) 0xFFFFC247.toInt() else 0xFF64B5F6.toInt()
-            val modeBackground = if (unified) 0xFF493719.toInt() else 0xFF263B55.toInt()
-            content.addView(TextView(context).apply {
-                text = if (unified) "当前项目模式：统一设置" else "当前项目模式：单独设置"
-                textSize = 13f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(modeColor)
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), dp(9), dp(12), dp(9))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(9).toFloat()
-                    setColor(modeBackground)
+            val gold = 0xFFFFC247.toInt()
+            val blue = 0xFF64B5F6.toInt()
+            val goldBackground = 0xFF493719.toInt()
+            val blueBackground = 0xFF263B55.toInt()
+
+            fun addStatusRow(
+                label: String,
+                color: Int,
+                backgroundColor: Int,
+                suffix: String? = null
+            ) {
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(10), dp(5), dp(10), dp(5))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(7).toFloat()
+                        setColor(backgroundColor)
+                    }
                 }
-            }, LinearLayout.LayoutParams(-1, dp(40)).apply {
-                bottomMargin = dp(8)
-            })
+                row.addView(TextView(context).apply {
+                    text = label
+                    textSize = 12f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(color)
+                })
+                if (suffix != null) {
+                    row.addView(TextView(context).apply {
+                        text = suffix
+                        textSize = 12f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        setTextColor(gold)
+                    })
+                }
+                content.addView(row, LinearLayout.LayoutParams(-1, dp(32)).apply {
+                    bottomMargin = dp(5)
+                })
+            }
+
+            addStatusRow(
+                if (unified) "当前项目模式：统一设置" else "当前项目模式：单独设置",
+                if (unified) gold else blue,
+                if (unified) goldBackground else blueBackground
+            )
+
+            if (isUnifiedSettingsEntry) {
+                addStatusRow("当前操作：设置项目统一颜色", gold, goldBackground)
+            } else {
+                addStatusRow(
+                    "当前操作：单独设置日期颜色",
+                    blue,
+                    blueBackground,
+                    if (unified) "（暂不生效）" else null
+                )
+            }
         }
 
         addSection("颜色来源", "跟随当天日记小圆点，或为特殊日期单独指定颜色")
@@ -183,7 +223,7 @@ object SpecialDateMarkerColorSettings {
                     }
                     setOnLongClickListener {
                         colorDialog?.dismiss()
-                        openPaletteSlotColorPicker(activity, fragmentManager, index, color, habitColor, followJournalColor, customMarkerColor, projectUsesUnifiedColor, onSelected)
+                        openPaletteSlotColorPicker(activity, fragmentManager, index, color, habitColor, followJournalColor, customMarkerColor, projectUsesUnifiedColor, isUnifiedSettingsEntry, onSelected)
                         true
                     }
                 }
@@ -230,6 +270,7 @@ object SpecialDateMarkerColorSettings {
                             show(
                                 activity, fragmentManager, habitColor, followJournalColor,
                                 customMarkerColor, projectUsesUnifiedColor = projectUsesUnifiedColor,
+                                isUnifiedSettingsEntry = isUnifiedSettingsEntry,
                                 onSelected = onSelected
                             )
                         }
@@ -267,6 +308,7 @@ object SpecialDateMarkerColorSettings {
         followJournalColor: Boolean,
         customMarkerColor: Int,
         projectUsesUnifiedColor: Boolean?,
+        isUnifiedSettingsEntry: Boolean,
         onSelected: (Boolean, Int) -> Unit
     ) {
         ColorPickerDialog().apply {
