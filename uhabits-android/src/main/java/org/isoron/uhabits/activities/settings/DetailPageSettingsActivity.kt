@@ -264,7 +264,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setTextColor(primary)
             setPadding(0, dp(3), 0, dp(2))
         })
-        val currentMaxCalendarRows = prefs.getInt(KEY_MAX_CALENDAR_ROWS, 3).coerceIn(1, 8)
+        val currentMaxCalendarRows = prefs.getInt(KEY_MAX_CALENDAR_ROWS, 3).coerceIn(1, 28)
         val calendarRowsLabel = TextView(this).apply {
             text = "${currentMaxCalendarRows} 行"
             textSize = 14f
@@ -273,7 +273,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         }
         root.addView(calendarRowsLabel, LinearLayout.LayoutParams(-1, dp(24)))
         root.addView(SeekBar(this).apply {
-            max = 7
+            max = 27
             progress = currentMaxCalendarRows - 1
             contentDescription = "日历最多显示行数"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -287,7 +287,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             })
         }, LinearLayout.LayoutParams(-1, dp(42)))
         root.addView(TextView(this).apply {
-            text = "默认最多显示 3 行，可调整为 1–8 行；日历标题右侧会显示对应数量的行数按钮。"
+            text = "默认最多显示 3 行，可调整为 1–28 行；日历标题旁会显示对应数量的选择按钮。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, dp(1), 0, dp(6))

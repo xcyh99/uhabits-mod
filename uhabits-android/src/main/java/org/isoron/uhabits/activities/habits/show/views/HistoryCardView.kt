@@ -27,7 +27,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ScrollView
 import android.widget.LinearLayout
+import android.widget.GridLayout
 import android.widget.TextView
+import org.isoron.platform.gui.AndroidDataView
 import org.isoron.platform.gui.CalendarScrollController
 import org.isoron.platform.gui.toInt
 import org.isoron.platform.time.JavaLocalDateFormatter
@@ -41,17 +43,18 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     private val binding = ShowHabitHistoryBinding.inflate(LayoutInflater.from(context), this)
     private val preferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
+    private val additionalCalendarViews = mutableListOf<AndroidDataView>()
     private val calendarViews by lazy {
         listOf(
             binding.chart, binding.expandedChart, binding.thirdChart,
             binding.fourthChart, binding.fifthChart, binding.sixthChart,
             binding.seventhChart, binding.eighthChart
-        )
+        ) + additionalCalendarViews
     }
     private val calendarScrollController = CalendarScrollController(context)
     private val rowSelectors = mutableListOf<TextView>()
-    private val calendars = arrayOfNulls<HistoryChart>(8)
-    private var maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
+    private val calendars = arrayOfNulls<HistoryChart>(28)
+    private var maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 28)
     private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 3).coerceIn(1, maxRowCount)
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
@@ -59,6 +62,21 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private var onWeekdayLabelClick: ((Int) -> Unit)? = null
 
     init {
+        // Preserve the original eight XML viewports and append twenty identical
+        // viewports for the expanded 1–28 calendar-block range.
+        repeat(20) {
+            val view = AndroidDataView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    dp(160)
+                ).apply {
+                    topMargin = dp(4)
+                }
+                visibility = View.GONE
+            }
+            additionalCalendarViews.add(view)
+            addView(view)
+        }
         calendarViews.forEach { view ->
             // All rows are viewports onto one shared pixel-positioned calendar strip.
             // The first measured row supplies the common number of week columns.
@@ -234,7 +252,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, 8)
         rebuildRowSelectors()
         visibleRowCount = visibleRowCount.coerceIn(1, maxRowCount)
-        for (index in 0..7) {
+        for (index in 0 until 28) {
             val chart = calendars[index] ?: createCalendar(index).also {
                 calendars[index] = it
                 calendarViews[index].view = it
@@ -263,7 +281,10 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private fun rebuildRowSelectors() {
         val container = binding.rowCountContainer
         if (rowSelectors.size == maxRowCount) return
-        container.removeAllViews()
+        // Keep the "日历" title in the first two columns, above 9 and 10.
+        if (container.childCount > 1) {
+            container.removeViews(1, container.childCount - 1)
+        }
         rowSelectors.clear()
         for (number in 1..maxRowCount) {
             val selector = TextView(context).apply {
@@ -275,11 +296,25 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 setOnClickListener { setVisibleRowCount(number) }
             }
             rowSelectors.add(selector)
-            // Keep the visible selection ring at 28dp, but enlarge the actual
-            // touch target to 32dp so edge numbers are easier to tap.
-            val size = dp(32)
-            val params = LinearLayout.LayoutParams(size, size).apply {
-                marginStart = dp(3)
+            // Ten equal-width columns: 1–8 start in column 3;
+            // 9–18 and 19–28 each fill all ten columns.
+            val row = when (number) {
+                in 1..8 -> 0
+                in 9..18 -> 1
+                else -> 2
+            }
+            val column = when (number) {
+                in 1..8 -> number + 1
+                in 9..18 -> number - 9
+                else -> number - 19
+            }
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(row),
+                GridLayout.spec(column, 1, 1f)
+            ).apply {
+                width = 0
+                height = dp(32)
+                setMargins(dp(1), 0, dp(1), 0)
             }
             container.addView(selector, params)
         }
