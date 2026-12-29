@@ -51,7 +51,8 @@ internal object FullBackupModuleRegistry {
         FloatingTimerMultiModule,
         DesktopWidgetRefreshSettingsModule,
         AppPreferencesModule,
-        FloatingTimerModule
+        FloatingTimerModule,
+        SpecialDateMarkersModule
     )
 
     val requiredEntries: Set<String>
@@ -59,6 +60,51 @@ internal object FullBackupModuleRegistry {
 
     val allEntries: Set<String>
         get() = create().flatMap { it.entries }.toSet()
+
+    private object SpecialDateMarkersModule : FullBackupModule {
+        private const val ENTRY = "modules/special_date_markers.json"
+        override val id = "special_date_markers"
+        override val entries = setOf(ENTRY)
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val values = JSONObject()
+            org.isoron.uhabits.utils.SpecialDateMarkerStore.allValues(context)
+                .forEach { (key, value) -> values.put(key, value) }
+            writePayload(
+                stagingRoot,
+                ENTRY,
+                JSONObject()
+                    .put("format", "SHIZI_SPECIAL_DATE_MARKERS")
+                    .put("version", 1)
+                    .put("values", values)
+                    .toString()
+            )
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            val root = jsonPayload(payloads, ENTRY)
+            if (root.optString("format") != "SHIZI_SPECIAL_DATE_MARKERS" ||
+                root.optInt("version", -1) != 1 ||
+                root.optJSONObject("values") == null
+            ) throw IOException("特殊日期标记备份格式不受支持")
+            val values = root.getJSONObject("values")
+            values.keys().forEach { key ->
+                if (values.get(key) !is String) throw IOException("特殊日期标记数据无效：$key")
+            }
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
+
+        override fun restore(context: Context, restoreRoot: File) {
+            val values = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONObject("values")
+            val restored = linkedMapOf<String, String>()
+            values.keys().forEach { key -> restored[key] = values.getString(key) }
+            org.isoron.uhabits.utils.SpecialDateMarkerStore.replaceAll(context, restored)
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
 
     private object TimeRecordsModule : FullBackupModule {
         private const val ENTRY = "modules/time_records.json"

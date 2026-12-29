@@ -69,6 +69,33 @@ object SpecialDateMarkerStore {
         prefs.edit().putString(key, value.toString()).apply()
     }
 
+    fun getFavorites(context: Context): List<Pair<String, Int>> {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("favorites", "[]") ?: "[]"
+        return try {
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val label = item.optString("label").trim()
+                if (label.isBlank()) null else label to item.optInt("color", 0xFFFFC107.toInt())
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveFavorite(context: Context, label: String, color: Int) {
+        val name = label.trim().take(24)
+        if (name.isBlank()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val values = getFavorites(context).filterNot { it.first.equals(name, ignoreCase = true) }
+        val array = org.json.JSONArray()
+        (values + (name to color)).forEach { (title, value) ->
+            array.put(JSONObject().put("label", title).put("color", value))
+        }
+        prefs.edit().putString("favorites", array.toString()).apply()
+    }
+
     fun allValues(context: Context): Map<String, String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all
             .mapNotNull { (key, value) -> (value as? String)?.let { key to it } }
