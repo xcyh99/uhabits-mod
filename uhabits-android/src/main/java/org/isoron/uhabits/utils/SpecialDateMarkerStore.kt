@@ -44,27 +44,41 @@ object SpecialDateMarkerStore {
         val color: Int
     )
 
-    private fun unifiedKey(habitId: Long, suffix: String) = "${habitId}|__unified_${suffix}"
+    private fun unifiedKey(habitId: Long) = "${habitId}|__unified_settings"
 
     fun getUnifiedSettings(context: Context, habitId: Long): UnifiedSettings {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return UnifiedSettings(
-            enabled = prefs.getBoolean(unifiedKey(habitId, "enabled"), false),
-            followJournalColor = prefs.getBoolean(unifiedKey(habitId, "follow_journal"), true),
-            color = prefs.getInt(unifiedKey(habitId, "color"), 0xFFFFC107.toInt())
-        )
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(unifiedKey(habitId), null) ?: return UnifiedSettings(false, true, 0xFFFFC107.toInt())
+        return try {
+            val json = JSONObject(raw)
+            UnifiedSettings(
+                enabled = json.optBoolean("enabled", false),
+                followJournalColor = json.optBoolean("followJournal", true),
+                color = json.optInt("color", 0xFFFFC107.toInt())
+            )
+        } catch (_: Exception) {
+            UnifiedSettings(false, true, 0xFFFFC107.toInt())
+        }
     }
 
     fun setUnifiedEnabled(context: Context, habitId: Long, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(unifiedKey(habitId, "enabled"), enabled)
-            .apply()
+        val current = getUnifiedSettings(context, habitId)
+        setUnifiedColor(context, habitId, current.followJournalColor, current.color, enabled)
     }
 
-    fun setUnifiedColor(context: Context, habitId: Long, followJournalColor: Boolean, color: Int) {
+    fun setUnifiedColor(
+        context: Context,
+        habitId: Long,
+        followJournalColor: Boolean,
+        color: Int,
+        enabled: Boolean = getUnifiedSettings(context, habitId).enabled
+    ) {
+        val value = JSONObject()
+            .put("enabled", enabled)
+            .put("followJournal", followJournalColor)
+            .put("color", color)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(unifiedKey(habitId, "follow_journal"), followJournalColor)
-            .putInt(unifiedKey(habitId, "color"), color)
+            .putString(unifiedKey(habitId), value.toString())
             .apply()
     }
 
