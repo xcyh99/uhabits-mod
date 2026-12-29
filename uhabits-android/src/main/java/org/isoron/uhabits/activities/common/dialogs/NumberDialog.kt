@@ -49,6 +49,10 @@ class NumberDialog : AppCompatDialogFragment() {
         }
         if (!prefs.isSkipEnabled) view.skipBtnNumber.visibility = View.GONE
         if (!prefs.areQuestionMarksEnabled) view.unknownBtnNumber.visibility = View.GONE
+        // The special-date control is only for boolean checkmarks. Keep the
+        // numeric popup at its original height after the shared layout grows.
+        view.specialDateRow.visibility = View.GONE
+        view.root.minimumHeight = (128 * resources.displayMetrics.density + 0.5f).toInt()
         view.numberButtons.visibility = View.VISIBLE
         fixDecimalSeparator(view)
         originalNotes = requireArguments().getString("notes")!!
