@@ -19,21 +19,53 @@ object SpecialDateMarkerStore {
     fun getMarkers(context: Context, habitId: Long): Map<String, SpecialDateMarker> {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val prefix = "${habitId}|"
+        val unified = getUnifiedSettings(context, habitId)
+        val position = PreferenceManager.getDefaultSharedPreferences(context)
+            .getString("pref_special_date_marker_position", "top_left") ?: "top_left"
         return prefs.all.mapNotNull { (key, raw) ->
-            if (!key.startsWith(prefix) || raw !is String) return@mapNotNull null
+            if (!key.startsWith(prefix) || key.removePrefix(prefix).startsWith("__unified_") || raw !is String) return@mapNotNull null
             try {
                 val json = JSONObject(raw)
                 if (!json.optBoolean("enabled", false)) return@mapNotNull null
                 val date = key.removePrefix(prefix)
-                val follows = json.optBoolean("followJournal", true)
-                val color = Color(json.optInt("color", 0xFFFFC107.toInt()))
-                val position = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString("pref_special_date_marker_position", "top_left") ?: "top_left"
+                val follows = if (unified.enabled) unified.followJournalColor else json.optBoolean("followJournal", true)
+                val color = Color(if (unified.enabled) unified.color else json.optInt("color", 0xFFFFC107.toInt()))
                 date to SpecialDateMarker(follows, color, position)
             } catch (_: Exception) {
                 null
             }
         }.toMap()
+    }
+
+
+    data class UnifiedSettings(
+        val enabled: Boolean,
+        val followJournalColor: Boolean,
+        val color: Int
+    )
+
+    private fun unifiedKey(habitId: Long, suffix: String) = "${habitId}|__unified_${suffix}"
+
+    fun getUnifiedSettings(context: Context, habitId: Long): UnifiedSettings {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return UnifiedSettings(
+            enabled = prefs.getBoolean(unifiedKey(habitId, "enabled"), false),
+            followJournalColor = prefs.getBoolean(unifiedKey(habitId, "follow_journal"), true),
+            color = prefs.getInt(unifiedKey(habitId, "color"), 0xFFFFC107.toInt())
+        )
+    }
+
+    fun setUnifiedEnabled(context: Context, habitId: Long, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(unifiedKey(habitId, "enabled"), enabled)
+            .apply()
+    }
+
+    fun setUnifiedColor(context: Context, habitId: Long, followJournalColor: Boolean, color: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(unifiedKey(habitId, "follow_journal"), followJournalColor)
+            .putInt(unifiedKey(habitId, "color"), color)
+            .apply()
     }
 
     fun isEnabled(context: Context, habitId: Long, date: String): Boolean {
