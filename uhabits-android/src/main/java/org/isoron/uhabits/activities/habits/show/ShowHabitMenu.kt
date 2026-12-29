@@ -53,6 +53,9 @@ class ShowHabitMenu(
                     android.content.Intent(
                         activity,
                         org.isoron.uhabits.activities.settings.DetailPageSettingsActivity::class.java
+                    ).putExtra(
+                        org.isoron.uhabits.activities.settings.DetailPageSettingsActivity.EXTRA_HABIT_ID,
+                        android.content.ContentUris.parseId(activity.intent.data!!)
                     )
                 )
                 return true
