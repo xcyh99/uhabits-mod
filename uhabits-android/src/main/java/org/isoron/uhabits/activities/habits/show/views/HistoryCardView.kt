@@ -275,16 +275,21 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     }
 
     private fun rebuildRowSelectors() {
-        val originalContainer = binding.rowCountContainer
-        val extendedContainer = binding.extendedRowCountContainer
-        originalContainer.removeAllViews()
-        extendedContainer.removeAllViews()
+        val firstRowContainer = binding.rowCountContainer
+        val remainingRowsContainer = binding.extendedRowCountContainer
+        firstRowContainer.removeAllViews()
+        remainingRowsContainer.removeAllViews()
         rowSelectors.clear()
 
-        // The title stays in its original header position. All selector rows
-        // use the same ten equal-width columns so their numbers line up.
-        originalContainer.visibility = View.GONE
-        extendedContainer.visibility = View.VISIBLE
+        // Keep the title in the original 128.8 header position. The first
+        // selector row shares that header line; later rows start at the same
+        // horizontal position as the first row's ten-column selector grid.
+        firstRowContainer.visibility = View.VISIBLE
+        remainingRowsContainer.visibility = View.VISIBLE
+        binding.title.measure(
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            View.MeasureSpec.makeMeasureSpec(dp(32), View.MeasureSpec.EXACTLY)
+        )
 
         fun addWeightedSlot(row: LinearLayout, view: View) {
             row.addView(view, LinearLayout.LayoutParams(0, dp(32), 1f))
@@ -305,7 +310,9 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
         fun createRow(
             numbers: IntRange,
-            leadingEmptySlots: Int = 0
+            leadingEmptySlots: Int = 0,
+            container: LinearLayout,
+            alignAfterTitle: Boolean
         ) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -314,24 +321,37 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                     dp(32)
                 )
             }
+            if (alignAfterTitle) {
+                row.addView(
+                    View(context),
+                    LinearLayout.LayoutParams(binding.title.measuredWidth, dp(32))
+                )
+            }
             repeat(leadingEmptySlots) { addWeightedSlot(row, View(context)) }
             for (number in numbers) {
                 val cell = if (number <= maxRowCount) createSelector(number) else View(context)
                 addWeightedSlot(row, cell)
             }
-            // Keep ten columns even when the first row contains fewer than
-            // eight numbers: its selectors are always right-aligned.
             val usedSlots = leadingEmptySlots + numbers.count()
             repeat((10 - usedSlots).coerceAtLeast(0)) {
                 addWeightedSlot(row, View(context))
             }
-            extendedContainer.addView(row)
+            container.addView(row)
         }
 
         val firstRowCount = minOf(maxRowCount, 8)
-        createRow(1..firstRowCount, leadingEmptySlots = 10 - firstRowCount)
-        if (maxRowCount >= 9) createRow(9..18)
-        if (maxRowCount >= 19) createRow(19..28)
+        createRow(
+            1..firstRowCount,
+            leadingEmptySlots = 10 - firstRowCount,
+            container = firstRowContainer,
+            alignAfterTitle = false
+        )
+        if (maxRowCount >= 9) {
+            createRow(9..18, container = remainingRowsContainer, alignAfterTitle = true)
+        }
+        if (maxRowCount >= 19) {
+            createRow(19..28, container = remainingRowsContainer, alignAfterTitle = true)
+        }
 
         updateRowSelectorStyles()
     }
