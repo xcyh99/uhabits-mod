@@ -29,7 +29,6 @@ import android.view.View
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.graphics.drawable.GradientDrawable
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -273,13 +272,9 @@ class CheckmarkDialog : AppCompatDialogFragment() {
             colorDialog.dismiss()
         }
 
-        val palette: IntArray = try {
-            org.isoron.uhabits.utils.StyledResources(context).getPalette()
-        } catch (_: Exception) {
-            intArrayOf()
-        }
+        val palette = org.isoron.uhabits.utils.SpecialDateColorPaletteStore.getColors(context)
         if (palette.isNotEmpty()) {
-            addSection("项目颜色", "直接使用当前项目主题色")
+            addSection("常用颜色", "点击色块直接应用；长按色块可修改该位置的颜色")
             val paletteScroll = android.widget.HorizontalScrollView(context).apply {
                 isHorizontalScrollBarEnabled = false
             }
@@ -305,6 +300,11 @@ class CheckmarkDialog : AppCompatDialogFragment() {
                         saveMarker()
                         colorDialog.dismiss()
                     }
+                    setOnLongClickListener {
+                        colorDialog.dismiss()
+                        openPaletteSlotColorPicker(index, color)
+                        true
+                    }
                 }
                 chip.addView(View(context).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
@@ -329,30 +329,32 @@ class CheckmarkDialog : AppCompatDialogFragment() {
             content.addView(paletteScroll)
         }
 
-        val favorites = SpecialDateMarkerStore.getFavorites(context)
-        addSection("常用颜色", if (favorites.isEmpty()) {
-            "自定义颜色后可命名收藏，之后在这里直接复用"
-        } else {
-            "点选即可再次使用已收藏的颜色"
-        })
-        favorites.forEach { (name, color) ->
-            addChoice(
-                name,
-                "已收藏 · 点击应用",
-                color,
-                !followJournalColor && customMarkerColor == color
-            ) {
-                followJournalColor = false
-                customMarkerColor = color
-                updateSpecialDateColorLabel()
-                saveMarker()
+        val resetPalette = TextView(context).apply {
+            text = "恢复默认颜色"
+            textSize = 13f
+            setTextColor(accent)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(14), 0, dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
                 colorDialog.dismiss()
+                AlertDialog.Builder(context)
+                    .setTitle("恢复默认颜色")
+                    .setMessage("仅恢复上方20个颜色格子的默认颜色，不影响纪念日标记和其他设置。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("恢复") { _, _ ->
+                        org.isoron.uhabits.utils.SpecialDateColorPaletteStore.reset(context)
+                        showSpecialDateColorSettings()
+                    }
+                    .show()
             }
         }
+        content.addView(resetPalette, LinearLayout.LayoutParams(-1, dp(44)))
 
         addChoice(
             "自定义颜色…",
-            "打开调色板，可输入 HEX 色值并命名收藏",
+            "打开调色板，可输入 HEX 色值并直接应用",
             customMarkerColor,
             false
         ) {
@@ -368,6 +370,21 @@ class CheckmarkDialog : AppCompatDialogFragment() {
         colorDialog.show()
     }
 
+    private fun openPaletteSlotColorPicker(index: Int, currentColor: Int) {
+        ColorPickerDialog().apply {
+            setInitialColor(currentColor)
+            setDialogTitle("修改常用颜色 \${index + 1}")
+            setListener { picked ->
+                org.isoron.uhabits.utils.SpecialDateColorPaletteStore.setColor(
+                    requireContext(),
+                    index,
+                    picked.argb
+                )
+                showSpecialDateColorSettings()
+            }
+        }.show(childFragmentManager, "specialDatePaletteSlot\$index")
+    }
+
     private fun openCustomMarkerColorPicker() {
         ColorPickerDialog().apply {
             setInitialColor(customMarkerColor)
@@ -377,22 +394,8 @@ class CheckmarkDialog : AppCompatDialogFragment() {
                 customMarkerColor = picked.argb
                 updateSpecialDateColorLabel()
                 saveMarker()
-                val nameInput = EditText(requireContext()).apply {
-                    hint = "常用颜色名称（可留空）"
-                    setSingleLine(true)
-                }
-                AlertDialog.Builder(requireContext())
-                    .setTitle("保存为常用颜色")
-                    .setView(nameInput)
-                    .setNegativeButton("暂不保存", null)
-                    .setPositiveButton("保存") { _, _ ->
-                        SpecialDateMarkerStore.saveFavorite(
-                            requireContext(),
-                            nameInput.text.toString(),
-                            customMarkerColor
-                        )
-                    }
-                    .show()
+                // Custom colors are applied immediately; the 20 editable slots
+                // are the only persistent color favorites.
             }
         }.show(childFragmentManager, "specialDateColorPicker")
     }
