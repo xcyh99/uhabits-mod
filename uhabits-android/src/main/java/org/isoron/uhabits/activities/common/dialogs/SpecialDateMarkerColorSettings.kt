@@ -248,7 +248,9 @@ object SpecialDateMarkerColorSettings {
             setListener { picked ->
                 SpecialDateColorPaletteStore.setColor(activity, index, picked.argb)
                 activity.window.decorView.post {
-                    show(activity, fragmentManager, habitColor, followJournalColor, customMarkerColor, onSelected)
+                    // Keep the just-edited slot selected when the menu reopens,
+                    // so the user can immediately apply that color to the marker.
+                    show(activity, fragmentManager, habitColor, followJournalColor, picked.argb, onSelected)
                 }
             }
         }.show(fragmentManager, "specialDatePaletteSlot${index}")
