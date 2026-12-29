@@ -100,7 +100,7 @@ class FullBackupManager(private val context: Context) {
             .put("modules", JSONArray(listOf("habits_database") + registeredModules.map { it.id }))
             // Version 2 records the expanded module registry. Version-1 marked
             // archives remain restorable when they omit modules introduced later.
-            .put("module_manifest_version", 2)
+            .put("module_manifest_version", 3)
             .put("backup_scope", "portable_app_data")
             .put("excluded_data", JSONArray(listOf(
                 "photos_and_other_media_files",
@@ -217,9 +217,22 @@ class FullBackupManager(private val context: Context) {
             // when they were created. Permit newly introduced optional modules
             // to be absent, while still checking their declared/present modules
             // exactly above. Version 2 archives must contain today's full set.
+            val requiredForThisArchiveVersion = if (moduleManifestVersion == 2) {
+                // Version-2 archives were created before special-date markers
+                // joined the optional module registry. Keep those archives
+                // restorable instead of retroactively requiring this entry.
+                supportedModuleIds - "special_date_markers"
+            } else {
+                supportedModuleIds
+            }
+            val requiredPayloadsForThisArchiveVersion = if (moduleManifestVersion == 2) {
+                supportedPayloads - "modules/special_date_markers.json"
+            } else {
+                supportedPayloads
+            }
             if (moduleManifestVersion >= 2 &&
-                (declaredModuleIds.toSet() != supportedModuleIds ||
-                    !payloadNames.containsAll(supportedPayloads))
+                (declaredModuleIds.toSet() != requiredForThisArchiveVersion ||
+                    !payloadNames.containsAll(requiredPayloadsForThisArchiveVersion))
             ) {
                 throw IOException("完整备份缺少当前版本要求的数据模块")
             }
