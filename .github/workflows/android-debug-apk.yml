@@ -1,3 +1,4 @@
+# 128.23 remove palette restore-default action
 # 128.22 final validation: reveal edited slot only when outside viewport
 # 128.20 project marker mode indicator and detail settings order
 # 128.19 immediate marker refresh and palette focus validation build
@@ -88,6 +89,7 @@ on:
       - 128-20-project-marker-mode-and-settings-order
       - 128-21-marker-color-mode-operation-status
       - 128-22-custom-marker-color-reselect
+      - 128-23-remove-palette-reset
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
