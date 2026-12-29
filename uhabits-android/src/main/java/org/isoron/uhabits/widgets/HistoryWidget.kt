@@ -198,7 +198,6 @@ class HistoryWidget(
  */
 private class HistoryWidgetCalendarRowsView(
     context: Context,
-    private val heightSpan: Int,
     private val weekCount: Int,
     chartCount: Int,
     createChart: () -> HistoryChart
