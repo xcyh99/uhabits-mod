@@ -224,17 +224,24 @@ object SpecialDateMarkerColorSettings {
                 isFocusable = true
                 // Deliberately no background: yellow text only.
                 setOnClickListener {
-                    SpecialDateColorPaletteStore.reset(context)
-                    colorDialog?.dismiss()
-                    activity.window.decorView.post {
-                        show(
-                            activity, fragmentManager, habitColor, followJournalColor,
-                            customMarkerColor,
-                            projectUsesUnifiedColor = projectUsesUnifiedColor,
-                            isUnifiedSettingsEntry = isUnifiedSettingsEntry,
-                            onSelected = onSelected
-                        )
-                    }
+                    AlertDialog.Builder(context)
+                        .setTitle("恢复默认颜色")
+                        .setMessage("确定要将20个常用颜色全部恢复为默认颜色吗？此操作会覆盖当前自定义的常用颜色。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("确认恢复") { _, _ ->
+                            SpecialDateColorPaletteStore.reset(context)
+                            colorDialog?.dismiss()
+                            activity.window.decorView.post {
+                                show(
+                                    activity, fragmentManager, habitColor, followJournalColor,
+                                    customMarkerColor,
+                                    projectUsesUnifiedColor = projectUsesUnifiedColor,
+                                    isUnifiedSettingsEntry = isUnifiedSettingsEntry,
+                                    onSelected = onSelected
+                                )
+                            }
+                        }
+                        .show()
                 }
             })
             paletteHeading.addView(titleRow)
