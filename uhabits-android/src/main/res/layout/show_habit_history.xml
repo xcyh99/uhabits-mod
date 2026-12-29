@@ -4,31 +4,23 @@
     android:orientation="vertical"
     android:paddingBottom="0dp">
 
-    <GridLayout
+    <LinearLayout
         android:id="@+id/rowCountContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:alignmentMode="alignBounds"
-        android:columnCount="10"
-        android:orientation="horizontal"
-        android:rowCount="3"
-        android:useDefaultMargins="false">
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/title"
             style="@style/CardHeader"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="32dp"
-            android:layout_row="0"
-            android:layout_column="0"
-            android:layout_columnSpan="2"
-            android:layout_gravity="fill"
             android:layout_marginBottom="0dp"
             android:gravity="center_vertical"
             android:paddingTop="0dp"
             android:paddingBottom="0dp"
             android:text="@string/calendar" />
-    </GridLayout>
+    </LinearLayout>
 
     <org.isoron.platform.gui.AndroidDataView
         android:id="@+id/chart"
