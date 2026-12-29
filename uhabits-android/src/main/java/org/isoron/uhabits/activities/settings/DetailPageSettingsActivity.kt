@@ -401,7 +401,8 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             intent.getIntExtra(EXTRA_HABIT_COLOR, android.graphics.Color.YELLOW),
             current.followJournalColor,
             current.color,
-            projectUsesUnifiedColor = current.enabled
+            projectUsesUnifiedColor = current.enabled,
+            isUnifiedSettingsEntry = true
         ) { follows, selectedColor ->
             SpecialDateMarkerStore.setUnifiedColor(this, habitId, follows, selectedColor)
             (application as HabitsApplication).component.widgetUpdater.updateWidgets()
