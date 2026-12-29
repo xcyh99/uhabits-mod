@@ -281,6 +281,15 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         extendedContainer.removeAllViews()
         rowSelectors.clear()
 
+        // The title stays in its original header position. All selector rows
+        // use the same ten equal-width columns so their numbers line up.
+        originalContainer.visibility = View.GONE
+        extendedContainer.visibility = View.VISIBLE
+
+        fun addWeightedSlot(row: LinearLayout, view: View) {
+            row.addView(view, LinearLayout.LayoutParams(0, dp(32), 1f))
+        }
+
         fun createSelector(number: Int): TextView {
             val selector = TextView(context).apply {
                 text = number.toString()
@@ -294,49 +303,36 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             return selector
         }
 
-        if (maxRowCount <= 8) {
-            // Exact 128.8 layout: keep the title and compact selector row
-            // together, with the same 32dp buttons and 3dp start margins.
-            originalContainer.visibility = View.VISIBLE
-            extendedContainer.visibility = View.GONE
-            for (number in 1..maxRowCount) {
-                val selector = createSelector(number)
-                val params = LinearLayout.LayoutParams(dp(32), dp(32)).apply {
-                    marginStart = dp(3)
-                }
-                originalContainer.addView(selector, params)
+        fun createRow(
+            numbers: IntRange,
+            leadingEmptySlots: Int = 0
+        ) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(32)
+                )
             }
-        } else {
-            // Only when a second row exists do we switch to the ten-column
-            // alignment grid. The title remains in its original 128.8 header
-            // position; selectors 1–8 occupy columns 3–10.
-            originalContainer.visibility = View.GONE
-            extendedContainer.visibility = View.VISIBLE
-
-            fun addWeightedSlot(row: LinearLayout, view: View) {
-                row.addView(view, LinearLayout.LayoutParams(0, dp(32), 1f))
+            repeat(leadingEmptySlots) { addWeightedSlot(row, View(context)) }
+            for (number in numbers) {
+                val cell = if (number <= maxRowCount) createSelector(number) else View(context)
+                addWeightedSlot(row, cell)
             }
-
-            fun createSelectorRow(numbers: IntRange, firstRow: Boolean = false) {
-                val row = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        dp(32)
-                    )
-                }
-                if (firstRow) repeat(2) { addWeightedSlot(row, View(context)) }
-                for (number in numbers) {
-                    val cell = if (number <= maxRowCount) createSelector(number) else View(context)
-                    addWeightedSlot(row, cell)
-                }
-                extendedContainer.addView(row)
+            // Keep ten columns even when the first row contains fewer than
+            // eight numbers: its selectors are always right-aligned.
+            val usedSlots = leadingEmptySlots + numbers.count()
+            repeat((10 - usedSlots).coerceAtLeast(0)) {
+                addWeightedSlot(row, View(context))
             }
-
-            createSelectorRow(1..8, firstRow = true)
-            createSelectorRow(9..18)
-            if (maxRowCount >= 19) createSelectorRow(19..28)
+            extendedContainer.addView(row)
         }
+
+        val firstRowCount = minOf(maxRowCount, 8)
+        createRow(1..firstRowCount, leadingEmptySlots = 10 - firstRowCount)
+        if (maxRowCount >= 9) createRow(9..18)
+        if (maxRowCount >= 19) createRow(19..28)
+
         updateRowSelectorStyles()
     }
 
