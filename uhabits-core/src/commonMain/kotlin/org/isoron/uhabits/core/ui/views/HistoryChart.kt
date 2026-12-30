@@ -194,8 +194,17 @@ class HistoryChart(
                 // the cells so the selected weeks span the full widget width.
                 // All rows share the same measured row height and therefore
                 // resolve to the same week count.
-                nColumns = floor(availableCalendarWidth / heightBasedSquare).toInt().coerceAtLeast(1)
-                squareSize = availableCalendarWidth / nColumns
+                val fittedColumns = floor(availableCalendarWidth / heightBasedSquare).toInt()
+                if (fittedColumns >= 1) {
+                    nColumns = fittedColumns
+                    // This can enlarge cells to remove the unused strip, never shrink them.
+                    squareSize = availableCalendarWidth / nColumns
+                } else {
+                    // If even one full-size column cannot fit, retain its size
+                    // and let the widget viewport crop the overflow.
+                    nColumns = 1
+                    squareSize = heightBasedSquare
+                }
             } else {
                 squareSize = heightBasedSquare
                 nColumns = calcNumOfColumns(weekdayColumnWidth)
