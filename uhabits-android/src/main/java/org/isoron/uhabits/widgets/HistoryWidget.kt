@@ -391,7 +391,7 @@ private class HistoryWidgetCalendarRowsView(
             // Keep the same single-row calendar viewport height at every
             // widget height. Extra launcher cells are used only for additional
             // historical rows; they must never resize the calendar itself.
-            val rowHeight = calculateFixedHistoryRowHeight(
+            val rowHeight = HistoryWidget.calculateFixedHistoryRowHeight(
                 totalHeightPx = totalHeight,
                 heightSpan = heightSpan,
                 gridCellHeightPx = (65f * density).roundToInt(),
