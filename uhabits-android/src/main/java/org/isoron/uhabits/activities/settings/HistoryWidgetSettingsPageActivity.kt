@@ -34,7 +34,7 @@ class HistoryWidgetSettingsPageActivity : Activity() {
     private val widthKey = "history_widget_manual_width_grids"
 
     private val dark: Boolean
-        get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     private val ink get() = if (dark) Color.WHITE else Color.rgb(32, 35, 40)
     private val muted get() = if (dark) Color.LTGRAY else Color.rgb(105, 110, 118)
     private val pageColor get() = if (dark) Color.rgb(20, 22, 26) else Color.rgb(246, 247, 249)
