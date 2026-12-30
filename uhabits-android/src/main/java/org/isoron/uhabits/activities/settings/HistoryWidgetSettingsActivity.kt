@@ -30,7 +30,9 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
     private var selectedMode = HistoryWidget.WIDTH_MODE_ADAPTIVE
     private lateinit var widthRows: LinearLayout
     private lateinit var gridColumnsInput: EditText
-    private lateinit var cellHeightInput: EditText
+    private lateinit var cellHeightSeek: android.widget.SeekBar
+    private lateinit var calibrationLinesSwitch: android.widget.Switch
+    private lateinit var cellHeightValue: TextView
     private lateinit var modeGroup: RadioGroup
     private var manualButtonId = View.NO_ID
     private var adaptiveButtonId = View.NO_ID
@@ -59,99 +61,54 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
         }
 
-        // Compare launcher-grid width derived from screen resolution with the
-        // width derived from the user's measured widget outer footprint.
-        val calibrationStatus = TextView(this).apply {
-            textSize = 14f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (dark) Color.rgb(55, 35, 38) else Color.rgb(255, 240, 240))
-                cornerRadius = dp(8).toFloat()
-            }
-        }
-        run {
-            val calibration = getSharedPreferences("desktop_measurement_calibration", MODE_PRIVATE)
-            val dm = resources.displayMetrics
-            val home = runCatching {
-                packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
-                    ?.activityInfo?.packageName ?: "unknown-home"
-            }.getOrDefault("unknown-home")
-            val androidId = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "unknown-device"
-            val raw = listOf(androidId, android.os.Build.MANUFACTURER, android.os.Build.MODEL,
-                minOf(dm.widthPixels, dm.heightPixels), maxOf(dm.widthPixels, dm.heightPixels),
-                String.format(java.util.Locale.US, "%.2f", dm.density), home).joinToString("|")
-            val fingerprint = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(12)
-                .joinToString("") { "%02x".format(it) }
-            val profiles = runCatching { org.json.JSONArray(calibration.getString("profiles_v1", "[]")) }
-                .getOrDefault(org.json.JSONArray())
-            val profile = (0 until profiles.length()).mapNotNull { profiles.optJSONObject(it) }
-                .firstOrNull { it.optString("fingerprint") == fingerprint }
-            val profileId = profile?.let {
-                calibration.getString("current_profile_v1_$fingerprint", it.optString("id")) ?: it.optString("id")
-            }
-            val orientation = if (dm.widthPixels >= dm.heightPixels) "landscape" else "portrait"
-            val records = profileId?.let {
-                runCatching { org.json.JSONArray(calibration.getString("samples_${it}_$orientation", "[]")) }
-                    .getOrDefault(org.json.JSONArray())
-            } ?: org.json.JSONArray()
-            val entries = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
-            val maximum = entries.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
-                ?: entries.firstOrNull { !it.has("measurementType") }
-            val minimum = entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
-            val selected = maximum ?: minimum
-            val screenWidthDp = dm.widthPixels / dm.density
-            val gridColumns = savedColumns.coerceAtLeast(1)
-            val screenCellWidth = screenWidthDp / gridColumns
-            val measuredWidthDp = selected?.optDouble("widthDp", 0.0)?.toFloat() ?: 0f
-            val measuredColumns = selected?.optInt("columns", 0) ?: 0
-            val measuredHeightDp = selected?.optDouble("heightDp", 0.0)?.toFloat() ?: 0f
-            val measuredRows = selected?.optInt("rows", 0) ?: 0
-            val measuredCellWidth = if (measuredWidthDp > 0f && measuredColumns > 0) measuredWidthDp / measuredColumns else 0f
-            val measuredCellHeight = if (measuredHeightDp > 0f && measuredRows > 0) measuredHeightDp / measuredRows else 0f
-            val source = if (maximum != null) "最大尺寸测量" else "最小尺寸测量"
-            calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
-            calibrationStatus.text = buildString {
-                append("屏幕分辨率计算：横向总宽度 ${String.format(java.util.Locale.US, "%.1f", screenWidthDp)} dp ÷ ${gridColumns}列 = 每格 ${String.format(java.util.Locale.US, "%.1f", screenCellWidth)} dp\\n")
-                if (measuredCellWidth > 0f) {
-                    append("测量组件计算：外框宽度 ${String.format(java.util.Locale.US, "%.1f", measuredWidthDp)} dp ÷ ${measuredColumns}列 = 每格 ${String.format(java.util.Locale.US, "%.1f", measuredCellWidth)} dp（${source}）\\n")
-                    append("横向两种算法差值：${String.format(java.util.Locale.US, "%.1f", kotlin.math.abs(screenCellWidth - measuredCellWidth))} dp\\n")
-                } else {
-                    append("测量组件计算：暂无有效宽度测量记录\\n")
-                }
-                if (measuredCellHeight > 0f) {
-                    append("测量组件纵向：外框高度 ${String.format(java.util.Locale.US, "%.1f", measuredHeightDp)} dp ÷ ${measuredRows}行 = 每格 ${String.format(java.util.Locale.US, "%.1f", measuredCellHeight)} dp")
-                } else {
-                    append("测量组件纵向：暂无有效高度测量记录")
-                }
-                append("\\n以上测量结果仅供参考，不会自动参与历史组件行高计算。")
-            }
-        }
-        root.addView(calibrationStatus, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(10)
-        })
-
         root.addView(TextView(this).apply {
-            text = "历史组件每格高度（手动设置）"
+            text = "历史组件每格高度校准"
             textSize = 15f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(primary)
             setPadding(dp(2), dp(8), dp(2), dp(6))
         })
-        cellHeightInput = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setSingleLine(true)
-            textSize = 16f
-            hint = "输入每格高度，默认100"
-            setText(String.format(java.util.Locale.US, "%.1f", store.getFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)))
-            setSelection(text.length)
+        calibrationLinesSwitch = android.widget.Switch(this).apply {
+            text = "显示红色虚线校准层"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = store.getBoolean(HistoryWidget.KEY_CALIBRATION_LINES_ENABLED, false)
+            setPadding(dp(2), dp(4), dp(2), dp(4))
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(HistoryWidget.KEY_CALIBRATION_LINES_ENABLED, checked).apply()
+                refreshHistoryWidgets()
+            }
         }
-        root.addView(cellHeightInput, LinearLayout.LayoutParams(dp(150), dp(48)))
+        root.addView(calibrationLinesSwitch, LinearLayout.LayoutParams(-1, -2))
+        cellHeightValue = TextView(this).apply {
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.rgb(225, 65, 65))
+            setPadding(dp(2), dp(5), dp(2), dp(2))
+        }
+        val initialCellHeight = store.getFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f).coerceIn(30f, 200f)
+        cellHeightValue.text = String.format(java.util.Locale.US, "每格高度：%.1f dp", initialCellHeight)
+        root.addView(cellHeightValue, LinearLayout.LayoutParams(-1, -2))
+        cellHeightSeek = android.widget.SeekBar(this).apply {
+            max = 170
+            progress = (initialCellHeight - 30f).toInt()
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    cellHeightValue.text = String.format(java.util.Locale.US, "每格高度：%.1f dp", progress + 30f)
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                    store.edit().putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, (progress + 30).toFloat()).apply()
+                    refreshHistoryWidgets()
+                }
+            })
+        }
+        root.addView(cellHeightSeek, LinearLayout.LayoutParams(-1, dp(42)))
         root.addView(TextView(this).apply {
-            text = "单位dp。此数值是历史组件实际采用的每格高度，范围30～200dp。测量数据只显示作参考，不会自动修改这里的数值。"
+            text = "红色水平虚线覆盖在历史组件最上层。拖动滑块调整相邻虚线间距，使其对准桌面每格的分界线；关闭虚线后，保存的每格高度仍用于历史日历行数计算。只校准高度，不改变宽度和横向布局。"
             textSize = 12f
             setTextColor(secondary)
-            setPadding(dp(2), dp(3), dp(2), dp(10))
+            setPadding(dp(2), dp(2), dp(2), dp(12))
         })
 
         root.addView(TextView(this).apply {
@@ -263,15 +220,12 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                     Toast.makeText(this@HistoryWidgetSettingsActivity, "手动模式请为每个格数档位填写大于0的周数", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
-                val manualCellHeight = cellHeightInput.text.toString().toFloatOrNull()
-                if (manualCellHeight == null || manualCellHeight !in 30f..200f) {
-                    Toast.makeText(this@HistoryWidgetSettingsActivity, "每格高度请输入30～200之间的dp数值", Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
+                val manualCellHeight = (cellHeightSeek.progress + 30).toFloat()
                 val editor = store.edit()
                     .putInt(HistoryWidget.KEY_WIDTH_MODE, selectedMode)
                     .putInt(HistoryWidget.KEY_SCREEN_GRID_COLUMNS, columns)
                     .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, manualCellHeight)
+                    .putBoolean(HistoryWidget.KEY_CALIBRATION_LINES_ENABLED, calibrationLinesSwitch.isChecked)
                 values.forEach { (span, value) ->
                     if (value != null && value > 0) {
                         editor.putInt("${HistoryWidget.KEY_WEEK_COUNT_PREFIX}$span", value)
