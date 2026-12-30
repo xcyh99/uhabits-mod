@@ -57,13 +57,10 @@ class HistoryWidget(
         const val WIDTH_MODE_ADAPTIVE = 0
         const val WIDTH_MODE_MANUAL = 1
 
-        fun defaultWeeksForSpan(span: Int): Int? = when (span) {
-            1 -> 1
-            2 -> 6
-            3 -> 10
-            4 -> 15
-            5 -> 19
-            else -> null
+        fun defaultWeeksForSpan(span: Int): Int? = when {
+            span <= 0 -> null
+            span <= 5 -> listOf(1, 6, 10, 15, 19)[span - 1]
+            else -> 19 + (span - 5) * 5
         }
 
         internal fun calculateManualWidthSpan(widgetWidthPx: Int, screenWidthPx: Int, totalColumns: Int): Int {
