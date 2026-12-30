@@ -26,6 +26,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.RemoteViews
+import android.widget.TextView
 import androidx.preference.PreferenceManager
 import org.isoron.platform.gui.AndroidDataView
 import org.isoron.platform.gui.CalendarScrollController
