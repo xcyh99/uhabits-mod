@@ -24,7 +24,7 @@ class HistoryWidgetLayoutTest {
         assertEquals(8, HistoryWidget.calculateHistoryRowCount(16))
     }
     @Test
-    fun     @Test
+    @Test
     fun manualWeekCountUsesConfiguredValueAndFiveWeekExtendedDefaults() {
         assertEquals(20, HistoryWidget.resolveManualWeekCount(5, 20))
         assertEquals(22, HistoryWidget.resolveManualWeekCount(5, 22))
