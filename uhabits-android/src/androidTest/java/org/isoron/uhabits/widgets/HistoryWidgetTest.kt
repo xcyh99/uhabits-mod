@@ -175,6 +175,52 @@ class HistoryWidgetTest : BaseViewTest() {
     }
 
     @Test
+    fun testForceFourRowsHandlesWideSixCellWidgetWithFiveCellMeasuredHeight() {
+        val store = PreferenceManager.getDefaultSharedPreferences(targetContext)
+        store.edit()
+            .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)
+            .putBoolean(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, true)
+            .apply()
+        val density = targetContext.resources.displayMetrics.density
+        // Simulate a wide 5x6 launcher widget whose measured height is rounded
+        // down by the launcher to five calibrated cells.
+        val widthPx = 500
+        val heightPx = (519f * density + 0.5f).toInt()
+        val wideWidget = HistoryWidget(targetContext, 5, habit)
+        val wideView = wideWidget.createViewForTesting(widthPx, heightPx)
+        wideView.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+        )
+        wideView.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        try {
+            wideView.draw(Canvas(bitmap))
+            wideView.draw(Canvas(bitmap))
+            assertEquals(
+                "Force-four-rows must hide the title even when a 5x6 widget measures as five cells",
+                View.GONE,
+                wideView.findViewById<View>(R.id.title).visibility
+            )
+            val rows = mutableListOf<AndroidDataView>()
+            fun collect(view: View) {
+                if (view is AndroidDataView && view.view is HistoryChart && view.height > 0) rows.add(view)
+                if (view is ViewGroup) {
+                    for (index in 0 until view.childCount) collect(view.getChildAt(index))
+                }
+            }
+            collect(wideView.dataView)
+            assertEquals("A forced wide six-cell widget must still show four rows", 4, rows.size)
+            assertTrue("Forced rows must remain inside the calendar viewport",
+                rows.all { it.top >= 0 && it.bottom <= wideView.dataView.height })
+            assertTrue("Forced rows must have a positive measured height", rows.all { it.height > 0 })
+        } finally {
+            bitmap.recycle()
+            store.edit().remove(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED).apply()
+        }
+    }
+
+    @Test
     fun testSixCellFourRowsOptionCanBeDisabled() {
         val store = PreferenceManager.getDefaultSharedPreferences(targetContext)
         store.edit()
