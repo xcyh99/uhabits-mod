@@ -23,6 +23,7 @@ class HistoryWidgetLayoutTest {
     fun manualRowsOnlyHideRowsWhenTheirWidthDerivedHeightCannotFit() {
         assertEquals(2, HistoryWidget.calculateManualVisibleRowCount(205, 2, 5, 100))
         assertEquals(1, HistoryWidget.calculateManualVisibleRowCount(195, 2, 5, 100))
+        assertEquals(0, HistoryWidget.calculateManualVisibleRowCount(99, 2, 5, 100))
         assertEquals(3, HistoryWidget.calculateManualVisibleRowCount(310, 3, 5, 100))
         assertEquals(2, HistoryWidget.calculateManualVisibleRowCount(290, 3, 5, 100))
         // Three 100px rows plus two fixed 5px gaps fit in 310px,
