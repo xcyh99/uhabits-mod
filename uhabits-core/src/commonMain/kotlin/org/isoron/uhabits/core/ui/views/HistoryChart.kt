@@ -118,8 +118,13 @@ class HistoryChart(
         if (width <= 0.0 || squareSize <= 0.0) return false
         val row = ((y - padding) / squareSize).toInt()
         val weekdayColumnLeft = padding + horizontalContentOffset + nColumns * squareSize
+        val weekdayColumnRight = if (targetVisibleColumnCount == null) {
+            width - padding
+        } else {
+            weekdayColumnLeft + weekdayColumnWidth
+        }
         // Row 0 is the month-header row; rows 1..7 are weekday labels.
-        return x >= weekdayColumnLeft && x <= weekdayColumnLeft + weekdayColumnWidth && row in 0..7
+        return x >= weekdayColumnLeft && x <= weekdayColumnRight && row in 0..7
     }
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
@@ -160,7 +165,13 @@ class HistoryChart(
 
         nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
         val contentWidth = nColumns * squareSize + weekdayColumnWidth
-        horizontalContentOffset = ((width - 2 * padding - contentWidth) / 2).coerceAtLeast(0.0)
+        // Center only the fixed-column layout used by the history desktop widget.
+        // Ordinary in-app HistoryChart instances keep their established left alignment.
+        horizontalContentOffset = if (targetColumns != null) {
+            ((width - 2 * padding - contentWidth) / 2).coerceAtLeast(0.0)
+        } else {
+            0.0
+        }
         val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
@@ -208,7 +219,11 @@ class HistoryChart(
                 canvas.setTextAlign(TextAlign.RIGHT)
                 canvas.drawText(
                     weekdayLabel,
-                    padding + horizontalContentOffset + nColumns * squareSize + weekdayColumnWidth,
+                    if (targetColumns != null) {
+                        padding + horizontalContentOffset + nColumns * squareSize + weekdayColumnWidth
+                    } else {
+                        width - padding
+                    },
                     padding + squareSize * (row + 1) + squareSize / 2
                 )
             } else {
