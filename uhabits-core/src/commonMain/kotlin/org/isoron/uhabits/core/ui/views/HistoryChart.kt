@@ -58,7 +58,9 @@ class HistoryChart(
     var compactWeekdayLabels: Boolean = false,
     var whitePreferenceWeight: Double = 6.6,
     /** Optional fixed number of week columns for history-widget rows. */
-    var targetVisibleColumnCount: Int? = null
+    var targetVisibleColumnCount: Int? = null,
+    /** Fill the widget width in adaptive mode while retaining its width-derived week count. */
+    var widthFillAdaptive: Boolean = false
 ) : DataView {
 
     /** Special folded-corner markers keyed by ISO date (yyyy-MM-dd). */
@@ -177,27 +179,33 @@ class HistoryChart(
 
         weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
         val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
-        squareSize = if (targetColumns == null) {
-            // Preserve the original adaptive-mode algorithm exactly.
-            round((height - 2 * padding) / 8.0)
+        val availableCalendarWidth = (width - 2 * padding - weekdayColumnWidth).coerceAtLeast(0.0)
+        if (targetColumns != null) {
+            // Manual history rows use the configured week count and fill the
+            // available width. A short viewport clips the calendar; it never
+            // scales the square cells down to fit its height.
+            nColumns = targetColumns
+            squareSize = availableCalendarWidth / targetColumns
         } else {
-            // Manual history rows are width-first: fill the available width
-            // with square cells. The Android row container decides whether
-            // the resulting full-size row fits vertically; it never scales
-            // these cells down to squeeze in another row.
-            ((width - 2 * padding - weekdayColumnWidth) / targetColumns)
-                .coerceAtLeast(0.0)
+            val heightBasedSquare = round((height - 2 * padding) / 8.0)
+            if (widthFillAdaptive && heightBasedSquare > 0.0 && availableCalendarWidth > 0.0) {
+                // Adaptive mode first determines the week count from the
+                // established height-based cell size, then slightly enlarges
+                // the cells so the selected weeks span the full widget width.
+                // All rows share the same measured row height and therefore
+                // resolve to the same week count.
+                nColumns = floor(availableCalendarWidth / heightBasedSquare).toInt().coerceAtLeast(1)
+                squareSize = availableCalendarWidth / nColumns
+            } else {
+                squareSize = heightBasedSquare
+                nColumns = calcNumOfColumns(weekdayColumnWidth)
+            }
         }
 
-        nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
-        val contentWidth = nColumns * squareSize + weekdayColumnWidth
-        // Center only the fixed-column layout used by the history desktop widget.
-        // Ordinary in-app HistoryChart instances keep their established left alignment.
-        horizontalContentOffset = if (targetColumns != null) {
-            ((width - 2 * padding - contentWidth) / 2).coerceAtLeast(0.0)
-        } else {
-            0.0
-        }
+        // History desktop widget rows start at the same left inset; they are
+        // not centered or reduced to preserve an unused strip at either edge.
+        // Ordinary in-app HistoryChart instances keep their established layout.
+        horizontalContentOffset = if (targetColumns != null || widthFillAdaptive) 0.0 else 0.0
         val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
@@ -227,12 +235,6 @@ class HistoryChart(
                 drawColumn(canvas, column, topDate, topOffset)
             }
         }
-
-        // "编辑" shares the month-header row and aligns with the weekday-label
-        // column below. Keep the existing weekday positions and vertical layout.
-        canvas.setColor(theme.mediumContrastTextColor)
-        canvas.setTextAlign(TextAlign.LEFT)
-        canvas.drawText("编辑", padding + horizontalContentOffset + nColumns * squareSize + 1.5, padding + squareSize / 2)
 
         // Draw week day names
         canvas.setColor(theme.mediumContrastTextColor)
