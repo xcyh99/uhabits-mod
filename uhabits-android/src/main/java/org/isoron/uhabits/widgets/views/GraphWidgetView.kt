@@ -62,7 +62,7 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         get() = R.layout.widget_graph
 
     private fun init() {
-        val params = LinearLayout.LayoutParams(
+        val params = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         )
