@@ -380,7 +380,10 @@ private class HistoryWidgetCalendarRowsView(
                 lastManualMeasureWidth = measuredWidth
                 lastManualMeasureHeight = totalHeight
                 manualContentRowHeightPx = null
-                // Until the first chart draw reveals its exact width-derived row height,\n                // measure one row at the full available height. Never split height\n                // between rows: that would shrink the calendar before sizing it.\n                manualVisibleRowCount = 1
+                // Until the first chart draw reveals its exact width-derived row height,
+                // measure one row at the full available height. Never split height
+                // between rows: that would shrink the calendar before sizing it.
+                manualVisibleRowCount = 1
             }
 
             // Manual mode removes the outer spacing areas and keeps a fixed
