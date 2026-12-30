@@ -325,7 +325,7 @@ private class HistoryWidgetCalendarRowsView(
             applyState(chart)
             val row = AndroidDataView(context).apply {
                 view = chart
-                isEnabled = false
+                touchGesturesEnabled = false
                 layoutParams = LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
