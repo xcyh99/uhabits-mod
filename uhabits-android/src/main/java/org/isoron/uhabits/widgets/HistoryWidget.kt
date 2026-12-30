@@ -39,6 +39,7 @@ import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
 import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.widgets.views.GraphWidgetView
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 class HistoryWidget(
@@ -95,7 +96,11 @@ class HistoryWidget(
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
         configuredCellHeightDp = loadManualCellHeightDp()
-        currentHeightSpan = ((heightDp + 30f) / configuredCellHeightDp).roundToInt().coerceAtLeast(1)
+        // A widget can be slightly shorter than the nominal six-cell height
+        // because launchers subtract their inter-cell spacing from AppWidget
+        // options. Round partial calibrated cells upward so a 5x6 widget is
+        // not mistaken for five cells high. Width never participates here.
+        currentHeightSpan = ceil(heightDp / configuredCellHeightDp).toInt().coerceAtLeast(1)
 
         val store = PreferenceManager.getDefaultSharedPreferences(context)
         val totalColumns = store.getInt(KEY_SCREEN_GRID_COLUMNS, 5).coerceAtLeast(1)
