@@ -99,7 +99,7 @@ class HistoryWidget(
             val requested = requestedRows.coerceAtLeast(1)
             val required = requiredRowHeightPx.coerceAtLeast(1)
             val gap = rowGapPx.coerceAtLeast(0)
-            if (totalHeightPx <= 0) return 1
+            if (totalHeightPx <= 0) return 0
             // The row height is derived from the width-limited square size,
             // not from an arbitrary fraction of the widget height. This keeps
             // every row's configured week count and square size unchanged.
@@ -298,7 +298,7 @@ private class HistoryWidgetCalendarRowsView(
     private var lastManualMeasureWidth = -1
     private var lastManualMeasureHeight = -1
     private var manualContentRowHeightPx: Int? = null
-    private var manualVisibleRowCount = chartCount.coerceAtLeast(1)
+    private var manualVisibleRowCount = 1
     private val rows = charts.map { chart ->
         AndroidDataView(context).apply {
             view = chart
@@ -361,7 +361,7 @@ private class HistoryWidgetCalendarRowsView(
             totalHeight,
             rows.size,
             rowGap,
-            widthLimitedHeight.coerceAtMost(totalHeight.coerceAtLeast(1))
+            widthLimitedHeight
         )
         // Width is the primary constraint. Keep the exact width-filling
         // square size even if the current height cannot contain the row;
@@ -388,20 +388,21 @@ private class HistoryWidgetCalendarRowsView(
                 lastManualMeasureWidth = measuredWidth
                 lastManualMeasureHeight = totalHeight
                 manualContentRowHeightPx = null
-                manualVisibleRowCount = rows.size
+                // Until the first chart draw reveals its exact width-derived row height,\n                // measure one row at the full available height. Never split height\n                // between rows: that would shrink the calendar before sizing it.\n                manualVisibleRowCount = 1
             }
 
             // Manual mode removes the outer spacing areas and keeps a fixed
-            // 4dp gap. Before the first draw, divide the available height evenly;
-            // after the first draw, use the exact width-constrained calendar size.
+            // 4dp gap. The first pass gives the first chart the entire available
+            // viewport so it can calculate its width-derived square size. Once
+            // drawn, every visible row gets that exact height; the height is never
+            // divided among rows and therefore can never shrink the calendar.
             val rowGap = (4f * density).roundToInt()
-            val visibleRowCount = manualVisibleRowCount.coerceIn(0, rows.size)
-            val allocatedRowHeight = if (visibleRowCount > 0) {
-                calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+            val visibleRowCount = if (manualContentRowHeightPx == null) {
+                1.coerceAtMost(rows.size)
             } else {
-                manualContentRowHeightPx ?: totalHeight
+                manualVisibleRowCount.coerceIn(0, rows.size)
             }
-            val rowHeight = manualContentRowHeightPx ?: allocatedRowHeight
+            val rowHeight = manualContentRowHeightPx ?: totalHeight
 
             rows.forEachIndexed { index, row ->
                 val visible = index < visibleRowCount
