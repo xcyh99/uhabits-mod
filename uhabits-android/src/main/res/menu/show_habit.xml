@@ -42,12 +42,6 @@
         app:showAsAction="never"/>
 
     <item
-        android:id="@+id/action_edit_habit"
-        android:icon="?iconEdit"
-        android:title="@string/edit"
-        app:showAsAction="ifRoom"/>
-
-    <item
         android:id="@+id/action_detail_settings"
         android:icon="@drawable/ic_detail_settings"
         android:title="@string/settings"

@@ -44,10 +44,6 @@ class ShowHabitMenu(
 
     fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.action_edit_habit -> {
-                presenter.onEditHabit()
-                return true
-            }
             R.id.action_detail_settings -> {
                 activity.startActivity(
                     android.content.Intent(

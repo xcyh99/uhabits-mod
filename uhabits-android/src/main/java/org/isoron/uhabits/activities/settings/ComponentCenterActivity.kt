@@ -76,6 +76,10 @@ class ComponentCenterActivity : AppCompatActivity() {
             setPadding(dp(2), dp(12), dp(2), dp(10))
         })
 
+        card("历史组件设置", "设置历史组件的自适应宽度或手动宽度") {
+            startActivity(Intent(this, HistoryWidgetSettingsActivity::class.java))
+        }
+
         card("组合组件设置", "设置手动切换箭头，并管理桌面上的组合组件") {
             startActivity(Intent(this, MultiHabitWidgetSettingsActivity::class.java))
         }
