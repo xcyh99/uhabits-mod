@@ -227,6 +227,7 @@ class HistoryWidget(
             HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
+                measuredCellHeightDp = measuredCellHeightDp,
                 chartCount = if (currentHeightSpan >= 3) currentHeightSpan - 1 else 1,
                 createChart = {
                     HistoryChart(
@@ -259,6 +260,7 @@ class HistoryWidget(
 private class HistoryWidgetCalendarRowsView(
     context: Context,
     private val heightSpan: Int,
+    private val measuredCellHeightDp: Float,
     chartCount: Int,
     createChart: () -> HistoryChart
 ) : LinearLayout(context) {
