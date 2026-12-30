@@ -210,7 +210,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         root.addView(deviceLabel)
         section("系统读取的尺寸参数")
         root.addView(systemLabel)
-        root.addView(label("两点测量：1×1最小基准 + 桌面允许的最大尺寸。只需两组，不追求实验室级精度。", 12f, muted))
+        root.addView(label("请按当前方向的实际桌面格数记录。1×1作为最小基准；只有勾选“这是当前方向的最大尺寸”，该组才作为最大基准。2×2等未勾选记录仅作为普通测量。", 12f, muted))
         section("当前方向测量结果")
         root.addView(historyLabel)
         root.addView(resultLabel)
