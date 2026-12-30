@@ -49,25 +49,6 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             .joinToString("") { "%02x".format(it) }
     }
 
-    private fun updateHistoryCellHeightCache(prefs: android.content.SharedPreferences, profileId: String, orientation: String) {
-        val records = runCatching {
-            JSONArray(prefs.getString("samples_${profileId}_${orientation}", "[]"))
-        }.getOrDefault(JSONArray())
-        val entries = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
-        val selected = entries.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
-            ?: entries.firstOrNull { !it.has("measurementType") }
-            ?: entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
-        val rows = selected?.optInt("rows", 0) ?: 0
-        val height = selected?.optDouble("heightDp", 0.0)?.toFloat() ?: 0f
-        val cache = getSharedPreferences("history_widget_measurement_cache", MODE_PRIVATE)
-        val key = "cell_height_dp_${orientation}"
-        if (rows > 0 && height > 0f) {
-            cache.edit().putFloat(key, (height / rows).coerceIn(30f, 200f)).apply()
-        } else {
-            cache.edit().remove(key).apply()
-        }
-    }
-
     private fun readProfiles(prefs: android.content.SharedPreferences): MutableList<Profile> {
         val array = runCatching { JSONArray(prefs.getString(PROFILES, "[]")) }.getOrDefault(JSONArray())
         return (0 until array.length()).mapNotNull { i ->
@@ -170,9 +151,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                 else record.optInt("maxHeight").toFloat()
         }
         fun refresh() {
-            // Compute/cache only while the measurement screen is open. Widget refreshes only read a float.
-            updateHistoryCellHeightCache(prefs, selected.id, "portrait")
-            updateHistoryCellHeightCache(prefs, selected.id, "landscape")
+            // Measurement records are reference-only; never write history row-height settings.
             deviceLabel.text = "当前设备：${Build.MANUFACTURER} ${Build.MODEL}\n屏幕：${resources.displayMetrics.widthPixels}×${resources.displayMetrics.heightPixels}px；密度：${String.format(java.util.Locale.US, "%.2f", density)}\n桌面环境识别码：$deviceFingerprint"
             systemLabel.text = if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
                 "尚未检测到已添加的测量组件。请先添加组件，再从桌面组件本身点击进入测量。"
@@ -199,7 +178,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                 rowsInput.setText(rows.toString())
                 nextLabel.text = "已保存当前方向的${if (measurementType == "MINIMUM") "最小尺寸（1×1）" else "最大尺寸"}测量。重新测量会更新此类型，不覆盖另一类型。"
                 historyLabel.text = "${if (measurementType == "MINIMUM") "最小尺寸（1×1）" else "最大尺寸"}：${columns}列×${rows}行；组件约 ${String.format(java.util.Locale.US, "%.1f", width)}×${String.format(java.util.Locale.US, "%.1f", height)} dp"
-                resultLabel.text = "每列宽度约：${String.format(java.util.Locale.US, "%.1f dp", width / columns)}\n每行高度约：${String.format(java.util.Locale.US, "%.1f dp", height / rows)}\n可供历史桌面组件计算日历行高。"
+                resultLabel.text = "每列宽度约：${String.format(java.util.Locale.US, "%.1f dp", width / columns)}\n每行高度约：${String.format(java.util.Locale.US, "%.1f dp", height / rows)}\n仅供历史组件设置页面对照参考，不会自动参与日历行高计算。"
             }
             profileLabel.text = "当前配置：${selected.name}\n${if (selected.imported) "导入的独立配置，不会自动套用到当前设备" else "与当前设备特征自动匹配"}"
         }
