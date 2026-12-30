@@ -240,7 +240,7 @@ class HistoryWidget(
                     .getBoolean(KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
                 val forceFourRowsEnabled = widgetStore
                     .getBoolean(KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, false)
-                setTitleVisible(!(currentHeightSpan == 6 && (sixCellFourRowsEnabled || forceFourRowsEnabled)))
+                setTitleVisible(!(sixCellFourRowsEnabled && currentHeightSpan == 6 || forceFourRowsEnabled && currentHeightSpan >= 5))
                 applyWidgetTitleColor(this)
                 val calibrationEnabled = PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(KEY_CALIBRATION_LINES_ENABLED, false)
@@ -429,7 +429,10 @@ private class HistoryWidgetCalendarRowsView(
         val widgetStore = PreferenceManager.getDefaultSharedPreferences(context)
         val sixCellFourRowsEnabled = heightSpan == 6 &&
             widgetStore.getBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
-        val forceFourRowsEnabled = heightSpan == 6 &&
+        // Some launchers report a nominal 5x6 widget with a measured height
+        // that rounds to five calibrated cells. In force mode, accept that
+        // one-cell measurement shortfall so the 5x6 layout still gets four rows.
+        val forceFourRowsEnabled = heightSpan >= 5 &&
             widgetStore.getBoolean(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, false)
         val fourRowsRequested = sixCellFourRowsEnabled || forceFourRowsEnabled
         val candidateRowCount = if (fourRowsRequested) 4 else (baseRowCount + 1).coerceAtMost(4)
