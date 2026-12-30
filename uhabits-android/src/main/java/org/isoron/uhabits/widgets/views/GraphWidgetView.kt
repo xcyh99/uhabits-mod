@@ -25,6 +25,7 @@ import android.graphics.Paint
 import android.graphics.DashPathEffect
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.TextView
 import org.isoron.uhabits.R
 
