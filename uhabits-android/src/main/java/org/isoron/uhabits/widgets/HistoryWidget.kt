@@ -298,9 +298,10 @@ private class HistoryWidgetCalendarRowsView(
             }
         }
 
-        // Do not center or scale the calendar rows to fill the remaining space.
-        // The final row is allowed to be partial and is clipped by this parent.
-        setPadding(paddingLeft, 0, paddingRight, 0)
+        val contentHeight = rowHeight * rows.size
+        val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
+        val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
+        setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
