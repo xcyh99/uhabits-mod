@@ -1,11 +1,12 @@
 package org.isoron.uhabits.activities.settings
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.content.Intent
-import android.view.Gravity
+import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -15,30 +16,56 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.preference.PreferenceManager
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
+import org.isoron.uhabits.widgets.DesktopMeasurementWidgetProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.util.UUID
 
 class DesktopMeasurementActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_WIDGET_ID = "desktop_measurement_widget_id"
         private const val PREFS = "desktop_measurement_calibration"
-        private val STEPS = listOf(1 to 1, 6 to 5)
+        private const val PROFILES = "profiles_v1"
+        private const val CURRENT_PROFILE = "current_profile_v1"
+        private const val REQUEST_EXPORT = 7311
+        private const val REQUEST_IMPORT = 7312
     }
 
-    private fun deviceKey(): String {
+    private data class Profile(val id: String, var name: String, val fingerprint: String, val imported: Boolean = false)
+    private var exportPayload: String? = null
+
+    private fun fingerprint(): String {
         val dm = resources.displayMetrics
         val home = runCatching {
-            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName ?: "unknown-home"
+            packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+                ?.activityInfo?.packageName ?: "unknown-home"
         }.getOrDefault("unknown-home")
         val raw = listOf(Build.MANUFACTURER, Build.MODEL, dm.widthPixels, dm.heightPixels,
             String.format(java.util.Locale.US, "%.2f", dm.density), home).joinToString("|")
-        val hash = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray())
-        return hash.take(12).joinToString("") { "%02x".format(it) }
+        return MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(12)
+            .joinToString("") { "%02x".format(it) }
+    }
+
+    private fun readProfiles(prefs: android.content.SharedPreferences): MutableList<Profile> {
+        val array = runCatching { JSONArray(prefs.getString(PROFILES, "[]")) }.getOrDefault(JSONArray())
+        return (0 until array.length()).mapNotNull { i ->
+            array.optJSONObject(i)?.let {
+                val id = it.optString("id")
+                if (id.isBlank()) null else Profile(id, it.optString("name", "设备配置"),
+                    it.optString("fingerprint"), it.optBoolean("imported"))
+            }
+        }.toMutableList()
+    }
+
+    private fun writeProfiles(prefs: android.content.SharedPreferences, list: List<Profile>) {
+        val array = JSONArray()
+        list.forEach { p -> array.put(JSONObject().apply {
+            put("id", p.id); put("name", p.name); put("fingerprint", p.fingerprint); put("imported", p.imported)
+        }) }
+        prefs.edit().putString(PROFILES, array.toString()).apply()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,114 +76,283 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         fun dp(v: Int) = (v * density).toInt()
         val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val fg = if (dark) Color.WHITE else Color.BLACK
-        val secondary = if (dark) Color.LTGRAY else Color.DKGRAY
+        val muted = if (dark) Color.LTGRAY else Color.DKGRAY
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        val key = "samples_" + deviceKey()
-        val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}"
+        val deviceFingerprint = fingerprint()
+        val allProfiles = readProfiles(prefs)
+        var current = allProfiles.firstOrNull { !it.imported && it.fingerprint == deviceFingerprint }
+        if (current == null) {
+            current = Profile(UUID.randomUUID().toString(), "${Build.MANUFACTURER} ${Build.MODEL}", deviceFingerprint)
+            allProfiles.add(current)
+            writeProfiles(prefs, allProfiles)
+        }
+        var selected = allProfiles.firstOrNull { it.id == prefs.getString(CURRENT_PROFILE, null) } ?: current
+        prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(24))
             setBackgroundColor(if (dark) Color.rgb(20, 22, 28) else Color.rgb(247, 248, 250))
         }
-        fun label(value: String, size: Float = 14f, color: Int = fg) =
+        fun label(value: String = "", size: Float = 14f, color: Int = fg) =
             TextView(this).apply { text = value; textSize = size; setTextColor(color); setPadding(0, dp(5), 0, dp(5)) }
         fun section(value: String) {
-            root.addView(label(value, 17f).apply { setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(0, dp(12), 0, dp(6)) })
+            root.addView(label(value, 17f).apply {
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(12), 0, dp(6))
+            })
         }
-        val device = label("当前设备：$deviceName\n屏幕：${resources.displayMetrics.widthPixels}×${resources.displayMetrics.heightPixels}px；密度：${String.format(java.util.Locale.US, "%.2f", density)}\n桌面环境：${key.removePrefix("samples_")}", 13f, secondary)
-        root.addView(device)
+        fun button(caption: String, action: () -> Unit) {
+            root.addView(Button(this).apply { text = caption; setOnClickListener { action() } },
+                LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
+        }
 
-        val id = intent.getIntExtra(EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val options = if (id != AppWidgetManager.INVALID_APPWIDGET_ID) AppWidgetManager.getInstance(this).getAppWidgetOptions(id) else Bundle()
+        val manager = AppWidgetManager.getInstance(this)
+        val provider = ComponentName(this, DesktopMeasurementWidgetProvider::class.java)
+        val requestedId = intent.getIntExtra(EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val widgetId = if (requestedId != AppWidgetManager.INVALID_APPWIDGET_ID) requestedId
+            else manager.getAppWidgetIds(provider).firstOrNull() ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        val options = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) manager.getAppWidgetOptions(widgetId) else Bundle()
         val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
         val maxW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
         val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
         val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-        section("系统读取的尺寸参数")
-        root.addView(label("最小宽度：$minW dp；最大宽度：$maxW dp\n最小高度：$minH dp；最大高度：$maxH dp", 14f))
-        root.addView(label("注意：系统参数是桌面提供的尺寸范围，不一定等于组件实际边界。请按桌面实际占格填写。", 12f, secondary))
 
-        section("测量引导")
-        root.addView(label("只需完成两个基准测量：先测1×1，再测当前桌面允许的最大尺寸（例如6×5）。每完成一步，进度自动更新；两步完成即达到100%。", 13f, secondary))
+        val deviceLabel = label("", 13f, muted)
+        val systemLabel = label("", 14f)
         val progressText = label("", 16f)
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        val nextText = label("", 15f)
-        val cols = EditText(this).apply { hint = "实际横向列数"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
-        val rows = EditText(this).apply { hint = "实际纵向行数"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
-        root.addView(progressText)
-        root.addView(progress, LinearLayout.LayoutParams(-1, dp(12)).apply { topMargin = dp(4); bottomMargin = dp(8) })
-        root.addView(nextText)
-        cols.setText("1"); rows.setText("1")
-        root.addView(cols, LinearLayout.LayoutParams(-1, dp(50)))
-        root.addView(rows, LinearLayout.LayoutParams(-1, dp(50)))
-        val history = label("", 12f, secondary)
-        val estimate = label("", 14f)
+        val nextLabel = label("", 15f)
+        val columnsInput = EditText(this).apply { hint = "实际横向列数"; inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
+        val rowsInput = EditText(this).apply { hint = "实际纵向行数"; inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
+        val historyLabel = label("", 12f, muted)
+        val resultLabel = label("", 14f)
+        val profileLabel = label("", 14f)
 
-        fun samples(): JSONArray = runCatching { JSONArray(prefs.getString(key, "[]")) }.getOrDefault(JSONArray())
-        fun completed(a: JSONArray): Set<Pair<Int, Int>> {
-            val found = mutableSetOf<Pair<Int, Int>>()
-            for (i in 0 until a.length()) a.optJSONObject(i)?.let { found.add(it.optInt("columns") to it.optInt("rows")) }
-            return found
+        fun samplesKey() = "samples_${selected.id}"
+        fun samples(): JSONArray = runCatching { JSONArray(prefs.getString(samplesKey(), "[]")) }.getOrDefault(JSONArray())
+        fun minRecord(a: JSONArray): JSONObject? {
+            for (i in 0 until a.length()) a.optJSONObject(i)?.let {
+                if (it.optInt("columns") == 1 && it.optInt("rows") == 1) return it
+            }
+            return null
+        }
+        fun maxRecord(a: JSONArray): JSONObject? {
+            var best: JSONObject? = null
+            var area = 0
+            for (i in 0 until a.length()) a.optJSONObject(i)?.let {
+                val c = it.optInt("columns"); val r = it.optInt("rows")
+                if (c > 1 && r > 1 && c * r > area) { best = it; area = c * r }
+            }
+            return best
+        }
+        fun average(a: JSONObject, minKey: String, maxKey: String): Float {
+            val x = a.optInt(minKey); val y = a.optInt(maxKey)
+            return if (x > 0 && y > 0) (x + y) / 2f else maxOf(x, y).toFloat()
         }
         fun refresh() {
+            deviceLabel.text = "当前设备：${Build.MANUFACTURER} ${Build.MODEL}\n屏幕：${resources.displayMetrics.widthPixels}×${resources.displayMetrics.heightPixels}px；密度：${String.format(java.util.Locale.US, "%.2f", density)}\n桌面环境识别码：$deviceFingerprint"
+            systemLabel.text = if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+                "尚未检测到已添加的测量组件。请先添加组件，再从桌面组件本身点击进入测量。"
+            } else "系统尺寸范围：宽 $minW–$maxW dp；高 $minH–$maxH dp\n系统参数是尺寸范围，仅用于大致估算。"
             val a = samples()
-            val done = completed(a).intersect(STEPS.toSet()).size
-            val pct = (done * 100) / STEPS.size
-            progress.progress = pct
-            progressText.text = "测量完成度：$pct%（已完成 $done / ${STEPS.size} 个标准步骤）"
-            val next = STEPS.firstOrNull { it !in completed(a) }
-            if (next == null) {
-                nextText.text = "✓ 测量已完成！当前设备的最小尺寸和最大尺寸基准测量已完成，达到100%，无需继续重复测量。中间尺寸将根据两端数据估算；若桌面存在特殊间距或取整规则，后续可按需增加验证测量。"
-                cols.setText("1"); rows.setText("1")
-            } else {
-                nextText.text = "下一步：请把桌面测量组件调整为 ${next.first}列 × ${next.second}行，然后填写实际格数并点击记录。若桌面最大尺寸不是6×5，请填写桌面实际允许的最大列数和行数。"
-                cols.setText(next.first.toString()); rows.setText(next.second.toString())
-            }
-            val lines = (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { "${it.optInt("columns")}×${it.optInt("rows")}" } }
-            history.text = if (lines.isEmpty()) "尚无测量记录。" else "已保存记录（${lines.size}组）：${lines.joinToString("、")}"
-            estimate.text = "当前设备独立配置：${key.removePrefix("samples_")}\n校准状态：${if (pct == 100) "标准步骤完成" else "测量进行中"}"
-        }
-        root.addView(Button(this).apply {
-            text = "记录当前尺寸"
-            setOnClickListener {
-                val c = cols.text.toString().toIntOrNull()
-                val r = rows.text.toString().toIntOrNull()
-                if (c == null || r == null || c !in 1..20 || r !in 1..20) {
-                    Toast.makeText(this@DesktopMeasurementActivity, "请填写有效列数和行数（1–20）", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
+            val small = minRecord(a)
+            val large = maxRecord(a)
+            val done = (if (small != null) 1 else 0) + (if (large != null) 1 else 0)
+            val percent = done * 50
+            progress.progress = percent
+            progressText.text = "测量完成度：$percent%（已完成 $done / 2 组）"
+            when {
+                small == null -> {
+                    nextLabel.text = "第1步：将组件调整为1列×1行，然后记录。"
+                    columnsInput.setText("1"); rowsInput.setText("1")
                 }
-                val a = samples()
-                a.put(JSONObject().apply {
-                    put("columns", c); put("rows", r)
-                    put("minWidth", minW); put("maxWidth", maxW); put("minHeight", minH); put("maxHeight", maxH)
-                    put("density", density); put("device", deviceName); put("deviceKey", key)
-                    put("recordedAt", System.currentTimeMillis())
+                large == null -> {
+                    nextLabel.text = "第2步：将组件拖到桌面允许的最大尺寸。填写真实最大列数和行数（例如6×5），然后记录。"
+                    columnsInput.setText("6"); rowsInput.setText("5")
+                }
+                else -> {
+                    nextLabel.text = "✓ 测量完成！最小和最大两组基准数据齐全，已达到100%，不需要继续测量。"
+                    columnsInput.setText(large.optInt("columns").toString())
+                    rowsInput.setText(large.optInt("rows").toString())
+                }
+            }
+            val records = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+            historyLabel.text = if (records.isEmpty()) "尚无测量记录。"
+                else "测量记录：${records.joinToString("、") { it.optInt("columns").toString() + "×" + it.optInt("rows") }}"
+            profileLabel.text = "当前配置：${selected.name}\n${if (selected.imported) "导入的独立配置，不会自动套用到当前设备" else "与当前设备特征自动匹配"}"
+            if (small != null && large != null) {
+                val dx = large.optInt("columns") - 1
+                val dy = large.optInt("rows") - 1
+                val horizontal = if (dx > 0) (average(large, "minWidth", "maxWidth") - average(small, "minWidth", "maxWidth")) / dx else 0f
+                val vertical = if (dy > 0) (average(large, "minHeight", "maxHeight") - average(small, "minHeight", "maxHeight")) / dy else 0f
+                resultLabel.text = "横向每增加一格约：${String.format(java.util.Locale.US, "%.1f dp", horizontal)}\n纵向每增加一格约：${String.format(java.util.Locale.US, "%.1f dp", vertical)}\n这是近似换算值，用于大致判断组件占用格数。"
+            } else resultLabel.text = "完成两组测量后，这里显示横向、纵向每格的近似尺寸。"
+        }
+
+        section("当前设备")
+        root.addView(deviceLabel)
+        section("系统读取的尺寸参数")
+        root.addView(systemLabel)
+        root.addView(label("两点测量：1×1最小基准 + 桌面允许的最大尺寸。只需两组，不追求实验室级精度。", 12f, muted))
+        section("测量步骤引导")
+        root.addView(progressText)
+        root.addView(progress, LinearLayout.LayoutParams(-1, dp(12)).apply { topMargin = dp(4); bottomMargin = dp(8) })
+        root.addView(nextLabel)
+        root.addView(columnsInput, LinearLayout.LayoutParams(-1, dp(50)))
+        root.addView(rowsInput, LinearLayout.LayoutParams(-1, dp(50)))
+        button("记录当前尺寸") {
+            val c = columnsInput.text.toString().toIntOrNull()
+            val r = rowsInput.text.toString().toIntOrNull()
+            val a = samples()
+            when {
+                c == null || r == null || c !in 1..20 || r !in 1..20 ->
+                    Toast.makeText(this, "请输入1到20之间的有效行列数。", Toast.LENGTH_SHORT).show()
+                (c == 1) != (r == 1) ->
+                    Toast.makeText(this, "第一组必须是1×1；第二组请填写横纵都大于1的最大尺寸。", Toast.LENGTH_SHORT).show()
+                c == 1 && r == 1 && minRecord(a) != null ->
+                    Toast.makeText(this, "1×1已经记录，请继续第二步最大尺寸测量。", Toast.LENGTH_SHORT).show()
+                c > 1 && r > 1 && minRecord(a) == null ->
+                    Toast.makeText(this, "请先完成第一步1×1测量。", Toast.LENGTH_SHORT).show()
+                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (minW == 0 && maxW == 0 && minH == 0 && maxH == 0) ->
+                    Toast.makeText(this, "没有读取到桌面尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
+                else -> {
+                    val item = JSONObject().apply {
+                        put("columns", c); put("rows", r)
+                        put("minWidth", minW); put("maxWidth", maxW)
+                        put("minHeight", minH); put("maxHeight", maxH)
+                        put("density", density); put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+                        put("fingerprint", deviceFingerprint); put("profileId", selected.id)
+                        put("recordedAt", System.currentTimeMillis())
+                    }
+                    val index = (0 until a.length()).firstOrNull { i ->
+                        val old = a.optJSONObject(i)
+                        old != null && old.optInt("columns") == c && old.optInt("rows") == r
+                    }
+                    if (index == null) a.put(item) else a.put(index, item)
+                    prefs.edit().putString(samplesKey(), a.toString()).apply()
+                    refresh()
+                    Toast.makeText(this, "本组数据已自动保存。", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        button("重新读取组件尺寸") {
+            if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) Toast.makeText(this, "请先添加桌面测量组件。", Toast.LENGTH_SHORT).show()
+            else recreate()
+        }
+
+        section("测量记录与估算结果")
+        root.addView(historyLabel)
+        root.addView(resultLabel)
+        section("设备配置管理")
+        root.addView(profileLabel)
+        button("切换设备配置") {
+            val list = readProfiles(prefs)
+            AlertDialog.Builder(this).setTitle("选择设备配置")
+                .setItems(list.map { it.name + if (it.imported) "（导入）" else "" }.toTypedArray()) { _, which ->
+                    selected = list[which]
+                    prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+                    refresh()
+                }.setNegativeButton("取消", null).show()
+        }
+        button("新增独立配置") {
+            val input = EditText(this).apply { hint = "配置名称"; setText("新设备配置") }
+            AlertDialog.Builder(this).setTitle("新增设备配置").setView(input)
+                .setNegativeButton("取消", null).setPositiveButton("创建") { _, _ ->
+                    val list = readProfiles(prefs)
+                    selected = Profile(UUID.randomUUID().toString(), input.text.toString().ifBlank { "新设备配置" }, deviceFingerprint)
+                    list.add(selected); writeProfiles(prefs, list)
+                    prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+                    refresh()
+                }.show()
+        }
+        button("重命名当前配置") {
+            val input = EditText(this).apply { setText(selected.name) }
+            AlertDialog.Builder(this).setTitle("重命名配置").setView(input)
+                .setNegativeButton("取消", null).setPositiveButton("保存") { _, _ ->
+                    selected.name = input.text.toString().ifBlank { selected.name }
+                    val list = readProfiles(prefs)
+                    list.firstOrNull { it.id == selected.id }?.name = selected.name
+                    writeProfiles(prefs, list); refresh()
+                }.show()
+        }
+        button("删除当前配置") {
+            AlertDialog.Builder(this).setTitle("确认删除当前配置？")
+                .setMessage("删除“${selected.name}”及其测量记录，其他配置和习惯数据不受影响。")
+                .setNegativeButton("取消", null).setPositiveButton("删除") { _, _ ->
+                    prefs.edit().remove(samplesKey()).apply()
+                    val list = readProfiles(prefs).filterNot { it.id == selected.id }.toMutableList()
+                    if (list.isEmpty()) list.add(Profile(UUID.randomUUID().toString(), "${Build.MANUFACTURER} ${Build.MODEL}", deviceFingerprint))
+                    writeProfiles(prefs, list); selected = list.first()
+                    prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+                    refresh()
+                }.show()
+        }
+        button("导出当前配置") {
+            val payload = JSONObject().apply {
+                put("format", "uhabits-desktop-measurement-v1")
+                put("profile", JSONObject().apply {
+                    put("name", selected.name); put("fingerprint", selected.fingerprint); put("imported", selected.imported)
                 })
-                prefs.edit().putString(key, a.toString()).apply()
-                refresh()
-                Toast.makeText(this@DesktopMeasurementActivity, "本组测量已自动保存", Toast.LENGTH_SHORT).show()
+                put("samples", samples())
             }
-        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10) })
-        root.addView(Button(this).apply { text = "重新读取系统尺寸"; setOnClickListener { recreate() } }, LinearLayout.LayoutParams(-1, dp(46)))
-        section("测量记录")
-        root.addView(history)
-        section("当前设备配置")
-        root.addView(estimate)
-        root.addView(Button(this).apply {
-            text = "重置当前设备测量数据"
-            setOnClickListener {
-                AlertDialog.Builder(this@DesktopMeasurementActivity)
-                    .setTitle("确认重置当前设备？")
-                    .setMessage("只会删除当前设备这套桌面环境的测量记录和校准进度，不影响其他设备、习惯数据或应用设置。此操作无法撤销。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("确认重置") { _, _ ->
-                        prefs.edit().remove(key).apply()
-                        refresh()
-                        Toast.makeText(this@DesktopMeasurementActivity, "当前设备测量数据已重置", Toast.LENGTH_SHORT).show()
-                    }.show()
+            exportPayload = payload.toString(2)
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE); type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, "桌面测量配置.json")
             }
-        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
+            startActivityForResult(intent, REQUEST_EXPORT)
+        }
+        button("导入测量配置") {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE); type = "application/json"
+            }
+            startActivityForResult(intent, REQUEST_IMPORT)
+        }
+        button("重置当前配置测量数据") {
+            AlertDialog.Builder(this).setTitle("确认重置当前配置？")
+                .setMessage("只清除当前配置中的测量记录和进度，不影响其他配置、习惯数据或应用设置。")
+                .setNegativeButton("取消", null).setPositiveButton("确认重置") { _, _ ->
+                    prefs.edit().remove(samplesKey()).apply()
+                    refresh()
+                    Toast.makeText(this, "当前配置数据已重置。", Toast.LENGTH_SHORT).show()
+                }.show()
+        }
+
         refresh()
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        try {
+            when (requestCode) {
+                REQUEST_EXPORT -> {
+                    val payload = exportPayload ?: error("没有可导出的内容")
+                    contentResolver.openOutputStream(data.data!!)?.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                        ?: error("无法创建导出文件")
+                    Toast.makeText(this, "当前配置已导出。", Toast.LENGTH_SHORT).show()
+                }
+                REQUEST_IMPORT -> {
+                    val text = contentResolver.openInputStream(data.data!!)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: error("无法读取文件")
+                    val json = JSONObject(text)
+                    require(json.optString("format") == "uhabits-desktop-measurement-v1") { "文件格式不正确" }
+                    val source = json.optJSONObject("profile") ?: JSONObject()
+                    val records = json.optJSONArray("samples") ?: JSONArray()
+                    val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+                    val id = UUID.randomUUID().toString()
+                    val profile = Profile(id, source.optString("name", "导入配置") + "（导入）", source.optString("fingerprint"), true)
+                    val list = readProfiles(prefs); list.add(profile); writeProfiles(prefs, list)
+                    prefs.edit().putString("samples_$id", records.toString()).putString(CURRENT_PROFILE, id).apply()
+                    Toast.makeText(this, "已导入为独立配置，保留原设备来源，不覆盖当前设备数据。", Toast.LENGTH_LONG).show()
+                    recreate()
+                }
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "文件处理失败：${e.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
+        }
     }
 }
