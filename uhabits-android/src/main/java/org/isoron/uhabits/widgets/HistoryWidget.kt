@@ -24,7 +24,6 @@ import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.view.View
 import android.view.ViewGroup
-import android.view.MotionEvent
 import android.widget.LinearLayout
 import android.widget.RemoteViews
 import androidx.preference.PreferenceManager
@@ -213,7 +212,6 @@ class HistoryWidget(
                 context = context,
                 heightSpan = currentHeightSpan,
                 configuredCellHeightDp = configuredCellHeightDp,
-                chartCount = 4,
                 createChart = {
                     HistoryChart(
                         today = getToday(),
@@ -241,44 +239,29 @@ class HistoryWidget(
 }
 
 /**
- * History widgets are static date overviews. Keep AndroidDataView's drawing
- * behavior, but do not accept its drag/fling gesture handler.
- */
-private class StaticHistoryCalendarDataView(context: Context) : AndroidDataView(context) {
-    override fun onTouchEvent(event: MotionEvent): Boolean = false
-}
-
-/**
- * Fixed, non-scrollable rows of one continuous HistoryChart date sequence.
- * Each row is assigned a fixed date offset: row zero is newest, and each
- * following row continues into the immediately preceding (older) weeks.
+ * History widgets are static date overviews. AndroidDataView is intentionally
+ * disabled for touch input: its GestureDetector/OverScroller must not start
+ * drag, fling, or snap animations in a desktop widget.
  */
 private class HistoryWidgetCalendarRowsView(
     context: Context,
     private val heightSpan: Int,
     private val configuredCellHeightDp: Float,
-    chartCount: Int,
-    createChart: () -> HistoryChart
+    private val createChart: () -> HistoryChart
 ) : LinearLayout(context) {
 
-    private val charts = List(chartCount) { createChart() }
-    private val rows = charts.map { chart ->
-        StaticHistoryCalendarDataView(context).apply {
-            view = chart
-            visibility = View.GONE
-            layoutParams = LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            onDataDrawn = { configureFixedRows() }
-        }
-    }
+    private val charts = mutableListOf<HistoryChart>()
+    private val rows = mutableListOf<AndroidDataView>()
+    private var currentState: HistoryCardState? = null
+    private var currentMarkers: Map<String, org.isoron.uhabits.core.ui.views.SpecialDateMarker> = emptyMap()
+    private var currentWhitePreferenceWeight: Double = 6.6
+    private var configuredColumns = 0
+    private var configuredRowCount = 0
 
     init {
         orientation = VERTICAL
         clipChildren = true
         clipToPadding = true
-        rows.forEach { addView(it) }
     }
 
     fun setState(
@@ -286,36 +269,75 @@ private class HistoryWidgetCalendarRowsView(
         markers: Map<String, org.isoron.uhabits.core.ui.views.SpecialDateMarker>,
         whitePreferenceWeight: Double
     ) {
-        charts.forEach { chart ->
-            chart.today = state.today
-            chart.paletteColor = state.color
-            chart.theme = state.theme
-            chart.dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
-            chart.firstWeekday = state.firstWeekday
-            chart.series = state.series
-            chart.defaultSquare = state.defaultSquare
-            chart.notesIndicators = state.notesIndicators
-            chart.specialDateMarkers = markers
-            chart.whitePreferenceWeight = whitePreferenceWeight
-        }
-        // Wait until the charts have measured their visible week columns,
-        // then assign fixed offsets on the non-scrollable date sequence.
+        currentState = state
+        currentMarkers = markers
+        currentWhitePreferenceWeight = whitePreferenceWeight
+        charts.forEach { applyState(it) }
+        // The first row's draw establishes the actual week-column count. Its
+        // callback configures every visible row once; subsequent draws are
+        // ignored unless the measured column or row count changes.
         post {
             configureFixedRows()
             rows.forEach { it.postInvalidate() }
         }
     }
 
+    private fun applyState(chart: HistoryChart) {
+        val state = currentState ?: return
+        chart.today = state.today
+        chart.paletteColor = state.color
+        chart.theme = state.theme
+        chart.dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
+        chart.firstWeekday = state.firstWeekday
+        chart.series = state.series
+        chart.defaultSquare = state.defaultSquare
+        chart.notesIndicators = state.notesIndicators
+        chart.specialDateMarkers = currentMarkers
+        chart.whitePreferenceWeight = currentWhitePreferenceWeight
+    }
+
+    /**
+     * Create only the rows that fit completely in the measured widget viewport.
+     * No hidden HistoryChart or AndroidDataView objects are retained.
+     */
+    private fun ensureRowCount(count: Int) {
+        while (rows.size > count) {
+            removeViewAt(rows.lastIndex)
+            rows.removeAt(rows.lastIndex)
+            charts.removeAt(charts.lastIndex)
+        }
+        while (rows.size < count) {
+            val chart = createChart()
+            applyState(chart)
+            val row = AndroidDataView(context).apply {
+                view = chart
+                isEnabled = false
+                layoutParams = LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            }
+            row.onDataDrawn = { configureFixedRows() }
+            charts.add(chart)
+            rows.add(row)
+            addView(row)
+        }
+        if (configuredRowCount != rows.size) {
+            configuredRowCount = -1
+        }
+    }
+
     private fun configureFixedRows() {
         val columns = charts.firstOrNull()?.visibleColumnCount ?: 0
         if (columns <= 0) return
+        if (columns == configuredColumns && charts.size == configuredRowCount) return
         charts.forEachIndexed { index, chart ->
-            // HistoryChart advances one week per column. A row offset of
-            // index * columns therefore starts exactly after the newer row,
-            // with no overlap or gap, and never depends on scroll state.
-            val fixedOffset = index * columns
-            if (chart.dataOffset != fixedOffset) chart.dataOffset = fixedOffset
+            // HistoryChart advances one week per column. Each later row begins
+            // immediately before the previous row, without overlap or gaps.
+            chart.dataOffset = index * columns
         }
+        configuredColumns = columns
+        configuredRowCount = charts.size
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -326,9 +348,8 @@ private class HistoryWidgetCalendarRowsView(
             // Preserve the exact two-cell, single-row baseline.
             totalHeight
         } else {
-            // Keep every row at the same calibrated viewport height as the
-            // original two-cell calendar. The widget's real content height
-            // determines how many complete rows can fit.
+            // Keep the calibrated row viewport height; additional widget height
+            // is allocated to complete rows rather than scaling existing rows.
             val reservedHeight =
                 (heightSpan - 2).coerceAtLeast(0) * configuredCellHeightDp * density
             (totalHeight - reservedHeight.roundToInt()).coerceAtLeast(minimumRowHeight)
@@ -339,8 +360,9 @@ private class HistoryWidgetCalendarRowsView(
         } else {
             (totalHeight / rowHeight).coerceIn(1, 4)
         }
-        rows.forEachIndexed { index, row ->
-            row.visibility = if (index < visibleRowCount) View.VISIBLE else View.GONE
+        ensureRowCount(visibleRowCount)
+
+        rows.forEach { row ->
             val params = row.layoutParams as LayoutParams
             if (params.height != rowHeight) {
                 params.height = rowHeight
