@@ -266,7 +266,8 @@ private class HistoryWidgetCalendarRowsView(
     private var configuredColumns = 0
     private var configuredRowCount = 0
     private var compactLayout = false
-    var onCompactLayoutChanged: ((Boolean) -> Unit)? = null
+    private var zeroSpacingLayout = false
+    var onCompactLayoutChanged: ((Boolean, Boolean) -> Unit)? = null
 
     init {
         orientation = VERTICAL
@@ -436,37 +437,47 @@ private class HistoryWidgetCalendarRowsView(
             candidateRowHeight >= minimumRowHeight
         val useCompactLayout = canFitCandidate &&
             (sixCellFourRowsEnabled || compressionNeeded in 1..compressionBudget)
+        val useZeroSpacingLayout = sixCellFourRowsEnabled && useCompactLayout
 
         val visibleRowCount = if (useCompactLayout) candidateRowCount else baseRowCount
         val rowHeight = if (useCompactLayout) candidateRowHeight else baseRowHeight
-        if (compactLayout != useCompactLayout) {
+        if (compactLayout != useCompactLayout || zeroSpacingLayout != useZeroSpacingLayout) {
             compactLayout = useCompactLayout
+            zeroSpacingLayout = useZeroSpacingLayout
             charts.forEach { chart ->
-                chart.padding = if (compactLayout) 0.5 else 2.5
-                chart.squareSpacing = if (compactLayout) 0.5 else 1.0
+                chart.padding = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 2.5
+                chart.squareSpacing = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 1.0
             }
-            onCompactLayoutChanged?.invoke(compactLayout)
+            onCompactLayoutChanged?.invoke(compactLayout, zeroSpacingLayout)
         }
         ensureRowCount(visibleRowCount)
 
         // Apply the selected density to newly created charts as well.
         charts.forEach { chart ->
-            chart.padding = if (compactLayout) 0.5 else 2.5
-            chart.squareSpacing = if (compactLayout) 0.5 else 1.0
+            chart.padding = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 2.5
+            chart.squareSpacing = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 1.0
         }
 
-        rows.forEach { row ->
+        val baseContentHeight = rowHeight * visibleRowCount
+        val remainder = (totalHeight - baseContentHeight).coerceAtLeast(0)
+        rows.forEachIndexed { index, row ->
             val params = row.layoutParams as LayoutParams
-            if (params.height != rowHeight) {
-                params.height = rowHeight
+            val targetHeight = rowHeight + if (zeroSpacingLayout && index < remainder) 1 else 0
+            if (params.height != targetHeight) {
+                params.height = targetHeight
                 row.layoutParams = params
             }
         }
 
-        val contentHeight = rowHeight * visibleRowCount
+        val contentHeight = baseContentHeight + if (zeroSpacingLayout) remainder else 0
         val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
         val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
-        setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
+        setPadding(
+            if (zeroSpacingLayout) 0 else paddingLeft,
+            if (zeroSpacingLayout) 0 else topSpace,
+            if (zeroSpacingLayout) 0 else paddingRight,
+            if (zeroSpacingLayout) 0 else freeHeight - topSpace
+        )
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
