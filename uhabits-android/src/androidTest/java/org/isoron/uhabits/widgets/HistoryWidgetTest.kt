@@ -184,7 +184,7 @@ class HistoryWidgetTest : BaseViewTest() {
         val density = targetContext.resources.displayMetrics.density
         // Simulate a wide 5x6 launcher widget whose measured height is rounded
         // down by the launcher to five calibrated cells.
-        val widthPx = 500
+        val widthPx = targetContext.resources.displayMetrics.widthPixels
         val heightPx = (519f * density + 0.5f).toInt()
         val wideWidget = HistoryWidget(targetContext, 5, habit)
         val wideView = wideWidget.createViewForTesting(widthPx, heightPx)
