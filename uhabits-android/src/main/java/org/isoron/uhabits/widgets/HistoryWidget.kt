@@ -72,16 +72,17 @@ class HistoryWidget(
         val widthMode = store.getInt(KEY_WIDTH_MODE, WIDTH_MODE_ADAPTIVE)
         val calendarWidth = (width - 16f * density).toInt().coerceAtLeast(1)
 
+        // Track observed width spans in both modes so the manual settings page can
+        // expose a wider slot after the user has resized the widget while adaptive.
+        val providerMinWidthDp = AppWidgetManager.getInstance(context)
+            .getAppWidgetInfo(id)?.minWidth?.takeIf { it > 0 }?.toFloat() ?: 100f
+        val allocatedWidthDp = width / density.coerceAtLeast(0.1f)
+        val widthSpan = (allocatedWidthDp / providerMinWidthDp * PROVIDER_MIN_WIDTH_SPAN)
+            .roundToInt().coerceAtLeast(1)
+        val previousMax = store.getInt(KEY_MAX_WIDTH_SPAN, 5).coerceAtLeast(5)
+        if (widthSpan > previousMax) store.edit().putInt(KEY_MAX_WIDTH_SPAN, widthSpan).apply()
+
         currentWeekCount = if (widthMode == WIDTH_MODE_MANUAL) {
-            // Android 10 exposes allocated width but not integer cell span. Use the
-            // provider's declared 2-cell minimum width as a device-specific reference.
-            val providerMinWidthDp = AppWidgetManager.getInstance(context)
-                .getAppWidgetInfo(id)?.minWidth?.takeIf { it > 0 }?.toFloat() ?: 100f
-            val allocatedWidthDp = width / density.coerceAtLeast(0.1f)
-            val widthSpan = (allocatedWidthDp / providerMinWidthDp * PROVIDER_MIN_WIDTH_SPAN)
-                .roundToInt().coerceAtLeast(1)
-            val previousMax = store.getInt(KEY_MAX_WIDTH_SPAN, 5).coerceAtLeast(5)
-            if (widthSpan > previousMax) store.edit().putInt(KEY_MAX_WIDTH_SPAN, widthSpan).apply()
             val defaults = intArrayOf(1, 6, 10, 15, 19)
             val defaultWeeks = if (widthSpan <= defaults.size) defaults[widthSpan - 1]
                 else defaults.last() + (widthSpan - defaults.size) * 4
@@ -110,7 +111,7 @@ class HistoryWidget(
             gravity = android.view.Gravity.CENTER
         }
         title.measure(
-            View.MeasureSpec.makeMeasureSpec(widthPx.coerceAtLeast(1), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(widthPx.coerceAtLeast(1), View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(Int.MAX_VALUE shr 2, View.MeasureSpec.AT_MOST)
         )
         return title.measuredHeight.coerceAtLeast(1)
