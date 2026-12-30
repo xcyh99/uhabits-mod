@@ -202,7 +202,7 @@ class HistoryWidget(
             HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
-                measuredCellHeightDp = configuredCellHeightDp,
+                configuredCellHeightDp = configuredCellHeightDp,
                 chartCount = if (currentHeightSpan >= 3) currentHeightSpan - 1 else 1,
                 createChart = {
                     HistoryChart(
@@ -235,7 +235,7 @@ class HistoryWidget(
 private class HistoryWidgetCalendarRowsView(
     context: Context,
     private val heightSpan: Int,
-    private val measuredCellHeightDp: Float,
+    private val configuredCellHeightDp: Float,
     chartCount: Int,
     createChart: () -> HistoryChart
 ) : LinearLayout(context) {
@@ -291,7 +291,7 @@ private class HistoryWidgetCalendarRowsView(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
-        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * measuredCellHeightDp * density
+        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * configuredCellHeightDp * density
         val rowHeight = if (heightSpan <= 2) {
             // The two-cell widget remains the exact, unchanged one-row baseline.
             totalHeight
