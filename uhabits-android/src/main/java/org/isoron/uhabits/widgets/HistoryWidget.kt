@@ -304,13 +304,13 @@ private class HistoryWidgetCalendarRowsView(
             val baselineRowHeight = (totalHeight - extraGridHeight.roundToInt())
                 .coerceAtLeast((40f * density).roundToInt())
             var visibleRowCount = rows.size
-            var rowHeight = calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+            var rowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
 
             // Do not force an additional calendar row if doing so would make
             // its viewport smaller than the established height-2 single-row size.
             while (visibleRowCount > 1 && rowHeight < baselineRowHeight) {
                 visibleRowCount--
-                rowHeight = calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+                rowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
             }
 
             rows.forEachIndexed { index, row ->
