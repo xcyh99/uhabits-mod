@@ -26,6 +26,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.RemoteViews
+import androidx.preference.PreferenceManager
 import org.isoron.platform.gui.AndroidDataView
 import org.isoron.platform.gui.CalendarScrollController
 import org.isoron.platform.time.JavaLocalDateFormatter
@@ -48,6 +49,32 @@ class HistoryWidget(
     stacked: Boolean = false
 ) : BaseWidget(context, id, stacked) {
 
+    companion object {
+        const val KEY_WIDTH_MODE = "history_widget_width_mode"
+        const val KEY_SCREEN_GRID_COLUMNS = "history_widget_screen_grid_columns"
+        const val KEY_WEEK_COUNT_PREFIX = "history_widget_weeks_"
+        const val WIDTH_MODE_ADAPTIVE = 0
+        const val WIDTH_MODE_MANUAL = 1
+
+        fun defaultWeeksForSpan(span: Int): Int? = when (span) {
+            1 -> 1
+            2 -> 6
+            3 -> 10
+            4 -> 15
+            5 -> 19
+            else -> null
+        }
+
+        internal fun calculateManualWidthSpan(widgetWidthPx: Int, screenWidthPx: Int, totalColumns: Int): Int {
+            val safeColumns = totalColumns.coerceAtLeast(1)
+            if (screenWidthPx <= 0 || widgetWidthPx <= 0) return 1
+            return (widgetWidthPx.toDouble() * safeColumns / screenWidthPx)
+                .roundToInt().coerceIn(1, safeColumns)
+        }
+    }
+
+    private var currentManualWeekCount: Int? = null
+
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
 
@@ -61,6 +88,24 @@ class HistoryWidget(
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
         currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceIn(1, 6)
+
+        // Adaptive mode deliberately leaves HistoryChart's original sizing untouched.
+        // Manual mode uses the user-provided total launcher columns and the actual
+        // screen/widget pixel widths; no guessed provider-minWidth conversion is used.
+        val store = PreferenceManager.getDefaultSharedPreferences(context)
+        val mode = store.getInt(KEY_WIDTH_MODE, WIDTH_MODE_ADAPTIVE)
+        currentManualWeekCount = if (mode == WIDTH_MODE_MANUAL) {
+            val totalColumns = store.getInt(KEY_SCREEN_GRID_COLUMNS, 5).coerceAtLeast(1)
+            val span = calculateManualWidthSpan(
+                widgetWidthPx = width,
+                screenWidthPx = context.resources.displayMetrics.widthPixels,
+                totalColumns = totalColumns
+            )
+            val defaultWeeks = defaultWeeksForSpan(span) ?: 1
+            store.getInt("$KEY_WEEK_COUNT_PREFIX$span", defaultWeeks).coerceAtLeast(1)
+        } else {
+            null
+        }
         return super.getRemoteViews(width, height)
     }
 
@@ -167,7 +212,8 @@ class HistoryWidget(
                         notesIndicators = listOf(),
                         padding = 2.5,
                         compactWeekdayLabels = true,
-                        whitePreferenceWeight = prefs.historyChartWhiteWeight
+                        whitePreferenceWeight = prefs.historyChartWhiteWeight,
+                        targetVisibleColumnCount = currentManualWeekCount
                     )
                 }
             )
