@@ -228,7 +228,7 @@ class HistoryChart(
                 canvas.drawText(
                     weekdayLabel,
                     padding + nColumns * squareSize + 1.5,
-                    padding + squareSize * (row + 1) + squareSize / 2
+                    verticalInset + squareSize * (row + 1) + squareSize / 2
                 )
             }
         }
