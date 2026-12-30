@@ -23,6 +23,7 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.preference.PreferenceManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import org.isoron.platform.gui.AndroidDataView
@@ -127,6 +128,79 @@ class HistoryWidgetTest : BaseViewTest() {
         }
     }
 
+
+    @Test
+    fun testSixCellFourRowsOptionHidesTitleAndShowsFourRows() {
+        val store = PreferenceManager.getDefaultSharedPreferences(targetContext)
+        store.edit()
+            .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)
+            .putBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, true)
+            .apply()
+        val density = targetContext.resources.displayMetrics.density
+        val widthPx = 400
+        val heightPx = (600f * density + 0.5f).toInt()
+        val sixCellWidget = HistoryWidget(targetContext, 3, habit)
+        val sixCellView = sixCellWidget.createViewForTesting(widthPx, heightPx)
+        sixCellView.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+        )
+        sixCellView.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        try {
+            sixCellView.draw(Canvas(bitmap))
+            sixCellView.draw(Canvas(bitmap))
+            assertEquals(
+                "The six-cell option must hide the title to free vertical space",
+                View.GONE,
+                sixCellView.findViewById<View>(R.id.title).visibility
+            )
+            val rows = mutableListOf<AndroidDataView>()
+            fun collect(view: View) {
+                if (view is AndroidDataView && view.view is HistoryChart && view.height > 0) rows.add(view)
+                if (view is ViewGroup) {
+                    for (index in 0 until view.childCount) collect(view.getChildAt(index))
+                }
+            }
+            collect(sixCellView.dataView)
+            assertEquals("Six-cell mode should attempt four complete calendar rows", 4, rows.size)
+            assertTrue("Every row must retain a safe minimum height",
+                rows.all { it.height >= (40f * density).toInt() })
+            assertTrue("No row may extend outside the calendar viewport",
+                rows.all { it.top >= 0 && it.bottom <= sixCellView.dataView.height })
+        } finally {
+            bitmap.recycle()
+            store.edit().remove(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED).apply()
+        }
+    }
+
+    @Test
+    fun testSixCellFourRowsOptionCanBeDisabled() {
+        val store = PreferenceManager.getDefaultSharedPreferences(targetContext)
+        store.edit()
+            .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)
+            .putBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
+            .apply()
+        val density = targetContext.resources.displayMetrics.density
+        val widthPx = 400
+        val heightPx = (600f * density + 0.5f).toInt()
+        val sixCellWidget = HistoryWidget(targetContext, 4, habit)
+        val sixCellView = sixCellWidget.createViewForTesting(widthPx, heightPx)
+        sixCellView.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+        )
+        sixCellView.layout(0, 0, widthPx, heightPx)
+        try {
+            assertEquals(
+                "With the option disabled, the title must remain visible",
+                View.VISIBLE,
+                sixCellView.findViewById<View>(R.id.title).visibility
+            )
+        } finally {
+            store.edit().remove(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED).apply()
+        }
+    }
 
     @Test
     fun testShortHistoryWidgetCreatesOnlyOneCalendarRow() {
