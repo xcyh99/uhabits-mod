@@ -106,6 +106,7 @@ on:
       - 135.5-history-height-calibration-performance
       - 135.6-history-cell-height-fallback-100dp
       - 135.7-history-grid-width-reference
+      - 135.8-manual-history-cell-height
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
