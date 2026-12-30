@@ -230,11 +230,14 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             when {
                 c == null || r == null || c !in 1..20 || r !in 1..20 ->
                     Toast.makeText(this, "请输入1到20之间的有效列数和行数。", Toast.LENGTH_SHORT).show()
-                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (if (measurementType == "MINIMUM") minW == 0 || minH == 0 else if (orientation == "portrait") minW == 0 || maxH == 0 else maxW == 0 || minH == 0) ->
-                    Toast.makeText(this, "没有读取到当前测量类型对应的组件尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
+                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (if (orientation == "portrait") minW == 0 || maxH == 0 else maxW == 0 || minH == 0) ->
+                    Toast.makeText(this, "没有读取到当前方向的组件尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
                 else -> {
-                    val actualWidthDp = if (measurementType == "MINIMUM") minW else if (orientation == "portrait") minW else maxW
-                    val actualHeightDp = if (measurementType == "MINIMUM") minH else if (orientation == "portrait") maxH else minH
+                    // AppWidgetManager's min/max keys describe the portrait/landscape
+                    // size pair, not the user's selected minimum/maximum widget footprint.
+                    // The footprint is selected by physically resizing the widget before recording.
+                    val actualWidthDp = if (orientation == "portrait") minW else maxW
+                    val actualHeightDp = if (orientation == "portrait") maxH else minH
                     val item = JSONObject().apply {
                         put("measurementType", measurementType)
                         put("isMaximum", measurementType == "MAXIMUM")
