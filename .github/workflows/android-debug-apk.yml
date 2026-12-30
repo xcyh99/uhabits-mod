@@ -1,3 +1,4 @@
+# 128.31 history widget width-fill, uniform row weeks, clipped overflow, and no edit labels
 # 128.30 manual history calendar proportional sizing and bottom-anchored rows
 # 128.29 restore adaptive history sizing and add configurable launcher grid mapping
 # 128.27 continuous multi-row history widget validation
@@ -101,6 +102,7 @@ on:
       - 128-27-history-widget-multiline
       - 128-29-history-widget-grid-settings
       - 128-30-history-widget-grid-sizing
+      - 128-31-history-widget-crop-fill
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
