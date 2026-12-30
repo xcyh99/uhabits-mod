@@ -59,8 +59,6 @@ class HistoryChart(
     var whitePreferenceWeight: Double = 6.6,
     /** Optional fixed number of week columns for history-widget rows. */
     var targetVisibleColumnCount: Int? = null,
-    /** Fill the widget width in adaptive mode while retaining its width-derived week count. */
-    var widthFillAdaptive: Boolean = false
 ) : DataView {
 
     /** Special folded-corner markers keyed by ISO date (yyyy-MM-dd). */
@@ -105,22 +103,7 @@ class HistoryChart(
     val visibleContentHeight: Double
         get() = squareSize * 8.0 + padding * 2.0
 
-    /**
-     * Exact calendar height required when square size is limited by the
-     * available horizontal width for the configured number of week columns.
-     * Unlike visibleContentHeight, this value does not shrink when the row
-     * viewport is temporarily measured shorter.
-     */
-    val visibleWidthLimitedContentHeight: Double
-        get() {
-            val columns = targetVisibleColumnCount?.coerceAtLeast(1) ?: return 0.0
-            if (width <= 0.0) return 0.0
-            val widthLimitedSquare = ((width - 2.0 * padding - weekdayColumnWidth) / columns)
-                .coerceAtLeast(0.0)
-            return widthLimitedSquare * 8.0 + padding * 2.0
-        }
-
-    /** Called when the user taps the weekday-name column in the calendar. */
+    /** Called when the user taps the weekday-name column    /** Called when the user taps the weekday-name column in the calendar. */
     var onWeekdayLabelClick: (() -> Unit)? = null
 
     override fun onClick(x: Double, y: Double) {
@@ -175,67 +158,27 @@ class HistoryChart(
         canvas.setColor(theme.cardBackgroundColor)
         canvas.fill()
 
-        // The date-number font follows the fixed calendar cell size, not
-        // the current widget viewport height. Resizing the widget therefore
-        // cannot enlarge or shrink the numbers in an otherwise identical row.
-        val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
-        // Manual widgets must use a width-derived font even during the first
-        // measure pass, when the row viewport temporarily has the full widget height.
-        val initialFontSize = if (targetColumns != null) {
-            min(14.0, ((width - 2.0 * padding) / (targetColumns + 0.25)) * 0.48)
-        } else {
-            min(14.0, height * 0.06)
-        }
-        canvas.setFontSize(initialFontSize)
-
+        // Restore the original chart sizing algorithms. Adaptive mode derives
+        // square size from height; manual mode derives it from configured weeks
+        // and available width. No additional fill or font-rescaling pass is added.
+        canvas.setFontSize(min(14.0, height * 0.06))
         weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
-        val availableCalendarWidth = (width - 2 * padding - weekdayColumnWidth).coerceAtLeast(0.0)
-        if (targetColumns != null) {
-            // Manual history rows use the configured week count and fill the
-            // available width. A short viewport clips the calendar; it never
-            // scales the square cells down to fit its height.
-            nColumns = targetColumns
-            squareSize = availableCalendarWidth / targetColumns
+        val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
+        squareSize = if (targetColumns == null) {
+            round((height - 2 * padding) / 8.0)
         } else {
-            val heightBasedSquare = round((height - 2 * padding) / 8.0)
-            if (widthFillAdaptive && heightBasedSquare > 0.0 && availableCalendarWidth > 0.0) {
-                // Adaptive mode first determines the week count from the
-                // established height-based cell size, then slightly enlarges
-                // the cells so the selected weeks span the full widget width.
-                // All rows share the same measured row height and therefore
-                // resolve to the same week count.
-                val fittedColumns = floor(availableCalendarWidth / heightBasedSquare).toInt()
-                if (fittedColumns >= 1) {
-                    nColumns = fittedColumns
-                    // This can enlarge cells to remove the unused strip, never shrink them.
-                    squareSize = availableCalendarWidth / nColumns
-                } else {
-                    // If even one full-size column cannot fit, retain its size
-                    // and let the widget viewport crop the overflow.
-                    nColumns = 1
-                    squareSize = heightBasedSquare
-                }
-            } else {
-                squareSize = heightBasedSquare
-                nColumns = calcNumOfColumns(weekdayColumnWidth)
-            }
+            ((width - 2 * padding - weekdayColumnWidth) / targetColumns)
+                .coerceAtLeast(0.0)
+        }
+        nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
+        val contentWidth = nColumns * squareSize + weekdayColumnWidth
+        horizontalContentOffset = if (targetColumns != null) {
+            ((width - 2 * padding - contentWidth) / 2).coerceAtLeast(0.0)
+        } else {
+            0.0
         }
 
-        // Keep manual-widget date numbers tied to the width-derived cell size,
-        // not the temporary viewport height from the first measure pass.
-        // Adaptive widgets retain the original height-based font formula; their
-        // parent now keeps that row height fixed as more history rows are added.
-        if (targetColumns != null) {
-            canvas.setFontSize(min(14.0, (squareSize * 8.0 + 2.0 * padding) * 0.06))
-        } else if (widthFillAdaptive) {
-            canvas.setFontSize(min(14.0, height * 0.06))
-        }
-
-        // History desktop widget rows start at the same left inset; they are
-        // not centered or reduced to preserve an unused strip at either edge.
-        // Ordinary in-app HistoryChart instances keep their established layout.
-        horizontalContentOffset = if (targetColumns != null || widthFillAdaptive) 0.0 else 0.0
-        val firstWeekdayOffset = (
+        val firstWeekdayOffset = (        val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
             ) % 7
