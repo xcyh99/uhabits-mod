@@ -280,7 +280,13 @@ private class HistoryWidgetCalendarRowsView(
             chart.specialDateMarkers = markers
             chart.whitePreferenceWeight = whitePreferenceWeight
         }
-        rows.forEach { it.postInvalidate() }
+        // Match the detail history's post-layout binding: once all row
+        // viewports have their measured week-column count, bind them to one
+        // continuous strip before requesting the next draw.
+        post {
+            configureSharedRows()
+            rows.forEach { it.postInvalidate() }
+        }
     }
 
     private fun configureSharedRows() {
