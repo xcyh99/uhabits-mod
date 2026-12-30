@@ -269,7 +269,7 @@ private class HistoryWidgetCalendarRowsView(
     private var lastManualMeasureWidth = -1
     private var lastManualMeasureHeight = -1
     private var manualContentRowHeightPx: Int? = null
-    private var manualVisibleRowCount = rows.size
+    private var manualVisibleRowCount = chartCount.coerceAtLeast(1)
     private val rows = charts.map { chart ->
         AndroidDataView(context).apply {
             view = chart
