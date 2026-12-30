@@ -53,6 +53,7 @@ class HistoryWidget(
         const val KEY_WIDTH_MODE = "history_widget_width_mode"
         const val KEY_SCREEN_GRID_COLUMNS = "history_widget_screen_grid_columns"
         const val KEY_MANUAL_CELL_HEIGHT_DP = "history_widget_manual_cell_height_dp"
+        const val KEY_CALIBRATION_LINES_ENABLED = "history_widget_calibration_lines_enabled"
         const val KEY_WEEK_COUNT_PREFIX = "history_widget_weeks_"
         const val WIDTH_MODE_ADAPTIVE = 0
         const val WIDTH_MODE_MANUAL = 1
@@ -224,6 +225,9 @@ class HistoryWidget(
         ).apply {
             setTitle(habit.name)
             applyWidgetTitleColor(this)
+            val calibrationEnabled = PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(KEY_CALIBRATION_LINES_ENABLED, false)
+            setCalibrationOverlay(calibrationEnabled, configuredCellHeightDp)
         }
 }
 
