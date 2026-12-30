@@ -195,11 +195,9 @@ class HistoryWidget(
             HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
-                chartCount = when (currentHeightSpan) {
-                    in 4..5 -> 2
-                    in 6..Int.MAX_VALUE -> 3
-                    else -> 1
-                },
+                // Keep enough fixed-height calendar viewports for every supported widget size.
+                // The parent clips the unused portion of the final viewport.
+                chartCount = 6,
                 createChart = {
                     HistoryChart(
                         today = getToday(),
@@ -220,6 +218,23 @@ class HistoryWidget(
         ).apply {
             setTitle(habit.name)
             applyWidgetTitleColor(this)
+
+            // Compress the three history-widget-only blank areas:
+            // outer top/bottom padding (4dp + 8dp) and the title-to-calendar
+            // gap (-2dp). The calendar viewport measurement compensates for
+            // these 14dp so its 2-cell drawing scale remains unchanged.
+            val innerFrame = findViewById<ViewGroup>(org.isoron.uhabits.R.id.innerFrame)
+            innerFrame?.setPadding(
+                innerFrame.paddingLeft,
+                0,
+                innerFrame.paddingRight,
+                0
+            )
+            val titleView = findViewById<android.widget.TextView>(org.isoron.uhabits.R.id.title)
+            (titleView.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = (-2f * context.resources.displayMetrics.density).roundToInt()
+                titleView.layoutParams = params
+            }
         }
 }
 
@@ -287,14 +302,13 @@ private class HistoryWidgetCalendarRowsView(
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
         val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
-        val rowHeight = if (heightSpan <= 3) {
-            // Heights 2 and 3 retain the original one-chart measurement exactly.
-            totalHeight
-        } else {
-            // Remove the extra grid cells beyond a two-cell widget. The result
-            // is the original height-2 calendar viewport, reused for every row.
-            (totalHeight - extraGridHeight.roundToInt()).coerceAtLeast((40f * density).roundToInt())
-        }
+        // Undo the extra measured height contributed by the three compressed
+        // blank areas, then remove all cells above the original two-cell size.
+        // Every viewport therefore has exactly the height it had at 2 cells.
+        val compressedSpacing = (14f * density).roundToInt()
+        val rowHeight = (
+            totalHeight - extraGridHeight.roundToInt() - compressedSpacing
+        ).coerceAtLeast((40f * density).roundToInt())
         rows.forEach { row ->
             val params = row.layoutParams as LayoutParams
             if (params.height != rowHeight) {
@@ -303,10 +317,9 @@ private class HistoryWidgetCalendarRowsView(
             }
         }
 
-        val contentHeight = rowHeight * rows.size
-        val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
-        val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
-        setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
+        // Do not center or scale the calendar rows to fill the remaining space.
+        // The final row is allowed to be partial and is clipped by this parent.
+        setPadding(paddingLeft, 0, paddingRight, 0)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
