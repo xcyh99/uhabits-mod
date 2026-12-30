@@ -75,7 +75,7 @@ class HistoryWidget(
 
         /** Resolve the configured weeks for the detected width tier.
          * A saved value always wins (for example, 5 columns may be set to 20 weeks).
-         * Only tiers 1..5 have documented defaults; later tiers must be configured.
+         * Tiers beyond five continue from 19 weeks in five-week increments.
          */
         internal fun resolveManualWeekCount(span: Int, configuredWeeks: Int?): Int {
             return (configuredWeeks ?: defaultWeeksForSpan(span) ?: 0).coerceAtLeast(0)
