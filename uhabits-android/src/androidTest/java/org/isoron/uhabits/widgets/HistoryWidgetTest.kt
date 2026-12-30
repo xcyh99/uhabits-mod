@@ -175,17 +175,16 @@ class HistoryWidgetTest : BaseViewTest() {
     }
 
     @Test
-    fun testForceFourRowsHandlesWideSixCellWidgetWithFiveCellMeasuredHeight() {
+    fun testForceFourRowsAppliesOnlyAtSixCellHeight() {
         val store = PreferenceManager.getDefaultSharedPreferences(targetContext)
         store.edit()
             .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)
             .putBoolean(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, true)
             .apply()
         val density = targetContext.resources.displayMetrics.density
-        // Simulate a wide 5x6 launcher widget whose measured height is rounded
-        // down by the launcher to five calibrated cells.
+        // A wide widget must still require a true six-cell height.
         val widthPx = targetContext.resources.displayMetrics.widthPixels
-        val heightPx = (519f * density + 0.5f).toInt()
+        val heightPx = (600f * density + 0.5f).toInt()
         val wideWidget = HistoryWidget(targetContext, 5, habit)
         val wideView = wideWidget.createViewForTesting(widthPx, heightPx)
         wideView.measure(
@@ -198,7 +197,7 @@ class HistoryWidgetTest : BaseViewTest() {
             wideView.draw(Canvas(bitmap))
             wideView.draw(Canvas(bitmap))
             assertEquals(
-                "Force-four-rows must hide the title even when a 5x6 widget measures as five cells",
+                "Force-four-rows must hide the title at six-cell height",
                 View.GONE,
                 wideView.findViewById<View>(R.id.title).visibility
             )
@@ -210,12 +209,35 @@ class HistoryWidgetTest : BaseViewTest() {
                 }
             }
             collect(wideView.dataView)
-            assertEquals("A forced wide six-cell widget must still show four rows", 4, rows.size)
+            assertEquals("A forced six-cell widget must show four rows", 4, rows.size)
             assertTrue("Forced rows must remain inside the calendar viewport",
                 rows.all { it.top >= 0 && it.bottom <= wideView.dataView.height })
             assertTrue("Forced rows must have a positive measured height", rows.all { it.height > 0 })
         } finally {
             bitmap.recycle()
+            store.edit().remove(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED).apply()
+        }
+    }
+
+    @Test
+    fun testForceFourRowsDoesNotApplyAtFiveCellHeight() {
+        val store = PreferenceManager.getDefaultSharedPreferences(targetContext)
+        store.edit()
+            .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)
+            .putBoolean(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, true)
+            .apply()
+        val density = targetContext.resources.displayMetrics.density
+        val widthPx = targetContext.resources.displayMetrics.widthPixels
+        val heightPx = (519f * density + 0.5f).toInt()
+        val fiveCellWidget = HistoryWidget(targetContext, 6, habit)
+        val fiveCellView = fiveCellWidget.createViewForTesting(widthPx, heightPx)
+        try {
+            assertEquals(
+                "A five-cell-high widget must keep its title; width cannot trigger force-four-rows",
+                View.VISIBLE,
+                fiveCellView.findViewById<View>(R.id.title).visibility
+            )
+        } finally {
             store.edit().remove(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED).apply()
         }
     }
