@@ -90,6 +90,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         val currentSelectionKey = "${CURRENT_PROFILE}_$deviceFingerprint"
         var selected = allProfiles.firstOrNull { it.id == prefs.getString(currentSelectionKey, null) } ?: current
         prefs.edit().putString(currentSelectionKey, selected.id).apply()
+        var orientation = prefs.getString("orientation_${selected.id}", "portrait") ?: "portrait"
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -127,15 +128,16 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         val nextLabel = label("", 15f)
         val columnsInput = EditText(this).apply { hint = "实际横向列数"; inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
         val rowsInput = EditText(this).apply { hint = "实际纵向行数"; inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
+        val maximumCheck = android.widget.CheckBox(this).apply { text = "这是当前方向的最大尺寸"; setTextColor(fg) }
         val historyLabel = label("", 12f, muted)
         val resultLabel = label("", 14f)
         val profileLabel = label("", 14f)
 
-        fun samplesKey() = "samples_${selected.id}"
+        fun samplesKey() = "samples_${selected.id}_$orientation"
         fun samples(): JSONArray = runCatching { JSONArray(prefs.getString(samplesKey(), "[]")) }.getOrDefault(JSONArray())
         fun minRecord(a: JSONArray): JSONObject? {
             for (i in 0 until a.length()) a.optJSONObject(i)?.let {
-                if (it.optInt("columns") == 1 && it.optInt("rows") == 1) return it
+                if (it.optString("orientation", "portrait") == orientation && it.optInt("columns") == 1 && it.optInt("rows") == 1) return it
             }
             return null
         }
@@ -144,7 +146,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             var area = 0
             for (i in 0 until a.length()) a.optJSONObject(i)?.let {
                 val c = it.optInt("columns"); val r = it.optInt("rows")
-                if (c > 1 && r > 1 && c * r > area) { best = it; area = c * r }
+                if (it.optString("orientation", "portrait") == orientation && it.optBoolean("isMaximum", false) && c * r > area) { best = it; area = c * r }
             }
             return best
         }
@@ -160,28 +162,28 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             val a = samples()
             val small = minRecord(a)
             val large = maxRecord(a)
-            val done = (if (small != null) 1 else 0) + (if (large != null) 1 else 0)
-            val percent = done * 50
-            progress.progress = percent
-            progressText.text = "测量完成度：$percent%（已完成 $done / 2 组）"
+            progressText.text = "请按实际桌面尺寸记录；1×1作为最小基准，最大尺寸由你勾选指定。"
+            progress.progress = 0
             when {
                 small == null -> {
-                    nextLabel.text = "第1步：将组件调整为1列×1行，然后记录。"
+                    nextLabel.text = "建议先将组件调整为1列×1行，记录最小基准；之后可测量2×2等任意尺寸。"
                     columnsInput.setText("1"); rowsInput.setText("1")
                 }
                 large == null -> {
-                    nextLabel.text = "第2步：将组件拖到桌面允许的最大尺寸。填写真实最大列数和行数（例如6×5），然后记录。"
-                    columnsInput.setText("6"); rowsInput.setText("5")
+                    nextLabel.text = "1×1已记录。你可以继续测量任意尺寸；测量最大尺寸时勾选“这是当前方向的最大尺寸”。"
+                    columnsInput.setText(if (orientation == "portrait") "5" else "6")
+                    rowsInput.setText(if (orientation == "portrait") "6" else "5")
                 }
                 else -> {
-                    nextLabel.text = "✓ 测量完成！最小和最大两组基准数据齐全，已达到100%，不需要继续测量。"
+                    nextLabel.text = "已记录1×1最小基准和你指定的最大尺寸；仍可继续添加普通测量记录。"
                     columnsInput.setText(large.optInt("columns").toString())
                     rowsInput.setText(large.optInt("rows").toString())
                 }
             }
+            maximumCheck.isChecked = false
             val records = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-            historyLabel.text = if (records.isEmpty()) "尚无测量记录。"
-                else "测量记录：${records.joinToString("、") { it.optInt("columns").toString() + "×" + it.optInt("rows") }}"
+            historyLabel.text = if (records.isEmpty()) "当前${if (orientation == "portrait") "竖屏" else "横屏"}尚无测量记录。"
+                else "当前方向记录：${records.joinToString("；") { r -> "${r.optInt("columns")}×${r.optInt("rows")}${if (r.optBoolean("isMaximum")) "（最大）" else ""}：宽${r.optInt("minWidth")}–${r.optInt("maxWidth")}dp，高${r.optInt("minHeight")}–${r.optInt("maxHeight")}dp" }}"
             profileLabel.text = "当前配置：${selected.name}\n${if (selected.imported) "导入的独立配置，不会自动套用到当前设备" else "与当前设备特征自动匹配"}"
             if (small != null && large != null) {
                 val dx = large.optInt("columns") - 1
@@ -192,17 +194,22 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             } else resultLabel.text = "完成两组测量后，这里显示横向、纵向每格的近似尺寸。"
         }
 
+        section("测量方向")
+        button("当前方向：竖屏（点击切换横屏）") {
+            orientation = if (orientation == "portrait") "landscape" else "portrait"
+            prefs.edit().putString("orientation_${selected.id}", orientation).apply()
+            refresh()
+        }
         section("当前设备")
         root.addView(deviceLabel)
         section("系统读取的尺寸参数")
         root.addView(systemLabel)
         root.addView(label("两点测量：1×1最小基准 + 桌面允许的最大尺寸。只需两组，不追求实验室级精度。", 12f, muted))
         section("测量步骤引导")
-        root.addView(progressText)
-        root.addView(progress, LinearLayout.LayoutParams(-1, dp(12)).apply { topMargin = dp(4); bottomMargin = dp(8) })
         root.addView(nextLabel)
         root.addView(columnsInput, LinearLayout.LayoutParams(-1, dp(50)))
         root.addView(rowsInput, LinearLayout.LayoutParams(-1, dp(50)))
+        root.addView(maximumCheck)
         button("记录当前尺寸") {
             val c = columnsInput.text.toString().toIntOrNull()
             val r = rowsInput.text.toString().toIntOrNull()
@@ -210,16 +217,13 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             when {
                 c == null || r == null || c !in 1..20 || r !in 1..20 ->
                     Toast.makeText(this, "请输入1到20之间的有效行列数。", Toast.LENGTH_SHORT).show()
-                (c == 1) != (r == 1) ->
-                    Toast.makeText(this, "第一组必须是1×1；第二组请填写横纵都大于1的最大尺寸。", Toast.LENGTH_SHORT).show()
-                c == 1 && r == 1 && minRecord(a) != null ->
-                    Toast.makeText(this, "1×1已经记录，请继续第二步最大尺寸测量。", Toast.LENGTH_SHORT).show()
-                c > 1 && r > 1 && minRecord(a) == null ->
-                    Toast.makeText(this, "请先完成第一步1×1测量。", Toast.LENGTH_SHORT).show()
+                maximumCheck.isChecked && c == 1 && r == 1 ->
+                    Toast.makeText(this, "1×1是最小基准，不能同时标记为最大尺寸。", Toast.LENGTH_SHORT).show()
                 widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (minW == 0 && maxW == 0 && minH == 0 && maxH == 0) ->
                     Toast.makeText(this, "没有读取到桌面尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
                 else -> {
                     val item = JSONObject().apply {
+                        put("orientation", orientation); put("isMaximum", maximumCheck.isChecked)
                         put("columns", c); put("rows", r)
                         put("minWidth", minW); put("maxWidth", maxW)
                         put("minHeight", minH); put("maxHeight", maxH)
@@ -229,7 +233,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                     }
                     val index = (0 until a.length()).firstOrNull { i ->
                         val old = a.optJSONObject(i)
-                        old != null && old.optInt("columns") == c && old.optInt("rows") == r
+                        old != null && old.optString("orientation", "portrait") == orientation && old.optInt("columns") == c && old.optInt("rows") == r
                     }
                     if (index == null) a.put(item) else a.put(index, item)
                     prefs.edit().putString(samplesKey(), a.toString()).apply()
@@ -243,9 +247,18 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             else recreate()
         }
 
-        section("测量记录与估算结果")
+        section("当前方向测量结果")
         root.addView(historyLabel)
         root.addView(resultLabel)
+        button("查看每组测量的详细宽高") {
+            val data = samples()
+            val records = (0 until data.length()).mapNotNull { data.optJSONObject(it) }
+            val details = if (records.isEmpty()) "尚无记录" else records.joinToString("\\n\\n") { r ->
+                "${r.optInt("columns")}×${r.optInt("rows")}格${if (r.optBoolean("isMaximum")) "（最大尺寸）" else ""}\\n宽度：${r.optInt("minWidth")}–${r.optInt("maxWidth")} dp\\n高度：${r.optInt("minHeight")}–${r.optInt("maxHeight")} dp"
+            }
+            AlertDialog.Builder(this).setTitle("${if (orientation == "portrait") "竖屏" else "横屏"}测量明细")
+                .setMessage(details).setPositiveButton("知道了", null).show()
+        }
         section("设备配置管理")
         root.addView(profileLabel)
         button("切换设备配置") {
