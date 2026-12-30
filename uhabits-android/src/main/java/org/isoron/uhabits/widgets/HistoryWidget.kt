@@ -232,7 +232,7 @@ private class HistoryWidgetCalendarRowsView(
     private val heightSpan: Int,
     chartCount: Int,
     createChart: () -> HistoryChart
-) : LinearLayout(context) {
+) : ViewGroup(context) {
 
     private val scrollController = CalendarScrollController(context)
     private val charts = List(chartCount) { createChart() }
