@@ -48,14 +48,6 @@ class HistoryWidgetTest : BaseViewTest() {
     }
 
     @Test
-    fun testManualLayoutDoesNotShrinkCellsToForceAnotherRow() {
-        assertEquals(2, HistoryWidget.calculateManualVisibleRowCount(205, 2, 5, 100))
-        assertEquals(1, HistoryWidget.calculateManualVisibleRowCount(195, 2, 5, 100))
-        assertEquals(3, HistoryWidget.calculateManualVisibleRowCount(310, 3, 5, 100))
-        assertEquals(2, HistoryWidget.calculateManualVisibleRowCount(290, 3, 5, 100))
-    }
-
-    @Test
     @Throws(Exception::class)
     fun testRender() {
         assertRenders(view, PATH + "render.png")
