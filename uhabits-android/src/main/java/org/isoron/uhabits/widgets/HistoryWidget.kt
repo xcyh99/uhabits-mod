@@ -367,14 +367,12 @@ private class HistoryWidgetCalendarRowsView(
                 // The first chart is measured at the full available height.
                 // Once its width-derived row height is known, all rows use it
                 // unchanged and any overflow is clipped by this container.
-                manualVisibleRowCount = 1
             }
 
             // Manual mode removes the outer spacing areas and keeps a fixed
-            // 4dp gap. The first pass gives the first chart the entire available
-            // viewport so it can calculate its width-derived square size. Once
-            // drawn, every visible row gets that exact height; the height is never
-            // divided among rows and therefore can never shrink the calendar.
+            // 4dp gap. The first chart is initially measured with the available
+            // height to determine its width-derived square size; after that all
+            // rows use the same unscaled height and overflow is clipped.
             val rowGap = (4f * density).roundToInt()
             val rowHeight = manualContentRowHeightPx ?: totalHeight
 
