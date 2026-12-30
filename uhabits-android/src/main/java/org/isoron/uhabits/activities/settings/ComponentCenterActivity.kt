@@ -77,7 +77,7 @@ class ComponentCenterActivity : AppCompatActivity() {
         })
 
         card("历史组件设置", "设置历史组件的自适应宽度或手动宽度") {
-            startActivity(Intent(this, HistoryWidgetSettingsActivity::class.java))
+            startActivity(Intent(this, HistoryWidgetSettingsPageActivity::class.java))
         }
 
         card("组合组件设置", "设置手动切换箭头，并管理桌面上的组合组件") {
