@@ -102,7 +102,7 @@ on:
       - 128-27-history-widget-multiline
       - 128-29-history-widget-grid-settings
       - 128-30-history-widget-grid-sizing
-      - 128-31-history-widget-crop-fill
+      - 128-32-history-widget-fixed-row-crop
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
