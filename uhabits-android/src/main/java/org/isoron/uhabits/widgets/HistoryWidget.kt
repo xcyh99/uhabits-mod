@@ -54,6 +54,7 @@ class HistoryWidget(
         const val KEY_MANUAL_CELL_HEIGHT_DP = "history_widget_manual_cell_height_dp"
         const val KEY_CALIBRATION_LINES_ENABLED = "history_widget_calibration_lines_enabled"
         const val KEY_SIX_CELL_FOUR_ROWS_ENABLED = "history_widget_six_cell_four_rows_enabled"
+        const val KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED = "history_widget_six_cell_force_four_rows_enabled"
         const val KEY_WEEK_COUNT_PREFIX = "history_widget_weeks_"
         const val WIDTH_MODE_ADAPTIVE = 0
         const val WIDTH_MODE_MANUAL = 1
@@ -234,9 +235,12 @@ class HistoryWidget(
                     setCompactCalendarSpacing(compact, zeroOuterSpacing)
                 }
                 setTitle(habit.name)
-                val sixCellFourRowsEnabled = PreferenceManager.getDefaultSharedPreferences(context)
+                val widgetStore = PreferenceManager.getDefaultSharedPreferences(context)
+                val sixCellFourRowsEnabled = widgetStore
                     .getBoolean(KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
-                setTitleVisible(!(currentHeightSpan == 6 && sixCellFourRowsEnabled))
+                val forceFourRowsEnabled = widgetStore
+                    .getBoolean(KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, false)
+                setTitleVisible(!(currentHeightSpan == 6 && (sixCellFourRowsEnabled || forceFourRowsEnabled)))
                 applyWidgetTitleColor(this)
                 val calibrationEnabled = PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(KEY_CALIBRATION_LINES_ENABLED, false)
@@ -422,10 +426,13 @@ private class HistoryWidgetCalendarRowsView(
         // absorbed by tightening the chart's outer padding and cell gaps.
         // The budget is deliberately small: date squares and text are not
         // aggressively scaled just to force another row into the widget.
+        val widgetStore = PreferenceManager.getDefaultSharedPreferences(context)
         val sixCellFourRowsEnabled = heightSpan == 6 &&
-            PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
-        val candidateRowCount = if (sixCellFourRowsEnabled) 4 else (baseRowCount + 1).coerceAtMost(4)
+            widgetStore.getBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
+        val forceFourRowsEnabled = heightSpan == 6 &&
+            widgetStore.getBoolean(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, false)
+        val fourRowsRequested = sixCellFourRowsEnabled || forceFourRowsEnabled
+        val candidateRowCount = if (fourRowsRequested) 4 else (baseRowCount + 1).coerceAtMost(4)
         val candidateRowHeight = if (candidateRowCount > baseRowCount) {
             totalHeight / candidateRowCount
         } else {
@@ -434,12 +441,14 @@ private class HistoryWidgetCalendarRowsView(
         val compressionNeeded = (baseRowHeight - candidateRowHeight).coerceAtLeast(0)
         val compressionBudget = ((4f + 10f / baseRowCount) * density).roundToInt()
         val canFitCandidate = candidateRowCount > baseRowCount &&
-            candidateRowHeight >= minimumRowHeight
+            (candidateRowHeight >= minimumRowHeight || forceFourRowsEnabled)
         val useCompactLayout = canFitCandidate &&
-            (sixCellFourRowsEnabled || compressionNeeded in 1..compressionBudget)
+            (forceFourRowsEnabled || sixCellFourRowsEnabled || compressionNeeded in 1..compressionBudget)
         val visibleRowCount = if (useCompactLayout) candidateRowCount else baseRowCount
-        val useZeroSpacingLayout = sixCellFourRowsEnabled && visibleRowCount == 4
-        val rowHeight = if (useCompactLayout) candidateRowHeight else baseRowHeight
+        val useZeroSpacingLayout = fourRowsRequested && visibleRowCount == 4
+        val rowHeight = if (useCompactLayout) {
+            if (forceFourRowsEnabled) candidateRowHeight.coerceAtLeast(1) else candidateRowHeight
+        } else baseRowHeight
         if (compactLayout != useCompactLayout || zeroSpacingLayout != useZeroSpacingLayout) {
             compactLayout = useCompactLayout
             zeroSpacingLayout = useZeroSpacingLayout
