@@ -100,7 +100,7 @@ class HistoryWidget(
         // because launchers subtract their inter-cell spacing from AppWidget
         // options. Round partial calibrated cells upward so a 5x6 widget is
         // not mistaken for five cells high. Width never participates here.
-        currentHeightSpan = ceil(heightDp / configuredCellHeightDp).toInt().coerceAtLeast(1)
+        currentHeightSpan = ceil((heightDp / configuredCellHeightDp).toDouble()).toInt().coerceAtLeast(1)
 
         val store = PreferenceManager.getDefaultSharedPreferences(context)
         val totalColumns = store.getInt(KEY_SCREEN_GRID_COLUMNS, 5).coerceAtLeast(1)
