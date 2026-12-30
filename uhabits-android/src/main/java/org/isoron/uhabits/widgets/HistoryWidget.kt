@@ -442,8 +442,8 @@ private class HistoryWidgetCalendarRowsView(
         val compressionBudget = ((4f + 10f / baseRowCount) * density).roundToInt()
         val canFitCandidate = candidateRowCount > baseRowCount &&
             (candidateRowHeight >= minimumRowHeight || forceFourRowsEnabled)
-        val useCompactLayout = canFitCandidate &&
-            (forceFourRowsEnabled || sixCellFourRowsEnabled || compressionNeeded in 1..compressionBudget)
+        val useCompactLayout = forceFourRowsEnabled || (canFitCandidate &&
+            (sixCellFourRowsEnabled || compressionNeeded in 1..compressionBudget))
         val visibleRowCount = if (useCompactLayout) candidateRowCount else baseRowCount
         val useZeroSpacingLayout = fourRowsRequested && visibleRowCount == 4
         val rowHeight = if (useCompactLayout) {
