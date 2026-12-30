@@ -103,6 +103,7 @@ on:
       - 135.1-desktop-measurement-widget
       - 135.2-desktop-measurement-manual-records
       - 135.4-desktop-measurement-min-max
+      - 135.5-history-height-calibration-performance
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
