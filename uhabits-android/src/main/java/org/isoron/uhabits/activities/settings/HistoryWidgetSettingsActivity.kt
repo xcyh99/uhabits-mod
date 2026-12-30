@@ -3,6 +3,7 @@ package org.isoron.uhabits.activities.settings
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.Log
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
@@ -46,7 +47,13 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
         if (dark) Color.rgb(45, 48, 55) else Color.WHITE
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        AndroidThemeSwitcher(this, (application as HabitsApplication).component.preferences).apply()
+        // A device-specific theme failure must not close this standalone settings page.
+        try {
+            val appPreferences = (application as HabitsApplication).component.preferences
+            AndroidThemeSwitcher(this, appPreferences).apply()
+        } catch (error: Exception) {
+            Log.e("HistoryWidgetSettings", "Unable to apply app theme; using the Activity default theme", error)
+        }
         super.onCreate(savedInstanceState)
         title = "历史组件设置"
         val root = LinearLayout(this).apply {
