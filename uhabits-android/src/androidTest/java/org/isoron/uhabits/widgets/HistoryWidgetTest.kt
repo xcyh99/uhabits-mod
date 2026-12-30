@@ -24,6 +24,7 @@ import androidx.test.filters.MediumTest
 import org.isoron.uhabits.BaseViewTest
 import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Habit
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -44,6 +45,13 @@ class HistoryWidgetTest : BaseViewTest() {
     @Test
     fun testIsInstalled() {
         assertWidgetProviderIsInstalled(HistoryWidgetProvider::class.java)
+    }
+
+    @Test
+    fun testManualRowHeightKeepsFixedGapAndEqualRows() {
+        assertEquals(205, HistoryWidget.calculateManualRowHeight(205, 1, 5))
+        assertEquals(100, HistoryWidget.calculateManualRowHeight(205, 2, 5))
+        assertEquals(100, HistoryWidget.calculateManualRowHeight(310, 3, 5))
     }
 
     @Test
