@@ -76,10 +76,6 @@ class ComponentCenterActivity : AppCompatActivity() {
             setPadding(dp(2), dp(12), dp(2), dp(10))
         })
 
-        card("桌面测量组件设置", "管理当前设备测量进度、设备配置及测量数据") {
-            startActivity(Intent(this, DesktopMeasurementActivity::class.java))
-        }
-
         card("组合组件设置", "设置手动切换箭头，并管理桌面上的组合组件") {
             startActivity(Intent(this, MultiHabitWidgetSettingsActivity::class.java))
         }
