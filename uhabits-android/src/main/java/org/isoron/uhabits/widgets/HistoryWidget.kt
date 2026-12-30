@@ -424,7 +424,12 @@ private class HistoryWidgetCalendarRowsView(
             baseRowHeight
         }
         val compressionNeeded = (baseRowHeight - candidateRowHeight).coerceAtLeast(0)
-        val compressionBudget = ((4f + 10f / baseRowCount) * density).roundToInt()
+        // The compact pass removes the full outer top/bottom margins, reduces
+        // chart-internal padding, and tightens the title typography. Allow the
+        // measured saving from those real changes (rather than the former
+        // arbitrary 7dp ceiling) before deciding whether a complete extra row
+        // can fit. The date-square geometry is not independently scaled here.
+        val compressionBudget = (24f * density).roundToInt()
         val useCompactLayout = candidateRowCount > baseRowCount &&
             compressionNeeded in 1..compressionBudget
 
