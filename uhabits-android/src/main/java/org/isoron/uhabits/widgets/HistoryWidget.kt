@@ -53,6 +53,7 @@ class HistoryWidget(
         const val KEY_SCREEN_GRID_COLUMNS = "history_widget_screen_grid_columns"
         const val KEY_MANUAL_CELL_HEIGHT_DP = "history_widget_manual_cell_height_dp"
         const val KEY_CALIBRATION_LINES_ENABLED = "history_widget_calibration_lines_enabled"
+        const val KEY_SIX_CELL_FOUR_ROWS_ENABLED = "history_widget_six_cell_four_rows_enabled"
         const val KEY_WEEK_COUNT_PREFIX = "history_widget_weeks_"
         const val WIDTH_MODE_ADAPTIVE = 0
         const val WIDTH_MODE_MANUAL = 1
@@ -233,6 +234,9 @@ class HistoryWidget(
                     setCompactCalendarSpacing(compact)
                 }
                 setTitle(habit.name)
+                val sixCellFourRowsEnabled = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
+                setTitleVisible(!(currentHeightSpan == 6 && sixCellFourRowsEnabled))
                 applyWidgetTitleColor(this)
                 val calibrationEnabled = PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(KEY_CALIBRATION_LINES_ENABLED, false)
@@ -417,16 +421,21 @@ private class HistoryWidgetCalendarRowsView(
         // absorbed by tightening the chart's outer padding and cell gaps.
         // The budget is deliberately small: date squares and text are not
         // aggressively scaled just to force another row into the widget.
-        val candidateRowCount = (baseRowCount + 1).coerceAtMost(4)
+        val sixCellFourRowsEnabled = heightSpan == 6 &&
+            PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
+        val candidateRowCount = if (sixCellFourRowsEnabled) 4 else (baseRowCount + 1).coerceAtMost(4)
         val candidateRowHeight = if (candidateRowCount > baseRowCount) {
-            (totalHeight / candidateRowCount).coerceAtLeast(minimumRowHeight)
+            totalHeight / candidateRowCount
         } else {
             baseRowHeight
         }
         val compressionNeeded = (baseRowHeight - candidateRowHeight).coerceAtLeast(0)
         val compressionBudget = ((4f + 10f / baseRowCount) * density).roundToInt()
-        val useCompactLayout = candidateRowCount > baseRowCount &&
-            compressionNeeded in 1..compressionBudget
+        val canFitCandidate = candidateRowCount > baseRowCount &&
+            candidateRowHeight >= minimumRowHeight
+        val useCompactLayout = canFitCandidate &&
+            (sixCellFourRowsEnabled || compressionNeeded in 1..compressionBudget)
 
         val visibleRowCount = if (useCompactLayout) candidateRowCount else baseRowCount
         val rowHeight = if (useCompactLayout) candidateRowHeight else baseRowHeight
