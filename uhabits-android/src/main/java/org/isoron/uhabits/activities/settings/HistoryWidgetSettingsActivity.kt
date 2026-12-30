@@ -353,13 +353,33 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
     }
 
     private fun refreshHistoryWidgets() {
+        val manager = AppWidgetManager.getInstance(this)
         val component = ComponentName(this, HistoryWidgetProvider::class.java)
-        val ids = AppWidgetManager.getInstance(this).getAppWidgetIds(component)
-        if (ids.isEmpty()) return
-        sendBroadcast(
-            Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                .setComponent(component)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-        )
+        val ids = manager.getAppWidgetIds(component)
+
+        // Refresh ordinary history widgets through their provider.
+        if (ids.isNotEmpty()) {
+            sendBroadcast(
+                Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                    .setComponent(component)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            )
+        }
+
+        // HISTORY/STACK cards are cached by StackWidgetRemoteViewsFactory.
+        // Updating only the provider leaves the old calibration overlay inside
+        // the cached RemoteViews, so explicitly invalidate those collection rows.
+        ids.forEach { widgetId ->
+            val habitIds = widgetPreferences.getHabitIdsFromWidgetId(widgetId)
+            val mode = MultiWidgetDisplayMode.fromValue(
+                widgetPreferences.getWidgetDisplayMode(widgetId)
+            )
+            if (habitIds.size > 1 && mode == MultiWidgetDisplayMode.STACK) {
+                manager.notifyAppWidgetViewDataChanged(
+                    widgetId,
+                    StackWidgetType.getStackWidgetAdapterViewId(StackWidgetType.HISTORY)
+                )
+            }
+        }
     }
 }
