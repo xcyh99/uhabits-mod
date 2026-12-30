@@ -203,7 +203,7 @@ class HistoryWidget(
                 context = context,
                 heightSpan = currentHeightSpan,
                 configuredCellHeightDp = configuredCellHeightDp,
-                chartCount = if (currentHeightSpan >= 3) currentHeightSpan - 1 else 1,
+                chartCount = 4,
                 createChart = {
                     HistoryChart(
                         today = getToday(),
@@ -248,6 +248,7 @@ private class HistoryWidgetCalendarRowsView(
     private val rows = charts.map { chart ->
         AndroidDataView(context).apply {
             view = chart
+            visibility = View.GONE
             layoutParams = LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -300,16 +301,26 @@ private class HistoryWidgetCalendarRowsView(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
-        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * configuredCellHeightDp * density
+        val minimumRowHeight = (40f * density).roundToInt()
         val rowHeight = if (heightSpan <= 2) {
-            // The two-cell widget remains the exact, unchanged one-row baseline.
+            // Preserve the exact two-cell, single-row baseline.
             totalHeight
         } else {
-            // Each additional grid cell adds one more calendar row, while every
-            // row keeps the same viewport height as the two-cell baseline.
-            (totalHeight - extraGridHeight.roundToInt()).coerceAtLeast((40f * density).roundToInt())
+            // Keep every row at the same calibrated viewport height as the
+            // original two-cell calendar. The widget's real content height
+            // determines how many complete rows can fit.
+            val reservedHeight =
+                (heightSpan - 2).coerceAtLeast(0) * configuredCellHeightDp * density
+            (totalHeight - reservedHeight.roundToInt()).coerceAtLeast(minimumRowHeight)
         }
-        rows.forEach { row ->
+
+        val visibleRowCount = if (heightSpan <= 2) {
+            1
+        } else {
+            (totalHeight / rowHeight).coerceIn(1, 4)
+        }
+        rows.forEachIndexed { index, row ->
+            row.visibility = if (index < visibleRowCount) View.VISIBLE else View.GONE
             val params = row.layoutParams as LayoutParams
             if (params.height != rowHeight) {
                 params.height = rowHeight
@@ -317,7 +328,7 @@ private class HistoryWidgetCalendarRowsView(
             }
         }
 
-        val contentHeight = rowHeight * rows.size
+        val contentHeight = rowHeight * visibleRowCount
         val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
         val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
         setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
