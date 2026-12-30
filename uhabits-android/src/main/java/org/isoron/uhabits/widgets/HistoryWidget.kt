@@ -76,6 +76,14 @@ class HistoryWidget(
                 .toInt().coerceIn(1, safeColumns)
         }
 
+        /** Resolve the configured weeks for the detected width tier.
+         * A saved value always wins (for example, 5 columns may be set to 20 weeks).
+         * Only tiers 1..5 have documented defaults; later tiers must be configured.
+         */
+        internal fun resolveManualWeekCount(span: Int, configuredWeeks: Int?): Int {
+            return (configuredWeeks ?: defaultWeeksForSpan(span) ?: 0).coerceAtLeast(0)
+        }
+
         internal fun calculateManualRowHeight(totalHeightPx: Int, rowCount: Int, rowGapPx: Int): Int {
             val safeCount = rowCount.coerceAtLeast(1)
             val gaps = rowGapPx.coerceAtLeast(0) * (safeCount - 1)
@@ -102,6 +110,7 @@ class HistoryWidget(
     }
 
     private var currentManualWeekCount: Int? = null
+    private var currentManualConfigMissingSpan: Int? = null
 
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
@@ -129,9 +138,16 @@ class HistoryWidget(
                 screenWidthPx = context.resources.displayMetrics.widthPixels,
                 totalColumns = totalColumns
             )
-            val defaultWeeks = defaultWeeksForSpan(span) ?: 1
-            store.getInt("$KEY_WEEK_COUNT_PREFIX$span", defaultWeeks).coerceAtLeast(1)
+            val configuredWeeks = if (store.contains("$KEY_WEEK_COUNT_PREFIX$span")) {
+                store.getInt("$KEY_WEEK_COUNT_PREFIX$span", 0)
+            } else {
+                null
+            }
+            val resolvedWeeks = resolveManualWeekCount(span, configuredWeeks)
+            currentManualConfigMissingSpan = span.takeIf { resolvedWeeks <= 0 }
+            resolvedWeeks.takeIf { it > 0 } ?: 0
         } else {
+            currentManualConfigMissingSpan = null
             null
         }
         return super.getRemoteViews(width, height)
@@ -218,6 +234,18 @@ class HistoryWidget(
     }
 
     override fun buildView(): GraphWidgetView {
+        currentManualConfigMissingSpan?.let { missingSpan ->
+            val message = TextView(context).apply {
+                text = "请先在历史组件设置中填写 $missingSpan 格周数"
+                gravity = android.view.Gravity.CENTER
+                textSize = 13f
+                setPadding(8, 8, 8, 8)
+            }
+            return GraphWidgetView(context, message).apply {
+                setTitle(habit.name)
+                applyWidgetTitleColor(this)
+            }
+        }
         val rowsView = HistoryWidgetCalendarRowsView(
             context = context,
             heightSpan = currentHeightSpan,
