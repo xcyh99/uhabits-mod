@@ -90,6 +90,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         var selected = allProfiles.firstOrNull { it.id == prefs.getString(currentSelectionKey, null) } ?: current
         prefs.edit().putString(currentSelectionKey, selected.id).apply()
         var orientation = prefs.getString("orientation_${selected.id}", "portrait") ?: "portrait"
+        var measurementType = "MAXIMUM"
 
         val root = LinearLayout(this).apply {
             this.orientation = LinearLayout.VERTICAL
@@ -129,10 +130,14 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         val resultLabel = label("", 15f)
         val profileLabel = label("", 14f)
         var orientationButton: Button? = null
+        var measurementTypeButton: Button? = null
 
         fun samplesKey() = "samples_${selected.id}_${orientation}"
         fun samples(): JSONArray = runCatching { JSONArray(prefs.getString(samplesKey(), "[]")) }.getOrDefault(JSONArray())
-        fun measuredRecord(a: JSONArray): JSONObject? = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optBoolean("isMaximum", false) } ?: a.optJSONObject(0)
+        fun measuredRecord(a: JSONArray, type: String): JSONObject? = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull {
+            val savedType = it.optString("measurementType", if (it.optBoolean("isMaximum", true)) "MAXIMUM" else "MAXIMUM")
+            savedType == type
+        } ?: if (type == "MAXIMUM") a.optJSONObject(0)?.takeIf { !it.has("measurementType") } else null
         fun measuredWidth(record: JSONObject): Float {
             val saved = record.optDouble("widthDp", 0.0).toFloat()
             if (saved > 0f) return saved
@@ -149,27 +154,30 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             deviceLabel.text = "当前设备：${Build.MANUFACTURER} ${Build.MODEL}\n屏幕：${resources.displayMetrics.widthPixels}×${resources.displayMetrics.heightPixels}px；密度：${String.format(java.util.Locale.US, "%.2f", density)}\n桌面环境识别码：$deviceFingerprint"
             systemLabel.text = if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
                 "尚未检测到已添加的测量组件。请先添加组件，再从桌面组件本身点击进入测量。"
-            } else "系统读取：宽度 $minW–$maxW dp；高度 $minH–$maxH dp\n系统提供尺寸范围，取中间值作粗略估算。"
+            } else "系统读取范围：宽度 $minW–$maxW dp；高度 $minH–$maxH dp"
             orientationButton?.text = "测量方向：${if (orientation == "portrait") "竖屏" else "横屏"}（点击选择）"
+            measurementTypeButton?.text = "测量尺寸类型：${if (measurementType == "MINIMUM") "最小尺寸（1×1）" else "最大尺寸"}（点击选择）"
             val defaultColumns = if (orientation == "portrait") 5 else 6
             val defaultRows = if (orientation == "portrait") 6 else 5
-            val record = measuredRecord(samples())
+            val record = measuredRecord(samples(), measurementType)
             if (record == null) {
-                nextLabel.text = "请将组件拉到当前方向允许的最大尺寸，填写总列数和总行数，测量并保存一次即可。"
+                nextLabel.text = if (measurementType == "MINIMUM")
+                    "请将组件调整到最小的1×1尺寸，填写该尺寸对应的桌面总列数和总行数，再记录。"
+                else "请将组件拉到当前方向允许的最大尺寸，填写该尺寸对应的桌面总列数和总行数，再记录。"
                 columnsInput.setText(defaultColumns.toString())
                 rowsInput.setText(defaultRows.toString())
-                historyLabel.text = "当前${if (orientation == "portrait") "竖屏" else "横屏"}：尚未测量"
-                resultLabel.text = "测量后，这里显示组件总宽高及每列、每行的近似尺寸。"
+                historyLabel.text = "当前${if (orientation == "portrait") "竖屏" else "横屏"}：尚未保存${if (measurementType == "MINIMUM") "最小尺寸" else "最大尺寸"}测量"
+                resultLabel.text = "保存后显示组件总宽高及每列、每行的近似尺寸。"
             } else {
-                val columns = record.optInt("columns")
-                val rows = record.optInt("rows")
+                val columns = record.optInt("columns").coerceAtLeast(1)
+                val rows = record.optInt("rows").coerceAtLeast(1)
                 val width = measuredWidth(record)
                 val height = measuredHeight(record)
                 columnsInput.setText(columns.toString())
                 rowsInput.setText(rows.toString())
-                nextLabel.text = "已保存当前方向的最大尺寸测量。需要重新测量时，调整组件尺寸后重新记录即可。"
-                historyLabel.text = "当前方向最大尺寸：${columns}列×${rows}行；组件约 ${String.format(java.util.Locale.US, "%.1f", width)}×${String.format(java.util.Locale.US, "%.1f", height)} dp"
-                resultLabel.text = "每列宽度约：${String.format(java.util.Locale.US, "%.1f dp", width / columns)}\n每行高度约：${String.format(java.util.Locale.US, "%.1f dp", height / rows)}\n仅作桌面格数粗略估算。"
+                nextLabel.text = "已保存当前方向的${if (measurementType == "MINIMUM") "最小尺寸（1×1）" else "最大尺寸"}测量。重新测量会更新此类型，不覆盖另一类型。"
+                historyLabel.text = "${if (measurementType == "MINIMUM") "最小尺寸（1×1）" else "最大尺寸"}：${columns}列×${rows}行；组件约 ${String.format(java.util.Locale.US, "%.1f", width)}×${String.format(java.util.Locale.US, "%.1f", height)} dp"
+                resultLabel.text = "每列宽度约：${String.format(java.util.Locale.US, "%.1f dp", width / columns)}\n每行高度约：${String.format(java.util.Locale.US, "%.1f dp", height / rows)}\n可供历史桌面组件计算日历行高。"
             }
             profileLabel.text = "当前配置：${selected.name}\n${if (selected.imported) "导入的独立配置，不会自动套用到当前设备" else "与当前设备特征自动匹配"}"
         }
@@ -189,12 +197,26 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             }
         }
         root.addView(orientationButton, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
+        section("测量尺寸类型")
+        measurementTypeButton = Button(this).apply {
+            setOnClickListener {
+                val choices = arrayOf("最小尺寸（1×1）", "最大尺寸")
+                AlertDialog.Builder(this@DesktopMeasurementActivity)
+                    .setTitle("选择测量尺寸类型")
+                    .setSingleChoiceItems(choices, if (measurementType == "MINIMUM") 0 else 1) { dialog, which ->
+                        measurementType = if (which == 0) "MINIMUM" else "MAXIMUM"
+                        dialog.dismiss()
+                        refresh()
+                    }.setNegativeButton("取消", null).show()
+            }
+        }
+        root.addView(measurementTypeButton, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
         section("当前设备")
         root.addView(deviceLabel)
         section("系统读取的组件尺寸")
         root.addView(systemLabel)
-        section("最大尺寸测量")
-        root.addView(label("只需测量一次：将组件拉到当前方向桌面允许的最大尺寸，填写该尺寸的总列数和总行数。系统读取组件宽高后，分别除以列数、行数，估算每格尺寸。横屏、竖屏各自保存一组。", 12f, muted))
+        section("组件尺寸测量")
+        root.addView(label("选择最小尺寸（1×1）或最大尺寸。将组件调整到对应状态，填写该尺寸在桌面上占用的总列数和总行数。系统读取实际宽高后分别除以列数、行数，估算每格尺寸。横屏、竖屏及两种尺寸类型分别保存。", 12f, muted))
         root.addView(historyLabel)
         root.addView(resultLabel)
         root.addView(nextLabel)
@@ -202,18 +224,20 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         rowsInput.setText(if (orientation == "portrait") "6" else "5")
         root.addView(columnsInput, LinearLayout.LayoutParams(-1, dp(50)))
         root.addView(rowsInput, LinearLayout.LayoutParams(-1, dp(50)))
-        button("记录最大尺寸并计算每格大小") {
+        button("记录当前尺寸并计算每格大小") {
             val c = columnsInput.text.toString().toIntOrNull()
             val r = rowsInput.text.toString().toIntOrNull()
             when {
                 c == null || r == null || c !in 1..20 || r !in 1..20 ->
                     Toast.makeText(this, "请输入1到20之间的有效列数和行数。", Toast.LENGTH_SHORT).show()
-                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (if (orientation == "portrait") minW == 0 || maxH == 0 else maxW == 0 || minH == 0) ->
-                    Toast.makeText(this, "没有读取到当前方向的组件尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
+                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (if (measurementType == "MINIMUM") minW == 0 || minH == 0 else if (orientation == "portrait") minW == 0 || maxH == 0 else maxW == 0 || minH == 0) ->
+                    Toast.makeText(this, "没有读取到当前测量类型对应的组件尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
                 else -> {
-                    val actualWidthDp = if (orientation == "portrait") minW else maxW
-                    val actualHeightDp = if (orientation == "portrait") maxH else minH
+                    val actualWidthDp = if (measurementType == "MINIMUM") minW else if (orientation == "portrait") minW else maxW
+                    val actualHeightDp = if (measurementType == "MINIMUM") minH else if (orientation == "portrait") maxH else minH
                     val item = JSONObject().apply {
+                        put("measurementType", measurementType)
+                        put("isMaximum", measurementType == "MAXIMUM")
                         put("orientation", orientation)
                         put("columns", c); put("rows", r)
                         put("widthDp", actualWidthDp); put("heightDp", actualHeightDp)
@@ -223,9 +247,17 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                         put("fingerprint", deviceFingerprint); put("profileId", selected.id)
                         put("recordedAt", System.currentTimeMillis())
                     }
-                    prefs.edit().putString(samplesKey(), JSONArray().put(item).toString()).apply()
+                    val updated = JSONArray()
+                    val existing = samples()
+                    for (i in 0 until existing.length()) {
+                        val old = existing.optJSONObject(i) ?: continue
+                        val oldType = old.optString("measurementType", "MAXIMUM")
+                        if (oldType != measurementType) updated.put(old)
+                    }
+                    updated.put(item)
+                    prefs.edit().putString(samplesKey(), updated.toString()).apply()
                     refresh()
-                    Toast.makeText(this, "最大尺寸测量已保存，并已计算每格宽高。", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "${if (measurementType == "MINIMUM") "最小尺寸" else "最大尺寸"}测量已保存，并已计算每格宽高。", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -302,7 +334,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         }
         button("重置当前配置测量数据") {
             AlertDialog.Builder(this).setTitle("确认重置当前配置？")
-                .setMessage("只清除当前配置当前方向的最大尺寸测量数据，不影响其他方向、其他配置或习惯数据。")
+                .setMessage("清除当前配置当前方向的最小尺寸和最大尺寸测量数据，不影响其他方向、其他配置或习惯数据。")
                 .setNegativeButton("取消", null).setPositiveButton("确认重置") { _, _ ->
                     prefs.edit().remove(samplesKey()).apply()
                     refresh()
