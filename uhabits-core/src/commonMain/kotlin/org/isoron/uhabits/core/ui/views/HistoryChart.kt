@@ -168,7 +168,7 @@ class HistoryChart(
             min(
                 (height - 2 * padding) / 8.0,
                 (width - 2 * padding - weekdayColumnWidth) / targetColumns
-            ).coerceAtLeast(0.5)
+            ).coerceAtLeast(0.0)
         }
 
         nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
