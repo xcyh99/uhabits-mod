@@ -371,10 +371,9 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
         // the cached RemoteViews, so explicitly invalidate those collection rows.
         ids.forEach { widgetId ->
             val habitIds = widgetPreferences.getHabitIdsFromWidgetId(widgetId)
-            val mode = MultiWidgetDisplayMode.fromValue(
-                widgetPreferences.getWidgetDisplayMode(widgetId)
-            )
-            if (habitIds.size > 1 && mode == MultiWidgetDisplayMode.STACK) {
+            if (habitIds.size > 1) {
+                // All multi-habit history display modes use a collection adapter.
+                // Invalidate the adapter so each card rebuilds its calibration layer.
                 manager.notifyAppWidgetViewDataChanged(
                     widgetId,
                     StackWidgetType.getStackWidgetAdapterViewId(StackWidgetType.HISTORY)
