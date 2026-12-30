@@ -178,7 +178,7 @@ class HistoryChart(
             0.0
         }
 
-        val firstWeekdayOffset = (        val firstWeekdayOffset = (
+        val firstWeekdayOffset = (
             today.dayOfWeek.daysSinceSunday -
                 firstWeekday.daysSinceSunday + 7
             ) % 7
