@@ -84,12 +84,6 @@ class HistoryWidget(
             return (configuredWeeks ?: defaultWeeksForSpan(span) ?: 0).coerceAtLeast(0)
         }
 
-        internal fun calculateManualRowHeight(totalHeightPx: Int, rowCount: Int, rowGapPx: Int): Int {
-            val safeCount = rowCount.coerceAtLeast(1)
-            val gaps = rowGapPx.coerceAtLeast(0) * (safeCount - 1)
-            return ((totalHeightPx - gaps).coerceAtLeast(safeCount) / safeCount).coerceAtLeast(1)
-        }
-
         internal fun calculateManualVisibleRowCount(
             totalHeightPx: Int,
             requestedRows: Int,
