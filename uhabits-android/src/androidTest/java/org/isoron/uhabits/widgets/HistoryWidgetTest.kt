@@ -175,16 +175,17 @@ class HistoryWidgetTest : BaseViewTest() {
     }
 
     @Test
-    fun testForceFourRowsAppliesOnlyAtSixCellHeight() {
+    fun testForceFourRowsWorksForWideSixCellWidgetWithCompressedHeight() {
         val store = PreferenceManager.getDefaultSharedPreferences(targetContext)
         store.edit()
             .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)
             .putBoolean(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, true)
             .apply()
         val density = targetContext.resources.displayMetrics.density
-        // A wide widget must still require a true six-cell height.
+        // A five-column-wide widget may report a compressed height of 519dp
+        // even though it occupies six launcher rows.
         val widthPx = targetContext.resources.displayMetrics.widthPixels
-        val heightPx = (600f * density + 0.5f).toInt()
+        val heightPx = (519f * density + 0.5f).toInt()
         val wideWidget = HistoryWidget(targetContext, 5, habit)
         val wideView = wideWidget.createViewForTesting(widthPx, heightPx)
         wideView.measure(
@@ -228,7 +229,7 @@ class HistoryWidgetTest : BaseViewTest() {
             .apply()
         val density = targetContext.resources.displayMetrics.density
         val widthPx = targetContext.resources.displayMetrics.widthPixels
-        val heightPx = (519f * density + 0.5f).toInt()
+        val heightPx = (419f * density + 0.5f).toInt()
         val fiveCellWidget = HistoryWidget(targetContext, 6, habit)
         val fiveCellView = fiveCellWidget.createViewForTesting(widthPx, heightPx)
         try {
