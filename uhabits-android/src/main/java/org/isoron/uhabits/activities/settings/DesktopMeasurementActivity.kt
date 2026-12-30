@@ -49,6 +49,25 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             .joinToString("") { "%02x".format(it) }
     }
 
+    private fun updateHistoryCellHeightCache(prefs: android.content.SharedPreferences, profileId: String, orientation: String) {
+        val records = runCatching {
+            JSONArray(prefs.getString("samples_${profileId}_${orientation}", "[]"))
+        }.getOrDefault(JSONArray())
+        val entries = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
+        val selected = entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
+            ?: entries.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
+            ?: entries.firstOrNull { !it.has("measurementType") }
+        val rows = selected?.optInt("rows", 0) ?: 0
+        val height = selected?.optDouble("heightDp", 0.0)?.toFloat() ?: 0f
+        val cache = getSharedPreferences("history_widget_measurement_cache", MODE_PRIVATE)
+        val key = "cell_height_dp_${orientation}"
+        if (rows > 0 && height > 0f) {
+            cache.edit().putFloat(key, (height / rows).coerceIn(30f, 200f)).apply()
+        } else {
+            cache.edit().remove(key).apply()
+        }
+    }
+
     private fun readProfiles(prefs: android.content.SharedPreferences): MutableList<Profile> {
         val array = runCatching { JSONArray(prefs.getString(PROFILES, "[]")) }.getOrDefault(JSONArray())
         return (0 until array.length()).mapNotNull { i ->
@@ -151,6 +170,9 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                 else record.optInt("maxHeight").toFloat()
         }
         fun refresh() {
+            // Compute/cache only while the measurement screen is open. Widget refreshes only read a float.
+            updateHistoryCellHeightCache(prefs, selected.id, "portrait")
+            updateHistoryCellHeightCache(prefs, selected.id, "landscape")
             deviceLabel.text = "当前设备：${Build.MANUFACTURER} ${Build.MODEL}\n屏幕：${resources.displayMetrics.widthPixels}×${resources.displayMetrics.heightPixels}px；密度：${String.format(java.util.Locale.US, "%.2f", density)}\n桌面环境识别码：$deviceFingerprint"
             systemLabel.text = if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
                 "尚未检测到已添加的测量组件。请先添加组件，再从桌面组件本身点击进入测量。"
