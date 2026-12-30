@@ -84,6 +84,18 @@ class HistoryWidget(
 
         internal fun calculateHistoryRowCount(heightSpan: Int): Int =
             (heightSpan.coerceAtLeast(1) / 2).coerceAtLeast(1)
+
+        /** Preserve the original two-cell calendar row size as height adds history rows. */
+        internal fun calculateFixedHistoryRowHeight(
+            totalHeightPx: Int,
+            heightSpan: Int,
+            gridCellHeightPx: Int,
+            minimumRowHeightPx: Int
+        ): Int {
+            val extraCells = (heightSpan - 2).coerceAtLeast(0)
+            return (totalHeightPx - extraCells * gridCellHeightPx)
+                .coerceAtLeast(minimumRowHeightPx.coerceAtLeast(1))
+        }
     }
 
     private var currentManualWeekCount: Int? = null
@@ -379,12 +391,15 @@ private class HistoryWidgetCalendarRowsView(
         } else {
             // Adaptive mode is intentionally byte-for-byte equivalent in
             // measurement behavior to the 128.27 original implementation.
-            val rowHeight = if (heightSpan <= 3) {
-                totalHeight
-            } else {
-                (totalHeight - extraGridHeight.roundToInt())
-                    .coerceAtLeast((40f * density).roundToInt())
-            }
+            // Keep the same single-row calendar viewport height at every
+            // widget height. Extra launcher cells are used only for additional
+            // historical rows; they must never resize the calendar itself.
+            val rowHeight = calculateFixedHistoryRowHeight(
+                totalHeightPx = totalHeight,
+                heightSpan = heightSpan,
+                gridCellHeightPx = (65f * density).roundToInt(),
+                minimumRowHeightPx = (40f * density).roundToInt()
+            )
             rows.forEach { row ->
                 row.visibility = View.VISIBLE
                 val params = row.layoutParams as LayoutParams
