@@ -110,6 +110,7 @@ on:
       - 135.12-history-widget-resource-optimization
       - 135.13-calibration-overlay-outer-origin
       - 135.14-adaptive-calendar-row-fit
+      - 136.1-six-cell-four-rows
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
