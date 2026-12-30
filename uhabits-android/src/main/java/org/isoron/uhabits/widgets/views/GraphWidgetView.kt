@@ -74,6 +74,11 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         title.text = text
     }
 
+    fun setTitleVisible(visible: Boolean) {
+        title.visibility = if (visible) VISIBLE else GONE
+        requestLayout()
+    }
+
     fun setTitleColor(color: Int) {
         title.setTextColor(color)
     }
@@ -86,12 +91,14 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         get() = R.layout.widget_graph
 
     private fun init() {
-        val params = ViewGroup.LayoutParams(
+        val innerFrame = findViewById<View>(R.id.innerFrame) as android.widget.LinearLayout
+        // Keep the title in its own measured row; the calendar receives only
+        // the remaining height, so hiding the title genuinely frees space.
+        dataView.layoutParams = android.widget.LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
+            0,
+            1f
         )
-        dataView.layoutParams = params
-        val innerFrame = findViewById<View>(R.id.innerFrame) as ViewGroup
         innerFrame.addView(dataView)
         title = findViewById<View>(R.id.title) as TextView
         title.visibility = VISIBLE
