@@ -78,17 +78,17 @@ class HistoryWidget(
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
 
-    // AppWidget dimensions are supplied in pixels. the history widget declares a 100dp minimum height for two cells.
-    // Including Android's 30dp outer grid allowance gives a 65dp cell.
+    // Use a neutral 100dp fallback only when no valid desktop measurement is cached.
+    // A valid measured value always takes precedence over this fallback.
     // Keep this local to this render so portrait and landscape are classified
     // independently by BaseWidget's two RemoteViews builds.
     private var currentHeightSpan = 2
-    private var measuredCellHeightDp = 65f
+    private var measuredCellHeightDp = 100f
 
     private fun loadMeasuredCellHeightDp(orientation: String): Float {
         // One cached float read only: no device fingerprint, package lookup, hashing, profile scan, or JSON parsing.
         return context.getSharedPreferences("history_widget_measurement_cache", Context.MODE_PRIVATE)
-            .getFloat("cell_height_dp_${orientation}", 65f)
+            .getFloat("cell_height_dp_${orientation}", 100f)
             .coerceIn(30f, 200f)
     }
 
