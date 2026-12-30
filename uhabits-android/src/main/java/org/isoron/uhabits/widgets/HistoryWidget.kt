@@ -231,7 +231,6 @@ class HistoryWidget(
             context = context,
             heightSpan = currentHeightSpan,
             chartCount = calculateHistoryRowCount(currentHeightSpan),
-            manualSizingEnabled = currentManualWeekCount != null,
             createChart = {
                 HistoryChart(
                     today = getToday(),
@@ -266,7 +265,6 @@ private class HistoryWidgetCalendarRowsView(
     context: Context,
     private val heightSpan: Int,
     chartCount: Int,
-    private val manualSizingEnabled: Boolean,
     createChart: () -> HistoryChart
 ) : LinearLayout(context) {
 
