@@ -87,6 +87,13 @@ class AndroidDataView(
     private val detector = GestureDetector(context, this)
     private val privateController = CalendarScrollController(context)
     private var scrollController = privateController
+
+    /** Disable drag/fling handling for static views such as desktop widgets. */
+    var touchGesturesEnabled = true
+        set(value) {
+            field = value
+            if (!value) scrollController.stopMotion()
+        }
     internal var calendarSegmentIndex = 0
         private set
     private var calendarSegmentColumnCount = 0
@@ -145,6 +152,7 @@ class AndroidDataView(
         }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!touchGesturesEnabled) return false
         val handled = detector.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_UP -> if (!scrollController.flingStarted) startSnapToColumn()
@@ -205,6 +213,7 @@ class AndroidDataView(
     }
 
     override fun computeScroll() {
+        if (!touchGesturesEnabled) return
         // Only the controller's owner advances the one shared OverScroller.
         if (scrollController.owner !== this) return
         val active = scrollController.scroller.computeScrollOffset()
