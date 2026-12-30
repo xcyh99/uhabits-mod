@@ -99,7 +99,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                 ?: entries.firstOrNull { !it.has("measurementType") }
             val minimum = entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
             val selected = maximum ?: minimum
-            val screenWidthDp = maxOf(dm.widthPixels, dm.heightPixels) / dm.density
+            val screenWidthDp = dm.widthPixels / dm.density
             val gridColumns = savedColumns.coerceAtLeast(1)
             val screenCellWidth = screenWidthDp / gridColumns
             val measuredWidthDp = selected?.optDouble("widthDp", 0.0)?.toFloat() ?: 0f
