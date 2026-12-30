@@ -102,6 +102,7 @@ on:
       - 135.0-remove-history-calendar-edit-label
       - 135.1-desktop-measurement-widget
       - 135.2-desktop-measurement-manual-records
+      - 135.4-desktop-measurement-min-max
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
