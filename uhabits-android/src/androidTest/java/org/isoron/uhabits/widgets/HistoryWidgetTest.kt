@@ -67,7 +67,7 @@ class HistoryWidgetTest : BaseViewTest() {
         val widthPx = 400
         val heightPx = (900f * density + 0.5f).toInt()
         val multiRowWidget = HistoryWidget(targetContext, 1, habit)
-        val multiRowView = convertToView(multiRowWidget, widthPx, heightPx)
+        val multiRowView = multiRowWidget.createViewForTesting(widthPx, heightPx)
         multiRowView.measure(
             View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
@@ -96,10 +96,10 @@ class HistoryWidgetTest : BaseViewTest() {
                 return result
             }
 
-            val rows = collectRows(multiRowView)
+            val rows = collectRows(multiRowView.dataView)
             assertEquals("A sufficiently tall history widget must show four rows", 4, rows.size)
             assertTrue("No calendar row may extend beyond the widget's content bounds",
-                rows.all { it.top >= 0 && it.bottom <= multiRowView.height })
+                rows.all { it.top >= 0 && it.bottom <= multiRowView.dataView.height })
             assertTrue("All visible calendar rows must have equal heights",
                 rows.map { it.height }.distinct().size == 1)
 
