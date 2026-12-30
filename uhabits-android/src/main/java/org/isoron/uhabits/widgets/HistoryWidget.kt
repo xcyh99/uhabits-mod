@@ -213,7 +213,10 @@ class HistoryWidget(
                         padding = 2.5,
                         compactWeekdayLabels = true,
                         whitePreferenceWeight = prefs.historyChartWhiteWeight,
-                        targetVisibleColumnCount = currentManualWeekCount
+                        targetVisibleColumnCount = currentManualWeekCount,
+                        // Only multi-row desktop widgets lock the original
+                        // height-derived cell size; single-row behavior is untouched.
+                        preserveSquareSize = currentHeightSpan >= 4
                     )
                 }
             )
