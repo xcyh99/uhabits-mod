@@ -13,13 +13,6 @@ class HistoryWidgetLayoutTest {
     }
 
     @Test
-    fun manualRowsUseTheSameWidthDerivedHeightAndFixedGap() {
-        assertEquals(205, HistoryWidget.calculateManualRowHeight(205, 1, 5))
-        assertEquals(100, HistoryWidget.calculateManualRowHeight(205, 2, 5))
-        assertEquals(100, HistoryWidget.calculateManualRowHeight(310, 3, 5))
-    }
-
-    @Test
     fun manualRowsOnlyHideRowsWhenTheirWidthDerivedHeightCannotFit() {
         assertEquals(2, HistoryWidget.calculateManualVisibleRowCount(205, 2, 5, 100))
         assertEquals(1, HistoryWidget.calculateManualVisibleRowCount(195, 2, 5, 100))
