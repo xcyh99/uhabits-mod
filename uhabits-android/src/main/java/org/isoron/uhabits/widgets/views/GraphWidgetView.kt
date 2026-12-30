@@ -59,14 +59,24 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
     fun setCompactCalendarSpacing(compact: Boolean) {
         val innerFrame = findViewById<View>(R.id.innerFrame) as? ViewGroup ?: return
         val density = resources.displayMetrics.density
-        val top = if (compact) (0f * density).toInt() else (4f * density).toInt()
-        val bottom = if (compact) (2f * density).toInt() else (8f * density).toInt()
+        // Compact mode spends the vertical whitespace first: zero outer
+        // top/bottom inset, then a smaller title with tight font metrics.
+        val top = if (compact) 0 else (4f * density).toInt()
+        val bottom = if (compact) 0 else (8f * density).toInt()
         innerFrame.setPadding(
             innerFrame.paddingLeft,
             top,
             innerFrame.paddingRight,
             bottom
         )
+        title.includeFontPadding = !compact
+        title.setTextSize(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            if (compact) 10f else resources.getDimension(R.dimen.smallTextSize) /
+                resources.displayMetrics.scaledDensity
+        )
+        title.setLineSpacing(0f, if (compact) 0.88f else 1f)
+        title.requestLayout()
         requestLayout()
     }
 
