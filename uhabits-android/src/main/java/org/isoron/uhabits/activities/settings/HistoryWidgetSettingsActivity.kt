@@ -58,9 +58,8 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
         }
 
-        // Show whether this device/orientation has a measured desktop cell height.
-        // Width remains an estimate; height is the calibration value used by the
-        // history widget to determine how many fixed-size calendar rows fit.
+        // Compare launcher-grid width derived from screen resolution with the
+        // width derived from the user's measured widget outer footprint.
         val calibrationStatus = TextView(this).apply {
             textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -96,20 +95,35 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                     .getOrDefault(org.json.JSONArray())
             } ?: org.json.JSONArray()
             val entries = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
+            val maximum = entries.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
+                ?: entries.firstOrNull { !it.has("measurementType") }
             val minimum = entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
-            val maximum = entries.firstOrNull {
-                it.optString("measurementType") == "MAXIMUM" || !it.has("measurementType")
-            }
-            val selected = minimum ?: maximum
-            val heightDp = selected?.optDouble("heightDp", 0.0)?.toFloat() ?: 0f
-            val rows = selected?.optInt("rows", 0) ?: 0
-            val cellHeight = if (heightDp > 0f && rows > 0) heightDp / rows else 0f
-            calibrationStatus.text = if (cellHeight > 0f) {
-                calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
-                "已取得每格高度：${String.format(java.util.Locale.US, "%.1f", cellHeight)} dp（${if (minimum != null) "最小尺寸测量" else "最大尺寸测量"}）\n横向每格宽度可按组件宽度和占用列数估算。"
-            } else {
-                calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
-                "尚未取得每格高度，请先完成「桌面测量组件」测量。\n横向每格宽度可估算，不要求单独测量。"
+            val selected = maximum ?: minimum
+            val screenWidthDp = maxOf(dm.widthPixels, dm.heightPixels) / dm.density
+            val gridColumns = savedColumns.coerceAtLeast(1)
+            val screenCellWidth = screenWidthDp / gridColumns
+            val measuredWidthDp = selected?.optDouble("widthDp", 0.0)?.toFloat() ?: 0f
+            val measuredColumns = selected?.optInt("columns", 0) ?: 0
+            val measuredHeightDp = selected?.optDouble("heightDp", 0.0)?.toFloat() ?: 0f
+            val measuredRows = selected?.optInt("rows", 0) ?: 0
+            val measuredCellWidth = if (measuredWidthDp > 0f && measuredColumns > 0) measuredWidthDp / measuredColumns else 0f
+            val measuredCellHeight = if (measuredHeightDp > 0f && measuredRows > 0) measuredHeightDp / measuredRows else 0f
+            val source = if (maximum != null) "最大尺寸测量" else "最小尺寸测量"
+            calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
+            calibrationStatus.text = buildString {
+                append("屏幕分辨率计算：横向总宽度 ${String.format(java.util.Locale.US, "%.1f", screenWidthDp)} dp ÷ ${gridColumns}列 = 每格 ${String.format(java.util.Locale.US, "%.1f", screenCellWidth)} dp\\n")
+                if (measuredCellWidth > 0f) {
+                    append("测量组件计算：外框宽度 ${String.format(java.util.Locale.US, "%.1f", measuredWidthDp)} dp ÷ ${measuredColumns}列 = 每格 ${String.format(java.util.Locale.US, "%.1f", measuredCellWidth)} dp（${source}）\\n")
+                    append("横向两种算法差值：${String.format(java.util.Locale.US, "%.1f", kotlin.math.abs(screenCellWidth - measuredCellWidth))} dp\\n")
+                } else {
+                    append("测量组件计算：暂无有效宽度测量记录\\n")
+                }
+                if (measuredCellHeight > 0f) {
+                    append("测量组件纵向：外框高度 ${String.format(java.util.Locale.US, "%.1f", measuredHeightDp)} dp ÷ ${measuredRows}行 = 每格 ${String.format(java.util.Locale.US, "%.1f", measuredCellHeight)} dp")
+                } else {
+                    append("测量组件纵向：无有效测量数据，当前兜底值100 dp")
+                }
+                append("\\n以上均为按外框尺寸和实际占用格数计算的估算值；横向两种结果可供你对照。")
             }
         }
         root.addView(calibrationStatus, LinearLayout.LayoutParams(-1, -2).apply {
