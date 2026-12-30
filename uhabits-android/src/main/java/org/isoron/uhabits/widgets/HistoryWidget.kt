@@ -20,10 +20,13 @@
 package org.isoron.uhabits.widgets
 
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.view.View
 import android.view.ViewGroup
+import android.util.TypedValue
+import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.RemoteViews
 import org.isoron.platform.gui.AndroidDataView
@@ -48,6 +51,14 @@ class HistoryWidget(
     stacked: Boolean = false
 ) : BaseWidget(context, id, stacked) {
 
+    companion object {
+        const val KEY_WIDTH_MODE = "history_widget_width_mode"
+        const val KEY_MAX_WIDTH_SPAN = "history_widget_max_width_span"
+        const val WIDTH_MODE_ADAPTIVE = 0
+        const val WIDTH_MODE_MANUAL = 1
+        private const val PROVIDER_MIN_WIDTH_SPAN = 2f
+    }
+
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
 
@@ -57,31 +68,52 @@ class HistoryWidget(
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
-        val displayWidthPx = context.resources.displayMetrics.widthPixels.coerceAtLeast(1)
-        // Android 10 does not expose the launcher's integer cell span to AppWidgetProvider.
-        // Use the real allocated widget width against five equal screen-width bands.
-        // AppWidget OPTION_* dimensions omit the standard outer widget inset, so
-        // compensate approximately for that inset before rounding to the nearest band.
-        val estimatedCellWidthPx = displayWidthPx / 5f
-        val widgetWidthWithInsetsPx = width + 30f * density
-        val widthSpan = (widgetWidthWithInsetsPx / estimatedCellWidthPx)
-            .roundToInt()
-            .coerceIn(1, 5)
-        // The widget provider's minHeight/minResizeHeight keeps the footprint at two cells or taller.
-        val defaults = intArrayOf(1, 6, 10, 15, 19)
-        val key = "history_widget_weeks_$widthSpan"
-        currentWeekCount = androidx.preference.PreferenceManager
-            .getDefaultSharedPreferences(context)
-            .getInt(key, defaults[widthSpan - 1])
-            .coerceAtLeast(1)
-        // GraphWidgetView reserves its title and frame insets before the calendar viewport.
-        // Keep a conservative 40dp allowance so row-count selection matches the actual chart area.
-        val availableCalendarHeight = (height - 40f * density).toInt().coerceAtLeast(1)
-        // widget_graph reserves 8dp on each horizontal side for the history content.
+        val store = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val widthMode = store.getInt(KEY_WIDTH_MODE, WIDTH_MODE_ADAPTIVE)
         val calendarWidth = (width - 16f * density).toInt().coerceAtLeast(1)
+
+        currentWeekCount = if (widthMode == WIDTH_MODE_MANUAL) {
+            // Android 10 exposes allocated width but not integer cell span. Use the
+            // provider's declared 2-cell minimum width as a device-specific reference.
+            val providerMinWidthDp = AppWidgetManager.getInstance(context)
+                .getAppWidgetInfo(id)?.minWidth?.takeIf { it > 0 }?.toFloat() ?: 100f
+            val allocatedWidthDp = width / density.coerceAtLeast(0.1f)
+            val widthSpan = (allocatedWidthDp / providerMinWidthDp * PROVIDER_MIN_WIDTH_SPAN)
+                .roundToInt().coerceAtLeast(1)
+            val previousMax = store.getInt(KEY_MAX_WIDTH_SPAN, 5).coerceAtLeast(5)
+            if (widthSpan > previousMax) store.edit().putInt(KEY_MAX_WIDTH_SPAN, widthSpan).apply()
+            val defaults = intArrayOf(1, 6, 10, 15, 19)
+            val defaultWeeks = if (widthSpan <= defaults.size) defaults[widthSpan - 1]
+                else defaults.last() + (widthSpan - defaults.size) * 4
+            store.getInt("history_widget_weeks_$widthSpan", defaultWeeks).coerceAtLeast(1)
+        } else {
+            // Fit as many full week columns as possible while keeping each square
+            // close to a readable 10dp target, using the launcher's real width.
+            val usable = calendarWidth - 5f - 16f * density
+            (usable / (10f * density)).toInt().coerceAtLeast(1)
+        }
+
+        // Measure the actual title (one or two lines) rather than reserving a
+        // blanket 40dp. The layout uses 1dp top/bottom insets and a 1dp title gap.
+        val titleHeight = calculateTitleHeight(calendarWidth)
+        val availableCalendarHeight = (height - titleHeight - (3f * density).toInt()).coerceAtLeast(1)
         val rowHeight = calculateRowHeight(calendarWidth, density)
         currentRowCount = (availableCalendarHeight / rowHeight).coerceAtLeast(1)
         return super.getRemoteViews(width, height)
+    }
+
+    private fun calculateTitleHeight(widthPx: Int): Int {
+        val title = TextView(context).apply {
+            text = habit.name
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, context.resources.getDimension(org.isoron.uhabits.R.dimen.smallTextSize))
+            maxLines = 2
+            gravity = android.view.Gravity.CENTER
+        }
+        title.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx.coerceAtLeast(1), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(Int.MAX_VALUE shr 2, View.MeasureSpec.AT_MOST)
+        )
+        return title.measuredHeight.coerceAtLeast(1)
     }
 
     private fun calculateRowHeight(widthPx: Int, density: Float): Int {
