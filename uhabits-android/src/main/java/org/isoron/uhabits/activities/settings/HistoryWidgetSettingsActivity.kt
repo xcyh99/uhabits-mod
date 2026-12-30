@@ -98,7 +98,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                 }
                 override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
-                    store.edit().putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, (progress + 30).toFloat()).apply()
+                    store.edit().putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, (cellHeightSeek.progress + 30).toFloat()).apply()
                     refreshHistoryWidgets()
                 }
             })
