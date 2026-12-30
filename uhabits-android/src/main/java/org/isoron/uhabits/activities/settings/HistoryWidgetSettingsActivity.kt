@@ -58,6 +58,64 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             setBackgroundColor(if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249))
         }
 
+        // Show whether this device/orientation has a measured desktop cell height.
+        // Width remains an estimate; height is the calibration value used by the
+        // history widget to determine how many fixed-size calendar rows fit.
+        val calibrationStatus = TextView(this).apply {
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (dark) Color.rgb(55, 35, 38) else Color.rgb(255, 240, 240))
+                cornerRadius = dp(8).toFloat()
+            }
+        }
+        run {
+            val calibration = getSharedPreferences("desktop_measurement_calibration", MODE_PRIVATE)
+            val dm = resources.displayMetrics
+            val home = runCatching {
+                packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+                    ?.activityInfo?.packageName ?: "unknown-home"
+            }.getOrDefault("unknown-home")
+            val androidId = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "unknown-device"
+            val raw = listOf(androidId, android.os.Build.MANUFACTURER, android.os.Build.MODEL,
+                minOf(dm.widthPixels, dm.heightPixels), maxOf(dm.widthPixels, dm.heightPixels),
+                String.format(java.util.Locale.US, "%.2f", dm.density), home).joinToString("|")
+            val fingerprint = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(12)
+                .joinToString("") { "%02x".format(it) }
+            val profiles = runCatching { org.json.JSONArray(calibration.getString("profiles_v1", "[]")) }
+                .getOrDefault(org.json.JSONArray())
+            val profile = (0 until profiles.length()).mapNotNull { profiles.optJSONObject(it) }
+                .firstOrNull { it.optString("fingerprint") == fingerprint }
+            val profileId = profile?.let {
+                calibration.getString("current_profile_v1_$fingerprint", it.optString("id")) ?: it.optString("id")
+            }
+            val orientation = if (dm.widthPixels >= dm.heightPixels) "landscape" else "portrait"
+            val records = profileId?.let {
+                runCatching { org.json.JSONArray(calibration.getString("samples_\${it}_$orientation", "[]")) }
+                    .getOrDefault(org.json.JSONArray())
+            } ?: org.json.JSONArray()
+            val entries = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
+            val minimum = entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
+            val maximum = entries.firstOrNull {
+                it.optString("measurementType") == "MAXIMUM" || !it.has("measurementType")
+            }
+            val selected = minimum ?: maximum
+            val heightDp = selected?.optDouble("heightDp", 0.0)?.toFloat() ?: 0f
+            val rows = selected?.optInt("rows", 0) ?: 0
+            val cellHeight = if (heightDp > 0f && rows > 0) heightDp / rows else 0f
+            calibrationStatus.text = if (cellHeight > 0f) {
+                calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
+                "已取得每格高度：\${String.format(java.util.Locale.US, "%.1f", cellHeight)} dp（\${if (minimum != null) "最小尺寸测量" else "最大尺寸测量"}）\n横向每格宽度可按组件宽度和占用列数估算。"
+            } else {
+                calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
+                "尚未取得每格高度，请先完成「桌面测量组件」测量。\n横向每格宽度可估算，不要求单独测量。"
+            }
+        }
+        root.addView(calibrationStatus, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
         root.addView(TextView(this).apply {
             text = "自适应模式沿用原来的系统日历布局；手动模式由你填写桌面横向总格数，再分别设置每种组件宽度的每行周数。"
             textSize = 13f
