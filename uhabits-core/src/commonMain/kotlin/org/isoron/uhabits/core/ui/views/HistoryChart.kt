@@ -73,6 +73,8 @@ class HistoryChart(
     }
 
     var squareSpacing = 1.0
+    /** Optional vertical inset; horizontal padding remains unchanged. */
+    var verticalPadding: Double? = null
     override var dataOffset = 0
     override var horizontalPixelOffset = 0.0
 
@@ -154,11 +156,12 @@ class HistoryChart(
 
         weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
         val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
+        val verticalInset = verticalPadding ?: padding
         squareSize = if (targetColumns == null) {
-            round((height - 2 * padding) / 8.0)
+            round((height - 2 * verticalInset) / 8.0)
         } else {
             min(
-                (height - 2 * padding) / 8.0,
+                (height - 2 * verticalInset) / 8.0,
                 (width - 2 * padding - weekdayColumnWidth) / targetColumns
             ).coerceAtLeast(0.5)
         }
@@ -191,9 +194,9 @@ class HistoryChart(
         val firstDrawnColumn = if (horizontalPixelOffset > 0.0) -1 else 0
         canvas.withClipRect(
             padding + horizontalContentOffset,
-            padding,
+            verticalInset,
             padding + horizontalContentOffset + nColumns * squareSize,
-            height - padding
+            height - verticalInset
         ) {
             for (column in firstDrawnColumn until nColumns) {
                 val topOffset = topLeftOffset - 7 * column
@@ -218,7 +221,7 @@ class HistoryChart(
                     } else {
                         width - padding
                     },
-                    padding + squareSize * (row + 1) + squareSize / 2
+                    verticalInset + squareSize * (row + 1) + squareSize / 2
                 )
             } else {
                 canvas.setTextAlign(TextAlign.LEFT)
@@ -278,7 +281,7 @@ class HistoryChart(
             drawSquare(
                 canvas,
                 padding + horizontalContentOffset + column * squareSize + horizontalPixelOffset,
-                padding + (row + 1) * squareSize,
+                (verticalPadding ?: padding) + (row + 1) * squareSize,
                 squareSize - squareSpacing,
                 squareSize - squareSpacing,
                 date,
@@ -309,7 +312,7 @@ class HistoryChart(
         canvas.drawText(
             headerText,
             headerOverflow + padding + column * squareSize + horizontalPixelOffset,
-            padding + squareSize / 2
+            (verticalPadding ?: padding) + squareSize / 2
         )
 
         headerOverflow += canvas.measureText(headerText) + 0.1 * squareSize
