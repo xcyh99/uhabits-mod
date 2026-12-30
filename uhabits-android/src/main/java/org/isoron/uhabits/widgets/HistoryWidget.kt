@@ -445,8 +445,9 @@ private class HistoryWidgetCalendarRowsView(
             compactLayout = useCompactLayout
             zeroSpacingLayout = useZeroSpacingLayout
             charts.forEach { chart ->
-                chart.padding = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 2.5
-                chart.squareSpacing = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 1.0
+                chart.padding = if (compactLayout) 0.5 else 2.5
+                chart.verticalPadding = if (zeroSpacingLayout) 0.0 else null
+                chart.squareSpacing = if (compactLayout) 0.5 else 1.0
             }
             onCompactLayoutChanged?.invoke(compactLayout, zeroSpacingLayout)
         }
@@ -454,8 +455,9 @@ private class HistoryWidgetCalendarRowsView(
 
         // Apply the selected density to newly created charts as well.
         charts.forEach { chart ->
-            chart.padding = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 2.5
-            chart.squareSpacing = if (zeroSpacingLayout) 0.0 else if (compactLayout) 0.5 else 1.0
+            chart.padding = if (compactLayout) 0.5 else 2.5
+            chart.verticalPadding = if (zeroSpacingLayout) 0.0 else null
+            chart.squareSpacing = if (compactLayout) 0.5 else 1.0
         }
 
         val baseContentHeight = rowHeight * visibleRowCount
@@ -473,9 +475,9 @@ private class HistoryWidgetCalendarRowsView(
         val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
         val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
         setPadding(
-            if (zeroSpacingLayout) 0 else paddingLeft,
+            paddingLeft,
             if (zeroSpacingLayout) 0 else topSpace,
-            if (zeroSpacingLayout) 0 else paddingRight,
+            paddingRight,
             if (zeroSpacingLayout) 0 else freeHeight - topSpace
         )
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
