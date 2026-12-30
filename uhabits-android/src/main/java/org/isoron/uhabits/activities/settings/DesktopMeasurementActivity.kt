@@ -280,6 +280,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             AlertDialog.Builder(this).setTitle("选择设备配置")
                 .setItems(list.map { it.name + if (it.imported) "（导入）" else "" }.toTypedArray()) { _, which ->
                     selected = list[which]
+                    orientation = prefs.getString("orientation_${selected.id}", "portrait") ?: "portrait"
                     prefs.edit().putString(currentSelectionKey, selected.id).apply()
                     refresh()
                 }.setNegativeButton("取消", null).show()
