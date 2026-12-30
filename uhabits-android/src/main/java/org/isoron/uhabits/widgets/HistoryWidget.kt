@@ -24,7 +24,6 @@ import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.RemoteViews
 import androidx.preference.PreferenceManager
 import org.isoron.platform.gui.AndroidDataView
@@ -283,30 +282,51 @@ private class HistoryWidgetCalendarRowsView(
         }
     }
 
+    private var measuredRowHeight = 0
+    private var measuredTopSpace = 0
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
+        val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
+        val availableHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
         val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
-        val rowHeight = if (heightSpan <= 3) {
-            // Heights 2 and 3 retain the original one-chart measurement exactly.
-            totalHeight
+
+        // A multi-row history widget must use the same calendar viewport height
+        // as its original two-cell, single-row layout. Measure every row at that
+        // exact height; never let a vertical parent distribute or compress it.
+        // If all fixed-height rows do not fit, the excess is clipped by this view.
+        measuredRowHeight = if (heightSpan <= 3) {
+            availableHeight
         } else {
-            // Remove the extra grid cells beyond a two-cell widget. The result
-            // is the original height-2 calendar viewport, reused for every row.
-            (totalHeight - extraGridHeight.roundToInt()).coerceAtLeast((40f * density).roundToInt())
-        }
-        rows.forEach { row ->
-            val params = row.layoutParams as LayoutParams
-            if (params.height != rowHeight) {
-                params.height = rowHeight
-                row.layoutParams = params
-            }
+            (availableHeight - extraGridHeight.roundToInt()).coerceAtLeast(0)
         }
 
-        val contentHeight = rowHeight * rows.size
-        val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
-        val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
-        setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val childWidth = (availableWidth - paddingLeft - paddingRight).coerceAtLeast(0)
+        val childWidthSpec = MeasureSpec.makeMeasureSpec(childWidth, MeasureSpec.EXACTLY)
+        val childHeightSpec = MeasureSpec.makeMeasureSpec(measuredRowHeight, MeasureSpec.EXACTLY)
+        rows.forEach { row -> row.measure(childWidthSpec, childHeightSpec) }
+
+        val contentHeight = measuredRowHeight * rows.size
+        val freeHeight = (availableHeight - contentHeight).coerceAtLeast(0)
+        measuredTopSpace = if (heightSpan == 5) freeHeight / 2 else 0
+
+        setMeasuredDimension(
+            resolveSize(availableWidth, widthMeasureSpec),
+            resolveSize(availableHeight, heightMeasureSpec)
+        )
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        val childLeft = paddingLeft
+        val childTop = paddingTop + measuredTopSpace
+        rows.forEachIndexed { index, row ->
+            val rowTop = childTop + index * measuredRowHeight
+            row.layout(
+                childLeft,
+                rowTop,
+                childLeft + row.measuredWidth,
+                rowTop + measuredRowHeight
+            )
+        }
     }
 }
