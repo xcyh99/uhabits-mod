@@ -69,8 +69,11 @@ class HistoryWidget(
         internal fun calculateManualWidthSpan(widgetWidthPx: Int, screenWidthPx: Int, totalColumns: Int): Int {
             val safeColumns = totalColumns.coerceAtLeast(1)
             if (screenWidthPx <= 0 || widgetWidthPx <= 0) return 1
-            return (widgetWidthPx.toDouble() * safeColumns / screenWidthPx)
-                .roundToInt().coerceIn(1, safeColumns)
+            // Launcher cell gaps and outer widget margins make a full-span widget
+            // slightly narrower than the physical screen. Round upward so a
+            // true N-column widget is not incorrectly assigned to N-1.
+            return ceil(widgetWidthPx.toDouble() * safeColumns / screenWidthPx)
+                .toInt().coerceIn(1, safeColumns)
         }
 
         internal fun calculateManualRowHeight(totalHeightPx: Int, rowCount: Int, rowGapPx: Int): Int {
@@ -83,15 +86,17 @@ class HistoryWidget(
             totalHeightPx: Int,
             requestedRows: Int,
             rowGapPx: Int,
-            minimumRowHeightPx: Int
+            requiredRowHeightPx: Int
         ): Int {
-            var count = requestedRows.coerceAtLeast(1)
-            while (count > 1 &&
-                calculateManualRowHeight(totalHeightPx, count, rowGapPx) < minimumRowHeightPx.coerceAtLeast(1)
-            ) {
-                count--
-            }
-            return count
+            val requested = requestedRows.coerceAtLeast(1)
+            val required = requiredRowHeightPx.coerceAtLeast(1)
+            val gap = rowGapPx.coerceAtLeast(0)
+            if (totalHeightPx <= 0) return 1
+            // The row height is derived from the width-limited square size,
+            // not from an arbitrary fraction of the widget height. This keeps
+            // every row's configured week count and square size unchanged.
+            return ((totalHeightPx + gap) / (required + gap))
+                .coerceIn(1, requested)
         }
     }
 
@@ -264,6 +269,7 @@ private class HistoryWidgetCalendarRowsView(
     private var lastManualMeasureWidth = -1
     private var lastManualMeasureHeight = -1
     private var manualContentRowHeightPx: Int? = null
+    private var manualVisibleRowCount = rows.size
     private val rows = charts.map { chart ->
         AndroidDataView(context).apply {
             view = chart
@@ -318,15 +324,23 @@ private class HistoryWidgetCalendarRowsView(
         val chart = charts.firstOrNull() ?: return
         if (chart.visibleSquareSize <= 0.0) return
         val density = resources.displayMetrics.density
-        val contentHeight = ceil(chart.visibleContentHeight * density).toInt().coerceAtLeast(1)
-        val currentHeight = rows.firstOrNull { it.visibility == View.VISIBLE }
-            ?.layoutParams?.height ?: return
-        if (contentHeight < currentHeight && manualContentRowHeightPx != contentHeight) {
-            // Once the chart has measured its real weekday-label width, shrink
-            // the row viewport to the exact square-calendar height. The next
-            // measure puts the unused space above the rows, keeping the last row
-            // fixed against the widget's bottom edge.
-            manualContentRowHeightPx = contentHeight
+        val widthLimitedHeight = ceil(chart.visibleWidthLimitedContentHeight * density)
+            .toInt().coerceAtLeast(1)
+        val totalHeight = lastManualMeasureHeight.takeIf { it > 0 } ?: height
+        val rowGap = (4f * density).roundToInt()
+        val visibleRows = HistoryWidget.calculateManualVisibleRowCount(
+            totalHeight,
+            rows.size,
+            rowGap,
+            widthLimitedHeight.coerceAtMost(totalHeight.coerceAtLeast(1))
+        )
+        val rowHeight = minOf(widthLimitedHeight, totalHeight)
+        if (manualVisibleRowCount != visibleRows || manualContentRowHeightPx != rowHeight) {
+            // Use the width-constrained square size as the row's required height.
+            // If all requested rows do not fit at that size, hide the extra rows;
+            // never shrink the date cells merely to force another row in.
+            manualVisibleRowCount = visibleRows
+            manualContentRowHeightPx = rowHeight
             requestLayout()
         }
     }
@@ -342,27 +356,19 @@ private class HistoryWidgetCalendarRowsView(
                 lastManualMeasureWidth = measuredWidth
                 lastManualMeasureHeight = totalHeight
                 manualContentRowHeightPx = null
+                manualVisibleRowCount = rows.size
             }
 
-            // Manual mode removes the three outer spacing areas first:
-            // the parent sets top/bottom padding to zero and the title gap is zero.
-            // Keep a fixed 4dp gap between rows; never stretch it to fill height.
+            // Manual mode removes the outer spacing areas and keeps a fixed
+            // 4dp gap. Before the first draw, divide the available height evenly;
+            // after the first draw, use the exact width-constrained calendar size.
             val rowGap = (4f * density).roundToInt()
-            val baselineRowHeight = (totalHeight - extraGridHeight.roundToInt())
-                .coerceAtLeast((40f * density).roundToInt())
-            // Do not force an additional calendar row if doing so would make
-            // its viewport smaller than the established height-2 single-row size.
-            val visibleRowCount = HistoryWidget.calculateManualVisibleRowCount(
-                totalHeight,
-                rows.size,
-                rowGap,
-                baselineRowHeight
+            val visibleRowCount = manualVisibleRowCount.coerceIn(1, rows.size)
+            val allocatedRowHeight = calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+            val rowHeight = minOf(
+                allocatedRowHeight,
+                manualContentRowHeightPx ?: allocatedRowHeight
             )
-            val allocatedRowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
-            // The first draw supplies the exact measured weekday-label width.
-            // If width is the limiting dimension, use that measured square size
-            // to remove excess vertical viewport height without distorting cells.
-            val rowHeight = minOf(allocatedRowHeight, manualContentRowHeightPx ?: allocatedRowHeight)
 
             rows.forEachIndexed { index, row ->
                 val visible = index < visibleRowCount
