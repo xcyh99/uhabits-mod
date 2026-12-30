@@ -1,5 +1,7 @@
 # 128.30
-- Rework manual history-widget sizing: proportional square cells, width/height constraints, progressive compression of the three outer spacing areas, fixed row gaps, and bottom-anchored multi-row placement.
+- Rework manual history-widget sizing: date cells remain square and are constrained by both available width and height, with no fixed minimum cell width.
+- In manual mode, reduce the three outer spacing areas to their minimum before sizing; keep a fixed 4dp gap between rows and anchor the final visible row to the widget bottom.
+- Use the calendar's measured weekday-label width to remove excess row viewport height after the width limit is reached. If the requested row count would make a row shorter than the established single-row baseline, show fewer rows rather than shrinking the dates.
 - Preserve the 128.27 adaptive sizing algorithm unchanged; keep other widget types outside this change.
 - Version incremented from the previously prepared 128.29 branch before implementation.
 
