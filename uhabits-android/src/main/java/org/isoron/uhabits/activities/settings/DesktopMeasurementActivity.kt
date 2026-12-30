@@ -217,8 +217,8 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         button("查看每组测量的详细宽高") {
             val data = samples()
             val records = (0 until data.length()).mapNotNull { data.optJSONObject(it) }
-            val details = if (records.isEmpty()) "尚无记录" else records.joinToString("\\n\\n") { r ->
-                "${r.optInt("columns")}×${r.optInt("rows")}格${if (r.optBoolean("isMaximum")) "（最大尺寸）" else ""}\\n宽度：${r.optInt("minWidth")}–${r.optInt("maxWidth")} dp\\n高度：${r.optInt("minHeight")}–${r.optInt("maxHeight")} dp"
+            val details = if (records.isEmpty()) "尚无记录" else records.joinToString("\n\n") { r ->
+                "${r.optInt("columns")}×${r.optInt("rows")}格${if (r.optBoolean("isMaximum")) "（最大尺寸）" else ""}\n宽度：${r.optInt("minWidth")}–${r.optInt("maxWidth")} dp\n高度：${r.optInt("minHeight")}–${r.optInt("maxHeight")} dp"
             }
             AlertDialog.Builder(this).setTitle("${if (orientation == "portrait") "竖屏" else "横屏"}测量明细")
                 .setMessage(details).setPositiveButton("知道了", null).show()
