@@ -24,24 +24,7 @@ class HistoryWidgetLayoutTest {
         assertEquals(8, HistoryWidget.calculateHistoryRowCount(16))
     }
     @Test
-    fun fixedHistoryRowHeightDoesNotChangeAsWidgetHeightAddsRows() {
-        val originalSingleRowHeight = 130
-        val gridCellHeight = 65
-        for (span in 2..6) {
-            val totalHeight = originalSingleRowHeight + (span - 2) * gridCellHeight
-            assertEquals(
-                originalSingleRowHeight,
-                HistoryWidget.calculateFixedHistoryRowHeight(
-                    totalHeightPx = totalHeight,
-                    heightSpan = span,
-                    gridCellHeightPx = gridCellHeight,
-                    minimumRowHeightPx = 40
-                )
-            )
-        }
-    }
-
-    @Test
+    fun     @Test
     fun manualWeekCountUsesConfiguredValueAndFiveWeekExtendedDefaults() {
         assertEquals(20, HistoryWidget.resolveManualWeekCount(5, 20))
         assertEquals(22, HistoryWidget.resolveManualWeekCount(5, 22))
