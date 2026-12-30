@@ -38,7 +38,7 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         setWidgetBackgroundColor(color, alpha)
     }
 
-    override val innerLayoutId    override val innerLayoutId: Int
+    override val innerLayoutId: Int
         get() = R.layout.widget_graph
 
     private fun init() {
