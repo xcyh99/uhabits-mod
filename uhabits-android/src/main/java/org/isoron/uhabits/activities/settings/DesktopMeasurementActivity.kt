@@ -43,7 +43,8 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
                 ?.activityInfo?.packageName ?: "unknown-home"
         }.getOrDefault("unknown-home")
-        val raw = listOf(Build.MANUFACTURER, Build.MODEL, dm.widthPixels, dm.heightPixels,
+        val androidId = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "unknown-device"
+        val raw = listOf(androidId, Build.MANUFACTURER, Build.MODEL, dm.widthPixels, dm.heightPixels,
             String.format(java.util.Locale.US, "%.2f", dm.density), home).joinToString("|")
         return MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(12)
             .joinToString("") { "%02x".format(it) }
@@ -86,8 +87,9 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             allProfiles.add(current)
             writeProfiles(prefs, allProfiles)
         }
-        var selected = allProfiles.firstOrNull { it.id == prefs.getString(CURRENT_PROFILE, null) } ?: current
-        prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+        val currentSelectionKey = "${CURRENT_PROFILE}_$deviceFingerprint"
+        var selected = allProfiles.firstOrNull { it.id == prefs.getString(currentSelectionKey, null) } ?: current
+        prefs.edit().putString(currentSelectionKey, selected.id).apply()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -346,7 +348,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                     val id = UUID.randomUUID().toString()
                     val profile = Profile(id, source.optString("name", "导入配置") + "（导入）", source.optString("fingerprint"), true)
                     val list = readProfiles(prefs); list.add(profile); writeProfiles(prefs, list)
-                    prefs.edit().putString("samples_$id", records.toString()).putString(CURRENT_PROFILE, id).apply()
+                    prefs.edit().putString("samples_$id", records.toString()).putString("${CURRENT_PROFILE}_${fingerprint()}", id).apply()
                     Toast.makeText(this, "已导入为独立配置，保留原设备来源，不覆盖当前设备数据。", Toast.LENGTH_LONG).show()
                     recreate()
                 }
