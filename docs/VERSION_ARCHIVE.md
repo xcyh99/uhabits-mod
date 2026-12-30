@@ -1,3 +1,11 @@
+# 128.31
+- Scope: history desktop widget only; other widget types, especially checkmark-stack widgets, remain unchanged.
+- Rename the width modes to “宽度自适应模式” and “宽度手动调节模式”.
+- Both modes keep a consistent week count across every history row. Manual mode reuses the configured week count for the detected width tier; adaptive mode resolves the row week count from the established adaptive sizing and fills the available width.
+- Calendar cells are never reduced to fit the widget. Width-first layout fills the row width; overflow is clipped horizontally or vertically so the user can resize the desktop widget to choose the visible area.
+- Add rows according to the widget's height tier without the previous three-row ceiling; all rows retain the same row sizing and the container clips content outside the widget bounds.
+- Remove the “编辑” text from every history row's month-header line; keep month labels, weekday labels, date squares, and habit title.
+
 # 128.30
 - Rework manual history-widget sizing: date cells remain square and are constrained by both available width and height, with no fixed minimum cell width.
 - In manual mode, reduce the three outer spacing areas to their minimum before sizing; keep a fixed 4dp gap between rows and anchor the final visible row to the widget bottom.
