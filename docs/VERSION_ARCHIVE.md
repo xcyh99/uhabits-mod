@@ -1,3 +1,10 @@
+# 128.32
+- Scope: history desktop widget only; all other widgets and app pages remain unchanged.
+- Preserve the original one-row calendar layout: week count, square-cell size, date-number size, spacing, and alignment do not change when widget height changes.
+- Widget height only determines how many continuous history rows are added (heights 2–3: one row; 4–5: two rows; 6: three rows, continuing by the existing row-count rule). Every row uses the same fixed sizing; content beyond the widget boundary is clipped, never compressed or hidden to force-fit.
+- Adaptive mode derives its row sizing from the original two-cell-height baseline, so adding height cannot alter its week count or calendar scale. Manual mode keeps its configured week count and width-derived square size.
+- Retain the 128.31 removal of the “编辑” label from every history row and the width-mode naming.
+
 # 128.31
 - Scope: history desktop widget only; other widget types, especially checkmark-stack widgets, remain unchanged.
 - Rename the width modes to “宽度自适应模式” and “宽度手动调节模式”.
