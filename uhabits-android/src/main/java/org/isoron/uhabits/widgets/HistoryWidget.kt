@@ -202,7 +202,7 @@ class HistoryWidget(
             HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
-                measuredCellHeightDp = measuredCellHeightDp,
+                measuredCellHeightDp = configuredCellHeightDp,
                 chartCount = if (currentHeightSpan >= 3) currentHeightSpan - 1 else 1,
                 createChart = {
                     HistoryChart(
