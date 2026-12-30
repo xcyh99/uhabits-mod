@@ -206,9 +206,8 @@ class HistoryWidget(
     }
 
     override fun buildView() =
-        GraphWidgetView(
-            context,
-            HistoryWidgetCalendarRowsView(
+        run {
+            val rowsView = HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
                 configuredCellHeightDp = configuredCellHeightDp,
@@ -229,12 +228,16 @@ class HistoryWidget(
                     )
                 }
             )
-        ).apply {
-            setTitle(habit.name)
-            applyWidgetTitleColor(this)
-            val calibrationEnabled = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(KEY_CALIBRATION_LINES_ENABLED, false)
-            setCalibrationOverlay(calibrationEnabled, configuredCellHeightDp)
+            GraphWidgetView(context, rowsView).apply {
+                rowsView.onCompactLayoutChanged = { compact ->
+                    setCompactCalendarSpacing(compact)
+                }
+                setTitle(habit.name)
+                applyWidgetTitleColor(this)
+                val calibrationEnabled = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(KEY_CALIBRATION_LINES_ENABLED, false)
+                setCalibrationOverlay(calibrationEnabled, configuredCellHeightDp)
+            }
         }
 }
 
@@ -258,6 +261,8 @@ private class HistoryWidgetCalendarRowsView(
     private val dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
     private var configuredColumns = 0
     private var configuredRowCount = 0
+    private var compactLayout = false
+    var onCompactLayoutChanged: ((Boolean) -> Unit)? = null
 
     init {
         orientation = VERTICAL
@@ -391,7 +396,7 @@ private class HistoryWidgetCalendarRowsView(
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
         val minimumRowHeight = (40f * density).roundToInt()
-        val rowHeight = if (heightSpan <= 2) {
+        val baseRowHeight = if (heightSpan <= 2) {
             // Preserve the exact two-cell, single-row baseline.
             totalHeight
         } else {
@@ -402,12 +407,44 @@ private class HistoryWidgetCalendarRowsView(
             (totalHeight - reservedHeight.roundToInt()).coerceAtLeast(minimumRowHeight)
         }
 
-        val visibleRowCount = if (heightSpan <= 2) {
+        val baseRowCount = if (heightSpan <= 2) {
             1
         } else {
-            (totalHeight / rowHeight).coerceIn(1, 4)
+            (totalHeight / baseRowHeight).coerceIn(1, 4)
+        }
+
+        // Try one additional complete row only when the shortfall can be
+        // absorbed by tightening the chart's outer padding and cell gaps.
+        // The budget is deliberately small: date squares and text are not
+        // aggressively scaled just to force another row into the widget.
+        val candidateRowCount = (baseRowCount + 1).coerceAtMost(4)
+        val candidateRowHeight = if (candidateRowCount > baseRowCount) {
+            (totalHeight / candidateRowCount).coerceAtLeast(minimumRowHeight)
+        } else {
+            baseRowHeight
+        }
+        val compressionNeeded = (baseRowHeight - candidateRowHeight).coerceAtLeast(0)
+        val compressionBudget = ((4f + 10f / baseRowCount) * density).roundToInt()
+        val useCompactLayout = candidateRowCount > baseRowCount &&
+            compressionNeeded in 1..compressionBudget
+
+        val visibleRowCount = if (useCompactLayout) candidateRowCount else baseRowCount
+        val rowHeight = if (useCompactLayout) candidateRowHeight else baseRowHeight
+        if (compactLayout != useCompactLayout) {
+            compactLayout = useCompactLayout
+            charts.forEach { chart ->
+                chart.padding = if (compactLayout) 0.5 else 2.5
+                chart.squareSpacing = if (compactLayout) 0.5 else 1.0
+            }
+            onCompactLayoutChanged?.invoke(compactLayout)
         }
         ensureRowCount(visibleRowCount)
+
+        // Apply the selected density to newly created charts as well.
+        charts.forEach { chart ->
+            chart.padding = if (compactLayout) 0.5 else 2.5
+            chart.squareSpacing = if (compactLayout) 0.5 else 1.0
+        }
 
         rows.forEach { row ->
             val params = row.layoutParams as LayoutParams
