@@ -92,7 +92,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         var orientation = prefs.getString("orientation_${selected.id}", "portrait") ?: "portrait"
 
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            this.orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(24))
             setBackgroundColor(if (dark) Color.rgb(20, 22, 28) else Color.rgb(247, 248, 250))
         }
