@@ -129,6 +129,44 @@ class HistoryWidgetTest : BaseViewTest() {
 
 
     @Test
+    fun testSixCellHistoryWidgetUsesCompactSpacingForFourRowsWhenTheyFit() {
+        val density = targetContext.resources.displayMetrics.density
+        val widthPx = 400
+        // Six calibrated launcher cells (100dp per cell) with the small
+        // launcher inset allowance used by currentHeightSpan calculation.
+        val heightPx = (550f * density + 0.5f).toInt()
+        val sixCellWidget = HistoryWidget(targetContext, 3, habit)
+        val sixCellView = sixCellWidget.createViewForTesting(widthPx, heightPx)
+        sixCellView.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+        )
+        sixCellView.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        try {
+            sixCellView.draw(Canvas(bitmap))
+            sixCellView.draw(Canvas(bitmap))
+            val rows = mutableListOf<AndroidDataView>()
+            fun collect(view: View) {
+                if (view is AndroidDataView && view.view is HistoryChart &&
+                    view.visibility == View.VISIBLE && view.height > 0
+                ) rows.add(view)
+                if (view is ViewGroup) {
+                    for (index in 0 until view.childCount) collect(view.getChildAt(index))
+                }
+            }
+            collect(sixCellView.dataView)
+            assertEquals("Six-cell height should use four rows when compact spacing fits", 4, rows.size)
+            assertTrue("All four rows must remain within the calendar viewport",
+                rows.all { it.top >= 0 && it.bottom <= sixCellView.dataView.height })
+            assertTrue("Six-cell compact rows must have positive height", rows.all { it.height > 0 })
+            assertTrue("Calendar rows must never exceed the four-row cap", rows.size <= 4)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun testShortHistoryWidgetCreatesOnlyOneCalendarRow() {
         val density = targetContext.resources.displayMetrics.density
         val widthPx = 400
