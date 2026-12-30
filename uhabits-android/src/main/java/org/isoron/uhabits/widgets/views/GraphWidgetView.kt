@@ -33,19 +33,28 @@ import org.isoron.uhabits.R
 class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(context) {
     private lateinit var title: TextView
     private var calibrationOverlay: CalibrationLinesOverlay? = null
+    private var calibrationOverlayParent: ViewGroup? = null
 
     /** Temporary, non-interactive overlay above the rendered history calendar. */
     fun setCalibrationOverlay(enabled: Boolean, cellHeightDp: Float) {
-        calibrationOverlay?.let { removeView(it) }
+        calibrationOverlay?.let { overlay ->
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+        }
         calibrationOverlay = null
+        calibrationOverlayParent = null
         if (!enabled) return
-        val overlay = CalibrationLinesOverlay(context, cellHeightDp)
+
+        // The launcher may center the widget bitmap inside a larger desktop
+        // cell. Calibration must therefore use the rendered widget content
+        // frame, not the launcher cell or an outer host coordinate. R.id.frame
+        // is the actual root of this widget's rendered component.
+        val componentFrame = findViewById<View>(R.id.frame) as? ViewGroup ?: return
+        val overlay = CalibrationLinesOverlay(context, cellHeightDp).apply {
+            tag = "history_calibration_overlay"
+        }
         calibrationOverlay = overlay
-        // Attach directly to this outer GraphWidgetView. The inner R.id.frame
-        // is inset within the widget and must not shift the calibration origin.
-        // The calendar may be vertically centered; grid zero always starts at
-        // the outer widget's top edge.
-        addView(
+        calibrationOverlayParent = componentFrame
+        componentFrame.addView(
             overlay,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -134,9 +143,9 @@ private class CalibrationLinesOverlay(context: Context, cellHeightDp: Float) : V
     }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        // Draw from the absolute top edge of the outer widget frame. Keep the
-        // stroke inside the canvas so the zero line remains visibly attached
-        // to the top boundary instead of being clipped half outside it.
+        // Draw from the top edge of the actual component frame. The overlay
+        // is hosted inside R.id.frame, so it follows the widget when the
+        // launcher centers the bitmap within a larger desktop cell.
         val halfStroke = paint.strokeWidth / 2f
         var y = halfStroke
         while (y <= height.toFloat()) {
