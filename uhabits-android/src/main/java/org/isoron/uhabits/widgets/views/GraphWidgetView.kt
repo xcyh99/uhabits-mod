@@ -40,11 +40,11 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         if (!enabled) return
         val overlay = CalibrationLinesOverlay(context, cellHeightDp)
         calibrationOverlay = overlay
-        // Anchor calibration to the outer widget frame, not innerFrame/dataView.
-        // The calendar may be vertically centered, but calibration coordinates
-        // must always start at the widget's absolute top edge (zero grid line).
-        val outerFrame = frame ?: this
-        outerFrame.addView(
+        // Attach directly to this outer GraphWidgetView. The inner R.id.frame
+        // is inset within the widget and must not shift the calibration origin.
+        // The calendar may be vertically centered; grid zero always starts at
+        // the outer widget's top edge.
+        addView(
             overlay,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
