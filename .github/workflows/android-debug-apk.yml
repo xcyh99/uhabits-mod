@@ -99,6 +99,7 @@ on:
       - 128-26-detail-marker-mode-label-colors
       - 128-27-history-widget-multiline
       - 128-29-history-widget-grid-settings
+      - 135.0-remove-history-calendar-edit-label
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
