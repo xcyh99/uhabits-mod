@@ -10,7 +10,6 @@ import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -44,7 +43,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                 ?.activityInfo?.packageName ?: "unknown-home"
         }.getOrDefault("unknown-home")
         val androidId = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "unknown-device"
-        val raw = listOf(androidId, Build.MANUFACTURER, Build.MODEL, dm.widthPixels, dm.heightPixels,
+        val raw = listOf(androidId, Build.MANUFACTURER, Build.MODEL, minOf(dm.widthPixels, dm.heightPixels), maxOf(dm.widthPixels, dm.heightPixels),
             String.format(java.util.Locale.US, "%.2f", dm.density), home).joinToString("|")
         return MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(12)
             .joinToString("") { "%02x".format(it) }
@@ -123,8 +122,6 @@ class DesktopMeasurementActivity : AppCompatActivity() {
 
         val deviceLabel = label("", 13f, muted)
         val systemLabel = label("", 14f)
-        val progressText = label("", 16f)
-        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         val nextLabel = label("", 15f)
         val columnsInput = EditText(this).apply { hint = "实际横向列数"; inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
         val rowsInput = EditText(this).apply { hint = "实际纵向行数"; inputType = InputType.TYPE_CLASS_NUMBER; isSingleLine = true }
@@ -163,9 +160,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             val a = samples()
             val small = minRecord(a)
             val large = maxRecord(a)
-            progressText.text = "请按实际桌面尺寸记录；1×1作为最小基准，最大尺寸由你勾选指定。"
             orientationButton?.text = "测量方向：${if (orientation == "portrait") "竖屏" else "横屏"}（点击选择）"
-            progress.progress = 0
             when {
                 small == null -> {
                     nextLabel.text = "建议先将组件调整为1列×1行，记录最小基准；之后可测量2×2等任意尺寸。"
@@ -216,7 +211,19 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         section("系统读取的尺寸参数")
         root.addView(systemLabel)
         root.addView(label("两点测量：1×1最小基准 + 桌面允许的最大尺寸。只需两组，不追求实验室级精度。", 12f, muted))
-        section("测量步骤引导")
+        section("当前方向测量结果")
+        root.addView(historyLabel)
+        root.addView(resultLabel)
+        button("查看每组测量的详细宽高") {
+            val data = samples()
+            val records = (0 until data.length()).mapNotNull { data.optJSONObject(it) }
+            val details = if (records.isEmpty()) "尚无记录" else records.joinToString("\\n\\n") { r ->
+                "${r.optInt("columns")}×${r.optInt("rows")}格${if (r.optBoolean("isMaximum")) "（最大尺寸）" else ""}\\n宽度：${r.optInt("minWidth")}–${r.optInt("maxWidth")} dp\\n高度：${r.optInt("minHeight")}–${r.optInt("maxHeight")} dp"
+            }
+            AlertDialog.Builder(this).setTitle("${if (orientation == "portrait") "竖屏" else "横屏"}测量明细")
+                .setMessage(details).setPositiveButton("知道了", null).show()
+        }
+
         root.addView(nextLabel)
         root.addView(columnsInput, LinearLayout.LayoutParams(-1, dp(50)))
         root.addView(rowsInput, LinearLayout.LayoutParams(-1, dp(50)))
@@ -261,18 +268,6 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             else recreate()
         }
 
-        section("当前方向测量结果")
-        root.addView(historyLabel)
-        root.addView(resultLabel)
-        button("查看每组测量的详细宽高") {
-            val data = samples()
-            val records = (0 until data.length()).mapNotNull { data.optJSONObject(it) }
-            val details = if (records.isEmpty()) "尚无记录" else records.joinToString("\\n\\n") { r ->
-                "${r.optInt("columns")}×${r.optInt("rows")}格${if (r.optBoolean("isMaximum")) "（最大尺寸）" else ""}\\n宽度：${r.optInt("minWidth")}–${r.optInt("maxWidth")} dp\\n高度：${r.optInt("minHeight")}–${r.optInt("maxHeight")} dp"
-            }
-            AlertDialog.Builder(this).setTitle("${if (orientation == "portrait") "竖屏" else "横屏"}测量明细")
-                .setMessage(details).setPositiveButton("知道了", null).show()
-        }
         section("设备配置管理")
         root.addView(profileLabel)
         button("切换设备配置") {
