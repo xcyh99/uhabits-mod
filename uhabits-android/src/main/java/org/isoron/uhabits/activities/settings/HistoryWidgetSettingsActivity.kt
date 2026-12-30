@@ -157,8 +157,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                     return@setOnClickListener
                 }
                 if (weekInputs.size != columns) {
-                    renderWeekRows(columns, store, Color.WHITE, Color.LTGRAY, Color.rgb(45, 48, 55), Color.rgb(70, 74, 82))
-                    Toast.makeText(this@HistoryWidgetSettingsActivity, "档位已按新格数生成，请检查周数后再次保存", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@HistoryWidgetSettingsActivity, "格数已变化，请先点击“生成对应档位”并检查周数", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 val values = weekInputs.map { item -> item.span to item.input.text.toString().toIntOrNull() }
