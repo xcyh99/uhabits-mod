@@ -77,6 +77,21 @@ class HistoryWidget(
             val gaps = rowGapPx.coerceAtLeast(0) * (safeCount - 1)
             return ((totalHeightPx - gaps).coerceAtLeast(safeCount) / safeCount).coerceAtLeast(1)
         }
+
+        internal fun calculateManualVisibleRowCount(
+            totalHeightPx: Int,
+            requestedRows: Int,
+            rowGapPx: Int,
+            minimumRowHeightPx: Int
+        ): Int {
+            var count = requestedRows.coerceAtLeast(1)
+            while (count > 1 &&
+                calculateManualRowHeight(totalHeightPx, count, rowGapPx) < minimumRowHeightPx.coerceAtLeast(1)
+            ) {
+                count--
+            }
+            return count
+        }
     }
 
     private var currentManualWeekCount: Int? = null
@@ -303,15 +318,15 @@ private class HistoryWidgetCalendarRowsView(
             val rowGap = (4f * density).roundToInt()
             val baselineRowHeight = (totalHeight - extraGridHeight.roundToInt())
                 .coerceAtLeast((40f * density).roundToInt())
-            var visibleRowCount = rows.size
-            var rowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
-
             // Do not force an additional calendar row if doing so would make
             // its viewport smaller than the established height-2 single-row size.
-            while (visibleRowCount > 1 && rowHeight < baselineRowHeight) {
-                visibleRowCount--
-                rowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
-            }
+            val visibleRowCount = HistoryWidget.calculateManualVisibleRowCount(
+                totalHeight,
+                rows.size,
+                rowGap,
+                baselineRowHeight
+            )
+            val rowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
 
             rows.forEachIndexed { index, row ->
                 val visible = index < visibleRowCount
