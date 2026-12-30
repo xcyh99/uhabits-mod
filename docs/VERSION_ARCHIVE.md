@@ -1,3 +1,11 @@
+# 128.33
+- Scope: history desktop widget only. No changes to check-in stack widgets or other app pages.
+- Restore the original HistoryChart sizing behavior: adaptive mode determines week count using its original height-based square sizing; manual mode uses the configured week count and the original width-derived square sizing. Remove the later extra adaptive width-fill branch and extra font/square resizing passes.
+- Remove the later-added compact-spacing adjustments: no special compression above the title, between title and calendar, or below the final history row.
+- Widget height controls the number of continuous historical rows. Every row uses the same two-cell baseline viewport and original chart sizing; rows extending beyond the widget boundary are clipped rather than scaled to fit.
+- Retain the removal of the “编辑” label from the history desktop calendar.
+- Version incremented from 128.32; this is a correction build and still requires CI and real-device verification.
+
 # 128.32
 - Scope: history desktop widget only; all other widgets and app pages remain unchanged.
 - Preserve the original one-row calendar layout: week count, square-cell size, date-number size, spacing, and alignment do not change when widget height changes.
