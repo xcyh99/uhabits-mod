@@ -108,6 +108,7 @@ on:
       - 135.10-history-widget-unlimited-rows
       - 135.11-history-widget-four-rows-continuous
       - 135.12-history-widget-resource-optimization
+      - 135.13-calibration-overlay-outer-origin
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
