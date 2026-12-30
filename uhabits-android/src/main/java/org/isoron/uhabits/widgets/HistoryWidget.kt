@@ -24,11 +24,11 @@ import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.view.View
 import android.view.ViewGroup
+import android.view.MotionEvent
 import android.widget.LinearLayout
 import android.widget.RemoteViews
 import androidx.preference.PreferenceManager
 import org.isoron.platform.gui.AndroidDataView
-import org.isoron.platform.gui.CalendarScrollController
 import org.isoron.platform.time.JavaLocalDateFormatter
 import org.isoron.platform.time.getToday
 import org.isoron.uhabits.core.models.Habit
@@ -241,9 +241,17 @@ class HistoryWidget(
 }
 
 /**
- * Multiple fixed-height viewports onto one continuous HistoryChart date strip.
- * This deliberately mirrors HistoryCardView's shared-row dataOffset strategy:
- * each following viewport starts exactly one visible row of week columns older.
+ * History widgets are static date overviews. Keep AndroidDataView's drawing
+ * behavior, but do not accept its drag/fling gesture handler.
+ */
+private class StaticHistoryCalendarDataView(context: Context) : AndroidDataView(context) {
+    override fun onTouchEvent(event: MotionEvent): Boolean = false
+}
+
+/**
+ * Fixed, non-scrollable rows of one continuous HistoryChart date sequence.
+ * Each row is assigned a fixed date offset: row zero is newest, and each
+ * following row continues into the immediately preceding (older) weeks.
  */
 private class HistoryWidgetCalendarRowsView(
     context: Context,
@@ -253,17 +261,16 @@ private class HistoryWidgetCalendarRowsView(
     createChart: () -> HistoryChart
 ) : LinearLayout(context) {
 
-    private val scrollController = CalendarScrollController(context)
     private val charts = List(chartCount) { createChart() }
     private val rows = charts.map { chart ->
-        AndroidDataView(context).apply {
+        StaticHistoryCalendarDataView(context).apply {
             view = chart
             visibility = View.GONE
             layoutParams = LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            onDataDrawn = { configureSharedRows() }
+            onDataDrawn = { configureFixedRows() }
         }
     }
 
@@ -291,20 +298,23 @@ private class HistoryWidgetCalendarRowsView(
             chart.specialDateMarkers = markers
             chart.whitePreferenceWeight = whitePreferenceWeight
         }
-        // Match the detail history's post-layout binding: once all row
-        // viewports have their measured week-column count, bind them to one
-        // continuous strip before requesting the next draw.
+        // Wait until the charts have measured their visible week columns,
+        // then assign fixed offsets on the non-scrollable date sequence.
         post {
-            configureSharedRows()
+            configureFixedRows()
             rows.forEach { it.postInvalidate() }
         }
     }
 
-    private fun configureSharedRows() {
+    private fun configureFixedRows() {
         val columns = charts.firstOrNull()?.visibleColumnCount ?: 0
         if (columns <= 0) return
-        rows.forEachIndexed { index, row ->
-            row.useSharedCalendarScrollController(scrollController, index, columns)
+        charts.forEachIndexed { index, chart ->
+            // HistoryChart advances one week per column. A row offset of
+            // index * columns therefore starts exactly after the newer row,
+            // with no overlap or gap, and never depends on scroll state.
+            val fixedOffset = index * columns
+            if (chart.dataOffset != fixedOffset) chart.dataOffset = fixedOffset
         }
     }
 
