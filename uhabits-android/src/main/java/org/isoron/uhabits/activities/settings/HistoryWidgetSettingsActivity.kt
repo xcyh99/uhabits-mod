@@ -194,12 +194,12 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                 }
                 editor.apply()
                 refreshHistoryWidgets()
-                Toast.makeText(this@HistoryWidgetSettingsActivity, "1～5格默认周数已恢复；其他档位保持原值", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HistoryWidgetSettingsActivity, "当前已生成的1～N格默认周数已恢复", Toast.LENGTH_SHORT).show()
             }
         }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
 
         root.addView(TextView(this).apply {
-            text = "已知默认周数：1格1周、2格6周、3格10周、4格15周、5格19周。新增的第6格及以后档位由你自行填写。恢复默认只恢复有明确默认值的周数，不改变总格数和模式。"
+            text = "默认周数：1格1周、2格6周、3格10周、4格15周、5格19周；第6格默认24周，此后每增加1格，默认增加5周。所有档位均可自行修改。恢复默认只重置已生成档位的周数，不改变总格数和模式。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(dp(2), dp(10), dp(2), 0)
