@@ -244,8 +244,7 @@ class HistoryWidget(
                     padding = 2.5,
                     compactWeekdayLabels = true,
                     whitePreferenceWeight = prefs.historyChartWhiteWeight,
-                    targetVisibleColumnCount = currentManualWeekCount,
-
+                    targetVisibleColumnCount = currentManualWeekCount
                 )
             }
         )
