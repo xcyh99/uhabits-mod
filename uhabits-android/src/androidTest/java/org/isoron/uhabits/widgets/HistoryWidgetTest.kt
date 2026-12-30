@@ -157,6 +157,9 @@ class HistoryWidgetTest : BaseViewTest() {
             }
             collect(sixCellView.dataView)
             assertEquals("Six-cell height should use four rows when compact spacing fits", 4, rows.size)
+            val title = sixCellView.findViewById<android.widget.TextView>(R.id.title)
+            assertEquals("Six-cell four-row layout should use the compact title size",
+                10f * targetContext.resources.displayMetrics.scaledDensity, title.textSize, 1f)
             assertTrue("All four rows must remain within the calendar viewport",
                 rows.all { it.top >= 0 && it.bottom <= sixCellView.dataView.height })
             assertTrue("Six-cell compact rows must have positive height", rows.all { it.height > 0 })
