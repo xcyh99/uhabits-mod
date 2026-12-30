@@ -82,23 +82,8 @@ class HistoryWidget(
             return (configuredWeeks ?: defaultWeeksForSpan(span) ?: 0).coerceAtLeast(0)
         }
 
-        internal fun calculateManualVisibleRowCount(
-            totalHeightPx: Int,
-            requestedRows: Int,
-            rowGapPx: Int,
-            requiredRowHeightPx: Int
-        ): Int {
-            val requested = requestedRows.coerceAtLeast(1)
-            val required = requiredRowHeightPx.coerceAtLeast(1)
-            val gap = rowGapPx.coerceAtLeast(0)
-            if (totalHeightPx <= 0) return 0
-            // The row height is derived from the width-limited square size,
-            // not from an arbitrary fraction of the widget height. This keeps
-            // every row's configured week count and square size unchanged.
-            if (totalHeightPx < required) return 0
-            return ((totalHeightPx + gap) / (required + gap))
-                .coerceIn(1, requested)
-        }
+        internal fun calculateHistoryRowCount(heightSpan: Int): Int =
+            (heightSpan.coerceAtLeast(1) / 2).coerceAtLeast(1)
     }
 
     private var currentManualWeekCount: Int? = null
@@ -241,7 +226,7 @@ class HistoryWidget(
         val rowsView = HistoryWidgetCalendarRowsView(
             context = context,
             heightSpan = currentHeightSpan,
-            chartCount = (currentHeightSpan / 2).coerceAtLeast(1),
+            chartCount = calculateHistoryRowCount(currentHeightSpan),
             manualSizingEnabled = currentManualWeekCount != null,
             createChart = {
                 HistoryChart(
