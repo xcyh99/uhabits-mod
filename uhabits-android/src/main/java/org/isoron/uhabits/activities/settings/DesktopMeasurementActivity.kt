@@ -132,6 +132,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         val historyLabel = label("", 12f, muted)
         val resultLabel = label("", 14f)
         val profileLabel = label("", 14f)
+        var orientationButton: Button? = null
 
         fun samplesKey() = "samples_${selected.id}_$orientation"
         fun samples(): JSONArray = runCatching { JSONArray(prefs.getString(samplesKey(), "[]")) }.getOrDefault(JSONArray())
@@ -163,6 +164,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             val small = minRecord(a)
             val large = maxRecord(a)
             progressText.text = "请按实际桌面尺寸记录；1×1作为最小基准，最大尺寸由你勾选指定。"
+            orientationButton?.text = "测量方向：${if (orientation == "portrait") "竖屏" else "横屏"}（点击选择）"
             progress.progress = 0
             when {
                 small == null -> {
@@ -195,11 +197,20 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         }
 
         section("测量方向")
-        button("切换横屏 / 竖屏（两种方向数据独立保存）") {
-            orientation = if (orientation == "portrait") "landscape" else "portrait"
-            prefs.edit().putString("orientation_${selected.id}", orientation).apply()
-            refresh()
+        orientationButton = Button(this).apply {
+            setOnClickListener {
+                val choices = arrayOf("竖屏", "横屏")
+                AlertDialog.Builder(this@DesktopMeasurementActivity)
+                    .setTitle("选择测量方向")
+                    .setSingleChoiceItems(choices, if (orientation == "portrait") 0 else 1) { dialog, which ->
+                        orientation = if (which == 0) "portrait" else "landscape"
+                        prefs.edit().putString("orientation_${selected.id}", orientation).apply()
+                        dialog.dismiss()
+                        refresh()
+                    }.setNegativeButton("取消", null).show()
+            }
         }
+        root.addView(orientationButton, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
         section("当前设备")
         root.addView(deviceLabel)
         section("系统读取的尺寸参数")
