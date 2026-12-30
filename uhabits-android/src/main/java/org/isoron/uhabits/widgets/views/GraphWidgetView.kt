@@ -26,6 +26,7 @@ import android.graphics.DashPathEffect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import org.isoron.uhabits.R
 
@@ -96,12 +97,15 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         get() = R.layout.widget_graph
 
     private fun init() {
-        val params = ViewGroup.LayoutParams(
+        // The title occupies its own measured height. Give the calendar the
+        // actual remaining vertical space instead of MATCH_PARENT, which made
+        // it extend underneath the title and beyond the widget's bottom edge.
+        dataView.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
+            0,
+            1f
         )
-        dataView.layoutParams = params
-        val innerFrame = findViewById<View>(R.id.innerFrame) as ViewGroup
+        val innerFrame = findViewById<View>(R.id.innerFrame) as LinearLayout
         innerFrame.addView(dataView)
         title = findViewById<View>(R.id.title) as TextView
         title.visibility = VISIBLE
