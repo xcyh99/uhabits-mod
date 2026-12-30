@@ -32,6 +32,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
     private lateinit var gridColumnsInput: EditText
     private lateinit var cellHeightSeek: android.widget.SeekBar
     private lateinit var calibrationLinesSwitch: android.widget.Switch
+    private lateinit var sixCellFourRowsSwitch: android.widget.Switch
     private lateinit var cellHeightValue: TextView
     private lateinit var modeGroup: RadioGroup
     private var manualButtonId = View.NO_ID
@@ -80,6 +81,24 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             }
         }
         root.addView(calibrationLinesSwitch, LinearLayout.LayoutParams(-1, -2))
+        sixCellFourRowsSwitch = android.widget.Switch(this).apply {
+            text = "六格显示四行"
+            textSize = 14f
+            setTextColor(primary)
+            isChecked = store.getBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
+            setPadding(dp(2), dp(4), dp(2), dp(2))
+            setOnCheckedChangeListener { _, checked ->
+                store.edit().putBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, checked).apply()
+                refreshHistoryWidgets()
+            }
+        }
+        root.addView(sixCellFourRowsSwitch, LinearLayout.LayoutParams(-1, -2))
+        root.addView(TextView(this).apply {
+            text = "仅对高度为六格的历史组件生效。开启后隐藏项目标题，并尝试显示四行日历；空间不足时优先保证日期格完整，不强行裁切或重叠。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), 0, dp(2), dp(10))
+        })
         cellHeightValue = TextView(this).apply {
             textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -226,6 +245,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                     .putInt(HistoryWidget.KEY_SCREEN_GRID_COLUMNS, columns)
                     .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, manualCellHeight)
                     .putBoolean(HistoryWidget.KEY_CALIBRATION_LINES_ENABLED, calibrationLinesSwitch.isChecked)
+                    .putBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, sixCellFourRowsSwitch.isChecked)
                 values.forEach { (span, value) ->
                     if (value != null && value > 0) {
                         editor.putInt("${HistoryWidget.KEY_WEEK_COUNT_PREFIX}$span", value)
