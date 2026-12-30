@@ -92,7 +92,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             }
             val orientation = if (dm.widthPixels >= dm.heightPixels) "landscape" else "portrait"
             val records = profileId?.let {
-                runCatching { org.json.JSONArray(calibration.getString("samples_\${it}_$orientation", "[]")) }
+                runCatching { org.json.JSONArray(calibration.getString("samples_${it}_$orientation", "[]")) }
                     .getOrDefault(org.json.JSONArray())
             } ?: org.json.JSONArray()
             val entries = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
@@ -106,7 +106,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             val cellHeight = if (heightDp > 0f && rows > 0) heightDp / rows else 0f
             calibrationStatus.text = if (cellHeight > 0f) {
                 calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
-                "已取得每格高度：\${String.format(java.util.Locale.US, "%.1f", cellHeight)} dp（\${if (minimum != null) "最小尺寸测量" else "最大尺寸测量"}）\n横向每格宽度可按组件宽度和占用列数估算。"
+                "已取得每格高度：${String.format(java.util.Locale.US, "%.1f", cellHeight)} dp（${if (minimum != null) "最小尺寸测量" else "最大尺寸测量"}）\n横向每格宽度可按组件宽度和占用列数估算。"
             } else {
                 calibrationStatus.setTextColor(Color.rgb(220, 55, 55))
                 "尚未取得每格高度，请先完成「桌面测量组件」测量。\n横向每格宽度可估算，不要求单独测量。"
