@@ -175,6 +175,9 @@ class HistoryChart(
         canvas.setColor(theme.cardBackgroundColor)
         canvas.fill()
 
+        // The date-number font follows the fixed calendar cell size, not
+        // the current widget viewport height. Resizing the widget therefore
+        // cannot enlarge or shrink the numbers in an otherwise identical row.
         canvas.setFontSize(min(14.0, height * 0.06))
 
         weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
@@ -210,6 +213,11 @@ class HistoryChart(
                 nColumns = calcNumOfColumns(weekdayColumnWidth)
             }
         }
+
+        // Keep date numbers proportional to the resolved square size. In
+        // manual mode this is width-derived; in adaptive mode the parent keeps
+        // the row viewport at its original single-row height.
+        canvas.setFontSize(min(14.0, squareSize * 0.48))
 
         // History desktop widget rows start at the same left inset; they are
         // not centered or reduced to preserve an unused strip at either edge.
