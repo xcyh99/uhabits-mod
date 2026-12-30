@@ -71,6 +71,12 @@ class HistoryWidget(
             return (widgetWidthPx.toDouble() * safeColumns / screenWidthPx)
                 .roundToInt().coerceIn(1, safeColumns)
         }
+
+        internal fun calculateManualRowHeight(totalHeightPx: Int, rowCount: Int, rowGapPx: Int): Int {
+            val safeCount = rowCount.coerceAtLeast(1)
+            val gaps = rowGapPx.coerceAtLeast(0) * (safeCount - 1)
+            return ((totalHeightPx - gaps).coerceAtLeast(safeCount) / safeCount).coerceAtLeast(1)
+        }
     }
 
     private var currentManualWeekCount: Int? = null
@@ -189,38 +195,39 @@ class HistoryWidget(
         )
     }
 
-    override fun buildView() =
-        GraphWidgetView(
-            context,
-            HistoryWidgetCalendarRowsView(
-                context = context,
-                heightSpan = currentHeightSpan,
-                chartCount = when (currentHeightSpan) {
-                    in 4..5 -> 2
-                    in 6..Int.MAX_VALUE -> 3
-                    else -> 1
-                },
-                createChart = {
-                    HistoryChart(
-                        today = getToday(),
-                        paletteColor = habit.color,
-                        theme = widgetTheme(),
-                        dateFormatter = JavaLocalDateFormatter(Locale.getDefault()),
-                        firstWeekday = prefs.firstWeekday,
-                        series = listOf(),
-                        defaultSquare = HistoryChart.Square.OFF,
-                        notesIndicators = listOf(),
-                        padding = 2.5,
-                        compactWeekdayLabels = true,
-                        whitePreferenceWeight = prefs.historyChartWhiteWeight,
-                        targetVisibleColumnCount = currentManualWeekCount
-                    )
-                }
-            )
-        ).apply {
+    override fun buildView(): GraphWidgetView {
+        val rowsView = HistoryWidgetCalendarRowsView(
+            context = context,
+            heightSpan = currentHeightSpan,
+            chartCount = when (currentHeightSpan) {
+                in 4..5 -> 2
+                in 6..Int.MAX_VALUE -> 3
+                else -> 1
+            },
+            manualSizingEnabled = currentManualWeekCount != null,
+            createChart = {
+                HistoryChart(
+                    today = getToday(),
+                    paletteColor = habit.color,
+                    theme = widgetTheme(),
+                    dateFormatter = JavaLocalDateFormatter(Locale.getDefault()),
+                    firstWeekday = prefs.firstWeekday,
+                    series = listOf(),
+                    defaultSquare = HistoryChart.Square.OFF,
+                    notesIndicators = listOf(),
+                    padding = 2.5,
+                    compactWeekdayLabels = true,
+                    whitePreferenceWeight = prefs.historyChartWhiteWeight,
+                    targetVisibleColumnCount = currentManualWeekCount
+                )
+            }
+        )
+        return GraphWidgetView(context, rowsView).apply {
+            if (currentManualWeekCount != null) useCompactHistoryCalendarSpacing()
             setTitle(habit.name)
             applyWidgetTitleColor(this)
         }
+    }
 }
 
 /**
@@ -232,6 +239,7 @@ private class HistoryWidgetCalendarRowsView(
     context: Context,
     private val heightSpan: Int,
     chartCount: Int,
+    private val manualSizingEnabled: Boolean,
     createChart: () -> HistoryChart
 ) : LinearLayout(context) {
 
@@ -287,26 +295,66 @@ private class HistoryWidgetCalendarRowsView(
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
         val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
-        val rowHeight = if (heightSpan <= 3) {
-            // Heights 2 and 3 retain the original one-chart measurement exactly.
-            totalHeight
-        } else {
-            // Remove the extra grid cells beyond a two-cell widget. The result
-            // is the original height-2 calendar viewport, reused for every row.
-            (totalHeight - extraGridHeight.roundToInt()).coerceAtLeast((40f * density).roundToInt())
-        }
-        rows.forEach { row ->
-            val params = row.layoutParams as LayoutParams
-            if (params.height != rowHeight) {
-                params.height = rowHeight
-                row.layoutParams = params
-            }
-        }
 
-        val contentHeight = rowHeight * rows.size
-        val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
-        val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
-        setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
+        if (manualSizingEnabled) {
+            // Manual mode removes the three outer spacing areas first:
+            // the parent sets top/bottom padding to zero and the title gap is zero.
+            // Keep a fixed 4dp gap between rows; never stretch it to fill height.
+            val rowGap = (4f * density).roundToInt()
+            val baselineRowHeight = (totalHeight - extraGridHeight.roundToInt())
+                .coerceAtLeast((40f * density).roundToInt())
+            var visibleRowCount = rows.size
+            var rowHeight = calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+
+            // Do not force an additional calendar row if doing so would make
+            // its viewport smaller than the established height-2 single-row size.
+            while (visibleRowCount > 1 && rowHeight < baselineRowHeight) {
+                visibleRowCount--
+                rowHeight = calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+            }
+
+            rows.forEachIndexed { index, row ->
+                val visible = index < visibleRowCount
+                row.visibility = if (visible) View.VISIBLE else View.GONE
+                val params = row.layoutParams as LayoutParams
+                val nextHeight = if (visible) rowHeight else 0
+                val nextGap = if (visible && index < visibleRowCount - 1) rowGap else 0
+                if (params.height != nextHeight || params.bottomMargin != nextGap) {
+                    params.height = nextHeight
+                    params.bottomMargin = nextGap
+                    row.layoutParams = params
+                }
+            }
+
+            // Put any integer-division remainder above the first row so the
+            // final visible row remains anchored to the widget's bottom edge.
+            val topRemainder = (totalHeight -
+                (rowHeight * visibleRowCount + rowGap * (visibleRowCount - 1)))
+                .coerceAtLeast(0)
+            setPadding(paddingLeft, topRemainder, paddingRight, 0)
+        } else {
+            // Adaptive mode is intentionally byte-for-byte equivalent in
+            // measurement behavior to the 128.27 original implementation.
+            val rowHeight = if (heightSpan <= 3) {
+                totalHeight
+            } else {
+                (totalHeight - extraGridHeight.roundToInt())
+                    .coerceAtLeast((40f * density).roundToInt())
+            }
+            rows.forEach { row ->
+                row.visibility = View.VISIBLE
+                val params = row.layoutParams as LayoutParams
+                if (params.height != rowHeight || params.bottomMargin != 0) {
+                    params.height = rowHeight
+                    params.bottomMargin = 0
+                    row.layoutParams = params
+                }
+            }
+            val contentHeight = rowHeight * rows.size
+            val freeHeight = (totalHeight - contentHeight).coerceAtLeast(0)
+            val topSpace = if (heightSpan == 5) freeHeight / 2 else 0
+            setPadding(paddingLeft, topSpace, paddingRight, freeHeight - topSpace)
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
