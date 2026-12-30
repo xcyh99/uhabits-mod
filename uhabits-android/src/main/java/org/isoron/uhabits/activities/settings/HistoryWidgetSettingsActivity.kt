@@ -22,6 +22,8 @@ import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.activities.AndroidThemeSwitcher
 import org.isoron.uhabits.widgets.HistoryWidget
 import org.isoron.uhabits.widgets.HistoryWidgetProvider
+import org.isoron.uhabits.widgets.MultiWidgetDisplayMode
+import org.isoron.uhabits.widgets.StackWidgetType
 
 class HistoryWidgetSettingsActivity : AppCompatActivity() {
     private data class WeekInput(val span: Int, val input: EditText)
@@ -366,17 +368,22 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
             )
         }
 
-        // HISTORY/STACK cards are cached by StackWidgetRemoteViewsFactory.
-        // Updating only the provider leaves the old calibration overlay inside
-        // the cached RemoteViews, so explicitly invalidate those collection rows.
+        // Multi-habit history cards are rendered by a collection adapter.
+        // Invalidate the adapter for the widget's actual display mode so cached
+        // RemoteViews are rebuilt after the calibration overlay setting changes.
+        val widgetPreferences = (application as HabitsApplication).component.widgetPreferences
         ids.forEach { widgetId ->
             val habitIds = widgetPreferences.getHabitIdsFromWidgetId(widgetId)
             if (habitIds.size > 1) {
-                // All multi-habit history display modes use a collection adapter.
-                // Invalidate the adapter so each card rebuilds its calibration layer.
+                val displayMode = MultiWidgetDisplayMode.fromValue(
+                    widgetPreferences.getWidgetDisplayMode(widgetId)
+                )
                 manager.notifyAppWidgetViewDataChanged(
                     widgetId,
-                    StackWidgetType.getStackWidgetAdapterViewId(StackWidgetType.HISTORY)
+                    StackWidgetType.getCollectionAdapterViewId(
+                        displayMode,
+                        StackWidgetType.HISTORY
+                    )
                 )
             }
         }
