@@ -58,7 +58,9 @@ class HistoryChart(
     var compactWeekdayLabels: Boolean = false,
     var whitePreferenceWeight: Double = 6.6,
     /** Optional fixed number of week columns for history-widget rows. */
-    var targetVisibleColumnCount: Int? = null
+    var targetVisibleColumnCount: Int? = null,
+    /** Hide the month-header row in the forced four-row 5x6 desktop layout. */
+    var hideMonthHeader: Boolean = false
 ) : DataView {
 
     /** Special folded-corner markers keyed by ISO date (yyyy-MM-dd). */
@@ -118,24 +120,26 @@ class HistoryChart(
 
     private fun isWeekdayLabelHit(x: Double, y: Double): Boolean {
         if (width <= 0.0 || squareSize <= 0.0) return false
-        val row = ((y - padding) / squareSize).toInt()
+        val headerRows = if (hideMonthHeader) 0 else 1
+        val row = ((y - (verticalPadding ?: padding)) / squareSize).toInt()
         val weekdayColumnLeft = padding + horizontalContentOffset + nColumns * squareSize
         val weekdayColumnRight = if (targetVisibleColumnCount == null) {
             width - padding
         } else {
             weekdayColumnLeft + weekdayColumnWidth
         }
-        // Row 0 is the month-header row; rows 1..7 are weekday labels.
-        return x >= weekdayColumnLeft && x <= weekdayColumnRight && row in 0..7
+        // With the month header hidden, weekday labels occupy rows 0..6.
+        return x >= weekdayColumnLeft && x <= weekdayColumnRight && row in headerRows..(headerRows + 6)
     }
 
     private fun onDateClicked(x: Double, y: Double, isLongClick: Boolean) {
         if (width <= 0.0) throw IllegalStateException("onClick must be called after draw(canvas)")
         // floor is required here: a partially visible leading column has a negative x index.
         val col = floor((x - padding - horizontalContentOffset - horizontalPixelOffset) / squareSize).toInt()
-        val row = ((y - padding) / squareSize).toInt()
-        val offset = col * 7 + (row - 1)
-        if (x - padding - horizontalContentOffset < 0 || row == 0 || row > 7 || col >= nColumns) return
+        val headerRows = if (hideMonthHeader) 0 else 1
+        val row = ((y - (verticalPadding ?: padding)) / squareSize).toInt()
+        val offset = col * 7 + (row - headerRows)
+        if (x - padding - horizontalContentOffset < 0 || row !in headerRows..(headerRows + 6) || col >= nColumns) return
         val clickedDate = topLeftDate.plus(offset)
         if (clickedDate.isNewerThan(today)) return
         if (isLongClick) {
@@ -158,10 +162,10 @@ class HistoryChart(
         val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
         val verticalInset = verticalPadding ?: padding
         squareSize = if (targetColumns == null) {
-            round((height - 2 * verticalInset) / 8.0)
+            round((height - 2 * verticalInset) / (if (hideMonthHeader) 7.0 else 8.0))
         } else {
             min(
-                (height - 2 * verticalInset) / 8.0,
+                (height - 2 * verticalInset) / (if (hideMonthHeader) 7.0 else 8.0),
                 (width - 2 * padding - weekdayColumnWidth) / targetColumns
             ).coerceAtLeast(0.5)
         }
@@ -221,14 +225,14 @@ class HistoryChart(
                     } else {
                         width - padding
                     },
-                    verticalInset + squareSize * (row + 1) + squareSize / 2
+                    verticalInset + squareSize * (row + (if (hideMonthHeader) 0 else 1)) + squareSize / 2
                 )
             } else {
                 canvas.setTextAlign(TextAlign.LEFT)
                 canvas.drawText(
                     weekdayLabel,
                     padding + nColumns * squareSize + 1.5,
-                    verticalInset + squareSize * (row + 1) + squareSize / 2
+                    verticalInset + squareSize * (row + (if (hideMonthHeader) 0 else 1)) + squareSize / 2
                 )
             }
         }
@@ -273,7 +277,8 @@ class HistoryChart(
         topDate: LocalDate,
         topOffset: Int
     ) {
-        drawHeader(canvas, column, topDate)
+        if (!hideMonthHeader) drawHeader(canvas, column, topDate)
+        val headerRows = if (hideMonthHeader) 0 else 1
         repeat(7) { row ->
             val offset = topOffset - row
             val date = topDate.plus(row)
@@ -281,7 +286,7 @@ class HistoryChart(
             drawSquare(
                 canvas,
                 padding + horizontalContentOffset + column * squareSize + horizontalPixelOffset,
-                (verticalPadding ?: padding) + (row + 1) * squareSize,
+                (verticalPadding ?: padding) + (row + headerRows) * squareSize,
                 squareSize - squareSpacing,
                 squareSize - squareSpacing,
                 date,
