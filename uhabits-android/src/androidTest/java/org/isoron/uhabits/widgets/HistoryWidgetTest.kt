@@ -77,8 +77,8 @@ class HistoryWidgetTest : BaseViewTest() {
         try {
             // The first draw measures each chart's actual week-column count.
             multiRowView.draw(Canvas(bitmap))
-            // The shared controller then assigns each row its consecutive
-            // segment offset; draw once more to exercise the resulting state.
+            // The first row assigns fixed week offsets to all visible rows.
+            // Draw once more to verify the final continuous sequence.
             multiRowView.draw(Canvas(bitmap))
 
             fun collectRows(view: View): List<AndroidDataView> {
@@ -102,6 +102,8 @@ class HistoryWidgetTest : BaseViewTest() {
                 rows.all { it.top >= 0 && it.bottom <= multiRowView.dataView.height })
             assertTrue("All visible calendar rows must have equal heights",
                 rows.map { it.height }.distinct().size == 1)
+            assertTrue("Static calendar rows must not accept touch/scroll gestures",
+                rows.all { !it.isEnabled })
 
             val columns = (rows.first().view as HistoryChart).visibleColumnCount
             assertTrue("Calendar rows must have measured week columns", columns > 0)
@@ -120,6 +122,38 @@ class HistoryWidgetTest : BaseViewTest() {
                     )
                 }
             }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+
+    @Test
+    fun testShortHistoryWidgetCreatesOnlyOneCalendarRow() {
+        val density = targetContext.resources.displayMetrics.density
+        val widthPx = 400
+        val heightPx = (180f * density + 0.5f).toInt()
+        val shortWidget = HistoryWidget(targetContext, 2, habit)
+        val shortView = shortWidget.createViewForTesting(widthPx, heightPx)
+        shortView.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+        )
+        shortView.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        try {
+            shortView.draw(Canvas(bitmap))
+            val rows = mutableListOf<AndroidDataView>()
+            fun collect(view: View) {
+                if (view is AndroidDataView && view.view is HistoryChart) rows.add(view)
+                if (view is ViewGroup) {
+                    for (index in 0 until view.childCount) collect(view.getChildAt(index))
+                }
+            }
+            collect(shortView.dataView)
+            assertEquals("A two-cell history widget must create only one row", 1, rows.size)
+            assertTrue("The single row must remain visible", rows.single().visibility == View.VISIBLE)
+            assertTrue("The static row must not accept touch/scroll gestures", !rows.single().isEnabled)
         } finally {
             bitmap.recycle()
         }
