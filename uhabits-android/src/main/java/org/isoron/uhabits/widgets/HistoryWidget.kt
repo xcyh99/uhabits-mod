@@ -255,6 +255,7 @@ private class HistoryWidgetCalendarRowsView(
     private var currentState: HistoryCardState? = null
     private var currentMarkers: Map<String, org.isoron.uhabits.core.ui.views.SpecialDateMarker> = emptyMap()
     private var currentWhitePreferenceWeight: Double = 6.6
+    private val dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
     private var configuredColumns = 0
     private var configuredRowCount = 0
 
@@ -269,9 +270,22 @@ private class HistoryWidgetCalendarRowsView(
         markers: Map<String, org.isoron.uhabits.core.ui.views.SpecialDateMarker>,
         whitePreferenceWeight: Double
     ) {
+        val previous = currentState
+        val unchanged = previous != null &&
+            previous.today == state.today &&
+            previous.color == state.color &&
+            previous.theme == state.theme &&
+            previous.firstWeekday == state.firstWeekday &&
+            previous.series == state.series &&
+            previous.defaultSquare == state.defaultSquare &&
+            previous.notesIndicators == state.notesIndicators &&
+            currentMarkers == markers &&
+            currentWhitePreferenceWeight == whitePreferenceWeight
+
         currentState = state
         currentMarkers = markers
         currentWhitePreferenceWeight = whitePreferenceWeight
+        if (unchanged) return
         charts.forEach { applyState(it) }
         // The first row's draw establishes the actual week-column count. Its
         // callback configures every visible row once; subsequent draws are
@@ -287,7 +301,7 @@ private class HistoryWidgetCalendarRowsView(
         chart.today = state.today
         chart.paletteColor = state.color
         chart.theme = state.theme
-        chart.dateFormatter = JavaLocalDateFormatter(Locale.getDefault())
+        chart.dateFormatter = dateFormatter
         chart.firstWeekday = state.firstWeekday
         chart.series = state.series
         chart.defaultSquare = state.defaultSquare
@@ -317,7 +331,11 @@ private class HistoryWidgetCalendarRowsView(
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
             }
-            row.onDataDrawn = { configureFixedRows() }
+            row.onDataDrawn = if (rows.isEmpty()) {
+                { configureFixedRows() }
+            } else {
+                null
+            }
             charts.add(chart)
             rows.add(row)
             addView(row)
