@@ -94,7 +94,7 @@ class HistoryWidget(
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
         configuredCellHeightDp = loadManualCellHeightDp()
-        currentHeightSpan = ((heightDp + 30f) / configuredCellHeightDp).roundToInt().coerceIn(1, 6)
+        currentHeightSpan = ((heightDp + 30f) / configuredCellHeightDp).roundToInt().coerceAtLeast(1)
 
         // Adaptive mode deliberately leaves HistoryChart's original sizing untouched.
         // Manual mode uses the user-provided total launcher columns and the actual
