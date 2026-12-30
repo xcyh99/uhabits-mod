@@ -156,6 +156,16 @@ class HistoryWidget(
     }
 
     /**
+     * Builds the actual in-process widget view for instrumentation tests.
+     * Calling getRemoteViews first applies the same launcher dimensions used
+     * by production before the test inspects the underlying calendar rows.
+     */
+    internal fun createViewForTesting(width: Int, height: Int): GraphWidgetView {
+        getRemoteViews(width, height)
+        return (buildView() as GraphWidgetView).also { refreshData(it) }
+    }
+
+    /**
      * Returns the exact color applied to this history widget's title text.
      * Stack sequence dots represent whole widgets, not the changing date status.
      */
