@@ -54,9 +54,9 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             JSONArray(prefs.getString("samples_${profileId}_${orientation}", "[]"))
         }.getOrDefault(JSONArray())
         val entries = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
-        val selected = entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
-            ?: entries.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
+        val selected = entries.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
             ?: entries.firstOrNull { !it.has("measurementType") }
+            ?: entries.firstOrNull { it.optString("measurementType") == "MINIMUM" }
         val rows = selected?.optInt("rows", 0) ?: 0
         val height = selected?.optDouble("heightDp", 0.0)?.toFloat() ?: 0f
         val cache = getSharedPreferences("history_widget_measurement_cache", MODE_PRIVATE)
