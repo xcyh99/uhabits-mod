@@ -430,8 +430,14 @@ private class HistoryWidgetCalendarRowsView(
         // arbitrary 7dp ceiling) before deciding whether a complete extra row
         // can fit. The date-square geometry is not independently scaled here.
         val compressionBudget = (24f * density).roundToInt()
-        val useCompactLayout = candidateRowCount > baseRowCount &&
-            compressionNeeded in 1..compressionBudget
+        // At six-cell height, also keep the compact title/margins when
+        // the row calculation already reaches four. This lets the saved
+        // header space go back into the calendar viewport instead of leaving
+        // the title at its larger default size.
+        val fourRowsAlreadyFit = heightSpan >= 6 && baseRowCount >= 4
+        val useCompactLayout = fourRowsAlreadyFit ||
+            (candidateRowCount > baseRowCount &&
+                compressionNeeded in 1..compressionBudget)
 
         val visibleRowCount = if (useCompactLayout) candidateRowCount else baseRowCount
         val rowHeight = if (useCompactLayout) candidateRowHeight else baseRowHeight
