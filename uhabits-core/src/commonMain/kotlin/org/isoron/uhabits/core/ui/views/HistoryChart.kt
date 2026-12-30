@@ -103,7 +103,7 @@ class HistoryChart(
     val visibleContentHeight: Double
         get() = squareSize * 8.0 + padding * 2.0
 
-    /** Called when the user taps the weekday-name column    /** Called when the user taps the weekday-name column in the calendar. */
+    /** Called when the user taps the weekday-name column in the calendar. */
     var onWeekdayLabelClick: (() -> Unit)? = null
 
     override fun onClick(x: Double, y: Double) {
