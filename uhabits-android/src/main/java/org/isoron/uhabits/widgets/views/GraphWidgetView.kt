@@ -21,6 +21,7 @@ package org.isoron.uhabits.widgets.views
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import org.isoron.uhabits.R
 
@@ -38,11 +39,30 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         setWidgetBackgroundColor(color, alpha)
     }
 
+    /**
+     * Manual history calendars use the available vertical space for square cells.
+     * Their outer top/bottom padding is therefore reduced to zero; the title and
+     * calendar have no extra spacer between them. Other graph widgets retain the
+     * layout XML's original padding.
+     */
+    fun useCompactHistoryCalendarSpacing() {
+        val innerFrame = findViewById<View>(R.id.innerFrame) as LinearLayout
+        innerFrame.setPadding(
+            innerFrame.paddingLeft,
+            0,
+            innerFrame.paddingRight,
+            0
+        )
+        val params = dataView.layoutParams as LinearLayout.LayoutParams
+        params.topMargin = 0
+        dataView.layoutParams = params
+    }
+
     override val innerLayoutId: Int
         get() = R.layout.widget_graph
 
     private fun init() {
-        val params = ViewGroup.LayoutParams(
+        val params = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         )
