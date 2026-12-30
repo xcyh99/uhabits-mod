@@ -19,6 +19,10 @@
 package org.isoron.uhabits.widgets.views
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.DashPathEffect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -26,6 +30,21 @@ import org.isoron.uhabits.R
 
 class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(context) {
     private lateinit var title: TextView
+    private var calibrationOverlay: CalibrationLinesOverlay? = null
+
+    /** Temporary, non-interactive overlay above the rendered history calendar. */
+    fun setCalibrationOverlay(enabled: Boolean, cellHeightDp: Float) {
+        calibrationOverlay?.let { removeView(it) }
+        calibrationOverlay = null
+        if (!enabled) return
+        val overlay = CalibrationLinesOverlay(context, cellHeightDp)
+        calibrationOverlay = overlay
+        addView(overlay, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+    }
+
     fun setTitle(text: String?) {
         title.text = text
     }
@@ -55,5 +74,31 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
 
     init {
         init()
+    }
+}
+
+
+private class CalibrationLinesOverlay(context: Context, cellHeightDp: Float) : View(context) {
+    private val density = resources.displayMetrics.density
+    private val spacingPx = (cellHeightDp.coerceIn(30f, 200f) * density).coerceAtLeast(1f)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(244, 55, 55)
+        style = Paint.Style.STROKE
+        strokeWidth = (1.2f * density).coerceAtLeast(1f)
+        pathEffect = DashPathEffect(floatArrayOf(7f * density, 4f * density), 0f)
+    }
+    init {
+        isClickable = false
+        isFocusable = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        setWillNotDraw(false)
+    }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        var y = 0f
+        while (y <= height.toFloat()) {
+            canvas.drawLine(0f, y, width.toFloat(), y, paint)
+            y += spacingPx
+        }
     }
 }
