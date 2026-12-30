@@ -134,14 +134,16 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         fun samples(): JSONArray = runCatching { JSONArray(prefs.getString(samplesKey(), "[]")) }.getOrDefault(JSONArray())
         fun measuredRecord(a: JSONArray): JSONObject? = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optBoolean("isMaximum", false) } ?: a.optJSONObject(0)
         fun measuredWidth(record: JSONObject): Float {
-            val min = record.optInt("minWidth")
-            val max = record.optInt("maxWidth")
-            return if (min > 0 && max > 0) (min + max) / 2f else maxOf(min, max).toFloat()
+            val saved = record.optDouble("widthDp", 0.0).toFloat()
+            if (saved > 0f) return saved
+            return if (record.optString("orientation") == "landscape") record.optInt("maxWidth").toFloat()
+                else record.optInt("minWidth").toFloat()
         }
         fun measuredHeight(record: JSONObject): Float {
-            val min = record.optInt("minHeight")
-            val max = record.optInt("maxHeight")
-            return if (min > 0 && max > 0) (min + max) / 2f else maxOf(min, max).toFloat()
+            val saved = record.optDouble("heightDp", 0.0).toFloat()
+            if (saved > 0f) return saved
+            return if (record.optString("orientation") == "landscape") record.optInt("minHeight").toFloat()
+                else record.optInt("maxHeight").toFloat()
         }
         fun refresh() {
             deviceLabel.text = "当前设备：${Build.MANUFACTURER} ${Build.MODEL}\n屏幕：${resources.displayMetrics.widthPixels}×${resources.displayMetrics.heightPixels}px；密度：${String.format(java.util.Locale.US, "%.2f", density)}\n桌面环境识别码：$deviceFingerprint"
@@ -206,12 +208,15 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             when {
                 c == null || r == null || c !in 1..20 || r !in 1..20 ->
                     Toast.makeText(this, "请输入1到20之间的有效列数和行数。", Toast.LENGTH_SHORT).show()
-                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (minW == 0 && maxW == 0 && minH == 0 && maxH == 0) ->
-                    Toast.makeText(this, "没有读取到桌面尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
+                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (if (orientation == "portrait") minW == 0 || maxH == 0 else maxW == 0 || minH == 0) ->
+                    Toast.makeText(this, "没有读取到当前方向的组件尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
                 else -> {
+                    val actualWidthDp = if (orientation == "portrait") minW else maxW
+                    val actualHeightDp = if (orientation == "portrait") maxH else minH
                     val item = JSONObject().apply {
                         put("orientation", orientation)
                         put("columns", c); put("rows", r)
+                        put("widthDp", actualWidthDp); put("heightDp", actualHeightDp)
                         put("minWidth", minW); put("maxWidth", maxW)
                         put("minHeight", minH); put("maxHeight", maxH)
                         put("density", density); put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
