@@ -195,7 +195,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         }
 
         section("测量方向")
-        button("当前方向：竖屏（点击切换横屏）") {
+        button("切换横屏 / 竖屏（两种方向数据独立保存）") {
             orientation = if (orientation == "portrait") "landscape" else "portrait"
             prefs.edit().putString("orientation_${selected.id}", orientation).apply()
             refresh()
@@ -222,6 +222,9 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                 widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || (minW == 0 && maxW == 0 && minH == 0 && maxH == 0) ->
                     Toast.makeText(this, "没有读取到桌面尺寸。请从桌面测量组件点击进入后再记录。", Toast.LENGTH_LONG).show()
                 else -> {
+                    if (maximumCheck.isChecked) {
+                        for (i in 0 until a.length()) a.optJSONObject(i)?.put("isMaximum", false)
+                    }
                     val item = JSONObject().apply {
                         put("orientation", orientation); put("isMaximum", maximumCheck.isChecked)
                         put("columns", c); put("rows", r)
