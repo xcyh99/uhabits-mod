@@ -103,6 +103,21 @@ class HistoryChart(
     val visibleContentHeight: Double
         get() = squareSize * 8.0 + padding * 2.0
 
+    /**
+     * Exact calendar height required when square size is limited by the
+     * available horizontal width for the configured number of week columns.
+     * Unlike visibleContentHeight, this value does not shrink when the row
+     * viewport is temporarily measured shorter.
+     */
+    val visibleWidthLimitedContentHeight: Double
+        get() {
+            val columns = targetVisibleColumnCount?.coerceAtLeast(1) ?: return 0.0
+            if (width <= 0.0) return 0.0
+            val widthLimitedSquare = ((width - 2.0 * padding - weekdayColumnWidth) / columns)
+                .coerceAtLeast(0.0)
+            return widthLimitedSquare * 8.0 + padding * 2.0
+        }
+
     /** Called when the user taps the weekday-name column in the calendar. */
     var onWeekdayLabelClick: (() -> Unit)? = null
 
