@@ -1,3 +1,8 @@
+# 128.30
+- Rework manual history-widget sizing: proportional square cells, width/height constraints, progressive compression of the three outer spacing areas, fixed row gaps, and bottom-anchored multi-row placement.
+- Preserve the 128.27 adaptive sizing algorithm unchanged; keep other widget types outside this change.
+- Version incremented from the previously prepared 128.29 branch before implementation.
+
 # 128.29
 - Restore the 128.27 original adaptive history-calendar sizing; adaptive mode does not force a week count.
 - Add a user-entered horizontal desktop grid count (default 5, no configured maximum) and dynamically generated manual week-count rows.
