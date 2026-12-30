@@ -95,6 +95,7 @@ class HistoryWidget(
             // The row height is derived from the width-limited square size,
             // not from an arbitrary fraction of the widget height. This keeps
             // every row's configured week count and square size unchanged.
+            if (totalHeightPx < required) return 0
             return ((totalHeightPx + gap) / (required + gap))
                 .coerceIn(1, requested)
         }
@@ -334,7 +335,10 @@ private class HistoryWidgetCalendarRowsView(
             rowGap,
             widthLimitedHeight.coerceAtMost(totalHeight.coerceAtLeast(1))
         )
-        val rowHeight = minOf(widthLimitedHeight, totalHeight)
+        // Width is the primary constraint. Keep the exact width-filling
+        // square size even if the current height cannot contain the row;
+        // in that case the row-count calculation hides it instead of shrinking it.
+        val rowHeight = widthLimitedHeight
         if (manualVisibleRowCount != visibleRows || manualContentRowHeightPx != rowHeight) {
             // Use the width-constrained square size as the row's required height.
             // If all requested rows do not fit at that size, hide the extra rows;
@@ -363,12 +367,13 @@ private class HistoryWidgetCalendarRowsView(
             // 4dp gap. Before the first draw, divide the available height evenly;
             // after the first draw, use the exact width-constrained calendar size.
             val rowGap = (4f * density).roundToInt()
-            val visibleRowCount = manualVisibleRowCount.coerceIn(1, rows.size)
-            val allocatedRowHeight = calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
-            val rowHeight = minOf(
-                allocatedRowHeight,
-                manualContentRowHeightPx ?: allocatedRowHeight
-            )
+            val visibleRowCount = manualVisibleRowCount.coerceIn(0, rows.size)
+            val allocatedRowHeight = if (visibleRowCount > 0) {
+                calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+            } else {
+                manualContentRowHeightPx ?: totalHeight
+            }
+            val rowHeight = manualContentRowHeightPx ?: allocatedRowHeight
 
             rows.forEachIndexed { index, row ->
                 val visible = index < visibleRowCount
@@ -385,9 +390,12 @@ private class HistoryWidgetCalendarRowsView(
 
             // Any unused height stays above the calendar rows. This keeps
             // equal row sizes, a fixed gap, and the final row bottom-anchored.
-            val topRemainder = (totalHeight -
-                (rowHeight * visibleRowCount + rowGap * (visibleRowCount - 1)))
-                .coerceAtLeast(0)
+            val usedHeight = if (visibleRowCount > 0) {
+                rowHeight * visibleRowCount + rowGap * (visibleRowCount - 1)
+            } else {
+                0
+            }
+            val topRemainder = (totalHeight - usedHeight).coerceAtLeast(0)
             setPadding(paddingLeft, topRemainder, paddingRight, 0)
         } else {
             // Adaptive mode is intentionally byte-for-byte equivalent in
