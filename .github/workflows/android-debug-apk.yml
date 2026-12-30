@@ -100,9 +100,6 @@ on:
       - 128-27-history-widget-multiline
       - 128-29-history-widget-grid-settings
       - 135.0-remove-history-calendar-edit-label
-      - 135.1-desktop-measurement-widget
-      - 135.2-desktop-measurement-manual-records
-      - 135.4-desktop-measurement-min-max
       - 135.5-history-height-calibration-performance
       - 135.6-history-cell-height-fallback-100dp
       - 135.7-history-grid-width-reference
