@@ -83,11 +83,43 @@ class HistoryWidget(
     // Keep this local to this render so portrait and landscape are classified
     // independently by BaseWidget's two RemoteViews builds.
     private var currentHeightSpan = 2
+    private var measuredCellHeightDp = 65f
+
+    private fun loadMeasuredCellHeightDp(): Float {
+        val prefs = context.getSharedPreferences("desktop_measurement_calibration", Context.MODE_PRIVATE)
+        val dm = context.resources.displayMetrics
+        val home = runCatching {
+            context.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)
+                ?.activityInfo?.packageName ?: "unknown-home"
+        }.getOrDefault("unknown-home")
+        val androidId = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "unknown-device"
+        val raw = listOf(androidId, android.os.Build.MANUFACTURER, android.os.Build.MODEL,
+            minOf(dm.widthPixels, dm.heightPixels), maxOf(dm.widthPixels, dm.heightPixels),
+            String.format(Locale.US, "%.2f", dm.density), home).joinToString("|")
+        val fingerprint = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(12)
+            .joinToString("") { "%02x".format(it) }
+        val profiles = runCatching { org.json.JSONArray(prefs.getString("profiles_v1", "[]")) }.getOrDefault(org.json.JSONArray())
+        val matching = (0 until profiles.length()).mapNotNull { profiles.optJSONObject(it) }
+            .firstOrNull { it.optString("fingerprint") == fingerprint } ?: return 65f
+        val profileId = prefs.getString("current_profile_v1_$fingerprint", matching.optString("id")) ?: matching.optString("id")
+        val orientation = if (dm.widthPixels >= dm.heightPixels) "landscape" else "portrait"
+        val records = runCatching { org.json.JSONArray(prefs.getString("samples_${profileId}_$orientation", "[]")) }
+            .getOrDefault(org.json.JSONArray())
+        val candidates = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
+        val selected = candidates.firstOrNull { it.optString("measurementType") == "MINIMUM" }
+            ?: candidates.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
+            ?: candidates.firstOrNull()
+            ?: return 65f
+        val rows = selected.optInt("rows", 0)
+        val height = selected.optDouble("heightDp", 0.0).toFloat()
+        return if (rows > 0 && height > 0f) (height / rows).coerceIn(30f, 200f) else 65f
+    }
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
-        currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceIn(1, 6)
+        measuredCellHeightDp = loadMeasuredCellHeightDp()
+        currentHeightSpan = ((heightDp + 30f) / measuredCellHeightDp).roundToInt().coerceIn(1, 6)
 
         // Adaptive mode deliberately leaves HistoryChart's original sizing untouched.
         // Manual mode uses the user-provided total launcher columns and the actual
@@ -195,11 +227,7 @@ class HistoryWidget(
             HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
-                chartCount = when (currentHeightSpan) {
-                    in 4..5 -> 2
-                    in 6..Int.MAX_VALUE -> 3
-                    else -> 1
-                },
+                chartCount = if (currentHeightSpan >= 3) currentHeightSpan - 1 else 1,
                 createChart = {
                     HistoryChart(
                         today = getToday(),
@@ -286,13 +314,13 @@ private class HistoryWidgetCalendarRowsView(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
-        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
-        val rowHeight = if (heightSpan <= 3) {
-            // Heights 2 and 3 retain the original one-chart measurement exactly.
+        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * measuredCellHeightDp * density
+        val rowHeight = if (heightSpan <= 2) {
+            // The two-cell widget remains the exact, unchanged one-row baseline.
             totalHeight
         } else {
-            // Remove the extra grid cells beyond a two-cell widget. The result
-            // is the original height-2 calendar viewport, reused for every row.
+            // Each additional grid cell adds one more calendar row, while every
+            // row keeps the same viewport height as the two-cell baseline.
             (totalHeight - extraGridHeight.roundToInt()).coerceAtLeast((40f * density).roundToInt())
         }
         rows.forEach { row ->
