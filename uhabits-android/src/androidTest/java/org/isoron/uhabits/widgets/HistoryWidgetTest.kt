@@ -62,44 +62,67 @@ class HistoryWidgetTest : BaseViewTest() {
 
 
     @Test
-    fun testAdditionalRowsContinueTheSameCalendarStrip() {
+    fun testHistoryWidgetShowsAtMostFourContinuousRows() {
+        val density = targetContext.resources.displayMetrics.density
+        val widthPx = 400
+        val heightPx = (900f * density + 0.5f).toInt()
         val multiRowWidget = HistoryWidget(targetContext, 1, habit)
-        val multiRowView = convertToView(multiRowWidget, 400, 900)
+        val multiRowView = convertToView(multiRowWidget, widthPx, heightPx)
         multiRowView.measure(
-            View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY)
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
         )
-        multiRowView.layout(0, 0, 400, 900)
-        val bitmap = Bitmap.createBitmap(400, 900, Bitmap.Config.ARGB_8888)
-        multiRowView.draw(Canvas(bitmap))
+        multiRowView.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        try {
+            // The first draw measures each chart's actual week-column count.
+            multiRowView.draw(Canvas(bitmap))
+            // The shared controller then assigns each row its consecutive
+            // segment offset; draw once more to exercise the resulting state.
+            multiRowView.draw(Canvas(bitmap))
 
-        fun collectRows(view: View): List<AndroidDataView> {
-            val result = mutableListOf<AndroidDataView>()
-            if (view is AndroidDataView && view.view is HistoryChart) {
-                result.add(view)
+            fun collectRows(view: View): List<AndroidDataView> {
+                val result = mutableListOf<AndroidDataView>()
+                if (view is AndroidDataView && view.view is HistoryChart &&
+                    view.visibility == View.VISIBLE && view.height > 0
+                ) {
+                    result.add(view)
+                }
+                if (view is ViewGroup) {
+                    for (index in 0 until view.childCount) {
+                        result.addAll(collectRows(view.getChildAt(index)))
+                    }
+                }
+                return result
             }
-            if (view is ViewGroup) {
-                for (index in 0 until view.childCount) {
-                    result.addAll(collectRows(view.getChildAt(index)))
+
+            val rows = collectRows(multiRowView)
+            assertEquals("A sufficiently tall history widget must show four rows", 4, rows.size)
+            assertTrue("No calendar row may extend beyond the widget's content bounds",
+                rows.all { it.top >= 0 && it.bottom <= multiRowView.height })
+            assertTrue("All visible calendar rows must have equal heights",
+                rows.map { it.height }.distinct().size == 1)
+
+            val columns = (rows.first().view as HistoryChart).visibleColumnCount
+            assertTrue("Calendar rows must have measured week columns", columns > 0)
+            rows.forEachIndexed { index, row ->
+                val chart = row.view as HistoryChart
+                assertEquals(
+                    "Row $index must continue exactly after the previous row's weeks",
+                    index * columns,
+                    chart.dataOffset
+                )
+                if (index > 0) {
+                    assertEquals(
+                        "Calendar rows must be vertically consecutive without overlap",
+                        rows[index - 1].bottom,
+                        row.top
+                    )
                 }
             }
-            return result
+        } finally {
+            bitmap.recycle()
         }
-
-        val rows = collectRows(multiRowView)
-        assertTrue("A tall history widget must create multiple calendar rows", rows.size >= 2)
-        val columns = (rows.first().view as HistoryChart).visibleColumnCount
-        assertTrue("Calendar rows must have measured week columns", columns > 0)
-
-        rows.forEachIndexed { index, row ->
-            val chart = row.view as HistoryChart
-            assertEquals(
-                "Row $index must continue exactly after the previous row's weeks",
-                index * columns,
-                chart.dataOffset
-            )
-        }
-        bitmap.recycle()
     }
 
     companion object {
