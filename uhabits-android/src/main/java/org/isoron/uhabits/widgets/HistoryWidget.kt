@@ -345,6 +345,35 @@ private class HistoryWidgetCalendarRowsView(
         }
     }
 
+    /**
+     * A launcher resize creates a new bitmap with different measured bounds.
+     * Invalidate the cached calendar geometry whenever either dimension changes
+     * so the next draw recalculates the visible week columns and row offsets.
+     *
+     * This is deliberately tied to actual size changes, not every measure pass:
+     * repeated layout passes at the same size remain cheap.
+     */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w == oldw && h == oldh) return
+
+        configuredColumns = 0
+        configuredRowCount = -1
+
+        rows.forEach { row ->
+            row.requestLayout()
+            row.invalidate()
+        }
+
+        // Run after the new child bounds have been applied. The first row's
+        // onDataDrawn callback will configure again if HistoryChart reports a
+        // newly calculated column count after drawing at the new width.
+        post {
+            configureFixedRows()
+            rows.forEach { it.invalidate() }
+        }
+    }
+
     private fun configureFixedRows() {
         val columns = charts.firstOrNull()?.visibleColumnCount ?: 0
         if (columns <= 0) return
