@@ -318,7 +318,7 @@ private class HistoryWidgetCalendarRowsView(
         }
     }
 
-    override fun onMeasure    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
         // Height determines the number of fixed-size history rows only.
