@@ -58,7 +58,9 @@ class HistoryChart(
     var compactWeekdayLabels: Boolean = false,
     var whitePreferenceWeight: Double = 6.6,
     /** Optional fixed number of week columns for history-widget rows. */
-    var targetVisibleColumnCount: Int? = null
+    var targetVisibleColumnCount: Int? = null,
+    /** Keep the height-derived square size and clip excess columns instead of shrinking them. */
+    var preserveSquareSize: Boolean = false
 ) : DataView {
 
     /** Special folded-corner markers keyed by ISO date (yyyy-MM-dd). */
@@ -154,7 +156,10 @@ class HistoryChart(
 
         weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
         val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
-        squareSize = if (targetColumns == null) {
+        squareSize = if (targetColumns == null || preserveSquareSize) {
+            // Multi-row history desktop widgets retain the original row's
+            // height-derived cell size. If manual week columns exceed the
+            // available width, the outer widget viewport clips the overflow.
             round((height - 2 * padding) / 8.0)
         } else {
             min(
@@ -165,9 +170,10 @@ class HistoryChart(
 
         nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
         val contentWidth = nColumns * squareSize + weekdayColumnWidth
-        // Center only the fixed-column layout used by the history desktop widget.
+        // Center a fixed-column layout only when it fits. Oversized manual
+        // layouts start at the left edge and are clipped, never compressed.
         // Ordinary in-app HistoryChart instances keep their established left alignment.
-        horizontalContentOffset = if (targetColumns != null) {
+        horizontalContentOffset = if (targetColumns != null && contentWidth <= width - 2 * padding) {
             ((width - 2 * padding - contentWidth) / 2).coerceAtLeast(0.0)
         } else {
             0.0
