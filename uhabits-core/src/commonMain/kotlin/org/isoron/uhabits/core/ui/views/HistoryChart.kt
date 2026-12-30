@@ -178,10 +178,17 @@ class HistoryChart(
         // The date-number font follows the fixed calendar cell size, not
         // the current widget viewport height. Resizing the widget therefore
         // cannot enlarge or shrink the numbers in an otherwise identical row.
-        canvas.setFontSize(min(14.0, height * 0.06))
+        val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
+        // Manual widgets must use a width-derived font even during the first
+        // measure pass, when the row viewport temporarily has the full widget height.
+        val initialFontSize = if (targetColumns != null) {
+            min(14.0, ((width - 2.0 * padding) / (targetColumns + 0.25)) * 0.48)
+        } else {
+            min(14.0, height * 0.06)
+        }
+        canvas.setFontSize(initialFontSize)
 
         weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
-        val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
         val availableCalendarWidth = (width - 2 * padding - weekdayColumnWidth).coerceAtLeast(0.0)
         if (targetColumns != null) {
             // Manual history rows use the configured week count and fill the
@@ -214,10 +221,15 @@ class HistoryChart(
             }
         }
 
-        // Keep date numbers proportional to the resolved square size. In
-        // manual mode this is width-derived; in adaptive mode the parent keeps
-        // the row viewport at its original single-row height.
-        canvas.setFontSize(min(14.0, squareSize * 0.48))
+        // Keep manual-widget date numbers tied to the width-derived cell size,
+        // not the temporary viewport height from the first measure pass.
+        // Adaptive widgets retain the original height-based font formula; their
+        // parent now keeps that row height fixed as more history rows are added.
+        if (targetColumns != null) {
+            canvas.setFontSize(min(14.0, (squareSize * 8.0 + 2.0 * padding) * 0.06))
+        } else if (widthFillAdaptive) {
+            canvas.setFontSize(min(14.0, height * 0.06))
+        }
 
         // History desktop widget rows start at the same left inset; they are
         // not centered or reduced to preserve an unused strip at either edge.
