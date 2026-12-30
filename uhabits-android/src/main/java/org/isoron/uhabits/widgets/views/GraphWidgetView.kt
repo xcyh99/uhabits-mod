@@ -39,10 +39,19 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         if (!enabled) return
         val overlay = CalibrationLinesOverlay(context, cellHeightDp)
         calibrationOverlay = overlay
-        addView(overlay, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        ))
+        // Anchor calibration to the outer widget frame, not innerFrame/dataView.
+        // The calendar may be vertically centered, but calibration coordinates
+        // must always start at the widget's absolute top edge (zero grid line).
+        val outerFrame = frame ?: this
+        outerFrame.addView(
+            overlay,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ).apply {
+                gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            }
+        )
     }
 
     fun setTitle(text: String?) {
@@ -95,7 +104,11 @@ private class CalibrationLinesOverlay(context: Context, cellHeightDp: Float) : V
     }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        var y = 0f
+        // Draw from the absolute top edge of the outer widget frame. Keep the
+        // stroke inside the canvas so the zero line remains visibly attached
+        // to the top boundary instead of being clipped half outside it.
+        val halfStroke = paint.strokeWidth / 2f
+        var y = halfStroke
         while (y <= height.toFloat()) {
             canvas.drawLine(0f, y, width.toFloat(), y, paint)
             y += spacingPx
