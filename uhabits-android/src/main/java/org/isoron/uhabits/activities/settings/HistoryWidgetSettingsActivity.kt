@@ -59,7 +59,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
         }
 
         root.addView(TextView(this).apply {
-            text = "自适应模式沿用原来的系统日历布局；手动模式由你填写桌面横向总格数，再分别设置每种组件宽度的每行周数。"
+            text = "宽度自适应模式由系统分配组件宽度；宽度手动调节模式按你设置的横向格数和每行周数显示。两种模式的日历行数都由组件高度决定，超出部分直接裁切。"
             textSize = 13f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(10))
@@ -72,7 +72,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
         val adaptive = RadioButton(this).apply {
             adaptiveButtonId = View.generateViewId()
             id = adaptiveButtonId
-            text = "自适应（恢复原有系统布局）"
+            text = "宽度自适应模式"
             textSize = 14f
             setTextColor(primary)
             setPadding(dp(4), dp(5), dp(4), dp(5))
@@ -80,7 +80,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
         val manual = RadioButton(this).apply {
             manualButtonId = View.generateViewId()
             id = manualButtonId
-            text = "手动设置（按横向格数）"
+            text = "宽度手动调节模式"
             textSize = 14f
             setTextColor(primary)
             setPadding(dp(4), dp(5), dp(4), dp(5))
