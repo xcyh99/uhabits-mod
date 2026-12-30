@@ -23,4 +23,16 @@ class HistoryWidgetLayoutTest {
         // independently of the arbitrary old "baseline" threshold.
         assertEquals(3, HistoryWidget.calculateManualVisibleRowCount(310, 3, 5, 100))
     }
+    @Test
+    fun manualWeekCountUsesConfiguredValueAndFiveWeekExtendedDefaults() {
+        assertEquals(20, HistoryWidget.resolveManualWeekCount(5, 20))
+        assertEquals(22, HistoryWidget.resolveManualWeekCount(5, 22))
+        assertEquals(18, HistoryWidget.resolveManualWeekCount(5, 18))
+        assertEquals(19, HistoryWidget.resolveManualWeekCount(5, null))
+        assertEquals(24, HistoryWidget.resolveManualWeekCount(6, null))
+        assertEquals(29, HistoryWidget.resolveManualWeekCount(7, null))
+        assertEquals(34, HistoryWidget.resolveManualWeekCount(8, null))
+        assertEquals(21, HistoryWidget.resolveManualWeekCount(6, 21))
+    }
+
 }
