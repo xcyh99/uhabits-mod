@@ -80,8 +80,7 @@ class HistoryWidget(
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
 
-    // The measurement widget is reference-only. History row sizing uses only
-    // the user's manually entered cell height, never measurement records/cache.
+    // History row sizing uses only the user's calibrated cell height.
     private var currentHeightSpan = 2
     private var configuredCellHeightDp = 100f
 
