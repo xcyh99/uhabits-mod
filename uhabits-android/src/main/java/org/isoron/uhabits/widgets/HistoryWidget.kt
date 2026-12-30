@@ -231,7 +231,12 @@ class HistoryWidget(
                         padding = 2.5,
                         compactWeekdayLabels = true,
                         whitePreferenceWeight = prefs.historyChartWhiteWeight,
-                        targetVisibleColumnCount = currentManualWeekCount
+                        targetVisibleColumnCount = currentManualWeekCount,
+                        // Only the explicit force-four-rows option on a six-cell-high widget
+                        // removes the month-header row and reallocates its height to dates.
+                        hideMonthHeader = currentHeightSpan == 6 &&
+                            PreferenceManager.getDefaultSharedPreferences(context)
+                                .getBoolean(KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, false)
                     )
                 }
             )
