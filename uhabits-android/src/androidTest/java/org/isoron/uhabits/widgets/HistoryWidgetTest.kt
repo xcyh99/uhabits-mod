@@ -170,6 +170,34 @@ class HistoryWidgetTest : BaseViewTest() {
     }
 
     @Test
+    fun testCalibrationLinesAreAnchoredToRenderedComponentFrame() {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(targetContext)
+        prefs.edit().putBoolean(HistoryWidget.KEY_CALIBRATION_LINES_ENABLED, true).commit()
+        val widthPx = 400
+        val heightPx = (600f * targetContext.resources.displayMetrics.density + 0.5f).toInt()
+        val widget = HistoryWidget(targetContext, 4, habit)
+        val graph = widget.createViewForTesting(widthPx, heightPx)
+        graph.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+        )
+        graph.layout(0, 0, widthPx, heightPx)
+
+        val componentFrame = graph.findViewById<ViewGroup>(R.id.frame)
+        val overlay = (0 until componentFrame.childCount)
+            .map { componentFrame.getChildAt(it) }
+            .firstOrNull { it.tag == "history_calibration_overlay" }
+
+        assertTrue("Calibration overlay must be attached to the rendered component frame", overlay != null)
+        assertEquals("Calibration overlay must start at the component's top edge", 0, overlay!!.top)
+        assertEquals("Calibration overlay must use the component frame width",
+            componentFrame.width, overlay.width)
+        assertEquals("Calibration overlay must use the component frame height",
+            componentFrame.height, overlay.height)
+        prefs.edit().putBoolean(HistoryWidget.KEY_CALIBRATION_LINES_ENABLED, false).commit()
+    }
+
+    @Test
     fun testShortHistoryWidgetCreatesOnlyOneCalendarRow() {
         val density = targetContext.resources.displayMetrics.density
         val widthPx = 400
