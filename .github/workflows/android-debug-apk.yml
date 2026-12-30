@@ -1,3 +1,4 @@
+# 128.30 manual history calendar proportional sizing and bottom-anchored rows
 # 128.29 restore adaptive history sizing and add configurable launcher grid mapping
 # 128.27 continuous multi-row history widget validation
 # 128.26 detail marker mode label colors
@@ -99,6 +100,7 @@ on:
       - 128-26-detail-marker-mode-label-colors
       - 128-27-history-widget-multiline
       - 128-29-history-widget-grid-settings
+      - 128-30-history-widget-grid-sizing
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
