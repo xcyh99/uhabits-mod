@@ -178,12 +178,15 @@ class HistoryChart(
         weekdayColumnWidth = calculateWeekdayColumnWidth(canvas)
         val targetColumns = targetVisibleColumnCount?.coerceAtLeast(1)
         squareSize = if (targetColumns == null) {
+            // Preserve the original adaptive-mode algorithm exactly.
             round((height - 2 * padding) / 8.0)
         } else {
-            min(
-                (height - 2 * padding) / 8.0,
-                (width - 2 * padding - weekdayColumnWidth) / targetColumns
-            ).coerceAtLeast(0.0)
+            // Manual history rows are width-first: fill the available width
+            // with square cells. The Android row container decides whether
+            // the resulting full-size row fits vertically; it never scales
+            // these cells down to squeeze in another row.
+            ((width - 2 * padding - weekdayColumnWidth) / targetColumns)
+                .coerceAtLeast(0.0)
         }
 
         nColumns = targetColumns ?: calcNumOfColumns(weekdayColumnWidth)
