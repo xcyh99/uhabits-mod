@@ -116,7 +116,7 @@ class HistoryWidget(
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
-        currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceIn(1, 6)
+        currentHeightSpan = ((heightDp + 30f) / 65f).roundToInt().coerceAtLeast(1)
 
         // Adaptive mode deliberately leaves HistoryChart's original sizing untouched.
         // Manual mode uses the user-provided total launcher columns and the actual
@@ -241,11 +241,7 @@ class HistoryWidget(
         val rowsView = HistoryWidgetCalendarRowsView(
             context = context,
             heightSpan = currentHeightSpan,
-            chartCount = when (currentHeightSpan) {
-                in 4..5 -> 2
-                in 6..Int.MAX_VALUE -> 3
-                else -> 1
-            },
+            chartCount = (currentHeightSpan / 2).coerceAtLeast(1),
             manualSizingEnabled = currentManualWeekCount != null,
             createChart = {
                 HistoryChart(
@@ -260,7 +256,8 @@ class HistoryWidget(
                     padding = 2.5,
                     compactWeekdayLabels = true,
                     whitePreferenceWeight = prefs.historyChartWhiteWeight,
-                    targetVisibleColumnCount = currentManualWeekCount
+                    targetVisibleColumnCount = currentManualWeekCount,
+                    widthFillAdaptive = currentManualWeekCount == null
                 )
             }
         )
@@ -290,7 +287,6 @@ private class HistoryWidgetCalendarRowsView(
     private var lastManualMeasureWidth = -1
     private var lastManualMeasureHeight = -1
     private var manualContentRowHeightPx: Int? = null
-    private var manualVisibleRowCount = 1
     private val rows = charts.map { chart ->
         AndroidDataView(context).apply {
             view = chart
@@ -347,23 +343,11 @@ private class HistoryWidgetCalendarRowsView(
         val density = resources.displayMetrics.density
         val widthLimitedHeight = ceil(chart.visibleWidthLimitedContentHeight * density)
             .toInt().coerceAtLeast(1)
-        val totalHeight = lastManualMeasureHeight.takeIf { it > 0 } ?: height
-        val rowGap = (4f * density).roundToInt()
-        val visibleRows = HistoryWidget.calculateManualVisibleRowCount(
-            totalHeight,
-            rows.size,
-            rowGap,
-            widthLimitedHeight
-        )
-        // Width is the primary constraint. Keep the exact width-filling
-        // square size even if the current height cannot contain the row;
-        // in that case the row-count calculation hides it instead of shrinking it.
+        // Preserve the width-derived row height even when the widget is too
+        // short to show the complete calendar. The parent clips the overflow;
+        // the user controls the final visible amount by resizing the widget.
         val rowHeight = widthLimitedHeight
-        if (manualVisibleRowCount != visibleRows || manualContentRowHeightPx != rowHeight) {
-            // Use the width-constrained square size as the row's required height.
-            // If all requested rows do not fit at that size, hide the extra rows;
-            // never shrink the date cells merely to force another row in.
-            manualVisibleRowCount = visibleRows
+        if (manualContentRowHeightPx != rowHeight) {
             manualContentRowHeightPx = rowHeight
             requestLayout()
         }
@@ -380,9 +364,9 @@ private class HistoryWidgetCalendarRowsView(
                 lastManualMeasureWidth = measuredWidth
                 lastManualMeasureHeight = totalHeight
                 manualContentRowHeightPx = null
-                // Until the first chart draw reveals its exact width-derived row height,
-                // measure one row at the full available height. Never split height
-                // between rows: that would shrink the calendar before sizing it.
+                // The first chart is measured at the full available height.
+                // Once its width-derived row height is known, all rows use it
+                // unchanged and any overflow is clipped by this container.
                 manualVisibleRowCount = 1
             }
 
@@ -392,19 +376,13 @@ private class HistoryWidgetCalendarRowsView(
             // drawn, every visible row gets that exact height; the height is never
             // divided among rows and therefore can never shrink the calendar.
             val rowGap = (4f * density).roundToInt()
-            val visibleRowCount = if (manualContentRowHeightPx == null) {
-                1.coerceAtMost(rows.size)
-            } else {
-                manualVisibleRowCount.coerceIn(0, rows.size)
-            }
             val rowHeight = manualContentRowHeightPx ?: totalHeight
 
             rows.forEachIndexed { index, row ->
-                val visible = index < visibleRowCount
-                row.visibility = if (visible) View.VISIBLE else View.GONE
+                row.visibility = View.VISIBLE
                 val params = row.layoutParams as LayoutParams
-                val nextHeight = if (visible) rowHeight else 0
-                val nextGap = if (visible && index < visibleRowCount - 1) rowGap else 0
+                val nextHeight = rowHeight
+                val nextGap = if (index < rows.lastIndex) rowGap else 0
                 if (params.height != nextHeight || params.bottomMargin != nextGap) {
                     params.height = nextHeight
                     params.bottomMargin = nextGap
@@ -412,15 +390,9 @@ private class HistoryWidgetCalendarRowsView(
                 }
             }
 
-            // Any unused height stays above the calendar rows. This keeps
-            // equal row sizes, a fixed gap, and the final row bottom-anchored.
-            val usedHeight = if (visibleRowCount > 0) {
-                rowHeight * visibleRowCount + rowGap * (visibleRowCount - 1)
-            } else {
-                0
-            }
-            val topRemainder = (totalHeight - usedHeight).coerceAtLeast(0)
-            setPadding(paddingLeft, topRemainder, paddingRight, 0)
+            // Do not compress, hide, or bottom-anchor rows to fit the widget.
+            // The container clips rows outside the user's chosen widget height.
+            setPadding(paddingLeft, 0, paddingRight, 0)
         } else {
             // Adaptive mode is intentionally byte-for-byte equivalent in
             // measurement behavior to the 128.27 original implementation.
