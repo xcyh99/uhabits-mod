@@ -316,6 +316,7 @@ private class HistoryWidgetCalendarRowsView(
     private fun adjustManualRowHeightToMeasuredCalendar() {
         if (!manualSizingEnabled) return
         val chart = charts.firstOrNull() ?: return
+        if (chart.visibleSquareSize <= 0.0) return
         val density = resources.displayMetrics.density
         val contentHeight = ceil(chart.visibleContentHeight * density).toInt().coerceAtLeast(1)
         val currentHeight = rows.firstOrNull { it.visibility == View.VISIBLE }
