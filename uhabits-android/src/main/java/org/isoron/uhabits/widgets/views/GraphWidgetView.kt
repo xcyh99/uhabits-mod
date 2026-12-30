@@ -55,6 +55,21 @@ class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(c
         )
     }
 
+    /** Tighten title-to-calendar and outer vertical margins only when needed. */
+    fun setCompactCalendarSpacing(compact: Boolean) {
+        val innerFrame = findViewById<View>(R.id.innerFrame) as? ViewGroup ?: return
+        val density = resources.displayMetrics.density
+        val top = if (compact) (0f * density).toInt() else (4f * density).toInt()
+        val bottom = if (compact) (2f * density).toInt() else (8f * density).toInt()
+        innerFrame.setPadding(
+            innerFrame.paddingLeft,
+            top,
+            innerFrame.paddingRight,
+            bottom
+        )
+        requestLayout()
+    }
+
     fun setTitle(text: String?) {
         title.text = text
     }
