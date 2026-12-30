@@ -1,3 +1,8 @@
+# 128.29
+- Restore the 128.27 original adaptive history-calendar sizing; adaptive mode does not force a week count.
+- Add a user-entered horizontal desktop grid count (default 5, no configured maximum) and dynamically generated manual week-count rows.
+- Preserve defaults for 1–5 cells: 1, 6, 10, 15, and 19 weeks; additional rows are user-configured. Restore-default only resets known default rows.
+
 # 十字习惯版本档案
 
 ## 当前基准版本：100
