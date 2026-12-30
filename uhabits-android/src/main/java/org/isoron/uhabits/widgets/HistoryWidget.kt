@@ -83,6 +83,7 @@ class HistoryWidget(
 
     // History row sizing uses only the user's calibrated cell height.
     private var currentHeightSpan = 2
+    private var currentWidthSpan = 1
     private var configuredCellHeightDp = 100f
 
     private fun loadManualCellHeightDp(): Float {
@@ -97,13 +98,21 @@ class HistoryWidget(
         configuredCellHeightDp = loadManualCellHeightDp()
         currentHeightSpan = ((heightDp + 30f) / configuredCellHeightDp).roundToInt().coerceAtLeast(1)
 
+        // Use the actual widget width to distinguish a wide 5x6 widget from a
+        // genuinely five-cell-high widget when the launcher rounds its height down.
+        val store = PreferenceManager.getDefaultSharedPreferences(context)
+        val totalColumns = store.getInt(KEY_SCREEN_GRID_COLUMNS, 5).coerceAtLeast(1)
+        currentWidthSpan = calculateManualWidthSpan(
+            widgetWidthPx = width,
+            screenWidthPx = context.resources.displayMetrics.widthPixels,
+            totalColumns = totalColumns
+        )
+
         // Adaptive mode deliberately leaves HistoryChart's original sizing untouched.
         // Manual mode uses the user-provided total launcher columns and the actual
         // screen/widget pixel widths; no guessed provider-minWidth conversion is used.
-        val store = PreferenceManager.getDefaultSharedPreferences(context)
         val mode = store.getInt(KEY_WIDTH_MODE, WIDTH_MODE_ADAPTIVE)
         currentManualWeekCount = if (mode == WIDTH_MODE_MANUAL) {
-            val totalColumns = store.getInt(KEY_SCREEN_GRID_COLUMNS, 5).coerceAtLeast(1)
             val span = calculateManualWidthSpan(
                 widgetWidthPx = width,
                 screenWidthPx = context.resources.displayMetrics.widthPixels,
@@ -212,6 +221,7 @@ class HistoryWidget(
             val rowsView = HistoryWidgetCalendarRowsView(
                 context = context,
                 heightSpan = currentHeightSpan,
+                widthSpan = currentWidthSpan,
                 configuredCellHeightDp = configuredCellHeightDp,
                 createChart = {
                     HistoryChart(
@@ -240,7 +250,7 @@ class HistoryWidget(
                     .getBoolean(KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
                 val forceFourRowsEnabled = widgetStore
                     .getBoolean(KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, false)
-                setTitleVisible(!(sixCellFourRowsEnabled && currentHeightSpan == 6 || forceFourRowsEnabled && currentHeightSpan >= 5))
+                setTitleVisible(!(sixCellFourRowsEnabled && currentHeightSpan == 6 || forceFourRowsEnabled && (currentHeightSpan == 6 || currentHeightSpan == 5 && currentWidthSpan >= 5)))
                 applyWidgetTitleColor(this)
                 val calibrationEnabled = PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean(KEY_CALIBRATION_LINES_ENABLED, false)
@@ -257,6 +267,7 @@ class HistoryWidget(
 private class HistoryWidgetCalendarRowsView(
     context: Context,
     private val heightSpan: Int,
+    private val widthSpan: Int,
     private val configuredCellHeightDp: Float,
     private val createChart: () -> HistoryChart
 ) : LinearLayout(context) {
@@ -430,9 +441,9 @@ private class HistoryWidgetCalendarRowsView(
         val sixCellFourRowsEnabled = heightSpan == 6 &&
             widgetStore.getBoolean(HistoryWidget.KEY_SIX_CELL_FOUR_ROWS_ENABLED, false)
         // Some launchers report a nominal 5x6 widget with a measured height
-        // that rounds to five calibrated cells. In force mode, accept that
-        // one-cell measurement shortfall so the 5x6 layout still gets four rows.
-        val forceFourRowsEnabled = heightSpan >= 5 &&
+        // that rounds to five calibrated cells. Apply the one-cell tolerance
+        // only to a full-width five-column widget, not to genuinely 5-high widgets.
+        val forceFourRowsEnabled = (heightSpan == 6 || heightSpan == 5 && widthSpan >= 5) &&
             widgetStore.getBoolean(HistoryWidget.KEY_SIX_CELL_FORCE_FOUR_ROWS_ENABLED, false)
         val fourRowsRequested = sixCellFourRowsEnabled || forceFourRowsEnabled
         val candidateRowCount = if (fourRowsRequested) 4 else (baseRowCount + 1).coerceAtMost(4)
