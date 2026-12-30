@@ -188,7 +188,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                 val horizontal = if (dx > 0) (average(large, "minWidth", "maxWidth") - average(small, "minWidth", "maxWidth")) / dx else 0f
                 val vertical = if (dy > 0) (average(large, "minHeight", "maxHeight") - average(small, "minHeight", "maxHeight")) / dy else 0f
                 resultLabel.text = "横向每增加一格约：${String.format(java.util.Locale.US, "%.1f dp", horizontal)}\n纵向每增加一格约：${String.format(java.util.Locale.US, "%.1f dp", vertical)}\n这是近似换算值，用于大致判断组件占用格数。"
-            } else resultLabel.text = "完成两组测量后，这里显示横向、纵向每格的近似尺寸。"
+            } else resultLabel.text = "记录1×1最小尺寸和你指定的最大尺寸后，这里显示每格宽、高的近似值。"
         }
 
         section("测量方向")
@@ -369,9 +369,22 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                     val records = json.optJSONArray("samples") ?: JSONArray()
                     val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
                     val id = UUID.randomUUID().toString()
+                    val importedOrientation = (0 until records.length()).mapNotNull { records.optJSONObject(it)?.optString("orientation") }
+                        .firstOrNull { it == "portrait" || it == "landscape" } ?: "portrait"
                     val profile = Profile(id, source.optString("name", "导入配置") + "（导入）", source.optString("fingerprint"), true)
                     val list = readProfiles(prefs); list.add(profile); writeProfiles(prefs, list)
-                    prefs.edit().putString("samples_$id", records.toString()).putString("${CURRENT_PROFILE}_${fingerprint()}", id).apply()
+                    val portraitRecords = JSONArray()
+                    val landscapeRecords = JSONArray()
+                    for (i in 0 until records.length()) records.optJSONObject(i)?.let {
+                        if (it.optString("orientation", "portrait") == "landscape") landscapeRecords.put(it)
+                        else portraitRecords.put(it)
+                    }
+                    prefs.edit()
+                        .putString("samples_${id}_portrait", portraitRecords.toString())
+                        .putString("samples_${id}_landscape", landscapeRecords.toString())
+                        .putString("orientation_${id}", importedOrientation)
+                        .putString("${CURRENT_PROFILE}_${fingerprint()}", id)
+                        .apply()
                     Toast.makeText(this, "已导入为独立配置，保留原设备来源，不覆盖当前设备数据。", Toast.LENGTH_LONG).show()
                     recreate()
                 }
