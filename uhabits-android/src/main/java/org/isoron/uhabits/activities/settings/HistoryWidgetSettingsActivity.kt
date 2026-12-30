@@ -156,6 +156,11 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                     Toast.makeText(this@HistoryWidgetSettingsActivity, "请输入大于0的横向格数", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
+                if (weekInputs.size != columns) {
+                    renderWeekRows(columns, store, Color.WHITE, Color.LTGRAY, Color.rgb(45, 48, 55), Color.rgb(70, 74, 82))
+                    Toast.makeText(this@HistoryWidgetSettingsActivity, "档位已按新格数生成，请检查周数后再次保存", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
                 val values = weekInputs.map { item -> item.span to item.input.text.toString().toIntOrNull() }
                 if (selectedMode == HistoryWidget.WIDTH_MODE_MANUAL &&
                     values.any { it.second == null || it.second!! <= 0 }
