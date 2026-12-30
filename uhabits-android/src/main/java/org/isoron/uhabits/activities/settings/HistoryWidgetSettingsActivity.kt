@@ -30,6 +30,7 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
     private var selectedMode = HistoryWidget.WIDTH_MODE_ADAPTIVE
     private lateinit var widthRows: LinearLayout
     private lateinit var gridColumnsInput: EditText
+    private lateinit var cellHeightInput: EditText
     private lateinit var modeGroup: RadioGroup
     private var manualButtonId = View.NO_ID
     private var adaptiveButtonId = View.NO_ID
@@ -121,13 +122,36 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                 if (measuredCellHeight > 0f) {
                     append("测量组件纵向：外框高度 ${String.format(java.util.Locale.US, "%.1f", measuredHeightDp)} dp ÷ ${measuredRows}行 = 每格 ${String.format(java.util.Locale.US, "%.1f", measuredCellHeight)} dp")
                 } else {
-                    append("测量组件纵向：无有效测量数据，当前兜底值100 dp")
+                    append("测量组件纵向：暂无有效高度测量记录")
                 }
-                append("\\n以上均为按外框尺寸和实际占用格数计算的估算值；横向两种结果可供你对照。")
+                append("\\n以上测量结果仅供参考，不会自动参与历史组件行高计算。")
             }
         }
         root.addView(calibrationStatus, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
+        })
+
+        root.addView(TextView(this).apply {
+            text = "历史组件每格高度（手动设置）"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            setPadding(dp(2), dp(8), dp(2), dp(6))
+        })
+        cellHeightInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true)
+            textSize = 16f
+            hint = "输入每格高度，默认100"
+            setText(String.format(java.util.Locale.US, "%.1f", store.getFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, 100f)))
+            setSelection(text.length)
+        }
+        root.addView(cellHeightInput, LinearLayout.LayoutParams(dp(150), dp(48)))
+        root.addView(TextView(this).apply {
+            text = "单位dp。此数值是历史组件实际采用的每格高度，范围30～200dp。测量数据只显示作参考，不会自动修改这里的数值。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(dp(2), dp(3), dp(2), dp(10))
         })
 
         root.addView(TextView(this).apply {
@@ -239,9 +263,15 @@ class HistoryWidgetSettingsActivity : AppCompatActivity() {
                     Toast.makeText(this@HistoryWidgetSettingsActivity, "手动模式请为每个格数档位填写大于0的周数", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
+                val manualCellHeight = cellHeightInput.text.toString().toFloatOrNull()
+                if (manualCellHeight == null || manualCellHeight !in 30f..200f) {
+                    Toast.makeText(this@HistoryWidgetSettingsActivity, "每格高度请输入30～200之间的dp数值", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
                 val editor = store.edit()
                     .putInt(HistoryWidget.KEY_WIDTH_MODE, selectedMode)
                     .putInt(HistoryWidget.KEY_SCREEN_GRID_COLUMNS, columns)
+                    .putFloat(HistoryWidget.KEY_MANUAL_CELL_HEIGHT_DP, manualCellHeight)
                 values.forEach { (span, value) ->
                     if (value != null && value > 0) {
                         editor.putInt("${HistoryWidget.KEY_WEEK_COUNT_PREFIX}$span", value)
