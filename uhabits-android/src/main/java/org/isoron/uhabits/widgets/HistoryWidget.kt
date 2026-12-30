@@ -88,8 +88,6 @@ class HistoryWidget(
         /** Preserve the original two-cell calendar row size as height adds history rows. */
     }
 
-    private var currentManualWeekCount    }
-
     private var currentManualWeekCount: Int? = null
     private var currentManualConfigMissingSpan: Int? = null
 
@@ -269,7 +267,7 @@ private class HistoryWidgetCalendarRowsView(
 
     private val scrollController = CalendarScrollController(context)
     private val charts = List(chartCount) { createChart() }
-    private val rows = charts.map    private val rows = charts.map { chart ->
+    private val rows = charts.map { chart ->
         AndroidDataView(context).apply {
             view = chart
             layoutParams = LayoutParams(
