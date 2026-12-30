@@ -28,18 +28,25 @@ class DesktopMeasurementActivity : AppCompatActivity() {
   val o=if(id!=AppWidgetManager.INVALID_APPWIDGET_ID) AppWidgetManager.getInstance(this).getAppWidgetOptions(id) else Bundle()
   val minW=o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,0);val maxW=o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,0)
   val minH=o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,0);val maxH=o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,0)
-  root.addView(label("系统读取的尺寸范围",17f))
-  root.addView(label("宽度：${minW}–${maxW} dp\n高度：${minH}–${maxH} dp",16f))
+  root.addView(label("系统读取的尺寸参数（dp）",17f))
+  root.addView(label("竖屏参考：宽 "+minW+" × 高 "+maxH+" dp\n横屏参考：宽 "+maxW+" × 高 "+minH+" dp",16f))
   root.addView(label("系统提供的是尺寸范围，不一定是桌面实际边界。请按桌面显示的格数填写，并用多组数据校准。",13f,secondary))
   root.addView(label("本次实际占用格数",17f))
   val cols=EditText(this).apply { hint="横向列数，例如 2";inputType=android.text.InputType.TYPE_CLASS_NUMBER;setText("2");isSingleLine=true }
   val rows=EditText(this).apply { hint="纵向行数，例如 2";inputType=android.text.InputType.TYPE_CLASS_NUMBER;setText("2");isSingleLine=true }
   root.addView(cols,LinearLayout.LayoutParams(-1,dp(52)));root.addView(rows,LinearLayout.LayoutParams(-1,dp(52)))
-  val prefs=getSharedPreferences(PREFS,MODE_PRIVATE);val history=label("",13f,secondary)
+  val prefs=getSharedPreferences(PREFS,MODE_PRIVATE);val history=label("",13f,secondary);val estimate=label("",14f,fg)
   fun refreshHistory() {
    val a=runCatching { JSONArray(prefs.getString(KEY_SAMPLES,"[]")) }.getOrDefault(JSONArray())
    val lines=(0 until a.length()).mapNotNull { n -> a.optJSONObject(n)?.let { s -> "第${n+1}组：${s.optInt("columns")}列 × ${s.optInt("rows")}行；宽 ${s.optInt("minWidth")}–${s.optInt("maxWidth")}dp；高 ${s.optInt("minHeight")}–${s.optInt("maxHeight")}dp" } }
    history.text=if(lines.isEmpty()) "尚无测量记录。" else "已记录 ${lines.size} 组数据：\n"+lines.joinToString("\n")
+   fun avg(v: List<Float>) = if(v.isEmpty()) "数据不足" else String.format(java.util.Locale.US,"%.1f dp/格",v.average())
+   val pw=mutableListOf<Float>(); val ph=mutableListOf<Float>(); val lw=mutableListOf<Float>(); val lh=mutableListOf<Float>()
+   for(i in 0 until a.length()) a.optJSONObject(i)?.let { v ->
+    val c=v.optInt("columns"); val r=v.optInt("rows")
+    if(c>0 && r>0) { if(v.optInt("minWidth")>0) pw.add(v.optInt("minWidth").toFloat()/c); if(v.optInt("maxHeight")>0) ph.add(v.optInt("maxHeight").toFloat()/r); if(v.optInt("maxWidth")>0) lw.add(v.optInt("maxWidth").toFloat()/c); if(v.optInt("minHeight")>0) lh.add(v.optInt("minHeight").toFloat()/r) }
+   }
+   estimate.text="竖屏每格：横向 "+avg(pw)+"；纵向 "+avg(ph)+"\n横屏每格：横向 "+avg(lw)+"；纵向 "+avg(lh)+"\n这是系统尺寸参数折算的初步值，需要多组数据校准。"
   }
   root.addView(Button(this).apply { text="记录当前尺寸";setOnClickListener {
    val c=cols.text.toString().toIntOrNull();val r=rows.text.toString().toIntOrNull()
@@ -50,7 +57,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
    Toast.makeText(this@DesktopMeasurementActivity,"已记录第${a.length()}组尺寸",Toast.LENGTH_SHORT).show()
   } },LinearLayout.LayoutParams(-1,dp(52)))
   root.addView(Button(this).apply { text="重新读取尺寸";setOnClickListener { recreate() } },LinearLayout.LayoutParams(-1,dp(48)))
-  root.addView(label("测量记录",17f));root.addView(history);refreshHistory()
+  root.addView(label("每格尺寸初步校准",17f));root.addView(estimate);root.addView(label("测量记录",17f));root.addView(history);refreshHistory()
   setContentView(ScrollView(this).apply { isFillViewport=true;addView(root) })
  }
 }
