@@ -85,40 +85,18 @@ class HistoryWidget(
     private var currentHeightSpan = 2
     private var measuredCellHeightDp = 65f
 
-    private fun loadMeasuredCellHeightDp(): Float {
-        val prefs = context.getSharedPreferences("desktop_measurement_calibration", Context.MODE_PRIVATE)
-        val dm = context.resources.displayMetrics
-        val home = runCatching {
-            context.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)
-                ?.activityInfo?.packageName ?: "unknown-home"
-        }.getOrDefault("unknown-home")
-        val androidId = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "unknown-device"
-        val raw = listOf(androidId, android.os.Build.MANUFACTURER, android.os.Build.MODEL,
-            minOf(dm.widthPixels, dm.heightPixels), maxOf(dm.widthPixels, dm.heightPixels),
-            String.format(Locale.US, "%.2f", dm.density), home).joinToString("|")
-        val fingerprint = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(12)
-            .joinToString("") { "%02x".format(it) }
-        val profiles = runCatching { org.json.JSONArray(prefs.getString("profiles_v1", "[]")) }.getOrDefault(org.json.JSONArray())
-        val matching = (0 until profiles.length()).mapNotNull { profiles.optJSONObject(it) }
-            .firstOrNull { it.optString("fingerprint") == fingerprint } ?: return 65f
-        val profileId = prefs.getString("current_profile_v1_$fingerprint", matching.optString("id")) ?: matching.optString("id")
-        val orientation = if (dm.widthPixels >= dm.heightPixels) "landscape" else "portrait"
-        val records = runCatching { org.json.JSONArray(prefs.getString("samples_${profileId}_$orientation", "[]")) }
-            .getOrDefault(org.json.JSONArray())
-        val candidates = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
-        val selected = candidates.firstOrNull { it.optString("measurementType") == "MINIMUM" }
-            ?: candidates.firstOrNull { it.optString("measurementType") == "MAXIMUM" }
-            ?: candidates.firstOrNull()
-            ?: return 65f
-        val rows = selected.optInt("rows", 0)
-        val height = selected.optDouble("heightDp", 0.0).toFloat()
-        return if (rows > 0 && height > 0f) (height / rows).coerceIn(30f, 200f) else 65f
+    private fun loadMeasuredCellHeightDp(orientation: String): Float {
+        // One cached float read only: no device fingerprint, package lookup, hashing, profile scan, or JSON parsing.
+        return context.getSharedPreferences("history_widget_measurement_cache", Context.MODE_PRIVATE)
+            .getFloat("cell_height_dp_${orientation}", 65f)
+            .coerceIn(30f, 200f)
     }
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
-        measuredCellHeightDp = loadMeasuredCellHeightDp()
+        val orientation = if (width >= height) "landscape" else "portrait"
+        measuredCellHeightDp = loadMeasuredCellHeightDp(orientation)
         currentHeightSpan = ((heightDp + 30f) / measuredCellHeightDp).roundToInt().coerceIn(1, 6)
 
         // Adaptive mode deliberately leaves HistoryChart's original sizing untouched.
