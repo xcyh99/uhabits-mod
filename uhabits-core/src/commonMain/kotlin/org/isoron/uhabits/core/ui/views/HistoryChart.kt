@@ -177,12 +177,6 @@ class HistoryChart(
             }
         }
 
-        // "编辑" shares the month-header row and aligns with the weekday-label
-        // column below. Keep the existing weekday positions and vertical layout.
-        canvas.setColor(theme.mediumContrastTextColor)
-        canvas.setTextAlign(TextAlign.LEFT)
-        canvas.drawText("编辑", padding + nColumns * squareSize + 1.5, padding + squareSize / 2)
-
         // Draw week day names
         canvas.setColor(theme.mediumContrastTextColor)
         repeat(7) { row ->
