@@ -95,6 +95,14 @@ class HistoryChart(
     val visibleColumnCount: Int
         get() = nColumns
 
+    /** Current square side in logical canvas units, available after the first draw. */
+    val visibleSquareSize: Double
+        get() = squareSize
+
+    /** Exact vertical extent needed for the seven weekday rows and month header. */
+    val visibleContentHeight: Double
+        get() = squareSize * 8.0 + padding * 2.0
+
     /** Called when the user taps the weekday-name column in the calendar. */
     var onWeekdayLabelClick: (() -> Unit)? = null
 
