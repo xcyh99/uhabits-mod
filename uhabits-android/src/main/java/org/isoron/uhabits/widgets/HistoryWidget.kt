@@ -230,8 +230,8 @@ class HistoryWidget(
                 }
             )
             GraphWidgetView(context, rowsView).apply {
-                rowsView.onCompactLayoutChanged = { compact ->
-                    setCompactCalendarSpacing(compact)
+                rowsView.onCompactLayoutChanged = { compact, zeroOuterSpacing ->
+                    setCompactCalendarSpacing(compact, zeroOuterSpacing)
                 }
                 setTitle(habit.name)
                 val sixCellFourRowsEnabled = PreferenceManager.getDefaultSharedPreferences(context)
