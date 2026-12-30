@@ -353,7 +353,6 @@ private class HistoryWidgetCalendarRowsView(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
-        val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
 
         if (manualSizingEnabled) {
             val measuredWidth = MeasureSpec.getSize(widthMeasureSpec)
@@ -389,8 +388,6 @@ private class HistoryWidgetCalendarRowsView(
             // The container clips rows outside the user's chosen widget height.
             setPadding(paddingLeft, 0, paddingRight, 0)
         } else {
-            // Adaptive mode is intentionally byte-for-byte equivalent in
-            // measurement behavior to the 128.27 original implementation.
             // Keep the same single-row calendar viewport height at every
             // widget height. Extra launcher cells are used only for additional
             // historical rows; they must never resize the calendar itself.
