@@ -253,7 +253,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             AlertDialog.Builder(this).setTitle("选择设备配置")
                 .setItems(list.map { it.name + if (it.imported) "（导入）" else "" }.toTypedArray()) { _, which ->
                     selected = list[which]
-                    prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+                    prefs.edit().putString(currentSelectionKey, selected.id).apply()
                     refresh()
                 }.setNegativeButton("取消", null).show()
         }
@@ -264,7 +264,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                     val list = readProfiles(prefs)
                     selected = Profile(UUID.randomUUID().toString(), input.text.toString().ifBlank { "新设备配置" }, deviceFingerprint)
                     list.add(selected); writeProfiles(prefs, list)
-                    prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+                    prefs.edit().putString(currentSelectionKey, selected.id).apply()
                     refresh()
                 }.show()
         }
@@ -286,7 +286,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
                     val list = readProfiles(prefs).filterNot { it.id == selected.id }.toMutableList()
                     if (list.isEmpty()) list.add(Profile(UUID.randomUUID().toString(), "${Build.MANUFACTURER} ${Build.MODEL}", deviceFingerprint))
                     writeProfiles(prefs, list); selected = list.first()
-                    prefs.edit().putString(CURRENT_PROFILE, selected.id).apply()
+                    prefs.edit().putString(currentSelectionKey, selected.id).apply()
                     refresh()
                 }.show()
         }
