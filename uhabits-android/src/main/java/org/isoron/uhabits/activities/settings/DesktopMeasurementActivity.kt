@@ -26,7 +26,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_WIDGET_ID = "desktop_measurement_widget_id"
         private const val PREFS = "desktop_measurement_calibration"
-        private val STEPS = listOf(1 to 1, 2 to 1, 1 to 2, 2 to 2, 3 to 2, 2 to 3)
+        private val STEPS = listOf(1 to 1, 6 to 5)
     }
 
     private fun deviceKey(): String {
@@ -77,7 +77,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
         root.addView(label("注意：系统参数是桌面提供的尺寸范围，不一定等于组件实际边界。请按桌面实际占格填写。", 12f, secondary))
 
         section("测量引导")
-        root.addView(label("像录入指纹一样，按步骤完成测量。每完成一种尺寸，进度就会更新；达到100%后会明确提示完成。", 13f, secondary))
+        root.addView(label("只需完成两个基准测量：先测1×1，再测当前桌面允许的最大尺寸（例如6×5）。每完成一步，进度自动更新；两步完成即达到100%。", 13f, secondary))
         val progressText = label("", 16f)
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         val nextText = label("", 15f)
@@ -106,10 +106,10 @@ class DesktopMeasurementActivity : AppCompatActivity() {
             progressText.text = "测量完成度：$pct%（已完成 $done / ${STEPS.size} 个标准步骤）"
             val next = STEPS.firstOrNull { it !in completed(a) }
             if (next == null) {
-                nextText.text = "✓ 测量已完成！当前设备的标准测量步骤已全部完成，无需继续重复测量。"
+                nextText.text = "✓ 测量已完成！当前设备的最小尺寸和最大尺寸基准测量已完成，达到100%，无需继续重复测量。中间尺寸将根据两端数据估算；若桌面存在特殊间距或取整规则，后续可按需增加验证测量。"
                 cols.setText("1"); rows.setText("1")
             } else {
-                nextText.text = "下一步：请把桌面测量组件调整为 ${next.first}列 × ${next.second}行，然后填写实际格数并点击记录。"
+                nextText.text = "下一步：请把桌面测量组件调整为 ${next.first}列 × ${next.second}行，然后填写实际格数并点击记录。若桌面最大尺寸不是6×5，请填写桌面实际允许的最大列数和行数。"
                 cols.setText(next.first.toString()); rows.setText(next.second.toString())
             }
             val lines = (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { "${it.optInt("columns")}×${it.optInt("rows")}" } }
