@@ -40,7 +40,7 @@ class HistoryWidgetSettingsFreshActivity : AppCompatActivity() {
     private val dark: Boolean
         get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-    private val foreground: Int get() = if (dark) Color.WHITE else Color.BLACK
+    private val primaryTextColor: Int get() = if (dark) Color.WHITE else Color.BLACK
     private val secondary: Int get() = if (dark) Color.LTGRAY else Color.DKGRAY
     private val pageColor: Int get() = if (dark) Color.rgb(25, 27, 31) else Color.rgb(246, 247, 249)
     private val panelColor: Int get() = if (dark) Color.rgb(45, 48, 55) else Color.WHITE
@@ -59,7 +59,7 @@ class HistoryWidgetSettingsFreshActivity : AppCompatActivity() {
             text = "历史组件设置"
             textSize = 21f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(foreground)
+            setTextColor(primaryTextColor)
             setPadding(dp(2), dp(4), dp(2), dp(16))
         })
 
@@ -101,7 +101,7 @@ class HistoryWidgetSettingsFreshActivity : AppCompatActivity() {
             line.addView(TextView(this).apply {
                 text = "${gridCount}格"
                 textSize = 14f
-                setTextColor(foreground)
+                setTextColor(primaryTextColor)
             }, LinearLayout.LayoutParams(dp(58), dp(46)))
             val editor = EditText(this).apply {
                 inputType = InputType.TYPE_CLASS_NUMBER
@@ -110,7 +110,7 @@ class HistoryWidgetSettingsFreshActivity : AppCompatActivity() {
                 textSize = 15f
                 setText(prefs.getInt(weekKeys[gridCount - 1], defaultWeeks[gridCount - 1]).toString())
                 hint = "输入周数"
-                setTextColor(foreground)
+                setTextColor(primaryTextColor)
                 setPadding(dp(12), 0, dp(12), 0)
                 background = inputBackground()
             }
@@ -188,7 +188,7 @@ class HistoryWidgetSettingsFreshActivity : AppCompatActivity() {
         text = value
         textSize = 16f
         setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setTextColor(foreground)
+        setTextColor(primaryTextColor)
         setPadding(0, 0, 0, dp(7))
     }
 
@@ -196,7 +196,7 @@ class HistoryWidgetSettingsFreshActivity : AppCompatActivity() {
         text = value
         textSize = 14f
         setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setTextColor(foreground)
+        setTextColor(primaryTextColor)
         setPadding(dp(2), dp(11), dp(2), dp(5))
     }
 
@@ -211,7 +211,7 @@ class HistoryWidgetSettingsFreshActivity : AppCompatActivity() {
         id = View.generateViewId()
         text = value
         textSize = 15f
-        setTextColor(foreground)
+        setTextColor(primaryTextColor)
         setPadding(dp(4), dp(5), dp(4), dp(5))
     }
 
