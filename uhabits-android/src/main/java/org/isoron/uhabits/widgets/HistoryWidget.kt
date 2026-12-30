@@ -40,6 +40,7 @@ import org.isoron.uhabits.core.preferences.WhiteOutlineTarget
 import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.widgets.views.GraphWidgetView
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 class HistoryWidget(
@@ -260,6 +261,9 @@ private class HistoryWidgetCalendarRowsView(
 
     private val scrollController = CalendarScrollController(context)
     private val charts = List(chartCount) { createChart() }
+    private var lastManualMeasureWidth = -1
+    private var lastManualMeasureHeight = -1
+    private var manualContentRowHeightPx: Int? = null
     private val rows = charts.map { chart ->
         AndroidDataView(context).apply {
             view = chart
@@ -267,7 +271,10 @@ private class HistoryWidgetCalendarRowsView(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            onDataDrawn = { configureSharedRows() }
+            onDataDrawn = {
+                configureSharedRows()
+                adjustManualRowHeightToMeasuredCalendar()
+            }
         }
     }
 
@@ -306,12 +313,36 @@ private class HistoryWidgetCalendarRowsView(
         }
     }
 
+    private fun adjustManualRowHeightToMeasuredCalendar() {
+        if (!manualSizingEnabled) return
+        val chart = charts.firstOrNull() ?: return
+        val density = resources.displayMetrics.density
+        val contentHeight = ceil(chart.visibleContentHeight * density).toInt().coerceAtLeast(1)
+        val currentHeight = rows.firstOrNull { it.visibility == View.VISIBLE }
+            ?.layoutParams?.height ?: return
+        if (contentHeight < currentHeight && manualContentRowHeightPx != contentHeight) {
+            // Once the chart has measured its real weekday-label width, shrink
+            // the row viewport to the exact square-calendar height. The next
+            // measure puts the unused space above the rows, keeping the last row
+            // fixed against the widget's bottom edge.
+            manualContentRowHeightPx = contentHeight
+            requestLayout()
+        }
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalHeight = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
         val extraGridHeight = (heightSpan - 2).coerceAtLeast(0) * 65f * density
 
         if (manualSizingEnabled) {
+            val measuredWidth = MeasureSpec.getSize(widthMeasureSpec)
+            if (measuredWidth != lastManualMeasureWidth || totalHeight != lastManualMeasureHeight) {
+                lastManualMeasureWidth = measuredWidth
+                lastManualMeasureHeight = totalHeight
+                manualContentRowHeightPx = null
+            }
+
             // Manual mode removes the three outer spacing areas first:
             // the parent sets top/bottom padding to zero and the title gap is zero.
             // Keep a fixed 4dp gap between rows; never stretch it to fill height.
@@ -326,7 +357,11 @@ private class HistoryWidgetCalendarRowsView(
                 rowGap,
                 baselineRowHeight
             )
-            val rowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+            val allocatedRowHeight = HistoryWidget.calculateManualRowHeight(totalHeight, visibleRowCount, rowGap)
+            // The first draw supplies the exact measured weekday-label width.
+            // If width is the limiting dimension, use that measured square size
+            // to remove excess vertical viewport height without distorting cells.
+            val rowHeight = minOf(allocatedRowHeight, manualContentRowHeightPx ?: allocatedRowHeight)
 
             rows.forEachIndexed { index, row ->
                 val visible = index < visibleRowCount
@@ -341,8 +376,8 @@ private class HistoryWidgetCalendarRowsView(
                 }
             }
 
-            // Put any integer-division remainder above the first row so the
-            // final visible row remains anchored to the widget's bottom edge.
+            // Any unused height stays above the calendar rows. This keeps
+            // equal row sizes, a fixed gap, and the final row bottom-anchored.
             val topRemainder = (totalHeight -
                 (rowHeight * visibleRowCount + rowGap * (visibleRowCount - 1)))
                 .coerceAtLeast(0)
