@@ -53,6 +53,7 @@ on:
     branches:
       - dev
       - 129.1-history-widget-settings-ui
+      - 129.2-history-settings-crash-fix
       - 121.1-mature-longlight-migration
       - 122.1-shortcut-menu-webdav
       - 123.1-main-checkin-lock-batch-order
