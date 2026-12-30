@@ -132,7 +132,7 @@ class DesktopMeasurementActivity : AppCompatActivity() {
 
         fun samplesKey() = "samples_${selected.id}_${orientation}"
         fun samples(): JSONArray = runCatching { JSONArray(prefs.getString(samplesKey(), "[]")) }.getOrDefault(JSONArray())
-        fun measuredRecord(a: JSONArray): JSONObject? = a.optJSONObject(0)
+        fun measuredRecord(a: JSONArray): JSONObject? = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optBoolean("isMaximum", false) } ?: a.optJSONObject(0)
         fun measuredWidth(record: JSONObject): Float {
             val min = record.optInt("minWidth")
             val max = record.optInt("maxWidth")
