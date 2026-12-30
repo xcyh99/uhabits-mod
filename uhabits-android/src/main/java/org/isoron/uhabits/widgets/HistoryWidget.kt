@@ -52,6 +52,7 @@ class HistoryWidget(
     companion object {
         const val KEY_WIDTH_MODE = "history_widget_width_mode"
         const val KEY_SCREEN_GRID_COLUMNS = "history_widget_screen_grid_columns"
+        const val KEY_MANUAL_CELL_HEIGHT_DP = "history_widget_manual_cell_height_dp"
         const val KEY_WEEK_COUNT_PREFIX = "history_widget_weeks_"
         const val WIDTH_MODE_ADAPTIVE = 0
         const val WIDTH_MODE_MANUAL = 1
@@ -78,26 +79,22 @@ class HistoryWidget(
     override val defaultHeight: Int = 250
     override val defaultWidth: Int = 250
 
-    // Use a neutral 100dp fallback only when no valid desktop measurement is cached.
-    // A valid measured value always takes precedence over this fallback.
-    // Keep this local to this render so portrait and landscape are classified
-    // independently by BaseWidget's two RemoteViews builds.
+    // The measurement widget is reference-only. History row sizing uses only
+    // the user's manually entered cell height, never measurement records/cache.
     private var currentHeightSpan = 2
-    private var measuredCellHeightDp = 100f
+    private var configuredCellHeightDp = 100f
 
-    private fun loadMeasuredCellHeightDp(orientation: String): Float {
-        // One cached float read only: no device fingerprint, package lookup, hashing, profile scan, or JSON parsing.
-        return context.getSharedPreferences("history_widget_measurement_cache", Context.MODE_PRIVATE)
-            .getFloat("cell_height_dp_${orientation}", 100f)
+    private fun loadManualCellHeightDp(): Float {
+        return androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .getFloat(KEY_MANUAL_CELL_HEIGHT_DP, 100f)
             .coerceIn(30f, 200f)
     }
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val density = context.resources.displayMetrics.density
         val heightDp = height / density
-        val orientation = if (width >= height) "landscape" else "portrait"
-        measuredCellHeightDp = loadMeasuredCellHeightDp(orientation)
-        currentHeightSpan = ((heightDp + 30f) / measuredCellHeightDp).roundToInt().coerceIn(1, 6)
+        configuredCellHeightDp = loadManualCellHeightDp()
+        currentHeightSpan = ((heightDp + 30f) / configuredCellHeightDp).roundToInt().coerceIn(1, 6)
 
         // Adaptive mode deliberately leaves HistoryChart's original sizing untouched.
         // Manual mode uses the user-provided total launcher columns and the actual
