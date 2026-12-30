@@ -103,7 +103,7 @@ class HistoryWidgetTest : BaseViewTest() {
             assertTrue("All visible calendar rows must have equal heights",
                 rows.map { it.height }.distinct().size == 1)
             assertTrue("Static calendar rows must not accept touch/scroll gestures",
-                rows.all { !it.isEnabled })
+                rows.all { !it.touchGesturesEnabled })
 
             val columns = (rows.first().view as HistoryChart).visibleColumnCount
             assertTrue("Calendar rows must have measured week columns", columns > 0)
@@ -153,7 +153,7 @@ class HistoryWidgetTest : BaseViewTest() {
             collect(shortView.dataView)
             assertEquals("A two-cell history widget must create only one row", 1, rows.size)
             assertTrue("The single row must remain visible", rows.single().visibility == View.VISIBLE)
-            assertTrue("The static row must not accept touch/scroll gestures", !rows.single().isEnabled)
+            assertTrue("The static row must not accept touch/scroll gestures", !rows.single().touchGesturesEnabled)
         } finally {
             bitmap.recycle()
         }
