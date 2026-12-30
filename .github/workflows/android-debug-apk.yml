@@ -543,3 +543,5 @@ jobs:
 # 128.21 compact project-mode and operation status validation
 
 # 128.27 continuous multi-row history widget validation
+
+# 136.5: rebuild after restricting force-four-rows to six-cell height
