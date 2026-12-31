@@ -31,7 +31,7 @@ class UnmarkedStreakWidget(
             setWidgetMode(true)
             setDarkTheme(isDarkWidgetTheme)
             setColor(WidgetTheme(isDarkWidgetTheme).color(habit.color).toInt())
-            setStreaks(habit.streaks.getLongestUnmarked(maxStreakCount))
+            setStreaks(habit.streaks.getLongestUnmarkedIncludingCurrent(maxStreakCount))
         }
     }
 
