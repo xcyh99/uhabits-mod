@@ -209,7 +209,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         if (firstChart.dataOffset == 0) return
         calendarViews[0].scrollToDataOffset(0)
         calendarViews.forEachIndexed { index, view ->
-            if (index < visibleRowCount) view.postInvalidate()
+            if (index < effectiveVisibleRowCount) view.postInvalidate()
         }
     }
 
@@ -260,7 +260,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             val markers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
             calendars.forEach { it?.specialDateMarkers = markers }
             calendarViews.forEachIndexed { index, calendar ->
-                if (index < visibleRowCount) calendar.postInvalidate()
+                if (index < effectiveVisibleRowCount) calendar.postInvalidate()
             }
             return
         }
