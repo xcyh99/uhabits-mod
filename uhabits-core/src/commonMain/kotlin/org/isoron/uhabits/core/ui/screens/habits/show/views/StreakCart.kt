@@ -37,8 +37,7 @@ class StreakCartPresenter {
             return StreakCardState(
                 color = habit.color,
                 bestStreaks = habit.streaks.getBestIncludingRecent(10),
-                // Show every unmarked interval, not just the ten longest plus the current one.
-                // The interval lengths come from the same StreakList calculation used by the desktop widget.
+                // Use the same top-ten-plus-current selection as the desktop widget.
                 longestUnmarkedStreaks = habit.streaks.getLongestUnmarkedIncludingCurrent(10),
                 theme = theme
             )
