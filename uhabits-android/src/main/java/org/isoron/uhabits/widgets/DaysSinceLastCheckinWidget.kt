@@ -9,9 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
 import org.isoron.platform.gui.toInt
-import org.isoron.platform.time.getToday
 import org.isoron.uhabits.R
-import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.utils.StyledResources
@@ -33,11 +31,7 @@ class DaysSinceLastCheckinWidget(
             habitName = habit.name
             defaultFootprintWidth = defaultWidth.toFloat()
             defaultFootprintHeight = defaultHeight.toFloat()
-            dayCount = habit.computedEntries.getKnown()
-                .filter { it.completed && it.value != Entry.SKIP }
-                .maxByOrNull { it.date }
-                ?.date
-                ?.daysUntil(getToday())
+            dayCount = habit.streaks.getDaysSinceLastManualCheckin()
             activeColor = WidgetTheme().color(habit.color).toInt()
             footerColor = Color.parseColor("#B8B8B8")
             footerText = "天未打卡"
