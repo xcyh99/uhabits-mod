@@ -114,6 +114,16 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
     }
 
     fun setListener(presenter: BarCardPresenter) {
+        setListener(
+            onBoolPositionChanged = presenter::onBoolSpinnerPosition,
+            onNumericalPositionChanged = presenter::onNumericalSpinnerPosition
+        )
+    }
+
+    fun setListener(
+        onBoolPositionChanged: (Int) -> Unit,
+        onNumericalPositionChanged: (Int) -> Unit
+    ) {
         binding.boolSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(
                 parent: AdapterView<*>?,
@@ -123,7 +133,7 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
             ) {
                 if (position != lastAppliedBoolSpinnerPosition) {
                     lastAppliedBoolSpinnerPosition = position
-                    presenter.onBoolSpinnerPosition(position)
+                    onBoolPositionChanged(position)
                 }
             }
 
@@ -140,7 +150,7 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
                 ) {
                     if (position != lastAppliedNumericalSpinnerPosition) {
                         lastAppliedNumericalSpinnerPosition = position
-                        presenter.onNumericalSpinnerPosition(position)
+                        onNumericalPositionChanged(position)
                     }
                 }
 
