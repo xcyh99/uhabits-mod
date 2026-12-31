@@ -87,6 +87,12 @@
                 style="@style/Card"
                 android:gravity="center" />
 
+            <org.isoron.uhabits.activities.habits.show.views.BarCardView
+                android:id="@+id/anniversaryBarCard"
+                style="@style/Card"
+                android:gravity="center"
+                android:visibility="gone" />
+
             <org.isoron.uhabits.activities.habits.show.views.StreakCardView
                 android:id="@+id/streakCard"
                 style="@style/Card" />
