@@ -39,7 +39,7 @@ class StreakCartPresenter {
                 bestStreaks = habit.streaks.getBestIncludingRecent(10),
                 // Show every unmarked interval, not just the ten longest plus the current one.
                 // The interval lengths come from the same StreakList calculation used by the desktop widget.
-                longestUnmarkedStreaks = habit.streaks.getLongestUnmarkedIncludingCurrent(Int.MAX_VALUE),
+                longestUnmarkedStreaks = habit.streaks.getLongestUnmarkedIncludingCurrent(10),
                 theme = theme
             )
         }
