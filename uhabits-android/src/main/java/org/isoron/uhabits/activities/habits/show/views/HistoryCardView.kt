@@ -58,6 +58,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private val calendars = arrayOfNulls<HistoryChart>(MAX_ROW_COUNT)
     private var maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
     private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 3).coerceIn(1, maxRowCount)
+    private var effectiveVisibleRowCount = visibleRowCount
+    private var autoHideEmptyRows = preferences.getBoolean(KEY_AUTO_HIDE_EMPTY_ROWS, false)
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
     private var projectColor: Int = Color.GREEN
@@ -104,15 +106,13 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
         visibleRowCount = count.coerceIn(1, maxRowCount)
         if (persist) preferences.edit().putInt(KEY_ROW_COUNT, visibleRowCount).apply()
-        calendarViews.forEachIndexed { index, view ->
-            view.visibility = if (index < visibleRowCount) View.VISIBLE else View.GONE
-        }
+        applyEffectiveVisibleRowCount()
         updateRowSelectorStyles()
         post {
             configureSharedCalendarRows()
             val parentScroll = scrollView ?: findScrollView() ?: return@post
-            if (oldVisibleCalendarRow != null && oldVisibleCalendarRow >= visibleRowCount) {
-                val targetRow = (visibleRowCount - 1).coerceAtLeast(0)
+            if (oldVisibleCalendarRow != null && oldVisibleCalendarRow >= effectiveVisibleRowCount) {
+                val targetRow = (effectiveVisibleRowCount - 1).coerceAtLeast(0)
                 val targetY = (contentTopInScroll(parentScroll) + calendarViews[targetRow].top).coerceAtLeast(0)
                 parentScroll.scrollTo(0, targetY)
             } else {
@@ -121,6 +121,39 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                     parentScroll.scrollTo(0, maxScroll.coerceAtLeast(0))
                 }
             }
+        }
+    }
+
+    /**
+     * Auto-hide only complete trailing calendar segments with no genuine check-in.
+     * HistoryChart series offsets are measured backwards from today; ON is the
+     * only square produced by a real manual boolean check-in or completed positive
+     * numerical entry. AUTO, SKIP, GREY and DIMMED are deliberately excluded.
+     */
+    private fun applyEffectiveVisibleRowCount() {
+        val state = lastState
+        val columns = calendars[0]?.visibleColumnCount ?: 0
+        var requiredRows = visibleRowCount
+        if (autoHideEmptyRows && state != null && columns > 0) {
+            val weekdayOffset = (
+                state.today.dayOfWeek.daysSinceSunday -
+                    state.firstWeekday.daysSinceSunday + 7
+                ) % 7
+            requiredRows = 1
+            for (segment in 0 until visibleRowCount) {
+                val newestOffset = (segment * columns * 7 + weekdayOffset - 6).coerceAtLeast(0)
+                val oldestOffset = ((segment * columns + columns - 1) * 7 + weekdayOffset)
+                val hasCheckIn = (newestOffset..oldestOffset).any { offset ->
+                    state.series.getOrNull(offset) == HistoryChart.Square.ON
+                }
+                if (hasCheckIn) requiredRows = segment + 1
+            }
+        }
+        val nextEffective = requiredRows.coerceIn(1, visibleRowCount)
+        if (nextEffective == effectiveVisibleRowCount) return
+        effectiveVisibleRowCount = nextEffective
+        calendarViews.forEachIndexed { index, view ->
+            view.visibility = if (index < effectiveVisibleRowCount) View.VISIBLE else View.GONE
         }
     }
 
@@ -148,10 +181,12 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             maxRowCount = configuredMaxRows
             rebuildRowSelectors()
         }
+        autoHideEmptyRows = preferences.getBoolean(KEY_AUTO_HIDE_EMPTY_ROWS, false)
         val clampedVisibleRows = visibleRowCount.coerceIn(1, maxRowCount)
         if (clampedVisibleRows != visibleRowCount) {
             setVisibleRowCount(clampedVisibleRows)
         } else {
+            applyEffectiveVisibleRowCount()
             updateRowSelectorStyles()
         }
     }
@@ -162,7 +197,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         val markers = SpecialDateMarkerStore.getMarkers(context, state.habitId)
         calendars.forEach { it?.specialDateMarkers = markers }
         calendarViews.forEachIndexed { index, calendar ->
-            if (index < visibleRowCount) calendar.postInvalidate()
+            if (index < effectiveVisibleRowCount) calendar.postInvalidate()
         }
     }
 
@@ -211,6 +246,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                 columns
             )
         }
+        applyEffectiveVisibleRowCount()
     }
 
     fun setState(state: HistoryCardState) {
@@ -448,6 +484,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     companion object {
         private const val KEY_ROW_COUNT = "visible_calendar_rows"
         private const val KEY_MAX_ROW_COUNT = "max_calendar_rows"
+        private const val KEY_AUTO_HIDE_EMPTY_ROWS = "auto_hide_empty_calendar_rows"
         private const val MAX_ROW_COUNT = 38
     }
 }
