@@ -31,7 +31,12 @@ import com.google.android.material.R as MaterialR
 import android.widget.FrameLayout
 import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.R
+import org.isoron.platform.time.LocalDate as PlatformLocalDate
+import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
+import org.isoron.uhabits.core.models.groupedSum
+import org.isoron.uhabits.core.ui.screens.habits.show.views.BarCardPresenter
+import org.isoron.uhabits.core.ui.screens.habits.show.views.ScoreCardPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.ShowHabitState
 import org.isoron.uhabits.databinding.ShowHabitBinding
@@ -39,10 +44,13 @@ import org.isoron.uhabits.utils.applyBottomInset
 import org.isoron.uhabits.utils.applyToolbarInsets
 import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.setupToolbar
+import org.isoron.uhabits.utils.SpecialDateMarkerStore
+import java.time.ZoneOffset
 
 class ShowHabitView(context: Context) : FrameLayout(context) {
     private var lastState: ShowHabitState? = null
     private var onTitleClick: (() -> Unit)? = null
+    private var anniversaryFirstWeekday = 7
     private val binding = ShowHabitBinding.inflate(LayoutInflater.from(context))
 
     init {
@@ -61,6 +69,55 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     /** Refresh special-date corner markers without requiring a full state rebuild. */
     fun refreshSpecialDateMarkers() {
         binding.historyCard.refreshSpecialDateMarkers()
+        lastState?.let { updateAnniversaryHistory(it) }
+    }
+
+    fun setAnniversaryFirstWeekday(firstWeekday: Int) {
+        anniversaryFirstWeekday = firstWeekday.coerceIn(1, 7)
+        lastState?.let { updateAnniversaryHistory(it) }
+    }
+
+    /**
+     * The anniversary graph uses the same BarCardView renderer, color, typography,
+     * spinner and period bucketing as the ordinary History graph. Only its source
+     * data differs: one enabled special-date marker contributes one count.
+     */
+    private fun updateAnniversaryHistory(data: ShowHabitState) {
+        val markers = SpecialDateMarkerStore.getMarkers(context, data.history.habitId)
+        if (markers.isEmpty()) {
+            binding.anniversaryBarCard.visibility = GONE
+            return
+        }
+
+        val markerEntries = markers.keys.mapNotNull { dateText ->
+            try {
+                val date = java.time.LocalDate.parse(dateText)
+                val unixTime = date.atStartOfDay(ZoneOffset.UTC).toEpochSecond()
+                Entry(PlatformLocalDate.fromUnixTime(unixTime), Entry.YES_MANUAL)
+            } catch (_: Exception) {
+                null
+            }
+        }
+        if (markerEntries.isEmpty()) {
+            binding.anniversaryBarCard.visibility = GONE
+            return
+        }
+
+        val position = data.bar.boolSpinnerPosition.coerceIn(0, BarCardPresenter.boolBucketSizes.lastIndex)
+        val bucketSize = BarCardPresenter.boolBucketSizes[position]
+        val entries = markerEntries.groupedSum(
+            truncateField = ScoreCardPresenter.getTruncateField(bucketSize),
+            firstWeekday = anniversaryFirstWeekday,
+            isNumerical = false
+        )
+        val anniversaryState = data.bar.copy(
+            entries = entries,
+            isNumerical = false,
+            bucketSize = bucketSize
+        )
+        binding.anniversaryBarCard.setState(anniversaryState)
+        binding.anniversaryBarCard.setTitleText("纪念日历史")
+        binding.anniversaryBarCard.visibility = VISIBLE
     }
 
     fun returnCalendarToToday() {
@@ -74,6 +131,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.frequencyCard.returnToToday()
         binding.scoreCard.returnToToday()
         binding.barCard.returnToToday()
+        binding.anniversaryBarCard.returnToToday()
     }
 
     /** Reduce horizontal padding uniformly across toolbar action items. */
@@ -187,6 +245,11 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         if (previous == null || previous.bar != data.bar) {
             binding.barCard.setState(data.bar)
         }
+        if (previous == null || previous.bar != data.bar ||
+            previous.history.habitId != data.history.habitId
+        ) {
+            updateAnniversaryHistory(data)
+        }
         val overviewVisibility = if (data.isNumerical) GONE else VISIBLE
         val targetVisibility = if (data.isNumerical) VISIBLE else GONE
         if (binding.overviewCard.visibility != overviewVisibility) {
@@ -211,6 +274,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.scoreCard.setListener(presenter.scoreCardPresenter)
         binding.historyCard.setListener(presenter.historyCardPresenter)
         binding.barCard.setListener(presenter.barCardPresenter)
+        binding.anniversaryBarCard.setListener(presenter.barCardPresenter)
     }
 
     fun setNoteEditListeners(
