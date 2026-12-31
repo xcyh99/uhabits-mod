@@ -21,7 +21,6 @@ package org.isoron.uhabits.core.models
 import org.isoron.platform.Synchronized
 import org.isoron.platform.time.LocalDate
 import org.isoron.platform.time.getToday
-import kotlin.math.min
 
 class StreakList {
     private val list = ArrayList<Streak>()
