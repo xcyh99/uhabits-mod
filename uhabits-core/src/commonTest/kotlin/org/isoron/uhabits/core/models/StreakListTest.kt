@@ -136,6 +136,31 @@ class StreakListTest : BaseUnitTest() {
     }
 
     @Test
+    fun testGetLongestUnmarkedIncludingCurrent_doesNotAppendCurrentWhenAlreadyTopRanked() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today.minus(1), Entry.YES_MANUAL))
+        habit.recompute()
+
+        val displayed = streaks.getLongestUnmarkedIncludingCurrent(10)
+
+        assertEquals(1, displayed.size)
+        assertEquals(today, displayed.single().end)
+        assertEquals(1, displayed.single().length)
+    }
+
+    @Test
+    fun testGetDaysSinceLastCheckinUsesSameCurrentInterval() {
+        habit.originalEntries.clear()
+        habit.originalEntries.add(Entry(today.minus(3), Entry.YES_MANUAL))
+        habit.originalEntries.add(Entry(today.minus(2), Entry.NO))
+        habit.originalEntries.add(Entry(today.minus(1), Entry.SKIP))
+        habit.recompute()
+
+        assertEquals(3, streaks.getCurrentUnmarked()?.length)
+        assertEquals(streaks.getCurrentUnmarked()?.length, streaks.getDaysSinceLastCheckin())
+    }
+
+    @Test
     fun testGetLongestUnmarkedIncludingCurrent_includesTodayForHabitsWithDifferentHistories() {
         val secondHabit = fixtures.createLongHabit()
         secondHabit.frequency = Frequency.DAILY
@@ -246,7 +271,7 @@ class StreakListTest : BaseUnitTest() {
     }
 
     @Test
-    fun testGetLongestUnmarked_skipIsNeutralAndNotCounted() {
+    fun testGetLongestUnmarked_countsUnknownSkipAndNoTogether() {
         habit.originalEntries.clear()
         habit.originalEntries.add(Entry(today, Entry.YES_MANUAL))
         habit.originalEntries.add(Entry(today.minus(1), Entry.UNKNOWN))
@@ -257,13 +282,13 @@ class StreakListTest : BaseUnitTest() {
 
         val longest = streaks.getLongestUnmarked(10)
         assertEquals(1, longest.size)
-        assertEquals(2, longest[0].length)
+        assertEquals(3, longest[0].length)
         assertEquals(today.minus(3), longest[0].start)
         assertEquals(today.minus(1), longest[0].end)
     }
 
     @Test
-    fun testGetLongestUnmarked_skipBeforeFirstCheckinDoesNotStartHistory() {
+    fun testGetLongestUnmarked_countsSkipAfterFirstCheckin() {
         habit.originalEntries.clear()
         habit.originalEntries.add(Entry(today, Entry.SKIP))
         habit.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
@@ -271,7 +296,7 @@ class StreakListTest : BaseUnitTest() {
 
         val longest = streaks.getLongestUnmarked(10)
         assertEquals(1, longest.size)
-        assertEquals(1, longest[0].length)
+        assertEquals(2, longest[0].length)
         assertEquals(today.minus(1), longest[0].start)
     }
 }
