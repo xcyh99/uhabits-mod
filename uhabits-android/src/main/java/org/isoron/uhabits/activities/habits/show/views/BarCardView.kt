@@ -48,6 +48,11 @@ class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context,
         binding.chart.postInvalidate()
     }
 
+    /** Set a distinct section heading while keeping the exact same chart styling. */
+    fun setTitleText(title: CharSequence) {
+        if (binding.title.text != title) binding.title.text = title
+    }
+
     fun setState(state: BarCardState) {
         val previous = lastState
         if (previous == state) return
