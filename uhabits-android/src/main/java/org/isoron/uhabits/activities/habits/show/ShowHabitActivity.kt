@@ -106,6 +106,7 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
         )
 
         view = ShowHabitView(this)
+        view.setAnniversaryFirstWeekday(preferences.firstWeekdayInt)
         view.setTitleClickListener {
             val titlePreferences = getSharedPreferences("detail_habit_navigation", MODE_PRIVATE)
             val refreshMode = if (titlePreferences.contains("title_click_refresh_mode")) {
