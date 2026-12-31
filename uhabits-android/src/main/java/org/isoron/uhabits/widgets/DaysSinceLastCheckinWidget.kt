@@ -9,9 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
 import org.isoron.platform.gui.toInt
-import org.isoron.platform.time.getToday
 import org.isoron.uhabits.R
-import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.ui.views.WidgetTheme
 import org.isoron.uhabits.utils.StyledResources
