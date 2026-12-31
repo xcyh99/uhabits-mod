@@ -64,84 +64,100 @@ class StreakList {
         return selected
     }
 
+    /**
+     * Returns the top [limit] unmarked intervals, including the current interval
+     * when it ranks in the top group. If the current interval falls outside that
+     * group, it is appended once as an additional row. Results are ordered
+     * shortest first, with the newest interval last when lengths tie.
+     */
     @Synchronized
-    fun getLongestUnmarked(limit: Int): List<Streak> {
-        unmarkedList.sortWith { s1: Streak, s2: Streak -> s2.compareLonger(s1) }
-        return unmarkedList.subList(0, min(unmarkedList.size, limit)).apply {
-            sortWith { s1: Streak, s2: Streak -> s2.compareNewer(s1) }
-        }.toList()
-    }
+    fun getLongestUnmarked(limit: Int): List<Streak> =
+        getLongestUnmarkedIncludingCurrent(limit)
 
     /**
-     * Returns the ten longest historical unmarked intervals plus the interval
-     * that is still in progress today. The current interval is an additional row,
-     * not a replacement for the tenth historical interval. Results are ordered
-     * shortest first; ties are ordered by the oldest end date first.
+     * The shared interval list used by the detail page and desktop widgets.
+     * The current interval occupies a top-ranked slot when it qualifies; otherwise
+     * it is appended without displacing one of the historical top [limit] rows.
      */
     @Synchronized
     fun getLongestUnmarkedIncludingCurrent(limit: Int): List<Streak> {
         if (limit <= 0) return emptyList()
         val today = getToday()
-        // The cached list may still contain an interval that was current when
-        // recompute() ran. Exclude any interval reaching today: the live interval
-        // below is authoritative and must not be shown alongside that stale copy.
-        val sorted = unmarkedList
+        val current = getCurrentUnmarkedInterval(today)
+        val ranked = unmarkedList
             .filterNot { it.start <= today && today <= it.end }
+            .toMutableList()
+        if (current != null && ranked.none {
+                it.start == current.start && it.end == current.end
+            }) ranked.add(current)
+
+        val selected = ranked
             .sortedWith { s1: Streak, s2: Streak -> s2.compareLonger(s1) }
-        val selected = sorted.take(limit).toMutableList()
-        // Rebuild the in-progress interval from the live original entries at read
-        // time. This makes today's UNKNOWN day visible even if the cached streak list
-        // was computed before the logical date rolled over or before a page refresh.
-        val sourceVersion = sourceOriginalEntries?.getModificationVersion() ?: -1L
-        val current = if (currentUnmarkedCacheDate == today &&
-            currentUnmarkedCacheVersion == sourceVersion
-        ) {
-            currentUnmarkedCache
-        } else {
-            val refreshed = sourceOriginalEntries?.let { entries ->
-                val firstCheckIn = entries.getKnown().lastOrNull {
-                    it.value == Entry.YES_MANUAL
-                }?.date
-                if (firstCheckIn == null || firstCheckIn.isNewerThan(today)) null
-                else {
-                    var start: LocalDate? = null
-                    var end: LocalDate? = null
-                    var count = 0
-                    for (entry in entries.getByInterval(firstCheckIn, today).asReversed()) {
-                        when (entry.value) {
-                            Entry.YES_MANUAL -> {
-                                start = null
-                                end = null
-                                count = 0
-                            }
-                            Entry.UNKNOWN -> {
-                                if (start == null) start = entry.date
-                                end = entry.date
-                                count++
-                            }
-                        }
-                    }
-                    if (count > 0 && start != null && end != null) {
-                        Streak(start!!, end!!, count)
-                    } else null
-                }
-            } ?: unmarkedList.firstOrNull { it.start <= today && today <= it.end }
-            currentUnmarkedCacheDate = today
-            currentUnmarkedCacheVersion = sourceVersion
-            currentUnmarkedCache = refreshed
-            refreshed
-        }
+            .take(limit)
+            .toMutableList()
         if (current != null && selected.none {
                 it.start == current.start && it.end == current.end
-            }) {
-            // Keep all top historical rows, then add the active row as an extra.
-            selected.add(current)
-        }
-        // Shortest intervals come first; compareLonger also orders equal lengths
-        // by end date, so the oldest tied interval comes first and the newest last.
+            }) selected.add(current)
         return selected.sortedWith { s1: Streak, s2: Streak ->
             s1.compareLonger(s2)
         }
+    }
+
+    /** Returns the active unmarked interval, or null when today is a manual check-in. */
+    @Synchronized
+    fun getCurrentUnmarked(): Streak? = getCurrentUnmarkedInterval(getToday())
+
+    /**
+     * Returns the active interval length for the "days since last check-in" widget.
+     * A manual check-in today means zero elapsed unmarked days; no manual check-in
+     * in the habit's history means there is no meaningful value yet.
+     */
+    @Synchronized
+    fun getDaysSinceLastCheckin(): Int? {
+        val current = getCurrentUnmarkedInterval(getToday())
+        if (current != null) return current.length
+        val hasManualCheckIn = sourceOriginalEntries?.getKnown()?.any {
+            it.value == Entry.YES_MANUAL
+        } ?: false
+        return if (hasManualCheckIn) 0 else null
+    }
+
+    private fun getCurrentUnmarkedInterval(today: LocalDate): Streak? {
+        val sourceVersion = sourceOriginalEntries?.getModificationVersion() ?: -1L
+        if (currentUnmarkedCacheDate == today &&
+            currentUnmarkedCacheVersion == sourceVersion
+        ) return currentUnmarkedCache
+
+        val refreshed = sourceOriginalEntries?.let { entries ->
+            val firstCheckIn = entries.getKnown().lastOrNull {
+                it.value == Entry.YES_MANUAL
+            }?.date
+            if (firstCheckIn == null || firstCheckIn.isNewerThan(today)) null
+            else {
+                var start: LocalDate? = null
+                var end: LocalDate? = null
+                var count = 0
+                for (entry in entries.getByInterval(firstCheckIn, today).asReversed()) {
+                    if (entry.value == Entry.YES_MANUAL) {
+                        start = null
+                        end = null
+                        count = 0
+                    } else {
+                        if (start == null) start = entry.date
+                        end = entry.date
+                        count++
+                    }
+                }
+                if (count > 0 && start != null && end != null) {
+                    Streak(start!!, end!!, count)
+                } else null
+            }
+        } ?: unmarkedList.firstOrNull { it.start <= today && today <= it.end }
+
+        currentUnmarkedCacheDate = today
+        currentUnmarkedCacheVersion = sourceVersion
+        currentUnmarkedCache = refreshed
+        return refreshed
     }
 
     @Synchronized
@@ -197,8 +213,8 @@ class StreakList {
                 return
             }
 
-        // UNKNOWN days count. SKIP and explicit NO days are neutral: they do not
-        // count, but they also do not split the interval. A later YES_MANUAL ends it.
+        // Every date without a real manual check-in counts, including UNKNOWN,
+        // explicit NO, SKIP, and any non-manual internal entry state.
         var intervalStart: LocalDate? = null
         var intervalEnd: LocalDate? = null
         var intervalCount = 0
@@ -217,7 +233,7 @@ class StreakList {
             if (entry.date.isNewerThan(today)) continue
             when (originalEntries.get(entry.date).value) {
                 Entry.YES_MANUAL -> finishInterval()
-                else -> if (entry.value == Entry.UNKNOWN) {
+                else -> {
                     if (intervalStart == null) intervalStart = entry.date
                     intervalEnd = entry.date
                     intervalCount++
