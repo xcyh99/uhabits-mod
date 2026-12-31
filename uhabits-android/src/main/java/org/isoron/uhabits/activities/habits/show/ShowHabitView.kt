@@ -51,6 +51,8 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     private var lastState: ShowHabitState? = null
     private var onTitleClick: (() -> Unit)? = null
     private var anniversaryFirstWeekday = 7
+    private val detailPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
+    private var anniversaryBoolSpinnerPosition = detailPreferences.getInt(KEY_ANNIVERSARY_BOOL_PERIOD, 0)
     private val binding = ShowHabitBinding.inflate(LayoutInflater.from(context))
 
     init {
@@ -89,9 +91,12 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             return
         }
 
+        val historyToday = java.time.LocalDate.parse(data.history.today.toString())
+        val historyStart = historyToday.minusDays((data.history.series.size - 1).coerceAtLeast(0).toLong())
         val markerEntries = markers.keys.mapNotNull { dateText ->
             try {
                 val date = java.time.LocalDate.parse(dateText)
+                if (date.isBefore(historyStart) || date.isAfter(historyToday)) return@mapNotNull null
                 val unixTime = date.atStartOfDay(ZoneOffset.UTC).toEpochSecond()
                 Entry(PlatformLocalDate.fromUnixTime(unixTime), Entry.YES_MANUAL)
             } catch (_: Exception) {
@@ -103,7 +108,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             return
         }
 
-        val position = data.bar.boolSpinnerPosition.coerceIn(0, BarCardPresenter.boolBucketSizes.lastIndex)
+        val position = anniversaryBoolSpinnerPosition.coerceIn(0, BarCardPresenter.boolBucketSizes.lastIndex)
         val bucketSize = BarCardPresenter.boolBucketSizes[position]
         val entries = markerEntries.groupedSum(
             truncateField = ScoreCardPresenter.getTruncateField(bucketSize),
@@ -113,6 +118,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         val anniversaryState = data.bar.copy(
             entries = entries,
             isNumerical = false,
+            boolSpinnerPosition = position,
             bucketSize = bucketSize
         )
         binding.anniversaryBarCard.setState(anniversaryState)
@@ -274,7 +280,18 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.scoreCard.setListener(presenter.scoreCardPresenter)
         binding.historyCard.setListener(presenter.historyCardPresenter)
         binding.barCard.setListener(presenter.barCardPresenter)
-        binding.anniversaryBarCard.setListener(presenter.barCardPresenter)
+        binding.anniversaryBarCard.setListener(
+            onBoolPositionChanged = { position ->
+                anniversaryBoolSpinnerPosition = position.coerceIn(0, BarCardPresenter.boolBucketSizes.lastIndex)
+                detailPreferences.edit().putInt(KEY_ANNIVERSARY_BOOL_PERIOD, anniversaryBoolSpinnerPosition).apply()
+                lastState?.let { updateAnniversaryHistory(it) }
+            },
+            onNumericalPositionChanged = { }
+        )
+    }
+
+    companion object {
+        private const val KEY_ANNIVERSARY_BOOL_PERIOD = "anniversary_history_bool_period"
     }
 
     fun setNoteEditListeners(
