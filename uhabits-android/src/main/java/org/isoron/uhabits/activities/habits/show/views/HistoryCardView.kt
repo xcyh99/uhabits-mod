@@ -322,7 +322,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         post {
             configureSharedCalendarRows()
             calendarViews.forEachIndexed { index, view ->
-                if (index < visibleRowCount) view.postInvalidate()
+                if (index < effectiveVisibleRowCount) view.postInvalidate()
             }
         }
         lastState = state
