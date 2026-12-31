@@ -33,11 +33,7 @@ class DaysSinceLastCheckinWidget(
             habitName = habit.name
             defaultFootprintWidth = defaultWidth.toFloat()
             defaultFootprintHeight = defaultHeight.toFloat()
-            dayCount = habit.computedEntries.getKnown()
-                .filter { it.completed && it.value != Entry.SKIP }
-                .maxByOrNull { it.date }
-                ?.date
-                ?.daysUntil(getToday())
+            dayCount = habit.streaks.getDaysSinceLastCheckin()
             activeColor = WidgetTheme().color(habit.color).toInt()
             footerColor = Color.parseColor("#B8B8B8")
             footerText = "天未打卡"
