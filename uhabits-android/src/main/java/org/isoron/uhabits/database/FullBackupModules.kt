@@ -54,7 +54,8 @@ internal object FullBackupModuleRegistry {
         FloatingTimerModule,
         SpecialDateMarkersModule,
         SpecialDateColorPaletteModule,
-        DetailPageSectionsModule
+        DetailPageSectionsModule,
+        FeatureSettingsModule
     )
 
     val requiredEntries: Set<String>
@@ -154,6 +155,94 @@ internal object FullBackupModuleRegistry {
                 JSONObject(readPayload(restoreRoot, ENTRY)),
                 clearExisting = true,
                 skipDeviceLocal = false
+            )
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
+
+    /**
+     * User-owned settings stored outside AndroidX defaults. Runtime-only long-light
+     * state (active mode, end time and original system timeout) is deliberately excluded.
+     */
+    private object FeatureSettingsModule : FullBackupModule {
+        private const val ENTRY = "settings/feature_preferences.json"
+        private const val COUNTER_PREFS = "click_counter_v1"
+        private const val WIDGET_APPEARANCE_PREFS = "widget_appearance"
+        private const val PUZZLE_PREFS = "puzzle_games"
+        private const val LONGLIGHT_PREFS = "changliang_state"
+        private val longLightPortableKeys = setOf("last_mode", "last_duration", "auto_stop_screen_off")
+
+        override val id = "feature_settings"
+        override val entries = setOf(ENTRY)
+        override val requiredEntries = emptySet<String>()
+
+        private fun prefs(context: Context, name: String) =
+            context.getSharedPreferences(name, Context.MODE_PRIVATE)
+
+        override fun export(context: Context, stagingRoot: File) {
+            val values = JSONObject()
+                .put("counter", encodePreferences(prefs(context, COUNTER_PREFS), excludeDeviceLocal = false))
+                .put("longlight_widget_appearance", encodePreferences(prefs(context, WIDGET_APPEARANCE_PREFS), excludeDeviceLocal = false))
+                .put("puzzle_games", encodePreferences(prefs(context, PUZZLE_PREFS), excludeDeviceLocal = false))
+                .put("longlight_preferences", encodePreferences(
+                    prefs(context, LONGLIGHT_PREFS),
+                    excludeDeviceLocal = false,
+                    includeKeys = longLightPortableKeys
+                ))
+            writePayload(stagingRoot, ENTRY, JSONObject()
+                .put("format", "SHIZI_FEATURE_SETTINGS")
+                .put("version", 1)
+                .put("preferences", values)
+                .toString())
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            val root = jsonPayload(payloads, ENTRY)
+            val values = root.optJSONObject("preferences")
+            val expected = setOf("counter", "longlight_widget_appearance", "puzzle_games", "longlight_preferences")
+            if (root.optString("format") != "SHIZI_FEATURE_SETTINGS" ||
+                root.optInt("version", -1) != 1 || values == null ||
+                values.keys().asSequence().toSet() != expected
+            ) throw IOException("功能设置备份格式不受支持")
+            expected.forEach { key ->
+                val document = values.optJSONObject(key)
+                    ?: throw IOException("功能设置备份缺少数据：$key")
+                validatePreferencesDocument(document, "功能设置/$key")
+            }
+            val longLight = values.getJSONObject("longlight_preferences").getJSONObject("values")
+            longLight.keys().forEach { key ->
+                if (key !in longLightPortableKeys) throw IOException("长亮偏好包含不允许恢复的运行状态：$key")
+            }
+            if (longLight.has("last_mode") &&
+                longLight.getJSONObject("last_mode").optString("value") !in setOf("always", "timer", "off")
+            ) throw IOException("长亮上次模式无效")
+            if (longLight.has("last_duration")) {
+                val duration = longLight.getJSONObject("last_duration").opt("value") as? Number
+                    ?: throw IOException("长亮上次定时时长无效")
+                if (duration.toLong() !in 0L..86_400_000L) throw IOException("长亮上次定时时长超出范围")
+            }
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
+
+        override fun restore(context: Context, restoreRoot: File) {
+            val values = JSONObject(readPayload(restoreRoot, ENTRY)).getJSONObject("preferences")
+            restorePreferencesDocument(
+                prefs(context, COUNTER_PREFS), values.getJSONObject("counter"),
+                clearExisting = true, skipDeviceLocal = false
+            )
+            restorePreferencesDocument(
+                prefs(context, WIDGET_APPEARANCE_PREFS), values.getJSONObject("longlight_widget_appearance"),
+                clearExisting = true, skipDeviceLocal = false
+            )
+            restorePreferencesDocument(
+                prefs(context, PUZZLE_PREFS), values.getJSONObject("puzzle_games"),
+                clearExisting = true, skipDeviceLocal = false
+            )
+            restorePreferencesDocument(
+                prefs(context, LONGLIGHT_PREFS), values.getJSONObject("longlight_preferences"),
+                clearExisting = false, skipDeviceLocal = false, onlyKeys = longLightPortableKeys
             )
         }
 
@@ -740,7 +829,9 @@ internal object FullBackupModuleRegistry {
     private object WeatherHomepageCitiesModule : FullBackupModule {
         private const val ENTRY = "settings/weather_homepage_cities.json"
         private const val PREFS = "weather_homepage_cities_v1"
-        private val allowedKeys = setOf("cities", "selected_city", "manual_default_city")
+        private val allowedKeys = setOf(
+            "cities", "selected_city", "manual_default_city", "forecast_days_by_city"
+        )
 
         override val id = "weather_homepage_cities"
         override val entries = setOf(ENTRY)
@@ -768,6 +859,21 @@ internal object FullBackupModuleRegistry {
             values.keys().forEach { key ->
                 if (key !in allowedKeys || values.opt(key) !is String) {
                     throw IOException("天气城市列表备份字段无效：$key")
+                }
+            }
+            if (values.has("forecast_days_by_city")) {
+                val overrides = try { JSONObject(values.getString("forecast_days_by_city")) }
+                catch (error: Exception) { throw IOException("天气城市预报天数数据损坏", error) }
+                overrides.keys().forEach { cityKey ->
+                    val parts = cityKey.split(",")
+                    val latitude = parts.getOrNull(0)?.toDoubleOrNull()
+                    val longitude = parts.getOrNull(1)?.toDoubleOrNull()
+                    val days = (overrides.opt(cityKey) as? Number)?.toInt()
+                    if (parts.size != 2 || latitude == null || longitude == null ||
+                        !latitude.isFinite() || !longitude.isFinite() ||
+                        latitude !in -90.0..90.0 || longitude !in -180.0..180.0 ||
+                        days == null || days !in 7..16
+                    ) throw IOException("天气城市预报天数设置无效：$cityKey")
                 }
             }
             if (values.has("cities")) {
@@ -1290,9 +1396,14 @@ internal object FullBackupModuleRegistry {
         }
     }
 
-    private fun encodePreferences(preferences: SharedPreferences, excludeDeviceLocal: Boolean): JSONObject {
+    private fun encodePreferences(
+        preferences: SharedPreferences,
+        excludeDeviceLocal: Boolean,
+        includeKeys: Set<String>? = null
+    ): JSONObject {
         val values = JSONObject()
         preferences.all.toSortedMap().forEach { (key, value) ->
+            if (includeKeys != null && key !in includeKeys) return@forEach
             if (excludeDeviceLocal && isDeviceLocalPreference(key)) return@forEach
             val portableValue = if (key == "desktop_shortcut_entries_v1" && value is String) {
                 stripDesktopShortcutPhotoPaths(value)
@@ -1309,12 +1420,15 @@ internal object FullBackupModuleRegistry {
         preferences: SharedPreferences,
         document: JSONObject,
         clearExisting: Boolean,
-        skipDeviceLocal: Boolean
+        skipDeviceLocal: Boolean,
+        onlyKeys: Set<String>? = null
     ) {
         validatePreferencesDocument(document, "软件设置")
         val values = document.getJSONObject("values")
         val editor = preferences.edit()
-        if (clearExisting) {
+        if (onlyKeys != null) {
+            onlyKeys.forEach { editor.remove(it) }
+        } else if (clearExisting) {
             editor.clear()
         } else if (skipDeviceLocal) {
             preferences.all.keys.forEach { key ->
@@ -1322,6 +1436,7 @@ internal object FullBackupModuleRegistry {
             }
         }
         values.keys().forEach { key ->
+            if (onlyKeys != null && key !in onlyKeys) return@forEach
             if (skipDeviceLocal && isDeviceLocalPreference(key)) return@forEach
             val item = values.getJSONObject(key)
             val rawValue = item.get("value")

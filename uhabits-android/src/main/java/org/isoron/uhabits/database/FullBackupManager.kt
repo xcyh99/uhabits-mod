@@ -98,9 +98,9 @@ class FullBackupManager(private val context: Context) {
             .put("android_sdk", Build.VERSION.SDK_INT)
             .put("device", Build.MANUFACTURER + " " + Build.MODEL)
             .put("modules", JSONArray(listOf("habits_database") + registeredModules.map { it.id }))
-            // Version 4 adds detail-page section preferences. Version-3 archives
-            // remain restorable without this newly registered module.
-            .put("module_manifest_version", 4)
+            // Version 5 adds portable settings for the counter, long-light appearance,
+            // puzzle sound and long-light user preferences.
+            .put("module_manifest_version", 5)
             .put("backup_scope", "portable_app_data")
             .put("excluded_data", JSONArray(listOf(
                 "photos_and_other_media_files",
@@ -216,16 +216,22 @@ class FullBackupManager(private val context: Context) {
             // Each manifest version remains complete for the registry available
             // when it was created. Later optional modules must not invalidate older archives.
             val requiredForThisArchiveVersion = when (moduleManifestVersion) {
-                2 -> supportedModuleIds - setOf("special_date_markers", "detail_page_sections")
-                3 -> supportedModuleIds - "detail_page_sections"
+                2 -> supportedModuleIds - setOf("special_date_markers", "detail_page_sections", "feature_settings")
+                3 -> supportedModuleIds - setOf("detail_page_sections", "feature_settings")
+                4 -> supportedModuleIds - "feature_settings"
                 else -> supportedModuleIds
             }
             val requiredPayloadsForThisArchiveVersion = when (moduleManifestVersion) {
                 2 -> supportedPayloads - setOf(
                     "modules/special_date_markers.json",
-                    "settings/detail_page_sections.json"
+                    "settings/detail_page_sections.json",
+                    "settings/feature_preferences.json"
                 )
-                3 -> supportedPayloads - "settings/detail_page_sections.json"
+                3 -> supportedPayloads - setOf(
+                    "settings/detail_page_sections.json",
+                    "settings/feature_preferences.json"
+                )
+                4 -> supportedPayloads - "settings/feature_preferences.json"
                 else -> supportedPayloads
             }
             if (moduleManifestVersion >= 2 &&
