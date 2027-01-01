@@ -39,11 +39,11 @@ class ConfirmDeleteDialog(
         setMessage(res.getQuantityString(R.plurals.delete_habits_message, quantity))
         setButton(
             BUTTON_POSITIVE,
-            res.getString(R.string.yes)
+            res.getString(android.R.string.ok)
         ) { dialog: DialogInterface?, which: Int -> callback.onConfirmed() }
         setButton(
             BUTTON_NEGATIVE,
-            res.getString(R.string.no)
+            res.getString(android.R.string.cancel)
         ) { dialog: DialogInterface?, which: Int -> }
     }
 }
