@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.DragEvent
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
@@ -200,7 +199,8 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 setTextColor(secondary)
                 contentDescription = "长按拖动排序"
-                // Keep the full-row shadow anchored to the exact row center.
+                // Anchor the full-row drag shadow at its exact center.
+                setOnLongClickListener {
                     val anchorX = row.width / 2
                     val anchorY = row.height / 2
                     val clip = ClipData.newPlainText("shortcut-key", key)

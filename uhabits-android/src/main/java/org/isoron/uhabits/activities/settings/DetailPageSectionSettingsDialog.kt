@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Point
 import android.view.DragEvent
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -114,7 +113,7 @@ internal object DetailPageSectionSettingsDialog {
         }
         val dialog = AlertDialog.Builder(context)
             .setTitle("详情页板块管理")
-            .setMessage("开关控制显示或隐藏；长按右侧 ☰ 可拖动排序。所有项目共用这一套设置，隐藏板块不会删除数据。")
+            .setMessage("开关控制显示或隐藏；长按正中间 ☰ 可拖动排序。所有项目共用这一套设置，隐藏板块不会删除数据。")
             .setView(scroll)
             .setNegativeButton("取消", null)
             .setPositiveButton("保存") { _, _ ->
