@@ -66,6 +66,7 @@ The current registry includes:
 - `floating_timer_multi`: complete global and per-floating-clock settings, including appearance, typography, sizing, interaction, mode/group configuration, window coordinates, and each clock's visibility. These values are preserved and restored as saved.
 - `desktop_widget_refresh_settings`: selected daily, install, boot and manual desktop-widget refresh modes, plus install/boot delay values from the dedicated `desktop_widget_refresh_settings` SharedPreferences file.
 - `app_preferences`: serializable values from AndroidX default shared preferences, except device-local values.
+- `detail_page_sections`: global project detail-page section visibility and ordering from the separate `detail_habit_navigation` SharedPreferences file.
 - `floating_timer`: complete legacy floating-timer settings and portable timer mode/remaining or elapsed value, including its saved screen coordinates; portable restores are paused.
 
 The main SQLite database is included separately by `FullBackupManager`. Photos, thumbnails, forecast caches, temporary files and logs are not added as backup payloads. Device-bound secrets, SAF folder grants and ringtone URIs remain local; floating-clock coordinates and visibility are backed up.

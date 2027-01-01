@@ -98,9 +98,9 @@ class FullBackupManager(private val context: Context) {
             .put("android_sdk", Build.VERSION.SDK_INT)
             .put("device", Build.MANUFACTURER + " " + Build.MODEL)
             .put("modules", JSONArray(listOf("habits_database") + registeredModules.map { it.id }))
-            // Version 3 adds the optional special-date marker module. Version-2
-            // archives remain restorable without that newer module.
-            .put("module_manifest_version", 3)
+            // Version 4 adds detail-page section preferences. Version-3 archives
+            // remain restorable without this newly registered module.
+            .put("module_manifest_version", 4)
             .put("backup_scope", "portable_app_data")
             .put("excluded_data", JSONArray(listOf(
                 "photos_and_other_media_files",
@@ -213,21 +213,20 @@ class FullBackupManager(private val context: Context) {
             if (manifest.optString("backup_scope") != "portable_app_data") {
                 throw IOException("备份范围标记无效")
             }
-            // Older archives remain complete for the registry available at
-            // creation time. Version 2 omits only the marker module introduced
-            // in this release; version 3 requires the current complete set.
-            val requiredForThisArchiveVersion = if (moduleManifestVersion == 2) {
-                // Version-2 archives were created before special-date markers
-                // joined the optional module registry. Keep those archives
-                // restorable instead of retroactively requiring this entry.
-                supportedModuleIds - "special_date_markers"
-            } else {
-                supportedModuleIds
+            // Each manifest version remains complete for the registry available
+            // when it was created. Later optional modules must not invalidate older archives.
+            val requiredForThisArchiveVersion = when (moduleManifestVersion) {
+                2 -> supportedModuleIds - setOf("special_date_markers", "detail_page_sections")
+                3 -> supportedModuleIds - "detail_page_sections"
+                else -> supportedModuleIds
             }
-            val requiredPayloadsForThisArchiveVersion = if (moduleManifestVersion == 2) {
-                supportedPayloads - "modules/special_date_markers.json"
-            } else {
-                supportedPayloads
+            val requiredPayloadsForThisArchiveVersion = when (moduleManifestVersion) {
+                2 -> supportedPayloads - setOf(
+                    "modules/special_date_markers.json",
+                    "settings/detail_page_sections.json"
+                )
+                3 -> supportedPayloads - "settings/detail_page_sections.json"
+                else -> supportedPayloads
             }
             if (moduleManifestVersion >= 2 &&
                 (declaredModuleIds.toSet() != requiredForThisArchiveVersion ||

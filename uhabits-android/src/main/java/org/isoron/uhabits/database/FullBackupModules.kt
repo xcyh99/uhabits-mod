@@ -53,7 +53,8 @@ internal object FullBackupModuleRegistry {
         AppPreferencesModule,
         FloatingTimerModule,
         SpecialDateMarkersModule,
-        SpecialDateColorPaletteModule
+        SpecialDateColorPaletteModule,
+        DetailPageSectionsModule
     )
 
     val requiredEntries: Set<String>
@@ -115,6 +116,45 @@ internal object FullBackupModuleRegistry {
             } else {
                 org.isoron.uhabits.utils.SpecialDateColorPaletteStore.reset(context)
             }
+        }
+
+        override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
+    }
+
+    /**
+     * Portable visibility and ordering settings for the project detail-page sections.
+     * These preferences live in their own SharedPreferences file, not AndroidX defaults.
+     */
+    private object DetailPageSectionsModule : FullBackupModule {
+        private const val ENTRY = "settings/detail_page_sections.json"
+        private const val PREFS = "detail_habit_navigation"
+        override val id = "detail_page_sections"
+        override val entries = setOf(ENTRY)
+        // Optional for archives created before this module was introduced.
+        override val requiredEntries = emptySet<String>()
+
+        override fun export(context: Context, stagingRoot: File) {
+            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            writePayload(
+                stagingRoot,
+                ENTRY,
+                encodePreferences(preferences, excludeDeviceLocal = false).toString()
+            )
+        }
+
+        override fun validate(payloads: Map<String, ByteArray>) {
+            validatePreferencesDocument(jsonPayload(payloads, ENTRY), "详情页板块设置")
+        }
+
+        override fun snapshot(context: Context, safetyRoot: File) = export(context, safetyRoot)
+
+        override fun restore(context: Context, restoreRoot: File) {
+            restorePreferencesDocument(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+                JSONObject(readPayload(restoreRoot, ENTRY)),
+                clearExisting = true,
+                skipDeviceLocal = false
+            )
         }
 
         override fun rollback(context: Context, safetyRoot: File) = restore(context, safetyRoot)
