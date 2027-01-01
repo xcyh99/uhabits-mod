@@ -27,7 +27,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
     private val order = mutableListOf<String>()
     private lateinit var list: LinearLayout
     private lateinit var countSummary: TextView
-    private val rowViews = linkedMapOf<String, LinearLayout>()
+    private val rowViews = linkedMapOf<String, FrameLayout>()
     private var maxCount = 4
     private var primary = Color.BLACK
     private var secondary = Color.DKGRAY
@@ -128,9 +128,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
         }
         order.forEachIndexed { index, key ->
             val entry = catalog[key] ?: return@forEachIndexed
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+            val row = FrameLayout(this).apply {
                 // Keep a stable row box while dragging so the handle and drag
                 // shadow share the same vertical center.
                 minimumHeight = dp(60)
@@ -165,6 +163,10 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                     }
                 }
             }
+            val content = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
             val check = CheckBox(this).apply {
                 isChecked = key !in hidden
                 buttonTintList = android.content.res.ColorStateList.valueOf(if (isChecked) Color.rgb(180, 135, 35) else secondary)
@@ -174,8 +176,8 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                     updateVisibleCount()
                 }
             }
-            row.addView(check, LinearLayout.LayoutParams(dp(34), dp(44)))
-            row.addView(TextView(this).apply {
+            content.addView(check, LinearLayout.LayoutParams(dp(34), dp(44)))
+            content.addView(TextView(this).apply {
                 textSize = 13f
                 setTextColor(secondary)
                 gravity = Gravity.CENTER
@@ -183,7 +185,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 text = (index + 1).toString()
                 tag = "shortcut-position"
             })
-            row.addView(TextView(this).apply {
+            content.addView(TextView(this).apply {
                 val custom = store.getString("feature_shortcut_title_$key", "")?.trim().orEmpty()
                 text = custom.ifBlank { entry.title }
                 textSize = 15f
@@ -219,10 +221,9 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                     started
                 }
             }
-            row.addView(dragHandle, LinearLayout.LayoutParams(dp(44), dp(48)).apply {
-                gravity = Gravity.CENTER
-            })
-            row.addView(TextView(this).apply {
+            row.addView(content, FrameLayout.LayoutParams(-1, -1))
+            row.addView(dragHandle, FrameLayout.LayoutParams(dp(44), dp(48), Gravity.CENTER))
+            content.addView(TextView(this).apply {
                 text = "编辑"
                 textSize = 12f
                 gravity = Gravity.CENTER
@@ -230,7 +231,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setPadding(dp(5), dp(10), dp(5), dp(10))
                 setOnClickListener { editEntry(key, entry.title) }
             })
-            row.addView(TextView(this).apply {
+            content.addView(TextView(this).apply {
                 text = "删除"
                 textSize = 12f
                 gravity = Gravity.CENTER
