@@ -63,8 +63,8 @@ internal object DetailPageSectionSettingsDialog {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 tag = section.key
-                minimumHeight = dp(52)
-                setPadding(dp(4), dp(2), dp(4), dp(2))
+                minimumHeight = dp(44)
+                setPadding(dp(4), 0, dp(4), 0)
             }
             row.addView(Switch(context).apply {
                 text = section.title
@@ -73,7 +73,7 @@ internal object DetailPageSectionSettingsDialog {
                 setOnCheckedChangeListener { _, checked ->
                     visibility[section.key] = checked
                 }
-            }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            }, LinearLayout.LayoutParams(0, dp(42), 1f))
             row.addView(TextView(context).apply {
                 text = "☰"
                 textSize = 22f
@@ -90,9 +90,9 @@ internal object DetailPageSectionSettingsDialog {
                         0
                     )
                 }
-            }, LinearLayout.LayoutParams(dp(52), dp(48)))
+            }, LinearLayout.LayoutParams(dp(44), dp(42)))
             row.setOnDragListener { target, event -> handleDrag(event, target) }
-            rows.addView(row, LinearLayout.LayoutParams(-1, dp(52)))
+            rows.addView(row, LinearLayout.LayoutParams(-1, dp(44)))
         }
         rows.setOnDragListener { _, event -> handleDrag(event, null) }
 
