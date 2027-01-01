@@ -209,7 +209,7 @@ class WebDavFileManagerActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(10), dp(5), dp(10), dp(5))
+                setPadding(dp(10), dp(4), dp(10), dp(4))
                 setBackgroundColor(
                     if (selected.containsKey(entry.href)) selectedRowColor
                     else if (entries.indexOf(entry) % 2 == 0) rowColor else alternateRowColor
@@ -227,20 +227,20 @@ class WebDavFileManagerActivity : AppCompatActivity() {
             }
             rowCheckBoxes[entry.href] = check
             rowViews[entry.href] = row
-            row.addView(check, LinearLayout.LayoutParams(dp(40), dp(40)))
+            row.addView(check, LinearLayout.LayoutParams(dp(32), dp(32)))
             val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             details.addView(TextView(this).apply {
                 text = (if (entry.isDirectory) "📁 " else "📄 ") + entry.name
-                textSize = 14f
+                textSize = 13f
                 setTextColor(primary)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
                 maxLines = 2
             })
-            val info = if (entry.isDirectory) "文件夹" else
-                "文件 · ${formatSize(entry.size)}"
             val localModified = manager.formatModifiedTime(entry.modified) ?: "修改时间未知"
+            val sizeOrType = if (entry.isDirectory) "文件夹" else formatSize(entry.size)
             details.addView(TextView(this).apply {
-                text = "渠道：WebDAV  ·  $localModified  ·  ${if (entry.isDirectory) "" else formatSize(entry.size)}"
-                textSize = 11f
+                text = "渠道：WebDAV  ·  $localModified  ·  $sizeOrType"
+                textSize = 10f
                 setTextColor(secondary)
                 maxLines = 1
             })
