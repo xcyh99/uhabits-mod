@@ -561,3 +561,4 @@ jobs:
 # 128.27 continuous multi-row history widget validation
 
 # 136.5: rebuild after restricting force-four-rows to six-cell height
+# 136.21: compact detail section management help text and layout
