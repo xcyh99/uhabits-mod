@@ -45,7 +45,6 @@ import org.isoron.uhabits.utils.applyToolbarInsets
 import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.setupToolbar
 import org.isoron.uhabits.utils.SpecialDateMarkerStore
-import java.time.ZoneOffset
 
 class ShowHabitView(context: Context) : FrameLayout(context) {
     private var lastState: ShowHabitState? = null
@@ -91,14 +90,20 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             return
         }
 
-        val historyToday = java.time.LocalDate.parse(data.history.today.toString())
-        val historyStart = historyToday.minusDays((data.history.series.size - 1).coerceAtLeast(0).toLong())
+        // Use the core LocalDate directly. Its toString() is a debug representation
+        // (LocalDate(year-month-day)), not an ISO date accepted by java.time parsing.
+        val historyToday = data.history.today
+        val historyStart = historyToday.minus((data.history.series.size - 1).coerceAtLeast(0))
         val markerEntries = markers.keys.mapNotNull { dateText ->
             try {
-                val date = java.time.LocalDate.parse(dateText)
-                if (date.isBefore(historyStart) || date.isAfter(historyToday)) return@mapNotNull null
-                val unixTime = date.atStartOfDay(ZoneOffset.UTC).toEpochSecond()
-                Entry(PlatformLocalDate.fromUnixTime(unixTime), Entry.YES_MANUAL)
+                val parsedDate = java.time.LocalDate.parse(dateText)
+                val date = PlatformLocalDate(
+                    parsedDate.year,
+                    parsedDate.monthValue,
+                    parsedDate.dayOfMonth
+                )
+                if (date < historyStart || date > historyToday) return@mapNotNull null
+                Entry(date, Entry.YES_MANUAL)
             } catch (_: Exception) {
                 null
             }
