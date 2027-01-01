@@ -73,7 +73,7 @@ internal object DetailPageSectionSettingsDialog {
                     visibility[section.key] = checked
                 }
             }, FrameLayout.LayoutParams(-1, dp(38), Gravity.CENTER_VERTICAL).apply { leftMargin = dp(4); rightMargin = dp(4) })
-            row.addView(TextView(context).apply {
+            val handle = TextView(context).apply {
                 text = "☰"
                 textSize = 22f
                 gravity = Gravity.CENTER
@@ -99,7 +99,8 @@ internal object DetailPageSectionSettingsDialog {
                         0
                     )
                 }
-            }, FrameLayout.LayoutParams(dp(44), dp(38), Gravity.CENTER))
+            }
+            row.addView(handle, FrameLayout.LayoutParams(dp(44), dp(38), Gravity.CENTER))
             row.setOnDragListener { target, event -> handleDrag(event, target) }
             rows.addView(row, LinearLayout.LayoutParams(-1, dp(40)))
         }
