@@ -2,6 +2,7 @@ package org.isoron.uhabits.activities.settings
 
 import android.content.ClipData
 import android.content.Context
+import android.graphics.Point
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.View
@@ -85,7 +86,20 @@ internal object DetailPageSectionSettingsDialog {
                     val clip = ClipData.newPlainText("detail-section", section.key)
                     handle.startDragAndDrop(
                         clip,
-                        View.DragShadowBuilder(row),
+                        object : View.DragShadowBuilder(row) {
+                            override fun onProvideShadowMetrics(
+                                outShadowSize: Point,
+                                outShadowTouchPoint: Point
+                            ) {
+                                super.onProvideShadowMetrics(outShadowSize, outShadowTouchPoint)
+                                // Keep the finger anchored over the right-side drag handle,
+                                // instead of Android's default center of the whole row.
+                                outShadowTouchPoint.set(
+                                    row.width - dp(24),
+                                    row.height / 2
+                                )
+                            }
+                        },
                         row,
                         0
                     )
