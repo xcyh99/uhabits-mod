@@ -125,6 +125,7 @@ on:
       - 136.13-fix-anniversary-date-parse-crash
       - 136.14-anniversary-history-empty-periods
       - 136.15-calendar-selector-single-row
+      - 136.16-calendar-selector-58-rows
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
