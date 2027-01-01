@@ -391,6 +391,25 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(1), 0, dp(6))
         })
 
+        divider()
+        sectionTitle("详情页板块管理")
+        root.addView(TextView(this).apply {
+            text = "管理板块显示与顺序  ›"
+            textSize = 14f
+            setTextColor(primary)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(8), 0)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { DetailPageSectionSettingsDialog.show(this@DetailPageSettingsActivity) }
+        }, LinearLayout.LayoutParams(-1, dp(44)))
+        root.addView(TextView(this).apply {
+            text = "所有项目共用一套设置；隐藏板块只影响详情页显示，不会删除项目数据。"
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(4))
+        })
+
         setContentView(android.widget.ScrollView(this).apply {
             addView(root)
             isFillViewport = true
@@ -437,25 +456,6 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val MODE_REFRESH_CALENDAR = 0
         private const val MODE_REFRESH_ALL = 1
         private const val MODE_NO_ACTION = 2
-
-        divider()
-        sectionTitle("详情页板块管理")
-        root.addView(TextView(this).apply {
-            text = "管理板块显示与顺序  ›"
-            textSize = 14f
-            setTextColor(primary)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), 0, dp(8), 0)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { DetailPageSectionSettingsDialog.show(this@DetailPageSettingsActivity) }
-        }, LinearLayout.LayoutParams(-1, dp(44)))
-        root.addView(TextView(this).apply {
-            text = "所有项目共用一套设置；隐藏板块只影响详情页显示，不会删除项目数据。"
-            textSize = 12f
-            setTextColor(secondary)
-            setPadding(0, 0, 0, dp(4))
-        })
 
     }
 }
