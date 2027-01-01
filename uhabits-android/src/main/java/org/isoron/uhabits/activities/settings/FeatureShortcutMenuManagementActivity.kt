@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.DragEvent
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
@@ -191,17 +192,26 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setPadding(dp(5), 0, dp(4), 0)
             }, LinearLayout.LayoutParams(0, dp(44), 1f))
             lateinit var dragHandle: TextView
+            var grabX = 0f
+            var grabY = 0f
             dragHandle = TextView(this).apply {
                 text = "☷"
                 textSize = 23f
                 gravity = Gravity.CENTER
                 setTextColor(secondary)
                 contentDescription = "长按拖动排序"
+                // Record the actual finger position inside the grip. Anchoring
+                // the full-row shadow to the grip's center can still make the
+                // text jump when the user long-presses near an edge.
+                setOnTouchListener { _, event ->
+                    if (event.action == MotionEvent.ACTION_DOWN) {
+                        grabX = event.x
+                        grabY = event.y
+                    }
+                    false
+                }
                 setOnLongClickListener {
                     val clip = ClipData.newPlainText("shortcut-key", key)
-                    // Use row-local coordinates for the touch hotspot. Mixing
-                    // screen coordinates with an animated/reordered row can make
-                    // the shadow jump when the drag starts or when rows move.
                     val shadow = object : View.DragShadowBuilder(row) {
                         override fun onProvideShadowMetrics(
                             outShadowSize: android.graphics.Point,
@@ -209,10 +219,8 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                         ) {
                             outShadowSize.set(row.width, row.height)
                             outShadowTouchPoint.set(
-                                (dragHandle.x + dragHandle.width / 2f).toInt()
-                                    .coerceIn(0, row.width),
-                                (dragHandle.y + dragHandle.height / 2f).toInt()
-                                    .coerceIn(0, row.height)
+                                (dragHandle.left + grabX).toInt().coerceIn(0, row.width),
+                                (dragHandle.top + grabY).toInt().coerceIn(0, row.height)
                             )
                         }
                     }
