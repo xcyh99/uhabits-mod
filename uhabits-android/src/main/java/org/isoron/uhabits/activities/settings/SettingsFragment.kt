@@ -2233,7 +2233,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         showRemoteDataDownloadPicker(
             files,
             "选择要下载的备份",
-            "下载所选文件",
+            "下载文件",
             onSync = { selected -> downloadRemoteBackupAndImport(selected, config, appContext) }
         ) { selected ->
             downloadRemoteBackup(selected, config, appContext)
