@@ -7,6 +7,7 @@ import android.view.DragEvent
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -61,12 +62,9 @@ internal object DetailPageSectionSettingsDialog {
         }
 
         orderedSections.forEach { section ->
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+            val row = FrameLayout(context).apply {
                 tag = section.key
                 minimumHeight = dp(40)
-                setPadding(dp(4), 0, dp(4), 0)
             }
             row.addView(Switch(context).apply {
                 text = section.title
@@ -75,28 +73,17 @@ internal object DetailPageSectionSettingsDialog {
                 setOnCheckedChangeListener { _, checked ->
                     visibility[section.key] = checked
                 }
-            }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            var downRawX = 0f
-            var downRawY = 0f
+            }, FrameLayout.LayoutParams(-1, dp(38), Gravity.CENTER_VERTICAL).apply { leftMargin = dp(4); rightMargin = dp(4) })
             row.addView(TextView(context).apply {
                 text = "☰"
                 textSize = 22f
                 gravity = Gravity.CENTER
                 contentDescription = "长按拖动调整顺序"
-                setPadding(dp(12), 0, dp(8), 0)
+                setPadding(dp(8), 0, dp(8), 0)
                 isLongClickable = true
-                setOnTouchListener { _, event ->
-                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                        downRawX = event.rawX
-                        downRawY = event.rawY
-                    }
-                    false
-                }
-                setOnLongClickListener { handle ->
-                    val rowLocation = IntArray(2)
-                    row.getLocationOnScreen(rowLocation)
-                    val anchorX = (downRawX - rowLocation[0]).toInt().coerceIn(0, row.width)
-                    val anchorY = (downRawY - rowLocation[1]).toInt().coerceIn(0, row.height)
+                setOnLongClickListener {
+                    val anchorX = row.width / 2
+                    val anchorY = row.height / 2
                     val clip = ClipData.newPlainText("detail-section", section.key)
                     handle.startDragAndDrop(
                         clip,
@@ -113,7 +100,7 @@ internal object DetailPageSectionSettingsDialog {
                         0
                     )
                 }
-            }, LinearLayout.LayoutParams(dp(40), dp(38)))
+            }, FrameLayout.LayoutParams(dp(44), dp(38), Gravity.CENTER))
             row.setOnDragListener { target, event -> handleDrag(event, target) }
             rows.addView(row, LinearLayout.LayoutParams(-1, dp(40)))
         }
