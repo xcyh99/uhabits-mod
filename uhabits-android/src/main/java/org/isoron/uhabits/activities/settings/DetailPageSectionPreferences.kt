@@ -8,7 +8,7 @@ internal object DetailPageSectionPreferences {
 
     val sections = listOf(
         Section("history", "历史日历"),
-        Section("notes", "备注"),
+        Section("notes", "备注与历史备注"),
         Section("overview", "完成概况"),
         Section("target", "目标进度"),
         Section("score", "得分趋势"),
@@ -40,10 +40,17 @@ internal object DetailPageSectionPreferences {
         orderedKeys: List<String>,
         visibility: Map<String, Boolean>
     ) {
-        val editor = prefs.edit().putString(KEY_ORDER, orderedKeys.joinToString(","))
-        visibility.forEach { (key, visible) ->
-            editor.putBoolean(KEY_VISIBLE_PREFIX + key, visible)
+        val validKeys = sections.map { it.key }.toSet()
+        val normalizedOrder = orderedKeys.filter { it in validKeys }.distinct() +
+            sections.map { it.key }.filterNot { it in orderedKeys }
+        val editor = prefs.edit().putString(KEY_ORDER, normalizedOrder.joinToString(","))
+        sections.forEach { section ->
+            editor.putBoolean(
+                KEY_VISIBLE_PREFIX + section.key,
+                visibility[section.key] ?: true
+            )
         }
-        editor.apply()
+        // commit() makes the save durable before the dialog closes.
+        check(editor.commit()) { "Unable to save detail section preferences" }
     }
 }
