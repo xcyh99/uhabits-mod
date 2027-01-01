@@ -35,12 +35,17 @@ class WebDavFileManagerActivity : AppCompatActivity() {
     private lateinit var selectAllCheckBox: CheckBox
     private var updatingSelectAll = false
     private val rowCheckBoxes = linkedMapOf<String, CheckBox>()
+    private val rowViews = linkedMapOf<String, View>()
     private val pathStack = mutableListOf<String>()
     private val selected = linkedMapOf<String, WebDavFileManager.Entry>()
     private var entries: List<WebDavFileManager.Entry> = emptyList()
     private var dark = false
     private var primary = Color.BLACK
     private var secondary = Color.DKGRAY
+    private var rowColor = Color.WHITE
+    private var alternateRowColor = Color.LTGRAY
+    private var selectedRowColor = Color.LTGRAY
+    private var dividerColor = Color.GRAY
     private var pendingDownload: WebDavFileManager.Entry? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,10 +60,15 @@ class WebDavFileManagerActivity : AppCompatActivity() {
         }
         manager = WebDavFileManager(WebDavSync.Config(credentials.server, credentials.username, credentials.password))
         pathStack.add(manager.rootHref())
-        val background = StyledResources(this).getColor(org.isoron.uhabits.R.attr.contrast0)
+        val styled = StyledResources(this)
+        val background = styled.getColor(org.isoron.uhabits.R.attr.contrast0)
+        rowColor = styled.getColor(org.isoron.uhabits.R.attr.contrast0)
+        alternateRowColor = styled.getColor(org.isoron.uhabits.R.attr.contrast20)
+        selectedRowColor = styled.getColor(org.isoron.uhabits.R.attr.highlightedBackgroundColor)
+        primary = styled.getColor(org.isoron.uhabits.R.attr.contrast100)
+        secondary = styled.getColor(org.isoron.uhabits.R.attr.contrast80)
+        dividerColor = styled.getColor(org.isoron.uhabits.R.attr.contrast40)
         dark = androidx.core.graphics.ColorUtils.calculateLuminance(background) < .5
-        primary = if (dark) Color.WHITE else Color.BLACK
-        secondary = if (dark) Color.LTGRAY else Color.DKGRAY
         buildUi(background)
         refresh()
     }
@@ -169,6 +179,11 @@ class WebDavFileManagerActivity : AppCompatActivity() {
                 entries.all { selected.containsKey(it.href) }
             rowCheckBoxes.forEach { (href, checkBox) ->
                 checkBox.isChecked = selected.containsKey(href)
+                rowViews[href]?.setBackgroundColor(
+                    if (selected.containsKey(href)) selectedRowColor
+                    else if ((entries.indexOfFirst { it.href == href } % 2) == 0) rowColor
+                    else alternateRowColor
+                )
             }
         } finally {
             updatingSelectAll = false
@@ -180,6 +195,7 @@ class WebDavFileManagerActivity : AppCompatActivity() {
         updateSelectionUi()
         list.removeAllViews()
         rowCheckBoxes.clear()
+        rowViews.clear()
         if (entries.isEmpty()) {
             list.addView(TextView(this).apply {
                 text = "此目录为空"
@@ -193,11 +209,11 @@ class WebDavFileManagerActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(7), dp(7), dp(5), dp(7))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(8).toFloat()
-                    setColor(if (dark) Color.rgb(38, 40, 46) else Color.rgb(242, 243, 246))
-                }
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+                setBackgroundColor(
+                    if (selected.containsKey(entry.href)) selectedRowColor
+                    else if (entries.indexOf(entry) % 2 == 0) rowColor else alternateRowColor
+                )
             }
             val check = CheckBox(this).apply {
                 isChecked = selected.containsKey(entry.href)
@@ -210,7 +226,8 @@ class WebDavFileManagerActivity : AppCompatActivity() {
                 }
             }
             rowCheckBoxes[entry.href] = check
-            row.addView(check, LinearLayout.LayoutParams(dp(36), dp(44)))
+            rowViews[entry.href] = row
+            row.addView(check, LinearLayout.LayoutParams(dp(40), dp(40)))
             val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             details.addView(TextView(this).apply {
                 text = (if (entry.isDirectory) "📁 " else "📄 ") + entry.name
@@ -220,10 +237,12 @@ class WebDavFileManagerActivity : AppCompatActivity() {
             })
             val info = if (entry.isDirectory) "文件夹" else
                 "文件 · ${formatSize(entry.size)}"
+            val localModified = manager.formatModifiedTime(entry.modified) ?: "修改时间未知"
             details.addView(TextView(this).apply {
-                text = info + (entry.modified?.let { " · $it" } ?: "")
-                textSize = 10.5f
+                text = "渠道：WebDAV  ·  $localModified  ·  ${if (entry.isDirectory) "" else formatSize(entry.size)}"
+                textSize = 11f
                 setTextColor(secondary)
+                maxLines = 1
             })
             row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(TextView(this).apply {
@@ -240,7 +259,9 @@ class WebDavFileManagerActivity : AppCompatActivity() {
                     refresh()
                 } else showEntryActions(entry)
             }
-            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+            list.addView(row, LinearLayout.LayoutParams(-1, -2))
+            list.addView(View(this).apply { setBackgroundColor(dividerColor) },
+                LinearLayout.LayoutParams(-1, dp(1)))
         }
     }
 
@@ -284,7 +305,7 @@ class WebDavFileManagerActivity : AppCompatActivity() {
                 "重命名" -> rename(entry)
                 "删除" -> confirmDelete(listOf(entry))
                 "查看信息" -> AlertDialog.Builder(this).setTitle("文件信息")
-                    .setMessage("名称：${entry.name}\n路径：${manager.displayPath(entry.href)}\n大小：${formatSize(entry.size)}\n修改时间：${entry.modified ?: "未知"}")
+                    .setMessage("名称：${entry.name}\n路径：${manager.displayPath(entry.href)}\n大小：${formatSize(entry.size)}\n修改时间：${manager.formatModifiedTime(entry.modified) ?: "未知"}")
                     .setPositiveButton("关闭", null).show()
             }
         }.show()
