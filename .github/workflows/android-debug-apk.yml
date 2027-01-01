@@ -562,3 +562,4 @@ jobs:
 
 # 136.5: rebuild after restricting force-four-rows to six-cell height
 # 136.21: compact detail section management help text and layout
+# 136.21: align floating drag shadow with the grip handle
