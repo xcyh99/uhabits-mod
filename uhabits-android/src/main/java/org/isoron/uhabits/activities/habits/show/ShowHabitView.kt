@@ -108,18 +108,37 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
                 null
             }
         }
-        if (markerEntries.isEmpty()) {
-            binding.anniversaryBarCard.visibility = GONE
-            return
-        }
-
         val position = anniversaryBoolSpinnerPosition.coerceIn(0, BarCardPresenter.boolBucketSizes.lastIndex)
         val bucketSize = BarCardPresenter.boolBucketSizes[position]
-        val entries = markerEntries.groupedSum(
+        val groupedEntries = markerEntries.groupedSum(
             truncateField = ScoreCardPresenter.getTruncateField(bucketSize),
             firstWeekday = anniversaryFirstWeekday,
             isNumerical = false
-        )
+        ).associateBy { it.date }
+
+        // Match the ordinary history chart: retain every period in the visible
+        // history range, including periods with no anniversary markers (value 0).
+        val firstWeekday = org.isoron.platform.time.DayOfWeek.values()[
+            anniversaryFirstWeekday.coerceIn(1, 7) - 1
+        ]
+        val seenPeriods = mutableSetOf<PlatformLocalDate>()
+        val entries = mutableListOf<Entry>()
+        var currentDate = historyToday
+        while (currentDate >= historyStart) {
+            val periodDate = when (bucketSize) {
+                7 -> currentDate.startOfWeek(firstWeekday)
+                31 -> currentDate.startOfMonth()
+                92 -> currentDate.startOfQuarter()
+                365 -> currentDate.startOfYear()
+                else -> currentDate
+            }
+            if (seenPeriods.add(periodDate)) {
+                entries.add(
+                    Entry(periodDate, groupedEntries[periodDate]?.value ?: 0)
+                )
+            }
+            currentDate = currentDate.minus(1)
+        }
         val anniversaryState = data.bar.copy(
             entries = entries,
             isNumerical = false,
