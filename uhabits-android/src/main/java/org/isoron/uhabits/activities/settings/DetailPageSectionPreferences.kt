@@ -1,0 +1,49 @@
+package org.isoron.uhabits.activities.settings
+
+import android.content.SharedPreferences
+
+/** Shared, global visibility and ordering preferences for project detail sections. */
+internal object DetailPageSectionPreferences {
+    data class Section(val key: String, val title: String)
+
+    val sections = listOf(
+        Section("history", "历史日历"),
+        Section("notes", "备注"),
+        Section("overview", "完成概况"),
+        Section("target", "目标进度"),
+        Section("score", "得分趋势"),
+        Section("bar", "历史统计"),
+        Section("anniversary", "纪念日历史"),
+        Section("streak", "连续打卡"),
+        Section("unmarked_streak", "连续未打卡"),
+        Section("frequency", "打卡频率")
+    )
+
+    private const val KEY_ORDER = "detail_section_order"
+    private const val KEY_VISIBLE_PREFIX = "detail_section_visible_"
+
+    fun orderedSections(prefs: SharedPreferences): List<Section> {
+        val byKey = sections.associateBy { it.key }
+        val savedKeys = prefs.getString(KEY_ORDER, null)
+            ?.split(",")
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+        val ordered = savedKeys.distinct().mapNotNull { byKey[it] }
+        return ordered + sections.filterNot { it.key in ordered.map(Section::key) }
+    }
+
+    fun isVisible(prefs: SharedPreferences, key: String): Boolean =
+        prefs.getBoolean(KEY_VISIBLE_PREFIX + key, true)
+
+    fun save(
+        prefs: SharedPreferences,
+        orderedKeys: List<String>,
+        visibility: Map<String, Boolean>
+    ) {
+        val editor = prefs.edit().putString(KEY_ORDER, orderedKeys.joinToString(","))
+        visibility.forEach { (key, visible) ->
+            editor.putBoolean(KEY_VISIBLE_PREFIX + key, visible)
+        }
+        editor.apply()
+    }
+}
