@@ -122,6 +122,7 @@ on:
       - 136.10-anniversary-history-chart
       - 136.11-independent-anniversary-auto-hide
       - 136.12-fix-anniversary-detail-crash
+      - 136.13-fix-anniversary-date-parse-crash
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
