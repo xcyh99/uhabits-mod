@@ -45,12 +45,15 @@ import org.isoron.uhabits.utils.applyToolbarInsets
 import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.setupToolbar
 import org.isoron.uhabits.utils.SpecialDateMarkerStore
+import org.isoron.uhabits.activities.settings.DetailPageSectionPreferences
 
 class ShowHabitView(context: Context) : FrameLayout(context) {
     private var lastState: ShowHabitState? = null
     private var onTitleClick: (() -> Unit)? = null
     private var anniversaryFirstWeekday = 7
     private val detailPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
+    private val sectionBaseVisibility = mutableMapOf("anniversary" to View.GONE)
+    private var lastAppliedSectionOrder: List<String>? = null
     private var anniversaryBoolSpinnerPosition = detailPreferences.getInt(KEY_ANNIVERSARY_BOOL_PERIOD, 0)
     private val binding = ShowHabitBinding.inflate(LayoutInflater.from(context))
 
@@ -71,11 +74,13 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     fun refreshSpecialDateMarkers() {
         binding.historyCard.refreshSpecialDateMarkers()
         lastState?.let { updateAnniversaryHistory(it) }
+        applyDetailSectionPreferences()
     }
 
     fun setAnniversaryFirstWeekday(firstWeekday: Int) {
         anniversaryFirstWeekday = firstWeekday.coerceIn(1, 7)
         lastState?.let { updateAnniversaryHistory(it) }
+        applyDetailSectionPreferences()
     }
 
     /**
@@ -86,7 +91,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     private fun updateAnniversaryHistory(data: ShowHabitState) {
         val markers = SpecialDateMarkerStore.getMarkers(context, data.history.habitId)
         if (markers.isEmpty()) {
-            binding.anniversaryBarCard.visibility = GONE
+            sectionBaseVisibility["anniversary"] = View.GONE
             return
         }
 
@@ -147,7 +152,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         )
         binding.anniversaryBarCard.setState(anniversaryState)
         binding.anniversaryBarCard.setTitleText("纪念日历史")
-        binding.anniversaryBarCard.visibility = VISIBLE
+        sectionBaseVisibility["anniversary"] = View.VISIBLE
     }
 
     fun returnCalendarToToday() {
@@ -206,6 +211,48 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
+    /** Reapply the shared section layout whenever the detail page resumes or refreshes. */
+    fun refreshDetailSections() {
+        applyDetailSectionPreferences()
+    }
+
+    private fun applyDetailSectionPreferences() {
+        val sectionViews = linkedMapOf(
+            "history" to binding.historyCard,
+            "notes" to binding.notesCard,
+            "overview" to binding.overviewCard,
+            "target" to binding.targetCard,
+            "score" to binding.scoreCard,
+            "bar" to binding.barCard,
+            "anniversary" to binding.anniversaryBarCard,
+            "streak" to binding.streakCard,
+            "unmarked_streak" to binding.unmarkedStreakCard,
+            "frequency" to binding.frequencyCard
+        )
+        val orderedSections = DetailPageSectionPreferences.orderedSections(detailPreferences)
+            .map { it.key }
+
+        sectionViews.forEach { (key, sectionView) ->
+            val baseVisibility = sectionBaseVisibility[key] ?: View.VISIBLE
+            sectionView.visibility = if (DetailPageSectionPreferences.isVisible(detailPreferences, key)) {
+                baseVisibility
+            } else {
+                View.GONE
+            }
+        }
+
+        if (lastAppliedSectionOrder != orderedSections) {
+            orderedSections.forEachIndexed { index, key ->
+                val sectionView = sectionViews[key] ?: return@forEachIndexed
+                val parent = binding.linearLayout
+                val layoutParams = sectionView.layoutParams
+                if (parent.indexOfChild(sectionView) >= 0) parent.removeView(sectionView)
+                parent.addView(sectionView, (index + 1).coerceAtMost(parent.childCount), layoutParams)
+            }
+            lastAppliedSectionOrder = orderedSections
+        }
+    }
+
     fun setState(data: ShowHabitState) {
         val previous = lastState
         // Calendar row-count preferences live outside ShowHabitState. Refresh this
@@ -213,6 +260,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.historyCard.refreshCalendarSettings()
         binding.subtitleCard.refreshHeaderFreezeSettings()
         binding.subtitleCard.refreshProjectTitleVisibility()
+        applyDetailSectionPreferences()
         if (previous == data) return
 
         // Keep stable controls and cards untouched when their own state did not change.
@@ -280,14 +328,9 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         ) {
             updateAnniversaryHistory(data)
         }
-        val overviewVisibility = if (data.isNumerical) GONE else VISIBLE
-        val targetVisibility = if (data.isNumerical) VISIBLE else GONE
-        if (binding.overviewCard.visibility != overviewVisibility) {
-            binding.overviewCard.visibility = overviewVisibility
-        }
-        if (binding.targetCard.visibility != targetVisibility) {
-            binding.targetCard.visibility = targetVisibility
-        }
+        sectionBaseVisibility["overview"] = if (data.isNumerical) View.GONE else View.VISIBLE
+        sectionBaseVisibility["target"] = if (data.isNumerical) View.VISIBLE else View.GONE
+        applyDetailSectionPreferences()
         if (previous == null) binding.linearLayout.applyBottomInset()
         lastState = data
     }
