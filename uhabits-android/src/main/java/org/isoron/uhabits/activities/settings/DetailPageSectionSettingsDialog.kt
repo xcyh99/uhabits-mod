@@ -80,25 +80,25 @@ internal object DetailPageSectionSettingsDialog {
                 contentDescription = "长按拖动调整顺序"
                 setPadding(dp(8), 0, dp(8), 0)
                 isLongClickable = true
-                setOnLongClickListener {
-                    val anchorX = row.width / 2
-                    val anchorY = row.height / 2
-                    val clip = ClipData.newPlainText("detail-section", section.key)
-                    handle.startDragAndDrop(
-                        clip,
-                        object : View.DragShadowBuilder(row) {
-                            override fun onProvideShadowMetrics(
-                                outShadowSize: Point,
-                                outShadowTouchPoint: Point
-                            ) {
-                                outShadowSize.set(row.width, row.height)
-                                outShadowTouchPoint.set(anchorX, anchorY)
-                            }
-                        },
-                        row,
-                        0
-                    )
-                }
+            }
+            handle.setOnLongClickListener {
+                val anchorX = row.width / 2
+                val anchorY = row.height / 2
+                val clip = ClipData.newPlainText("detail-section", section.key)
+                handle.startDragAndDrop(
+                    clip,
+                    object : View.DragShadowBuilder(row) {
+                        override fun onProvideShadowMetrics(
+                            outShadowSize: Point,
+                            outShadowTouchPoint: Point
+                        ) {
+                            outShadowSize.set(row.width, row.height)
+                            outShadowTouchPoint.set(anchorX, anchorY)
+                        }
+                    },
+                    row,
+                    0
+                )
             }
             row.addView(handle, FrameLayout.LayoutParams(dp(44), dp(38), Gravity.CENTER))
             row.setOnDragListener { target, event -> handleDrag(event, target) }
