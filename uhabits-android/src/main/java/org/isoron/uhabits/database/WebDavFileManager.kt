@@ -13,8 +13,11 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.URL
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * WebDAV file operations for the user-visible remote file manager.
@@ -112,18 +115,43 @@ class WebDavFileManager(private val config: WebDavSync.Config) {
                 event = parser.next()
             }
         }
-        // Sort the entire directory by server modification time, newest first.
-        // Entries without a usable timestamp are kept at the bottom.
-        val timestampFormat = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).apply {
-            isLenient = false
-        }
+        // Sort by the actual instant represented by the server's HTTP-date.
+        // Unparseable or missing timestamps remain at the bottom.
         return entries.sortedWith(
-            compareByDescending<Entry> {
-                it.modified?.let { value -> runCatching { timestampFormat.parse(value)?.time }.getOrNull() }
-                    ?: Long.MIN_VALUE
-            }.thenByDescending { it.isDirectory }
+            compareByDescending<Entry> { modifiedTimestamp(it.modified) ?: Long.MIN_VALUE }
+                .thenByDescending { it.isDirectory }
                 .thenBy { it.name.lowercase(Locale.ROOT) }
         )
+    }
+
+    /**
+     * Formats the server's HTTP-date in the device's current local time zone.
+     * The source date includes its own zone (normally GMT), so parsing preserves
+     * the instant and formatting converts it for display.
+     */
+    fun formatModifiedTime(value: String?): String? {
+        val timestamp = modifiedTimestamp(value) ?: return null
+        return SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+            .format(Date(timestamp))
+    }
+
+    private fun modifiedTimestamp(value: String?): Long? {
+        if (value.isNullOrBlank()) return null
+        val formats = listOf(
+            "EEE, dd MMM yyyy HH:mm:ss zzz",
+            "EEEE, dd-MMM-yy HH:mm:ss zzz",
+            "EEE MMM d HH:mm:ss yyyy"
+        )
+        for (pattern in formats) {
+            val formatter = SimpleDateFormat(pattern, Locale.US).apply {
+                isLenient = false
+                timeZone = TimeZone.getTimeZone("GMT")
+            }
+            val position = ParsePosition(0)
+            val parsed = formatter.parse(value.trim(), position)
+            if (parsed != null && position.index == value.trim().length) return parsed.time
+        }
+        return null
     }
 
     fun createDirectory(parentHref: String, name: String) {
