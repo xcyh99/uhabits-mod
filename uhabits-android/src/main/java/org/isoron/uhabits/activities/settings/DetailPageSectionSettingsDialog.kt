@@ -63,7 +63,7 @@ internal object DetailPageSectionSettingsDialog {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 tag = section.key
-                minimumHeight = dp(44)
+                minimumHeight = dp(40)
                 setPadding(dp(4), 0, dp(4), 0)
             }
             row.addView(Switch(context).apply {
@@ -73,7 +73,7 @@ internal object DetailPageSectionSettingsDialog {
                 setOnCheckedChangeListener { _, checked ->
                     visibility[section.key] = checked
                 }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            }, LinearLayout.LayoutParams(0, dp(38), 1f))
             row.addView(TextView(context).apply {
                 text = "☰"
                 textSize = 22f
@@ -90,19 +90,19 @@ internal object DetailPageSectionSettingsDialog {
                         0
                     )
                 }
-            }, LinearLayout.LayoutParams(dp(44), dp(42)))
+            }, LinearLayout.LayoutParams(dp(40), dp(38)))
             row.setOnDragListener { target, event -> handleDrag(event, target) }
-            rows.addView(row, LinearLayout.LayoutParams(-1, dp(44)))
+            rows.addView(row, LinearLayout.LayoutParams(-1, dp(40)))
         }
         rows.setOnDragListener { _, event -> handleDrag(event, null) }
 
         val scroll = ScrollView(context).apply {
             isFillViewport = true
             addView(rows)
-            layoutParams = LinearLayout.LayoutParams(-1, dp(520))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(440))
             setOnDragListener { _, event -> handleDrag(event, null) }
         }
-        AlertDialog.Builder(context)
+        val dialog = AlertDialog.Builder(context)
             .setTitle("详情页板块管理")
             .setMessage("开关控制显示或隐藏；长按右侧 ☰ 可拖动排序。所有项目共用这一套设置，隐藏板块不会删除数据。")
             .setView(scroll)
@@ -113,5 +113,6 @@ internal object DetailPageSectionSettingsDialog {
                 DetailPageSectionPreferences.save(prefs, order, visibility)
             }
             .show()
+        dialog.findViewById<TextView>(android.R.id.message)?.textSize = 12f
     }
 }
