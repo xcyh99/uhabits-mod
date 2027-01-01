@@ -192,8 +192,8 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 setPadding(dp(5), 0, dp(4), 0)
             }, LinearLayout.LayoutParams(0, dp(44), 1f))
             lateinit var dragHandle: TextView
-            var grabX = 0f
-            var grabY = 0f
+            var downRawX = 0f
+            var downRawY = 0f
             dragHandle = TextView(this).apply {
                 text = "☷"
                 textSize = 23f
@@ -204,13 +204,17 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                 // the full-row shadow to the grip's center can still make the
                 // text jump when the user long-presses near an edge.
                 setOnTouchListener { _, event ->
-                    if (event.action == MotionEvent.ACTION_DOWN) {
-                        grabX = event.x
-                        grabY = event.y
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        downRawX = event.rawX
+                        downRawY = event.rawY
                     }
                     false
                 }
                 setOnLongClickListener {
+                    val rowLocation = IntArray(2)
+                    row.getLocationOnScreen(rowLocation)
+                    val anchorX = (downRawX - rowLocation[0]).toInt().coerceIn(0, row.width)
+                    val anchorY = (downRawY - rowLocation[1]).toInt().coerceIn(0, row.height)
                     val clip = ClipData.newPlainText("shortcut-key", key)
                     val shadow = object : View.DragShadowBuilder(row) {
                         override fun onProvideShadowMetrics(
@@ -218,10 +222,7 @@ class FeatureShortcutMenuManagementActivity : AppCompatActivity() {
                             outShadowTouchPoint: android.graphics.Point
                         ) {
                             outShadowSize.set(row.width, row.height)
-                            outShadowTouchPoint.set(
-                                (dragHandle.left + grabX).toInt().coerceIn(0, row.width),
-                                (dragHandle.top + grabY).toInt().coerceIn(0, row.height)
-                            )
+                            outShadowTouchPoint.set(anchorX, anchorY)
                         }
                     }
                     val started = startDragAndDrop(clip, shadow, key, 0)
