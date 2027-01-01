@@ -13,6 +13,8 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /**
  * WebDAV file operations for the user-visible remote file manager.
@@ -110,7 +112,18 @@ class WebDavFileManager(private val config: WebDavSync.Config) {
                 event = parser.next()
             }
         }
-        return entries.sortedWith(compareByDescending<Entry> { it.isDirectory }.thenBy { it.name.lowercase() })
+        // Sort the entire directory by server modification time, newest first.
+        // Entries without a usable timestamp are kept at the bottom.
+        val timestampFormat = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).apply {
+            isLenient = false
+        }
+        return entries.sortedWith(
+            compareByDescending<Entry> {
+                it.modified?.let { value -> runCatching { timestampFormat.parse(value)?.time }.getOrNull() }
+                    ?: Long.MIN_VALUE
+            }.thenByDescending { it.isDirectory }
+                .thenBy { it.name.lowercase(Locale.ROOT) }
+        )
     }
 
     fun createDirectory(parentHref: String, name: String) {
