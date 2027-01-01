@@ -127,6 +127,7 @@ on:
       - 136.15-calendar-selector-single-row
       - 136.16-calendar-selector-58-rows
       - 136.17-webdav-newest-first
+      - 136.18-webdav-local-time-list-style
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
