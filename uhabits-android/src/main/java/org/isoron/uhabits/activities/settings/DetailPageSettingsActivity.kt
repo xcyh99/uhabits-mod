@@ -123,6 +123,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(1), 0, dp(6))
         })
         settingSwitch("自动隐藏空白行", KEY_AUTO_HIDE_EMPTY_CALENDAR_ROWS, false)
+        settingSwitch("日历序号合并一排", KEY_COMPACT_SELECTOR_SINGLE_ROW, false)
 
         divider()
         sectionTitle("特殊日期角标")
@@ -423,6 +424,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         private const val KEY_HEADER_FREEZE_ROWS = "detail_header_freeze_rows"
         private const val KEY_MAX_CALENDAR_ROWS = "max_calendar_rows"
         private const val KEY_AUTO_HIDE_EMPTY_CALENDAR_ROWS = "auto_hide_empty_calendar_rows"
+        private const val KEY_COMPACT_SELECTOR_SINGLE_ROW = "calendar_selector_compact_single_row"
         private const val MAX_CALENDAR_ROWS = 38
         private const val KEY_HIDE_PROJECT_TITLE = "hide_project_title"
         private const val KEY_HIDDEN_TITLE_SPACE_MODE = "hidden_title_space_mode"
