@@ -2,6 +2,7 @@ package org.isoron.uhabits.activities.settings
 
 import android.content.ClipData
 import android.content.Context
+import android.view.DragEvent
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -15,8 +16,9 @@ internal object DetailPageSectionSettingsDialog {
     fun show(context: Context) {
         val prefs = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
         val orderedSections = DetailPageSectionPreferences.orderedSections(prefs)
-        val visibility = orderedSections.associate { it.key to DetailPageSectionPreferences.isVisible(prefs, it.key) }
-            .toMutableMap()
+        val visibility = orderedSections.associate {
+            it.key to DetailPageSectionPreferences.isVisible(prefs, it.key)
+        }.toMutableMap()
         val density = context.resources.displayMetrics.density
         fun dp(value: Int) = (value * density + .5f).toInt()
 
@@ -24,6 +26,38 @@ internal object DetailPageSectionSettingsDialog {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(4), dp(16), dp(4))
         }
+
+        fun moveDraggedView(dragged: View, targetView: View?, afterTarget: Boolean): Boolean {
+            val from = rows.indexOfChild(dragged)
+            if (from < 0) return false
+            val targetIndex = if (targetView == null) {
+                rows.childCount
+            } else {
+                val target = rows.indexOfChild(targetView)
+                if (target < 0) return false
+                target + if (afterTarget) 1 else 0
+            }
+            rows.removeViewAt(from)
+            val insertion = (if (targetIndex > from) targetIndex - 1 else targetIndex)
+                .coerceIn(0, rows.childCount)
+            rows.addView(dragged, insertion)
+            return true
+        }
+
+        fun handleDrag(event: DragEvent, targetView: View?): Boolean {
+            return when (event.action) {
+                DragEvent.ACTION_DRAG_STARTED -> event.localState is View
+                DragEvent.ACTION_DRAG_ENTERED, DragEvent.ACTION_DRAG_LOCATION -> true
+                DragEvent.ACTION_DROP -> {
+                    val dragged = event.localState as? View ?: return false
+                    val after = targetView != null && event.y >= targetView.height / 2f
+                    moveDraggedView(dragged, targetView, after)
+                }
+                DragEvent.ACTION_DRAG_ENDED -> true
+                else -> true
+            }
+        }
+
         orderedSections.forEach { section ->
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -36,7 +70,9 @@ internal object DetailPageSectionSettingsDialog {
                 text = section.title
                 textSize = 14f
                 isChecked = visibility[section.key] ?: true
-                setOnCheckedChangeListener { _, checked -> visibility[section.key] = checked }
+                setOnCheckedChangeListener { _, checked ->
+                    visibility[section.key] = checked
+                }
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
             row.addView(TextView(context).apply {
                 text = "☰"
@@ -44,43 +80,27 @@ internal object DetailPageSectionSettingsDialog {
                 gravity = Gravity.CENTER
                 contentDescription = "长按拖动调整顺序"
                 setPadding(dp(12), 0, dp(8), 0)
+                isLongClickable = true
+                setOnLongClickListener { handle ->
+                    val clip = ClipData.newPlainText("detail-section", section.key)
+                    handle.startDragAndDrop(
+                        clip,
+                        View.DragShadowBuilder(row),
+                        row,
+                        0
+                    )
+                }
             }, LinearLayout.LayoutParams(dp(52), dp(48)))
-            row.setOnLongClickListener { dragged ->
-                val clip = ClipData.newPlainText("detail-section", section.key)
-                dragged.startDragAndDrop(clip, View.DragShadowBuilder(dragged), dragged, 0)
-            }
+            row.setOnDragListener { target, event -> handleDrag(event, target) }
             rows.addView(row, LinearLayout.LayoutParams(-1, dp(52)))
         }
-
-        rows.setOnDragListener { container, event ->
-            when (event.action) {
-                android.view.DragEvent.ACTION_DRAG_STARTED -> event.localState is View
-                android.view.DragEvent.ACTION_DROP -> {
-                    val dragged = event.localState as? View ?: return@setOnDragListener false
-                    val from = rows.indexOfChild(dragged)
-                    if (from < 0) return@setOnDragListener false
-                    var target = rows.childCount
-                    for (index in 0 until rows.childCount) {
-                        val child = rows.getChildAt(index)
-                        if (event.y < child.top + child.height / 2f) {
-                            target = index
-                            break
-                        }
-                    }
-                    rows.removeView(dragged)
-                    if (target > from) target--
-                    rows.addView(dragged, target.coerceIn(0, rows.childCount))
-                    true
-                }
-                android.view.DragEvent.ACTION_DRAG_ENDED -> true
-                else -> true
-            }
-        }
+        rows.setOnDragListener { _, event -> handleDrag(event, null) }
 
         val scroll = ScrollView(context).apply {
             isFillViewport = true
             addView(rows)
             layoutParams = LinearLayout.LayoutParams(-1, dp(520))
+            setOnDragListener { _, event -> handleDrag(event, null) }
         }
         AlertDialog.Builder(context)
             .setTitle("详情页板块管理")
@@ -88,7 +108,8 @@ internal object DetailPageSectionSettingsDialog {
             .setView(scroll)
             .setNegativeButton("取消", null)
             .setPositiveButton("保存") { _, _ ->
-                val order = (0 until rows.childCount).mapNotNull { rows.getChildAt(it).tag as? String }
+                val order = (0 until rows.childCount)
+                    .mapNotNull { rows.getChildAt(it).tag as? String }
                 DetailPageSectionPreferences.save(prefs, order, visibility)
             }
             .show()
