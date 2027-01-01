@@ -60,6 +60,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
     private var visibleRowCount = preferences.getInt(KEY_ROW_COUNT, 3).coerceIn(1, maxRowCount)
     private var effectiveVisibleRowCount = visibleRowCount
     private var autoHideEmptyRows = preferences.getBoolean(KEY_AUTO_HIDE_EMPTY_ROWS, false)
+    private var compactSelectorEnabled = preferences.getBoolean(KEY_COMPACT_SELECTOR_SINGLE_ROW, false)
     private var hasAppliedTitleStyle = false
     private var lastState: HistoryCardState? = null
     private var projectColor: Int = Color.GREEN
@@ -106,6 +107,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         maxRowCount = preferences.getInt(KEY_MAX_ROW_COUNT, 3).coerceIn(1, MAX_ROW_COUNT)
         visibleRowCount = count.coerceIn(1, maxRowCount)
         if (persist) preferences.edit().putInt(KEY_ROW_COUNT, visibleRowCount).apply()
+        rebuildRowSelectors()
         applyEffectiveVisibleRowCount()
         updateRowSelectorStyles()
         post {
@@ -182,6 +184,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             rebuildRowSelectors()
         }
         autoHideEmptyRows = preferences.getBoolean(KEY_AUTO_HIDE_EMPTY_ROWS, false)
+        compactSelectorEnabled = preferences.getBoolean(KEY_COMPACT_SELECTOR_SINGLE_ROW, false)
+        rebuildRowSelectors()
         val clampedVisibleRows = visibleRowCount.coerceIn(1, maxRowCount)
         if (clampedVisibleRows != visibleRowCount) {
             setVisibleRowCount(clampedVisibleRows)
@@ -215,7 +219,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
     private fun updateRowSelectorStyles() {
         rowSelectors.forEachIndexed { index, selector ->
-            val selected = index + 1 == visibleRowCount
+            val number = selector.tag as? Int ?: (index + 1)
+            val selected = number == visibleRowCount
             selector.setTextColor(if (selected) projectColor else Color.WHITE)
             selector.background = if (selected) {
                 InsetDrawable(
@@ -227,7 +232,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
                     dp(2)
                 )
             } else null
-            selector.contentDescription = if (selected) "${index + 1}行日历，已选中" else "${index + 1}行日历"
+            selector.contentDescription = if (selected) "${number}行日历，已选中" else "${number}行日历"
         }
     }
 
@@ -347,7 +352,13 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         // The header is a ten-column grid: the title spans columns 1–2,
         // and selectors 1–8 occupy columns 3–10. Later rows use all ten columns.
         firstRowContainer.visibility = View.VISIBLE
-        remainingRowsContainer.visibility = View.VISIBLE
+        val compactRange = if (compactSelectorEnabled) when (visibleRowCount) {
+            in 11..18 -> 11..18
+            in 21..28 -> 21..28
+            in 31..38 -> 31..38
+            else -> null
+        } else null
+        remainingRowsContainer.visibility = if (compactRange == null) View.VISIBLE else View.GONE
 
         // A circle is positioned from the actual hidden "88" template view,
         // left-aligned in each equal-width cell. The visible number never
@@ -366,6 +377,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         fun createSelector(number: Int): TextView {
             val selector = TextView(context).apply {
                 text = number.toString()
+                tag = number
                 textSize = binding.title.textSize / resources.displayMetrics.scaledDensity
                 gravity = android.view.Gravity.CENTER
                 includeFontPadding = false
@@ -445,7 +457,8 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
 
         // Keep the title in columns 1–2. The first row's up-to-eight
         // selectors remain right-aligned in columns 3–10.
-        val firstRowCount = minOf(maxRowCount, 8)
+        val firstRowNumbers = compactRange ?: (1..minOf(maxRowCount, 8))
+        val firstRowCount = firstRowNumbers.count { it <= maxRowCount }
         val emptyLeadingSlots = 8 - firstRowCount
         val firstRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -457,21 +470,21 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
             )
         }
         repeat(emptyLeadingSlots) { addSlot(firstRow, null) }
-        for (number in 1..firstRowCount) {
+        firstRowNumbers.filter { it <= maxRowCount }.forEach { number ->
             addSlot(firstRow, number)
         }
         firstRowContainer.addView(firstRow)
-        if (maxRowCount >= 9) {
+        if (compactRange == null && maxRowCount >= 9) {
             createRow(9..18, columnCount = 10, container = remainingRowsContainer)
         }
-        if (maxRowCount >= 19) {
+        if (compactRange == null && maxRowCount >= 19) {
             createRow(
                 19..28,
                 columnCount = 10,
                 container = remainingRowsContainer
             )
         }
-        if (maxRowCount >= 29) {
+        if (compactRange == null && maxRowCount >= 29) {
             createRow(29..38, columnCount = 10, container = remainingRowsContainer)
         }
 
@@ -485,6 +498,7 @@ class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(cont
         private const val KEY_ROW_COUNT = "visible_calendar_rows"
         private const val KEY_MAX_ROW_COUNT = "max_calendar_rows"
         private const val KEY_AUTO_HIDE_EMPTY_ROWS = "auto_hide_empty_calendar_rows"
+        private const val KEY_COMPACT_SELECTOR_SINGLE_ROW = "calendar_selector_compact_single_row"
         private const val MAX_ROW_COUNT = 38
     }
 }
