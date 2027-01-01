@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Point
 import android.view.DragEvent
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -75,6 +76,8 @@ internal object DetailPageSectionSettingsDialog {
                     visibility[section.key] = checked
                 }
             }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            var downRawX = 0f
+            var downRawY = 0f
             row.addView(TextView(context).apply {
                 text = "☰"
                 textSize = 22f
@@ -82,7 +85,18 @@ internal object DetailPageSectionSettingsDialog {
                 contentDescription = "长按拖动调整顺序"
                 setPadding(dp(12), 0, dp(8), 0)
                 isLongClickable = true
+                setOnTouchListener { _, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        downRawX = event.rawX
+                        downRawY = event.rawY
+                    }
+                    false
+                }
                 setOnLongClickListener { handle ->
+                    val rowLocation = IntArray(2)
+                    row.getLocationOnScreen(rowLocation)
+                    val anchorX = (downRawX - rowLocation[0]).toInt().coerceIn(0, row.width)
+                    val anchorY = (downRawY - rowLocation[1]).toInt().coerceIn(0, row.height)
                     val clip = ClipData.newPlainText("detail-section", section.key)
                     handle.startDragAndDrop(
                         clip,
@@ -91,13 +105,8 @@ internal object DetailPageSectionSettingsDialog {
                                 outShadowSize: Point,
                                 outShadowTouchPoint: Point
                             ) {
-                                super.onProvideShadowMetrics(outShadowSize, outShadowTouchPoint)
-                                // Keep the finger anchored over the right-side drag handle,
-                                // instead of Android's default center of the whole row.
-                                outShadowTouchPoint.set(
-                                    row.width - dp(24),
-                                    row.height / 2
-                                )
+                                outShadowSize.set(row.width, row.height)
+                                outShadowTouchPoint.set(anchorX, anchorY)
                             }
                         },
                         row,
