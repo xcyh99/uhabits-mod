@@ -129,6 +129,7 @@ on:
       - 136.17-webdav-newest-first
       - 136.18-webdav-local-time-list-style
       - 136.19-delete-dialog-cancel-confirm
+      - 136.20-detail-page-section-management
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
