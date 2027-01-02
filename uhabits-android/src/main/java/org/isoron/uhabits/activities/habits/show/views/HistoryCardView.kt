@@ -41,7 +41,7 @@ import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.databinding.ShowHabitHistoryBinding
 import java.util.Locale
 
-class HistoryCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+class HistoryCardView(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
 
     private val binding = ShowHabitHistoryBinding.inflate(LayoutInflater.from(context), this)
     private val preferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
