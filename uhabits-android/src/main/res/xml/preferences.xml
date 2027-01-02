@@ -100,6 +100,7 @@
                 android:key="parameterEmergencyReset"
                 android:title="参数紧急恢复"
                 android:summary="参数中心异常时，将所有可调参数恢复为安全默认值；不影响习惯、打卡和时间记录。"
+                app:isPreferenceVisible="false"
                 app:iconSpaceReserved="false" />
 
         <Preference
@@ -160,7 +161,7 @@
         <Preference
                 android:key="toolCenter"
                 android:title="工具中心"
-                android:summary="集中打开计数器和桌面快捷管理。"
+                android:summary="集中打开计数器和桌面涂鸦。"
                 app:iconSpaceReserved="false" />
 
 
@@ -170,6 +171,7 @@
                 android:key="desktopDoodle"
                 android:title="桌面涂鸦"
                 android:summary="在当前屏幕上方自由绘画；可切换画笔、橡皮擦、颜色、撤销和清屏，点击关闭退出。"
+                app:isPreferenceVisible="false"
                 app:iconSpaceReserved="false" />
 
 
