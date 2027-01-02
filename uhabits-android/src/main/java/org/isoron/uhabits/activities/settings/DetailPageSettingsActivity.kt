@@ -21,7 +21,8 @@ class DetailPageSettingsActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("detail_habit_navigation", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val appPreferences = (application as HabitsApplication).component.preferences
+        val appComponent = (application as HabitsApplication).component
+        val appPreferences = appComponent.preferences
         AndroidThemeSwitcher(this, appPreferences).apply()
         super.onCreate(savedInstanceState)
 
@@ -128,6 +129,8 @@ class DetailPageSettingsActivity : AppCompatActivity() {
         divider()
         sectionTitle("特殊日期角标")
         val habitId = intent.getLongExtra(EXTRA_HABIT_ID, -1L)
+        val isNumericalHabit = habitId > 0L &&
+            appComponent.habitList.getById(habitId)?.isNumerical == true
         if (habitId > 0L) {
             val current = SpecialDateMarkerStore.getUnifiedSettings(this, habitId)
             val markerModeGroup = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
@@ -401,10 +404,10 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setPadding(dp(8), 0, dp(8), 0)
             isClickable = true
             isFocusable = true
-            setOnClickListener { DetailPageSectionSettingsDialog.show(this@DetailPageSettingsActivity, habitId) }
+            setOnClickListener { DetailPageSectionSettingsDialog.show(this@DetailPageSettingsActivity, habitId, isNumericalHabit) }
         }, LinearLayout.LayoutParams(-1, dp(44)))
         root.addView(TextView(this).apply {
-            text = "板块顺序和总开关为全局设置；正向/反向显示方式按项目独立保存，不会修改原始打卡数据。"
+            text = if (isNumericalHabit) "板块顺序和总开关为全局设置；数值型项目不支持反向显示。" else "板块顺序和总开关为全局设置；正向/反向显示方式按项目独立保存，不会修改原始打卡数据。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(4))
