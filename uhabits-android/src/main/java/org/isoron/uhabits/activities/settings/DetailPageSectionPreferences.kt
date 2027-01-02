@@ -2,7 +2,7 @@ package org.isoron.uhabits.activities.settings
 
 import android.content.SharedPreferences
 
-/** Shared, global visibility and ordering preferences for project detail sections. */
+/** Shared ordering/visibility plus global defaults and optional per-project overrides. */
 internal object DetailPageSectionPreferences {
     data class Section(val key: String, val title: String)
 
@@ -13,28 +13,95 @@ internal object DetailPageSectionPreferences {
         HIDDEN("隐藏")
     }
 
+    enum class Scope(val label: String) {
+        GLOBAL("总体"),
+        PROJECT("单独项目")
+    }
+
     val reversibleSectionKeys = setOf(
         "history", "overview", "score", "bar",
         "streak", "unmarked_streak", "frequency"
     )
 
-    fun displayMode(prefs: SharedPreferences, habitId: Long, key: String): DisplayMode {
-        val saved = prefs.getString("detail_section_mode_" + habitId + "_" + key, null)
+    private const val KEY_SCOPE = "detail_section_mode_edit_scope"
+    private const val KEY_MIGRATED = "detail_section_mode_legacy_migrated"
+    private const val GLOBAL_PREFIX = "detail_section_mode_global_"
+    private const val PROJECT_PREFIX = "detail_section_mode_"
+
+    /** One-time migration: the earlier experimental build mistakenly saved the
+     * user's choices as project-only. Preserve the current project's choices as
+     * global defaults, then discard those unintended per-project overrides. */
+    fun migrateLegacyProjectModes(prefs: SharedPreferences, currentHabitId: Long) {
+        if (prefs.getBoolean(KEY_MIGRATED, false)) return
+        val editor = prefs.edit()
+        reversibleSectionKeys.forEach { key ->
+            val projectKey = PROJECT_PREFIX + currentHabitId + "_" + key
+            val globalKey = GLOBAL_PREFIX + key
+            if (prefs.contains(projectKey) && !prefs.contains(globalKey)) {
+                editor.putString(globalKey, prefs.getString(projectKey, DisplayMode.FORWARD.name))
+            }
+        }
+        prefs.all.keys.filter {
+            it.startsWith(PROJECT_PREFIX) && it != KEY_SCOPE && it != KEY_MIGRATED
+        }.forEach(editor::remove)
+        editor.putBoolean(KEY_MIGRATED, true)
+        check(editor.commit()) { "Unable to migrate detail section display preferences" }
+    }
+
+    fun selectedScope(prefs: SharedPreferences): Scope {
+        val saved = prefs.getString(KEY_SCOPE, Scope.GLOBAL.name)
+        return runCatching { Scope.valueOf(saved ?: "") }.getOrDefault(Scope.GLOBAL)
+    }
+
+    fun saveSelectedScope(prefs: SharedPreferences, scope: Scope) {
+        check(prefs.edit().putString(KEY_SCOPE, scope.name).commit()) {
+            "Unable to save detail section scope"
+        }
+    }
+
+    fun globalDisplayMode(prefs: SharedPreferences, key: String): DisplayMode {
+        val saved = prefs.getString(GLOBAL_PREFIX + key, DisplayMode.FORWARD.name)
         return runCatching { DisplayMode.valueOf(saved ?: "") }.getOrDefault(DisplayMode.FORWARD)
+    }
+
+    /** Project override wins; otherwise the project inherits the global setting. */
+    fun displayMode(prefs: SharedPreferences, habitId: Long, key: String): DisplayMode {
+        val projectKey = PROJECT_PREFIX + habitId + "_" + key
+        if (habitId > 0L && prefs.contains(projectKey)) {
+            val saved = prefs.getString(projectKey, DisplayMode.FORWARD.name)
+            return runCatching { DisplayMode.valueOf(saved ?: "") }
+                .getOrDefault(DisplayMode.FORWARD)
+        }
+        return globalDisplayMode(prefs, key)
+    }
+
+    fun displayModeForScope(
+        prefs: SharedPreferences,
+        scope: Scope,
+        habitId: Long,
+        key: String
+    ): DisplayMode = if (scope == Scope.GLOBAL) {
+        globalDisplayMode(prefs, key)
+    } else {
+        displayMode(prefs, habitId, key)
     }
 
     fun saveDisplayMode(
         prefs: SharedPreferences,
+        scope: Scope,
         habitId: Long,
         key: String,
         mode: DisplayMode
     ) {
         if (key !in reversibleSectionKeys) return
-        check(
-            prefs.edit()
-                .putString("detail_section_mode_" + habitId + "_" + key, mode.name)
-                .commit()
-        ) { "Unable to save project detail section mode" }
+        val targetKey = if (scope == Scope.GLOBAL) {
+            GLOBAL_PREFIX + key
+        } else {
+            PROJECT_PREFIX + habitId + "_" + key
+        }
+        check(prefs.edit().putString(targetKey, mode.name).commit()) {
+            "Unable to save detail section display mode"
+        }
     }
 
     val sections = listOf(
@@ -81,7 +148,6 @@ internal object DetailPageSectionPreferences {
                 visibility[section.key] ?: true
             )
         }
-        // commit() makes the save durable before the dialog closes.
         check(editor.commit()) { "Unable to save detail section preferences" }
     }
 }
