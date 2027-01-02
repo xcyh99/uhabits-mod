@@ -29,7 +29,7 @@ import org.isoron.uhabits.databinding.ShowHabitOverviewBinding
 import org.isoron.uhabits.utils.StyledResources
 import kotlin.math.abs
 
-class OverviewCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+class OverviewCardView(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     private var lastState: OverviewCardState? = null
     private var hasAppliedTitleStyle = false
 
