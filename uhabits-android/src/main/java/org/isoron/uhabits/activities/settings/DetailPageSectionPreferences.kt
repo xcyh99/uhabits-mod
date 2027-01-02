@@ -42,8 +42,8 @@ internal object DetailPageSectionPreferences {
             }
         }
         prefs.all.keys.filter {
-            it.startsWith(PROJECT_PREFIX) && it != KEY_SCOPE && it != KEY_MIGRATED
-        }.forEach(editor::remove)
+            it.startsWith(PROJECT_PREFIX) && !it.startsWith(GLOBAL_PREFIX) && it != KEY_SCOPE && it != KEY_MIGRATED
+        }.forEach { editor.remove(it) }
         editor.putBoolean(KEY_MIGRATED, true)
         check(editor.commit()) { "Unable to migrate detail section display preferences" }
     }
