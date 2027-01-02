@@ -6,6 +6,37 @@ import android.content.SharedPreferences
 internal object DetailPageSectionPreferences {
     data class Section(val key: String, val title: String)
 
+    enum class DisplayMode(val label: String) {
+        FORWARD("正向"),
+        REVERSE("反向"),
+        BOTH("正向和反向"),
+        HIDDEN("隐藏")
+    }
+
+    val reversibleSectionKeys = setOf(
+        "history", "overview", "score", "bar",
+        "streak", "unmarked_streak", "frequency"
+    )
+
+    fun displayMode(prefs: SharedPreferences, habitId: Long, key: String): DisplayMode {
+        val saved = prefs.getString("detail_section_mode_" + habitId + "_" + key, null)
+        return runCatching { DisplayMode.valueOf(saved ?: "") }.getOrDefault(DisplayMode.FORWARD)
+    }
+
+    fun saveDisplayMode(
+        prefs: SharedPreferences,
+        habitId: Long,
+        key: String,
+        mode: DisplayMode
+    ) {
+        if (key !in reversibleSectionKeys) return
+        check(
+            prefs.edit()
+                .putString("detail_section_mode_" + habitId + "_" + key, mode.name)
+                .commit()
+        ) { "Unable to save project detail section mode" }
+    }
+
     val sections = listOf(
         Section("history", "历史日历"),
         Section("notes", "备注与历史备注"),
