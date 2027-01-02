@@ -115,6 +115,8 @@ class HabitTest : BaseUnitTest() {
     fun test_reverseHabitFactory_isolatedAndPreservesSpecialStates() {
         val source = modelFactory.buildHabit()
         val today = getToday()
+        // The first manual check-in defines the beginning of reverse history.
+        source.originalEntries.add(Entry(today.minus(3), Entry.YES_MANUAL, "first"))
         source.originalEntries.add(Entry(today, Entry.YES_MANUAL, "checked"))
         source.originalEntries.add(Entry(today.minus(1), Entry.NO, "missed"))
         source.originalEntries.add(Entry(today.minus(2), Entry.SKIP, "skipped"))
@@ -125,6 +127,7 @@ class HabitTest : BaseUnitTest() {
         assertEquals(Entry.NO, reversed.computedEntries.get(today).value)
         assertEquals(Entry.YES_MANUAL, reversed.computedEntries.get(today.minus(1)).value)
         assertEquals(Entry.SKIP, reversed.computedEntries.get(today.minus(2)).value)
+        assertEquals(Entry.UNKNOWN, reversed.computedEntries.get(today.minus(3)).value)
         assertEquals("checked", source.originalEntries.get(today).notes)
         assertEquals(Entry.YES_MANUAL, source.computedEntries.get(today).value)
         assertEquals(Entry.NO, source.computedEntries.get(today.minus(1)).value)
