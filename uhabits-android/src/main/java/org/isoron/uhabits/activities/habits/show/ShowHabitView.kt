@@ -404,6 +404,9 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         (reverseSectionViews["history"] as? HistoryCardView)?.refreshCalendarSettings()
         binding.subtitleCard.refreshHeaderFreezeSettings()
         binding.subtitleCard.refreshProjectTitleVisibility()
+        // Special-date markers are stored outside ShowHabitState. Refresh their
+        // section visibility even when the habit's ordinary chart state is equal.
+        updateAnniversaryHistory(data)
         if (previous == data && lastReverseState == reverseData) {
             applyDetailSectionPreferences(data, reverseData)
             return
@@ -468,11 +471,6 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         }
         if (previous == null || previous.bar != data.bar) {
             binding.barCard.setState(data.bar)
-        }
-        if (previous == null || previous.bar != data.bar ||
-            previous.history.habitId != data.history.habitId
-        ) {
-            updateAnniversaryHistory(data)
         }
         sectionBaseVisibility["overview"] = if (data.isNumerical) View.GONE else View.VISIBLE
         sectionBaseVisibility["target"] = if (data.isNumerical) View.VISIBLE else View.GONE
