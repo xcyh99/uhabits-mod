@@ -22,7 +22,7 @@ object FeatureShortcutCatalog {
     const val KEY_ALLOWED_ENTRIES = "shortcut_candidate_keys_v1"
     private const val KEY_CATALOG_CACHE = "shortcut_catalog_cache_v1"
     private const val KEY_CATALOG_CACHE_VERSION = "shortcut_catalog_cache_version"
-    private const val CATALOG_CACHE_VERSION = 14
+    private const val CATALOG_CACHE_VERSION = 15
     private const val META_KEY = "org.isoron.uhabits.shortcut.key"
     private const val META_TITLE = "org.isoron.uhabits.shortcut.title"
     private const val META_CATEGORY = "org.isoron.uhabits.shortcut.category"
@@ -60,7 +60,7 @@ object FeatureShortcutCatalog {
         BuiltIn("system:settings", "手机系统设置", "系统"),
 
         BuiltIn("timeRecords", "时间记录", "功能"),
-        BuiltIn("clickCounter", "计数器", "功能"),
+        BuiltIn("toolCenter", "工具中心", "功能"),
         BuiltIn("puzzleGames", "游戏中心", "功能"),
         BuiltIn("floatingTimer", "悬浮计时器", "功能"),
         BuiltIn("desktopDoodle", "桌面涂鸦", "功能"),
@@ -87,7 +87,6 @@ object FeatureShortcutCatalog {
         BuiltIn("webDavSync", "WebDAV 云端管理", "设置"),
         BuiltIn("reminderCustomize", "提醒设置", "设置"),
         BuiltIn("shortcutManagement", "快捷中心", "设置"),
-        BuiltIn("desktopShortcuts", "桌面快捷管理", "设置"),
         BuiltIn("digitalClockShortcutManagement", "快捷时钟快捷方式管理", "设置"),
         BuiltIn("featureShortcuts", "快捷菜单设置", "设置")
     )
