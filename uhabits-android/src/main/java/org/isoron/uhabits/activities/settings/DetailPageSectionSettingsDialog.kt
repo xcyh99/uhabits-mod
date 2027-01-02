@@ -2,16 +2,17 @@ package org.isoron.uhabits.activities.settings
 
 import android.content.ClipData
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Point
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
+import android.widget.CheckBox
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
-import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 
@@ -73,7 +74,8 @@ internal object DetailPageSectionSettingsDialog {
                 TextView(context).apply {
                     text = getItem(position)
                     textSize = 11.5f
-                    gravity = Gravity.CENTER_VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                     setPadding(
                         dp(if (dropdown) 8 else 4),
                         dp(if (dropdown) 5 else 0),
@@ -97,6 +99,19 @@ internal object DetailPageSectionSettingsDialog {
                 minimumHeight = dp(44)
             }
 
+            val checkBox = CheckBox(context).apply {
+                buttonTintList = ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(0xFF4CAF50.toInt(), 0xFF9E9E9E.toInt())
+                )
+                isChecked = visibility[section.key] ?: true
+                contentDescription = "切换板块显示"
+                setOnCheckedChangeListener { _, checked ->
+                    visibility[section.key] = checked
+                }
+            }
+            row.addView(checkBox, LinearLayout.LayoutParams(dp(32), dp(42)))
+
             val handle = TextView(context).apply {
                 text = "☰"
                 textSize = 17f
@@ -105,10 +120,19 @@ internal object DetailPageSectionSettingsDialog {
                 setPadding(dp(4), 0, dp(4), 0)
                 isLongClickable = true
             }
+            var touchX = 0f
+            var touchY = 0f
+            handle.setOnTouchListener { _, event ->
+                if (event.action == android.view.MotionEvent.ACTION_DOWN) {
+                    touchX = event.x
+                    touchY = event.y
+                }
+                false
+            }
             handle.setOnLongClickListener {
-                // Keep the drag-shadow touch anchor at the center of the complete row.
-                val anchorX = row.width / 2
-                val anchorY = row.height / 2
+                // Align the drag shadow with the actual finger-down point on the handle.
+                val anchorX = (handle.left + touchX).toInt().coerceIn(0, row.width)
+                val anchorY = (handle.top + touchY).toInt().coerceIn(0, row.height)
                 val clip = ClipData.newPlainText("detail-section", section.key)
                 handle.startDragAndDrop(
                     clip,
@@ -127,14 +151,11 @@ internal object DetailPageSectionSettingsDialog {
             }
             row.addView(handle, LinearLayout.LayoutParams(dp(32), dp(42)))
 
-            row.addView(Switch(context).apply {
-                text = section.title
+            row.addView(TextView(context).apply {
+                text = if (section.key == "notes") "备注" else section.title
                 textSize = 12.5f
-                isChecked = visibility[section.key] ?: true
-                setPadding(0, 0, 0, 0)
-                setOnCheckedChangeListener { _, checked ->
-                    visibility[section.key] = checked
-                }
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setSingleLine(true)
             }, LinearLayout.LayoutParams(0, dp(42), 1f))
 
             if (section.key in DetailPageSectionPreferences.reversibleSectionKeys &&
@@ -164,9 +185,10 @@ internal object DetailPageSectionSettingsDialog {
                         section.key in DetailPageSectionPreferences.reversibleSectionKeys
                     ) "不支持反向" else "正向显示"
                     textSize = 10f
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(3), 0, 0, 0)
-                }, LinearLayout.LayoutParams(dp(82), dp(38)))
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+                    setPadding(dp(3), 0, dp(4), 0)
+                }, LinearLayout.LayoutParams(dp(116), dp(38)))
             }
 
             row.setOnDragListener { target, event -> handleDrag(event, target) }
@@ -184,7 +206,7 @@ internal object DetailPageSectionSettingsDialog {
             .setTitle("详情页板块管理")
             .setMessage(
                 "板块开关和顺序为全局设置；正向、反向、正向和反向、隐藏按项目单独保存。" +
-                    "反向只影响普通打卡项目的详情统计，不修改原始记录。长按左侧 ☰ 可拖动排序。"
+                    "反向只影响普通打卡项目的详情统计，不修改原始记录。勾选框控制显示，长按 ☰ 可拖动排序。"
             )
             .setView(scroll)
             .setNegativeButton("取消", null)
