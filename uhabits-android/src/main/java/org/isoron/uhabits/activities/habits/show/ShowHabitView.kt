@@ -358,6 +358,12 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             }
         }
 
+        val unusedReverseKeys = reverseSectionViews.filterValues { it !in desiredViews }.keys.toList()
+        unusedReverseKeys.forEach { key ->
+            val unused = reverseSectionViews.remove(key) ?: return@forEach
+            (unused.parent as? ViewGroup)?.removeView(unused)
+        }
+
         if (lastAppliedSectionViews != desiredViews) {
             val parent = binding.linearLayout
             sectionViews.values.forEach { view ->
