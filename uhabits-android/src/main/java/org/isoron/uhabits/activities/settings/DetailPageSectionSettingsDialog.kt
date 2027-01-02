@@ -171,6 +171,13 @@ internal object DetailPageSectionSettingsDialog {
                         ) {
                             val chosen = sectionModes[position]
                             displayModes[section.key] = chosen
+                            // Selecting any visible mode must also enable the global
+                            // section switch; otherwise a stale unchecked switch keeps
+                            // the section hidden even when its project mode is FORWARD.
+                            if (chosen != DetailPageSectionPreferences.DisplayMode.HIDDEN) {
+                                visibility[section.key] = true
+                                checkBox.isChecked = true
+                            }
                             title.setTextColor(modeColor(chosen))
                         }
                         override fun onNothingSelected(parent: AdapterView<*>?) = Unit
