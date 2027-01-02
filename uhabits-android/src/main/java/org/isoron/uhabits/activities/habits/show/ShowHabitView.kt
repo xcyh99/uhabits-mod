@@ -260,8 +260,6 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
                     card.gravity = source.gravity
                 }
                 card.layoutDirection = source.layoutDirection
-                card.clipChildren = source.clipChildren
-                card.clipToPadding = source.clipToPadding
                 card.setPadding(source.paddingLeft, source.paddingTop, source.paddingRight, source.paddingBottom)
                 card.background = source.background?.constantState
                     ?.newDrawable(resources)?.mutate() ?: source.background?.mutate()
