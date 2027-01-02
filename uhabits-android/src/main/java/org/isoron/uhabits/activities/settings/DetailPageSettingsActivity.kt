@@ -401,10 +401,10 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setPadding(dp(8), 0, dp(8), 0)
             isClickable = true
             isFocusable = true
-            setOnClickListener { DetailPageSectionSettingsDialog.show(this@DetailPageSettingsActivity) }
+            setOnClickListener { DetailPageSectionSettingsDialog.show(this@DetailPageSettingsActivity, habitId) }
         }, LinearLayout.LayoutParams(-1, dp(44)))
         root.addView(TextView(this).apply {
-            text = "所有项目共用一套设置；隐藏板块只影响详情页显示，不会删除项目数据。"
+            text = "板块顺序和总开关为全局设置；正向/反向显示方式按项目独立保存，不会修改原始打卡数据。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(4))
