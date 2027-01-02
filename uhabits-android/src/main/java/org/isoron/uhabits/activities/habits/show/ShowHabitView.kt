@@ -257,8 +257,6 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
                     ?.newDrawable(resources)?.mutate() ?: source.background?.mutate()
                 card.elevation = source.elevation
                 card.minimumHeight = source.minimumHeight
-                card.clipToPadding = source.clipToPadding
-                card.clipChildren = source.clipChildren
             }
         }
 
