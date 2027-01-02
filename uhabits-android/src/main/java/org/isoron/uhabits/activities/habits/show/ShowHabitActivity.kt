@@ -48,6 +48,7 @@ import org.isoron.uhabits.core.commands.EditHabitCommand
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitMatcher
+import org.isoron.uhabits.core.models.ReverseHabitFactory
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.callbacks.CheckMarkDialogCallback
@@ -255,13 +256,21 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
             val requestedHabit = habit
             val generation = ++refreshGeneration
             scope.launch {
+                val currentTheme = themeSwitcher.currentTheme!!
                 val state = ShowHabitPresenter.buildState(
                     habit = requestedHabit,
                     preferences = preferences,
-                    theme = themeSwitcher.currentTheme
+                    theme = currentTheme
                 )
+                val reverseState = ReverseHabitFactory.create(requestedHabit)?.let { reverseHabit ->
+                    ShowHabitPresenter.buildState(
+                        habit = reverseHabit,
+                        preferences = preferences,
+                        theme = currentTheme
+                    )
+                }
                 if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
-                view.setState(state)
+                view.setState(state, reverseState)
                 // Ask the same presenter used by the main habit table for its
                 // final row sequence. Navigation consumes only those resulting IDs;
                 // it does not implement its own sort or category ordering.
