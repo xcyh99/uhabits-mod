@@ -95,7 +95,7 @@ internal object DetailPageSectionSettingsDialog {
         orderedSections.forEach { section ->
             val row = FrameLayout(context).apply {
                 tag = section.key
-                minimumHeight = dp(44)
+                minimumHeight = dp(40)
             }
 
             val checkBox = CheckBox(context).apply {
@@ -111,7 +111,7 @@ internal object DetailPageSectionSettingsDialog {
             }
             row.addView(
                 checkBox,
-                FrameLayout.LayoutParams(dp(32), dp(42), Gravity.START or Gravity.CENTER_VERTICAL)
+                FrameLayout.LayoutParams(dp(32), dp(38), Gravity.START or Gravity.CENTER_VERTICAL)
             )
 
             val title = TextView(context).apply {
@@ -121,7 +121,7 @@ internal object DetailPageSectionSettingsDialog {
                 setSingleLine(true)
             }
             val titleParams = FrameLayout.LayoutParams(
-                0, dp(42), Gravity.START or Gravity.CENTER_VERTICAL
+                0, dp(38), Gravity.START or Gravity.CENTER_VERTICAL
             ).apply { leftMargin = dp(32) }
             row.addView(title, titleParams)
             row.addOnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
@@ -200,11 +200,11 @@ internal object DetailPageSectionSettingsDialog {
             }
             row.addView(
                 handle,
-                FrameLayout.LayoutParams(dp(32), dp(42), Gravity.CENTER)
+                FrameLayout.LayoutParams(dp(32), dp(38), Gravity.CENTER)
             )
 
             row.setOnDragListener { target, event -> handleDrag(event, target) }
-            rows.addView(row, LinearLayout.LayoutParams(-1, dp(44)))
+            rows.addView(row, LinearLayout.LayoutParams(-1, dp(40)))
         }
         rows.setOnDragListener { _, event -> handleDrag(event, null) }
 
