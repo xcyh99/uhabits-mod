@@ -75,7 +75,8 @@ object ReverseHabitFactory {
             to = end,
             isNumerical = false,
             targetValue = source.targetValue,
-            targetType = source.targetType
+            targetType = source.targetType,
+            includeUnmarkedFromBeginning = true
         )
         return reversed
     }
