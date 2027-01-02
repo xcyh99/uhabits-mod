@@ -407,7 +407,7 @@ class DetailPageSettingsActivity : AppCompatActivity() {
             setOnClickListener { DetailPageSectionSettingsDialog.show(this@DetailPageSettingsActivity, habitId, isNumericalHabit) }
         }, LinearLayout.LayoutParams(-1, dp(44)))
         root.addView(TextView(this).apply {
-            text = if (isNumericalHabit) "板块顺序和总开关为全局设置；数值型项目不支持反向显示。" else "板块顺序和总开关为全局设置；正向/反向显示方式按项目独立保存，不会修改原始打卡数据。"
+            text = if (isNumericalHabit) "板块顺序和显示开关为总体设置；数值型项目不支持反向显示。" else "板块顺序和显示开关为总体设置；显示方式可统一设置，也可单独设置当前项目，未单独设置的项目继承总体规则。"
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, 0, 0, dp(4))
