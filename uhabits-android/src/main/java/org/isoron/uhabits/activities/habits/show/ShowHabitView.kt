@@ -84,6 +84,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     /** Refresh special-date corner markers without requiring a full state rebuild. */
     fun refreshSpecialDateMarkers() {
         binding.historyCard.refreshSpecialDateMarkers()
+        (reverseSectionViews["history"] as? HistoryCardView)?.refreshSpecialDateMarkers()
         lastState?.let { updateAnniversaryHistory(it) }
         applyDetailSectionPreferences()
     }
@@ -168,6 +169,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
 
     fun returnCalendarToToday() {
         binding.historyCard.returnToToday()
+        (reverseSectionViews["history"] as? HistoryCardView)?.returnToToday()
     }
 
     fun returnAllDateChartsToToday() {
@@ -178,6 +180,10 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         binding.scoreCard.returnToToday()
         binding.barCard.returnToToday()
         binding.anniversaryBarCard.returnToToday()
+        (reverseSectionViews["history"] as? HistoryCardView)?.returnToToday()
+        (reverseSectionViews["frequency"] as? FrequencyCardView)?.returnToToday()
+        (reverseSectionViews["score"] as? ScoreCardView)?.returnToToday()
+        (reverseSectionViews["bar"] as? BarCardView)?.returnToToday()
     }
 
     /** Reduce horizontal padding uniformly across toolbar action items. */
@@ -376,6 +382,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         // Calendar row-count preferences live outside ShowHabitState. Refresh this
         // small control before the equality short-circuit, including after settings.
         binding.historyCard.refreshCalendarSettings()
+        (reverseSectionViews["history"] as? HistoryCardView)?.refreshCalendarSettings()
         binding.subtitleCard.refreshHeaderFreezeSettings()
         binding.subtitleCard.refreshProjectTitleVisibility()
         if (previous == data && lastReverseState == reverseData) {
