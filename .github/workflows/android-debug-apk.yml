@@ -131,7 +131,7 @@ on:
       - 136.19-delete-dialog-cancel-confirm
       - 136.20-detail-page-section-management
       - 136.21-detail-section-drag-save-fix
-      - 136.26-reverse-detail-sections
+      - 136.26-reverse-detail-sections\n      - 136.41-tool-center
       - 128-7-checkmark-stack-marker-settings
       - 117.37-bigclock-ui-overrun
       - 117.38-bigclock-layout-and-overtime
