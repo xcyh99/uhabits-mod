@@ -18,7 +18,7 @@ import androidx.appcompat.app.AlertDialog
 
 /** Dialog for toggling and long-press dragging the shared detail-page sections. */
 internal object DetailPageSectionSettingsDialog {
-    fun show(context: Context, habitId: Long) {
+    fun show(context: Context, habitId: Long, isNumericalHabit: Boolean = false) {
         val prefs = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
         val orderedSections = DetailPageSectionPreferences.orderedSections(prefs)
         val visibility = orderedSections.associate {
@@ -116,7 +116,7 @@ internal object DetailPageSectionSettingsDialog {
             topRow.addView(handle, FrameLayout.LayoutParams(dp(44), dp(38), Gravity.CENTER))
             row.addView(topRow, LinearLayout.LayoutParams(-1, dp(38)))
 
-            if (section.key in DetailPageSectionPreferences.reversibleSectionKeys && habitId > 0L) {
+            if (section.key in DetailPageSectionPreferences.reversibleSectionKeys && habitId > 0L && !isNumericalHabit) {
                 val modes = DetailPageSectionPreferences.DisplayMode.values()
                 val adapter = ArrayAdapter(
                     context,
@@ -141,7 +141,7 @@ internal object DetailPageSectionSettingsDialog {
                 })
             } else {
                 row.addView(TextView(context).apply {
-                    text = "正向显示"
+                    text = if (isNumericalHabit && section.key in DetailPageSectionPreferences.reversibleSectionKeys) "数值型项目不支持反向" else "正向显示"
                     textSize = 11f
                     setPadding(dp(4), 0, 0, 0)
                 }, LinearLayout.LayoutParams(-1, dp(28)))
