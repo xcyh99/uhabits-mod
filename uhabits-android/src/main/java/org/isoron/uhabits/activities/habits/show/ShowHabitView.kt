@@ -103,6 +103,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     private fun updateAnniversaryHistory(data: ShowHabitState) {
         val markers = SpecialDateMarkerStore.getMarkers(context, data.history.habitId)
         if (markers.isEmpty()) {
+            binding.anniversaryBarCard.visibility = View.GONE
             sectionBaseVisibility["anniversary"] = View.GONE
             return
         }
@@ -164,6 +165,9 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         )
         binding.anniversaryBarCard.setState(anniversaryState)
         binding.anniversaryBarCard.setTitleText("纪念日历史")
+        // The XML card starts as GONE; adding it to the ordered section list
+        // does not override its own visibility property.
+        binding.anniversaryBarCard.visibility = View.VISIBLE
         sectionBaseVisibility["anniversary"] = View.VISIBLE
     }
 
