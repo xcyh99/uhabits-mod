@@ -49,6 +49,7 @@ import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitMatcher
 import org.isoron.uhabits.core.models.ReverseHabitFactory
+import org.isoron.uhabits.activities.settings.DetailPageSectionPreferences
 import org.isoron.uhabits.core.models.PaletteColor
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.callbacks.CheckMarkDialogCallback
@@ -262,13 +263,23 @@ class ShowHabitActivity : AppCompatActivity(), CommandRunner.Listener {
                     preferences = preferences,
                     theme = currentTheme
                 )
-                val reverseState = ReverseHabitFactory.create(requestedHabit)?.let { reverseHabit ->
-                    ShowHabitPresenter.buildState(
-                        habit = reverseHabit,
-                        preferences = preferences,
-                        theme = currentTheme
-                    )
-                }
+                val detailPrefs = getSharedPreferences("detail_habit_navigation", MODE_PRIVATE)
+                val needsReverseState = !requestedHabit.isNumerical &&
+                    DetailPageSectionPreferences.reversibleSectionKeys.any { key ->
+                        DetailPageSectionPreferences.displayMode(detailPrefs, requestedHabit.id!!, key) in setOf(
+                            DetailPageSectionPreferences.DisplayMode.REVERSE,
+                            DetailPageSectionPreferences.DisplayMode.BOTH
+                        )
+                    }
+                val reverseState = if (needsReverseState) {
+                    ReverseHabitFactory.create(requestedHabit)?.let { reverseHabit ->
+                        ShowHabitPresenter.buildState(
+                            habit = reverseHabit,
+                            preferences = preferences,
+                            theme = currentTheme
+                        )
+                    }
+                } else null
                 if (generation != refreshGeneration || isFinishing || isDestroyed) return@launch
                 view.setState(state, reverseState)
                 // Ask the same presenter used by the main habit table for its
