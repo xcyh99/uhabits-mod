@@ -87,8 +87,8 @@ class ToolCenterActivity : AppCompatActivity() {
         item("计数器", "打开独立的机械式计数器") {
             startActivity(Intent(this, CounterActivity::class.java))
         }
-        item("桌面快捷", "创建桌面入口，直接打开功能板块、设置板块或具体功能") {
-            startActivity(Intent(this, DesktopShortcutActivity::class.java))
+        item("桌面涂鸦", "在手机桌面上方自由绘画，支持画笔、橡皮擦、撤销和清屏") {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra("open_preference_key", "desktopDoodle"))
         }
 
         setContentView(ScrollView(this).apply {
