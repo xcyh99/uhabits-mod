@@ -26,6 +26,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.LinearLayout
+import android.widget.Spinner
 import androidx.appcompat.widget.ActionMenuView
 import com.google.android.material.R as MaterialR
 import android.widget.FrameLayout
@@ -46,6 +48,13 @@ import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.utils.setupToolbar
 import org.isoron.uhabits.utils.SpecialDateMarkerStore
 import org.isoron.uhabits.activities.settings.DetailPageSectionPreferences
+import org.isoron.uhabits.activities.habits.show.views.HistoryCardView
+import org.isoron.uhabits.activities.habits.show.views.OverviewCardView
+import org.isoron.uhabits.activities.habits.show.views.ScoreCardView
+import org.isoron.uhabits.activities.habits.show.views.BarCardView
+import org.isoron.uhabits.activities.habits.show.views.StreakCardView
+import org.isoron.uhabits.activities.habits.show.views.UnmarkedStreakCardView
+import org.isoron.uhabits.activities.habits.show.views.FrequencyCardView
 
 class ShowHabitView(context: Context) : FrameLayout(context) {
     private var lastState: ShowHabitState? = null
@@ -53,7 +62,9 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
     private var anniversaryFirstWeekday = 7
     private val detailPreferences = context.getSharedPreferences("detail_habit_navigation", Context.MODE_PRIVATE)
     private val sectionBaseVisibility = mutableMapOf("anniversary" to View.GONE)
-    private var lastAppliedSectionOrder: List<String>? = null
+    private var lastReverseState: ShowHabitState? = null
+    private var lastAppliedSectionViews: List<View>? = null
+    private val reverseSectionViews = mutableMapOf<String, View>()
     private var anniversaryBoolSpinnerPosition = detailPreferences.getInt(KEY_ANNIVERSARY_BOOL_PERIOD, 0)
     private val binding = ShowHabitBinding.inflate(LayoutInflater.from(context))
 
@@ -216,8 +227,83 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         applyDetailSectionPreferences()
     }
 
-    private fun applyDetailSectionPreferences() {
-        val sectionViews = linkedMapOf(
+    private fun createReverseSectionView(
+        key: String,
+        source: View,
+        state: ShowHabitState
+    ): View {
+        val reverseView = reverseSectionViews.getOrPut(key) {
+            when (key) {
+                "history" -> HistoryCardView(context)
+                "overview" -> OverviewCardView(context)
+                "score" -> ScoreCardView(context)
+                "bar" -> BarCardView(context)
+                "streak" -> StreakCardView(context)
+                "unmarked_streak" -> UnmarkedStreakCardView(context)
+                "frequency" -> FrequencyCardView(context)
+                else -> error("Unsupported reverse section: $key")
+            }.also { card ->
+                card.layoutParams = (source.layoutParams as? LinearLayout.LayoutParams)?.let {
+                    LinearLayout.LayoutParams(it)
+                } ?: LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
+                card.setPadding(source.paddingLeft, source.paddingTop, source.paddingRight, source.paddingBottom)
+                card.background = source.background?.constantState
+                    ?.newDrawable(resources)?.mutate() ?: source.background?.mutate()
+                card.elevation = source.elevation
+                card.minimumHeight = source.minimumHeight
+                card.clipToPadding = source.clipToPadding
+                card.clipChildren = source.clipChildren
+            }
+        }
+
+        when (key) {
+            "history" -> (reverseView as HistoryCardView).apply {
+                setState(state.history)
+                findViewById<TextView>(R.id.title)?.text = "日历（反）"
+            }
+            "overview" -> (reverseView as OverviewCardView).apply {
+                setState(state.overview)
+                findViewById<TextView>(R.id.title)?.text = "完成概况（反）"
+            }
+            "score" -> (reverseView as ScoreCardView).apply {
+                setState(state.scores)
+                findViewById<TextView>(R.id.title)?.text = "得分趋势（反）"
+            }
+            "bar" -> (reverseView as BarCardView).apply {
+                setState(state.bar)
+                setTitleText("历史统计（反）")
+            }
+            "streak" -> (reverseView as StreakCardView).apply {
+                setState(state.streaks)
+                findViewById<TextView>(R.id.title)?.text = "连续打卡（反）"
+            }
+            "unmarked_streak" -> (reverseView as UnmarkedStreakCardView).apply {
+                setState(state.streaks)
+                findViewById<TextView>(R.id.title)?.text = "连续未打卡（反）"
+            }
+            "frequency" -> (reverseView as FrequencyCardView).apply {
+                setState(state.frequency)
+                findViewById<TextView>(R.id.title)?.text = "打卡频率（反）"
+            }
+        }
+        disableReverseControls(reverseView)
+        return reverseView
+    }
+
+    private fun disableReverseControls(view: View) {
+        if (view is Spinner) view.isEnabled = false
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                disableReverseControls(view.getChildAt(index))
+            }
+        }
+    }
+
+    private fun applyDetailSectionPreferences(
+        data: ShowHabitState? = lastState,
+        reverseData: ShowHabitState? = lastReverseState
+    ) {
+        val sectionViews = linkedMapOf<String, View>(
             "history" to binding.historyCard,
             "notes" to binding.notesCard,
             "overview" to binding.overviewCard,
@@ -230,38 +316,72 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             "frequency" to binding.frequencyCard
         )
         val orderedSections = DetailPageSectionPreferences.orderedSections(detailPreferences)
-            .map { it.key }
+        val desiredViews = mutableListOf<View>()
 
-        sectionViews.forEach { (key, sectionView) ->
-            val baseVisibility = sectionBaseVisibility[key] ?: View.VISIBLE
-            sectionView.visibility = if (DetailPageSectionPreferences.isVisible(detailPreferences, key)) {
-                baseVisibility
+        orderedSections.forEach { section ->
+            val key = section.key
+            val source = sectionViews[key] ?: return@forEach
+            if (!DetailPageSectionPreferences.isVisible(detailPreferences, key)) return@forEach
+            if ((sectionBaseVisibility[key] ?: View.VISIBLE) != View.VISIBLE) return@forEach
+
+            val mode = if (
+                data != null && !data.isNumerical && reverseData != null &&
+                key in DetailPageSectionPreferences.reversibleSectionKeys
+            ) {
+                DetailPageSectionPreferences.displayMode(detailPreferences, data.history.habitId, key)
             } else {
-                View.GONE
+                DetailPageSectionPreferences.DisplayMode.FORWARD
+            }
+
+            when (mode) {
+                DetailPageSectionPreferences.DisplayMode.FORWARD -> desiredViews.add(source)
+                DetailPageSectionPreferences.DisplayMode.REVERSE -> {
+                    if (data != null && reverseData != null) {
+                        desiredViews.add(createReverseSectionView(key, source, reverseData))
+                    } else {
+                        desiredViews.add(source)
+                    }
+                }
+                DetailPageSectionPreferences.DisplayMode.BOTH -> {
+                    desiredViews.add(source)
+                    if (data != null && reverseData != null) {
+                        desiredViews.add(createReverseSectionView(key, source, reverseData))
+                    }
+                }
+                DetailPageSectionPreferences.DisplayMode.HIDDEN -> Unit
             }
         }
 
-        if (lastAppliedSectionOrder != orderedSections) {
-            orderedSections.forEachIndexed { index, key ->
-                val sectionView = sectionViews[key] ?: return@forEachIndexed
-                val parent = binding.linearLayout
-                val layoutParams = sectionView.layoutParams
-                if (parent.indexOfChild(sectionView) >= 0) parent.removeView(sectionView)
-                parent.addView(sectionView, (index + 1).coerceAtMost(parent.childCount), layoutParams)
+        if (lastAppliedSectionViews != desiredViews) {
+            val parent = binding.linearLayout
+            sectionViews.values.forEach { view ->
+                if (parent.indexOfChild(view) >= 0) parent.removeView(view)
             }
-            lastAppliedSectionOrder = orderedSections
+            reverseSectionViews.values.forEach { view ->
+                if (parent.indexOfChild(view) >= 0) parent.removeView(view)
+            }
+            desiredViews.forEachIndexed { index, view ->
+                val params = view.layoutParams ?: LinearLayout.LayoutParams(
+                    -1,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                parent.addView(view, (index + 1).coerceAtMost(parent.childCount), params)
+            }
+            lastAppliedSectionViews = desiredViews.toList()
         }
     }
 
-    fun setState(data: ShowHabitState) {
+    fun setState(data: ShowHabitState, reverseData: ShowHabitState? = null) {
         val previous = lastState
         // Calendar row-count preferences live outside ShowHabitState. Refresh this
         // small control before the equality short-circuit, including after settings.
         binding.historyCard.refreshCalendarSettings()
         binding.subtitleCard.refreshHeaderFreezeSettings()
         binding.subtitleCard.refreshProjectTitleVisibility()
-        applyDetailSectionPreferences()
-        if (previous == data) return
+        if (previous == data && lastReverseState == reverseData) {
+            applyDetailSectionPreferences(data, reverseData)
+            return
+        }
 
         // Keep stable controls and cards untouched when their own state did not change.
         if (previous == null) {
@@ -330,9 +450,10 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
         }
         sectionBaseVisibility["overview"] = if (data.isNumerical) View.GONE else View.VISIBLE
         sectionBaseVisibility["target"] = if (data.isNumerical) View.VISIBLE else View.GONE
-        applyDetailSectionPreferences()
         if (previous == null) binding.linearLayout.applyBottomInset()
         lastState = data
+        lastReverseState = reverseData
+        applyDetailSectionPreferences(data, reverseData)
     }
 
     fun setHabitNavigation(
