@@ -9,7 +9,7 @@ import org.isoron.uhabits.R
 import org.isoron.uhabits.core.ui.screens.habits.show.views.StreakCardState
 import org.isoron.uhabits.databinding.ShowHabitStreakBinding
 
-class UnmarkedStreakCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+class UnmarkedStreakCardView(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     private val binding = ShowHabitStreakBinding.inflate(LayoutInflater.from(context), this)
     private var lastState: StreakCardState? = null
     private var hasAppliedTitleStyle = false
