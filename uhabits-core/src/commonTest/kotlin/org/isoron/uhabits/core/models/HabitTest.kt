@@ -132,6 +132,19 @@ class HabitTest : BaseUnitTest() {
     }
 
     @Test
+    fun test_reverseHabitFactory_invertsUnknownDaysInsideHistoryRange() {
+        val source = modelFactory.buildHabit()
+        val today = getToday()
+        source.originalEntries.add(Entry(today, Entry.YES_MANUAL))
+        source.originalEntries.add(Entry(today.minus(2), Entry.YES_MANUAL))
+        source.recompute()
+
+        assertEquals(Entry.UNKNOWN, source.computedEntries.get(today.minus(1)).value)
+        val reversed = ReverseHabitFactory.create(source)!!
+        assertEquals(Entry.YES_MANUAL, reversed.computedEntries.get(today.minus(1)).value)
+    }
+
+    @Test
     fun test_reverseHabitFactory_excludesNumericalHabits() {
         val source = modelFactory.buildHabit()
         source.type = HabitType.NUMERICAL
