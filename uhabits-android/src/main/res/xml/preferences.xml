@@ -158,9 +158,9 @@
                 app:iconSpaceReserved="false" />
 
         <Preference
-                android:key="clickCounter"
-                android:title="计数器"
-                android:summary="打开独立的机械式计数器。"
+                android:key="toolCenter"
+                android:title="工具中心"
+                android:summary="集中打开计数器和桌面快捷管理。"
                 app:iconSpaceReserved="false" />
 
 
@@ -175,7 +175,7 @@
 
         <Preference
                 android:key="puzzleGames"
-                android:title="益智游戏"
+                android:title="游戏中心"
                 android:summary="扫雷、2048、数独、推箱子和飞鸟穿越；离线运行，可关闭音效。"
                 app:iconSpaceReserved="false" />
 
@@ -194,6 +194,7 @@
                 android:key="desktopShortcuts"
                 android:title="桌面快捷"
                 android:summary="创建桌面入口，直接打开功能板块、设置板块或具体功能；支持内置图标和相册图片。"
+                app:isPreferenceVisible="false"
                 app:iconSpaceReserved="false" />
 
         <Preference
