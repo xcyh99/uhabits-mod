@@ -15,7 +15,6 @@
  */
 package org.isoron.uhabits.core.models
 
-import org.isoron.platform.time.LocalDate
 import org.isoron.platform.time.getToday
 
 /**
