@@ -11,6 +11,7 @@ import android.widget.AdapterView
 import android.widget.CheckBox
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
@@ -92,10 +93,8 @@ internal object DetailPageSectionSettingsDialog {
         }
 
         orderedSections.forEach { section ->
-            val row = LinearLayout(context).apply {
+            val row = FrameLayout(context).apply {
                 tag = section.key
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(44)
             }
 
@@ -110,53 +109,29 @@ internal object DetailPageSectionSettingsDialog {
                     visibility[section.key] = checked
                 }
             }
-            row.addView(checkBox, LinearLayout.LayoutParams(dp(32), dp(42)))
+            row.addView(
+                checkBox,
+                FrameLayout.LayoutParams(dp(32), dp(42), Gravity.START or Gravity.CENTER_VERTICAL)
+            )
 
-            val handle = TextView(context).apply {
-                text = "☰"
-                textSize = 17f
-                gravity = Gravity.CENTER
-                contentDescription = "长按拖动调整顺序"
-                setPadding(dp(4), 0, dp(4), 0)
-                isLongClickable = true
-            }
-            var touchX = 0f
-            var touchY = 0f
-            handle.setOnTouchListener { _, event ->
-                if (event.action == android.view.MotionEvent.ACTION_DOWN) {
-                    touchX = event.x
-                    touchY = event.y
-                }
-                false
-            }
-            handle.setOnLongClickListener {
-                // Align the drag shadow with the actual finger-down point on the handle.
-                val anchorX = (handle.left + touchX).toInt().coerceIn(0, row.width)
-                val anchorY = (handle.top + touchY).toInt().coerceIn(0, row.height)
-                val clip = ClipData.newPlainText("detail-section", section.key)
-                handle.startDragAndDrop(
-                    clip,
-                    object : View.DragShadowBuilder(row) {
-                        override fun onProvideShadowMetrics(
-                            outShadowSize: Point,
-                            outShadowTouchPoint: Point
-                        ) {
-                            outShadowSize.set(row.width, row.height)
-                            outShadowTouchPoint.set(anchorX, anchorY)
-                        }
-                    },
-                    row,
-                    0
-                )
-            }
-            row.addView(handle, LinearLayout.LayoutParams(dp(32), dp(42)))
-
-            row.addView(TextView(context).apply {
-                text = if (section.key == "notes") "备注" else section.title
-                textSize = 12.5f
+            val title = TextView(context).apply {
+                text = if (section.key == "notes") "备注与历史备注" else section.title
+                textSize = 12f
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setSingleLine(true)
-            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            }
+            val titleParams = FrameLayout.LayoutParams(
+                0, dp(42), Gravity.START or Gravity.CENTER_VERTICAL
+            ).apply { leftMargin = dp(32) }
+            row.addView(title, titleParams)
+            row.addOnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
+                val available = (right - left) / 2 - dp(48)
+                val params = title.layoutParams as FrameLayout.LayoutParams
+                if (params.width != available.coerceAtLeast(0)) {
+                    params.width = available.coerceAtLeast(0)
+                    title.layoutParams = params
+                }
+            }
 
             if (section.key in DetailPageSectionPreferences.reversibleSectionKeys &&
                 habitId > 0L && !isNumericalHabit
@@ -177,9 +152,12 @@ internal object DetailPageSectionSettingsDialog {
                         override fun onNothingSelected(parent: AdapterView<*>?) = Unit
                     }
                 }
-                row.addView(spinner, LinearLayout.LayoutParams(dp(116), dp(38)))
+                row.addView(
+                    spinner,
+                    FrameLayout.LayoutParams(dp(116), dp(38), Gravity.END or Gravity.CENTER_VERTICAL)
+                )
             } else {
-                row.addView(TextView(context).apply {
+                val modeLabel = TextView(context).apply {
                     text = if (
                         isNumericalHabit &&
                         section.key in DetailPageSectionPreferences.reversibleSectionKeys
@@ -188,8 +166,42 @@ internal object DetailPageSectionSettingsDialog {
                     gravity = Gravity.CENTER_VERTICAL or Gravity.END
                     textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                     setPadding(dp(3), 0, dp(4), 0)
-                }, LinearLayout.LayoutParams(dp(116), dp(38)))
+                }
+                row.addView(
+                    modeLabel,
+                    FrameLayout.LayoutParams(dp(116), dp(38), Gravity.END or Gravity.CENTER_VERTICAL)
+                )
             }
+
+            val handle = TextView(context).apply {
+                text = "☰"
+                textSize = 17f
+                gravity = Gravity.CENTER
+                contentDescription = "长按拖动调整顺序"
+                setPadding(dp(4), 0, dp(4), 0)
+                isLongClickable = true
+            }
+            handle.setOnLongClickListener {
+                val clip = ClipData.newPlainText("detail-section", section.key)
+                handle.startDragAndDrop(
+                    clip,
+                    object : View.DragShadowBuilder(row) {
+                        override fun onProvideShadowMetrics(
+                            outShadowSize: Point,
+                            outShadowTouchPoint: Point
+                        ) {
+                            outShadowSize.set(row.width, row.height)
+                            outShadowTouchPoint.set(row.width / 2, row.height / 2)
+                        }
+                    },
+                    row,
+                    0
+                )
+            }
+            row.addView(
+                handle,
+                FrameLayout.LayoutParams(dp(32), dp(42), Gravity.CENTER)
+            )
 
             row.setOnDragListener { target, event -> handleDrag(event, target) }
             rows.addView(row, LinearLayout.LayoutParams(-1, dp(44)))
