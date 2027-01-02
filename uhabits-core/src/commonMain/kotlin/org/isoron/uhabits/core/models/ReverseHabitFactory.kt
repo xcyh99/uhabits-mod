@@ -30,15 +30,21 @@ object ReverseHabitFactory {
 
         val today = getToday()
         val reversedEntries = EntryList()
-        val knownEntries = source.computedEntries.getKnown()
-            .filter { !it.date.isNewerThan(today) }
-        val oldest = knownEntries.lastOrNull()?.date ?: return null
 
-        // Include every calendar day between the first recorded day and today.
-        // A missing source entry is UNKNOWN and therefore becomes completed in
-        // the reverse view. Restricting this to getKnown() would leave gaps
-        // uninverted and make the calendar and aggregate statistics disagree.
-        source.computedEntries.getByInterval(oldest, today).forEach { entry ->
+        // Reverse statistics begin on the first actual manual check-in.
+        // Earlier blank history predates the habit's observed start and must
+        // not be treated as reverse completions or included in any aggregates.
+        val firstCheckIn = source.originalEntries.getKnown()
+            .asSequence()
+            .filter { it.value == Entry.YES_MANUAL && !it.date.isNewerThan(today) }
+            .minByOrNull { it.date }
+            ?.date ?: return null
+        val oldest = firstCheckIn
+
+        // Include every calendar day from the first check-in through today.
+        // A missing source entry inside this active range is UNKNOWN and becomes
+        // completed in the reverse view; dates before the start are excluded.
+        source.computedEntries.getByInterval(firstCheckIn, today).forEach { entry ->
             val reversedValue = when (entry.value) {
                 Entry.YES_MANUAL, Entry.YES_AUTO -> Entry.NO
                 Entry.NO, Entry.UNKNOWN -> Entry.YES_MANUAL
