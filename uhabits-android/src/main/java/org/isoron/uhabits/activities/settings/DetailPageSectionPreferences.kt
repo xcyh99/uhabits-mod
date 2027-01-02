@@ -29,10 +29,16 @@ internal object DetailPageSectionPreferences {
         key: String,
         mode: DisplayMode
     ) {
-        if (key !in reversibleSectionKeys) return
+        if (sections.none { it.key == key }) return
+        val allowed = if (key in reversibleSectionKeys) {
+            DisplayMode.values().toList()
+        } else {
+            listOf(DisplayMode.FORWARD, DisplayMode.HIDDEN)
+        }
+        val safeMode = if (mode in allowed) mode else DisplayMode.FORWARD
         check(
             prefs.edit()
-                .putString("detail_section_mode_" + habitId + "_" + key, mode.name)
+                .putString("detail_section_mode_" + habitId + "_" + key, safeMode.name)
                 .commit()
         ) { "Unable to save project detail section mode" }
     }
