@@ -336,13 +336,22 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             if (!DetailPageSectionPreferences.isVisible(detailPreferences, key)) return@forEach
             if ((sectionBaseVisibility[key] ?: View.VISIBLE) != View.VISIBLE) return@forEach
 
-            val mode = if (
-                data != null && !data.isNumerical &&
-                key in DetailPageSectionPreferences.reversibleSectionKeys
-            ) {
+            // Read the per-project mode for every section, including sections
+            // that do not support reverse display and numerical habits. Those
+            // sections still need to honor HIDDEN; unsupported reverse modes fall
+            // back to FORWARD rather than suppressing the original section.
+            val savedMode = if (data != null) {
                 DetailPageSectionPreferences.displayMode(detailPreferences, data.history.habitId, key)
             } else {
                 DetailPageSectionPreferences.DisplayMode.FORWARD
+            }
+            val supportsReverse = data != null && !data.isNumerical &&
+                key in DetailPageSectionPreferences.reversibleSectionKeys
+            val mode = when (savedMode) {
+                DetailPageSectionPreferences.DisplayMode.REVERSE,
+                DetailPageSectionPreferences.DisplayMode.BOTH ->
+                    if (supportsReverse) savedMode else DetailPageSectionPreferences.DisplayMode.FORWARD
+                else -> savedMode
             }
 
             when (mode) {
