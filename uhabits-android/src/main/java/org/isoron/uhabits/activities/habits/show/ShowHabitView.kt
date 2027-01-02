@@ -252,6 +252,16 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
                 card.layoutParams = (source.layoutParams as? LinearLayout.LayoutParams)?.let {
                     LinearLayout.LayoutParams(it)
                 } ?: LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
+                // Programmatically created cards do not inherit the XML Card style.
+                // Preserve the source orientation: otherwise LinearLayout defaults
+                // to horizontal and reverse card contents collapse into a thin strip.
+                if (card is LinearLayout && source is LinearLayout) {
+                    card.orientation = source.orientation
+                    card.gravity = source.gravity
+                }
+                card.layoutDirection = source.layoutDirection
+                card.clipChildren = source.clipChildren
+                card.clipToPadding = source.clipToPadding
                 card.setPadding(source.paddingLeft, source.paddingTop, source.paddingRight, source.paddingBottom)
                 card.background = source.background?.constantState
                     ?.newDrawable(resources)?.mutate() ?: source.background?.mutate()
