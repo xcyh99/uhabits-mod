@@ -112,6 +112,33 @@ class HabitTest : BaseUnitTest() {
     }
 
     @Test
+    fun test_reverseHabitFactory_isolatedAndPreservesSpecialStates() {
+        val source = modelFactory.buildHabit()
+        val today = getToday()
+        source.originalEntries.add(Entry(today, Entry.YES_MANUAL, "checked"))
+        source.originalEntries.add(Entry(today.minus(1), Entry.NO, "missed"))
+        source.originalEntries.add(Entry(today.minus(2), Entry.SKIP, "skipped"))
+        source.recompute()
+
+        val reversed = ReverseHabitFactory.create(source)!!
+
+        assertEquals(Entry.NO, reversed.computedEntries.get(today).value)
+        assertEquals(Entry.YES_MANUAL, reversed.computedEntries.get(today.minus(1)).value)
+        assertEquals(Entry.SKIP, reversed.computedEntries.get(today.minus(2)).value)
+        assertEquals("checked", source.originalEntries.get(today).notes)
+        assertEquals(Entry.YES_MANUAL, source.computedEntries.get(today).value)
+        assertEquals(Entry.NO, source.computedEntries.get(today.minus(1)).value)
+        assertEquals(Entry.SKIP, source.computedEntries.get(today.minus(2)).value)
+    }
+
+    @Test
+    fun test_reverseHabitFactory_excludesNumericalHabits() {
+        val source = modelFactory.buildHabit()
+        source.type = HabitType.NUMERICAL
+        assertEquals(null, ReverseHabitFactory.create(source))
+    }
+
+    @Test
     fun testURI() {
         assertTrue(habitList.isEmpty)
         val h = modelFactory.buildHabit()
