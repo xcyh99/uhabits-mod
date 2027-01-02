@@ -90,6 +90,23 @@ class PictureWidgetRestoreActivity : AppCompatActivity() {
                 recreate()
             }
         })
+
+        root.addView(Button(this).apply {
+            text = "清空记录"
+            setOnClickListener {
+                androidx.appcompat.app.AlertDialog.Builder(this@PictureWidgetRestoreActivity)
+                    .setTitle("清空组件恢复记录？")
+                    .setMessage("将清空待恢复组件队列、旧版图片组件队列和历史恢复次数。此操作不会删除桌面上已有的组件、组件当前配置或习惯数据。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("清空") { _, _ ->
+                        WidgetRestoreStore.clearAll(this@PictureWidgetRestoreActivity)
+                        PictureWidgetRestoreStore.replacePending(this@PictureWidgetRestoreActivity, emptyList())
+                        Toast.makeText(this@PictureWidgetRestoreActivity, "组件恢复记录已清空。", Toast.LENGTH_SHORT).show()
+                        recreate()
+                    }
+                    .show()
+            }
+        })
         // Migrate any pending picture-only queue created by an earlier 990B3 build
         // into the shared restore queue before rendering the unified wizard.
         val legacyPictureConfigs = PictureWidgetRestoreStore.pending(this)
