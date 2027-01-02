@@ -26,7 +26,7 @@ import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.core.ui.screens.habits.show.views.FrequencyCardState
 import org.isoron.uhabits.databinding.ShowHabitFrequencyBinding
 
-class FrequencyCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+class FrequencyCardView(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
 
     private var binding = ShowHabitFrequencyBinding.inflate(LayoutInflater.from(context), this)
     private var lastState: FrequencyCardState? = null
