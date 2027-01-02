@@ -105,7 +105,7 @@
 
         <activity
             android:name="org.isoron.uhabits.activities.games.PuzzleGamesActivity"
-            android:label="益智游戏"
+            android:label="游戏中心"
             android:screenOrientation="unspecified" />
 
         <activity
@@ -238,6 +238,10 @@
             android:name="org.isoron.uhabits.activities.settings.ParameterCenterActivity"
             android:exported="false"
             android:label="参数中心" />
+        <activity
+            android:name="org.isoron.uhabits.activities.settings.ToolCenterActivity"
+            android:exported="false"
+            android:label="工具中心" />
         <activity
             android:name="org.isoron.uhabits.activities.settings.ComboWidgetTraceActivity"
             android:exported="false"
