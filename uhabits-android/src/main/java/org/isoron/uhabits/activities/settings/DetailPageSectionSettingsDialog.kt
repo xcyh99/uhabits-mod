@@ -143,11 +143,11 @@ internal object DetailPageSectionSettingsDialog {
                             text = mode.label
                             textSize = 11.5f
                             setTextColor(modeColor(mode))
-                            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                            gravity = Gravity.CENTER_VERTICAL or Gravity.END
                             setPadding(
-                                dp(if (dropdown) 10 else 6),
+                                dp(if (dropdown) 8 else 2),
                                 dp(if (dropdown) 5 else 0),
-                                dp(if (dropdown) 14 else 10),
+                                dp(2),
                                 dp(if (dropdown) 5 else 0)
                             )
                             setSingleLine(true)
@@ -162,7 +162,8 @@ internal object DetailPageSectionSettingsDialog {
                 val spinner = Spinner(context).apply {
                     adapter = modeAdapter
                     minimumHeight = dp(30)
-                    setPadding(dp(4), 0, dp(8), 0)
+                    background = null
+                    setPadding(0, 0, 0, 0)
                     setSelection(sectionModes.indexOf(selectedMode))
                     onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                         override fun onItemSelected(
@@ -175,10 +176,27 @@ internal object DetailPageSectionSettingsDialog {
                         override fun onNothingSelected(parent: AdapterView<*>?) = Unit
                     }
                 }
-                // Keep the spinner clear of the centered drag handle; its text and arrow
-                // have separate room inside the control.
-                row.addView(
+                // Arrow is deliberately placed on the left; the selected label is right-aligned.
+                val modeControl = FrameLayout(context)
+                val arrow = TextView(context).apply {
+                    text = "▾"
+                    textSize = 16f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFFBDBDBD.toInt())
+                    setOnClickListener { spinner.performClick() }
+                }
+                modeControl.addView(
+                    arrow,
+                    FrameLayout.LayoutParams(dp(24), -1, Gravity.START or Gravity.CENTER_VERTICAL)
+                )
+                modeControl.addView(
                     spinner,
+                    FrameLayout.LayoutParams(-1, -1).apply { leftMargin = dp(24) }
+                )
+                modeControl.setOnClickListener { spinner.performClick() }
+                // Keep the control clear of the centered drag handle.
+                row.addView(
+                    modeControl,
                     FrameLayout.LayoutParams(dp(124), dp(38), Gravity.END or Gravity.CENTER_VERTICAL)
                         .apply { rightMargin = dp(20) }
                 )
