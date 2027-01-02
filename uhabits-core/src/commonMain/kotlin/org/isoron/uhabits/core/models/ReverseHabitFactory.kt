@@ -30,19 +30,24 @@ object ReverseHabitFactory {
 
         val today = getToday()
         val reversedEntries = EntryList()
-        source.computedEntries.getKnown()
-            .asSequence()
+        val knownEntries = source.computedEntries.getKnown()
             .filter { !it.date.isNewerThan(today) }
-            .forEach { entry ->
-                val reversedValue = when (entry.value) {
-                    Entry.YES_MANUAL, Entry.YES_AUTO -> Entry.NO
-                    Entry.NO, Entry.UNKNOWN -> Entry.YES_MANUAL
-                    Entry.SKIP -> Entry.SKIP
-                    else -> entry.value
-                }
-                val completed = reversedValue != Entry.NO && reversedValue != Entry.UNKNOWN
-                reversedEntries.add(entry.copy(value = reversedValue, completed = completed))
+        val oldest = knownEntries.lastOrNull()?.date ?: return null
+
+        // Include every calendar day between the first recorded day and today.
+        // A missing source entry is UNKNOWN and therefore becomes completed in
+        // the reverse view. Restricting this to getKnown() would leave gaps
+        // uninverted and make the calendar and aggregate statistics disagree.
+        source.computedEntries.getByInterval(oldest, today).forEach { entry ->
+            val reversedValue = when (entry.value) {
+                Entry.YES_MANUAL, Entry.YES_AUTO -> Entry.NO
+                Entry.NO, Entry.UNKNOWN -> Entry.YES_MANUAL
+                Entry.SKIP -> Entry.SKIP
+                else -> entry.value
             }
+            val completed = reversedValue != Entry.NO && reversedValue != Entry.UNKNOWN
+            reversedEntries.add(entry.copy(value = reversedValue, completed = completed))
+        }
 
         val reversed = Habit(
             computedEntries = reversedEntries,
@@ -53,7 +58,6 @@ object ReverseHabitFactory {
         reversed.copyFrom(source)
         reversed.id = source.id
 
-        val oldest = reversedEntries.getKnown().lastOrNull()?.date ?: today
         val end = today.plus(30)
         reversed.scores.recompute(
             frequency = source.frequency,
