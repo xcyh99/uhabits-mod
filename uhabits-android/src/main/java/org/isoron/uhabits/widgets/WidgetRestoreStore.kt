@@ -248,6 +248,12 @@ internal object WidgetRestoreStore {
         })
     }
 
+    @Synchronized
+    fun clearAll(context: Context) {
+        preferences(context).edit().clear().commit()
+        historyFile(context).delete()
+    }
+
     fun consume(context: Context, sourceWidgetId: Int, providerClass: String? = null) {
         replacePending(
             context,
