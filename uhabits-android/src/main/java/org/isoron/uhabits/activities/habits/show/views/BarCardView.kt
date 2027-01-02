@@ -32,7 +32,7 @@ import org.isoron.uhabits.core.ui.views.BarChart
 import org.isoron.uhabits.databinding.ShowHabitBarBinding
 import java.util.Locale
 
-class BarCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+class BarCardView(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
 
     private var lastAppliedNumericalSpinnerPosition: Int? = null
     private var lastAppliedBoolSpinnerPosition: Int? = null
