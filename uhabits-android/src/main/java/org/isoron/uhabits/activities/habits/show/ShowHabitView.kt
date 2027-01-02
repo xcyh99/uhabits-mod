@@ -331,7 +331,7 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             if ((sectionBaseVisibility[key] ?: View.VISIBLE) != View.VISIBLE) return@forEach
 
             val mode = if (
-                data != null && !data.isNumerical && reverseData != null &&
+                data != null && !data.isNumerical &&
                 key in DetailPageSectionPreferences.reversibleSectionKeys
             ) {
                 DetailPageSectionPreferences.displayMode(detailPreferences, data.history.habitId, key)
@@ -342,10 +342,8 @@ class ShowHabitView(context: Context) : FrameLayout(context) {
             when (mode) {
                 DetailPageSectionPreferences.DisplayMode.FORWARD -> desiredViews.add(source)
                 DetailPageSectionPreferences.DisplayMode.REVERSE -> {
-                    if (data != null && reverseData != null) {
+                    if (reverseData != null) {
                         desiredViews.add(createReverseSectionView(key, source, reverseData))
-                    } else {
-                        desiredViews.add(source)
                     }
                 }
                 DetailPageSectionPreferences.DisplayMode.BOTH -> {
