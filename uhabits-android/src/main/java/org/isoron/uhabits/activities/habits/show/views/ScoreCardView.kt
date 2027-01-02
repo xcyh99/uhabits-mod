@@ -29,7 +29,7 @@ import org.isoron.uhabits.core.ui.screens.habits.show.views.ScoreCardPresenter
 import org.isoron.uhabits.core.ui.screens.habits.show.views.ScoreCardState
 import org.isoron.uhabits.databinding.ShowHabitScoreBinding
 
-class ScoreCardView(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
+class ScoreCardView(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     private var lastAppliedSpinnerPosition: Int? = null
     private var lastState: ScoreCardState? = null
     private var hasAppliedTitleStyle = false
