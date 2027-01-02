@@ -97,6 +97,7 @@ class ParameterCenterActivity : AppCompatActivity() {
             })
         }
 
+        item("参数紧急恢复", "将参数中心可调参数恢复为安全默认值；不影响习惯和记录", "parameterEmergencyReset")
         item("白色数字权重", "调整历史组件与标记组件的白色数字显示权重", "whiteTextWeightTargets")
         item("白边参数", "设置 APP 与桌面组件的白边阈值和宽度", "whiteOutline")
         item("启动首页设置", "选择每次打开 APP 时首先显示的页面", "startupPage")
