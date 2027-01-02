@@ -67,29 +67,22 @@ internal object DetailPageSectionSettingsDialog {
             }
         }
 
-        val modes = DetailPageSectionPreferences.DisplayMode.values()
-        val modeAdapter = object : ArrayAdapter<String>(
-            context, 0, modes.map { it.label }
-        ) {
-            private fun makeView(position: Int, dropdown: Boolean): TextView =
-                TextView(context).apply {
-                    text = getItem(position)
-                    textSize = 11.5f
-                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                    textAlignment = View.TEXT_ALIGNMENT_VIEW_END
-                    setPadding(
-                        dp(if (dropdown) 8 else 4),
-                        dp(if (dropdown) 5 else 0),
-                        dp(if (dropdown) 8 else 4),
-                        dp(if (dropdown) 5 else 0)
-                    )
-                }
+        val allModes = DetailPageSectionPreferences.DisplayMode.values().toList()
+        fun allowedModes(sectionKey: String): List<DetailPageSectionPreferences.DisplayMode> =
+            if (!isNumericalHabit && sectionKey in DetailPageSectionPreferences.reversibleSectionKeys) {
+                allModes
+            } else {
+                listOf(
+                    DetailPageSectionPreferences.DisplayMode.FORWARD,
+                    DetailPageSectionPreferences.DisplayMode.HIDDEN
+                )
+            }
 
-            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup) =
-                makeView(position, false)
-
-            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup) =
-                makeView(position, true)
+        fun modeColor(mode: DetailPageSectionPreferences.DisplayMode): Int = when (mode) {
+            DetailPageSectionPreferences.DisplayMode.FORWARD -> 0xFF4CAF50.toInt()
+            DetailPageSectionPreferences.DisplayMode.REVERSE -> 0xFFF44336.toInt()
+            DetailPageSectionPreferences.DisplayMode.BOTH -> 0xFFFFC107.toInt()
+            DetailPageSectionPreferences.DisplayMode.HIDDEN -> 0xFFFFFFFF.toInt()
         }
 
         orderedSections.forEach { section ->
@@ -114,9 +107,11 @@ internal object DetailPageSectionSettingsDialog {
                 FrameLayout.LayoutParams(dp(32), dp(38), Gravity.START or Gravity.CENTER_VERTICAL)
             )
 
+            val currentMode = displayModes[section.key] ?: DetailPageSectionPreferences.DisplayMode.FORWARD
             val title = TextView(context).apply {
                 text = if (section.key == "notes") "备注与历史备注" else section.title
                 textSize = 12f
+                setTextColor(modeColor(currentMode))
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setSingleLine(true)
             }
@@ -133,44 +128,62 @@ internal object DetailPageSectionSettingsDialog {
                 }
             }
 
-            if (section.key in DetailPageSectionPreferences.reversibleSectionKeys &&
-                habitId > 0L && !isNumericalHabit
-            ) {
+            if (habitId > 0L) {
+                val sectionModes = allowedModes(section.key)
+                val savedMode = displayModes[section.key] ?: DetailPageSectionPreferences.DisplayMode.FORWARD
+                val selectedMode = if (savedMode in sectionModes) savedMode
+                    else DetailPageSectionPreferences.DisplayMode.FORWARD
+                displayModes[section.key] = selectedMode
+                val modeAdapter = object : ArrayAdapter<DetailPageSectionPreferences.DisplayMode>(
+                    context, 0, sectionModes
+                ) {
+                    private fun makeView(position: Int, dropdown: Boolean): TextView =
+                        TextView(context).apply {
+                            val mode = getItem(position)!!
+                            text = mode.label
+                            textSize = 11.5f
+                            setTextColor(modeColor(mode))
+                            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                            setPadding(
+                                dp(if (dropdown) 10 else 6),
+                                dp(if (dropdown) 5 else 0),
+                                dp(if (dropdown) 14 else 10),
+                                dp(if (dropdown) 5 else 0)
+                            )
+                            setSingleLine(true)
+                        }
+
+                    override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup) =
+                        makeView(position, false)
+
+                    override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup) =
+                        makeView(position, true)
+                }
                 val spinner = Spinner(context).apply {
                     adapter = modeAdapter
                     minimumHeight = dp(30)
-                    setPadding(dp(2), 0, dp(2), 0)
-                    setSelection(modes.indexOf(
-                        displayModes[section.key] ?: DetailPageSectionPreferences.DisplayMode.FORWARD
-                    ))
+                    setPadding(dp(4), 0, dp(8), 0)
+                    setSelection(sectionModes.indexOf(selectedMode))
                     onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                         override fun onItemSelected(
                             parent: AdapterView<*>?, view: View?, position: Int, id: Long
                         ) {
-                            displayModes[section.key] = modes[position]
+                            val chosen = sectionModes[position]
+                            displayModes[section.key] = chosen
+                            title.setTextColor(modeColor(chosen))
                         }
                         override fun onNothingSelected(parent: AdapterView<*>?) = Unit
                     }
                 }
+                // Keep the spinner clear of the centered drag handle; its text and arrow
+                // have separate room inside the control.
                 row.addView(
                     spinner,
-                    FrameLayout.LayoutParams(dp(116), dp(38), Gravity.END or Gravity.CENTER_VERTICAL)
+                    FrameLayout.LayoutParams(dp(124), dp(38), Gravity.END or Gravity.CENTER_VERTICAL)
+                        .apply { rightMargin = dp(20) }
                 )
             } else {
-                val modeLabel = TextView(context).apply {
-                    text = if (
-                        isNumericalHabit &&
-                        section.key in DetailPageSectionPreferences.reversibleSectionKeys
-                    ) "不支持反向" else "正向显示"
-                    textSize = 10f
-                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                    textAlignment = View.TEXT_ALIGNMENT_VIEW_END
-                    setPadding(dp(3), 0, dp(4), 0)
-                }
-                row.addView(
-                    modeLabel,
-                    FrameLayout.LayoutParams(dp(116), dp(38), Gravity.END or Gravity.CENTER_VERTICAL)
-                )
+                title.setTextColor(modeColor(currentMode))
             }
 
             val handle = TextView(context).apply {
