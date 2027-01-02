@@ -167,7 +167,8 @@ class StreakList {
         to: LocalDate,
         isNumerical: Boolean,
         targetValue: Double,
-        targetType: NumericalHabitType
+        targetType: NumericalHabitType,
+        includeUnmarkedFromBeginning: Boolean = false
     ) {
         list.clear()
         unmarkedList.clear()
@@ -204,13 +205,18 @@ class StreakList {
 
         // Only real manual YES entries represent the behavior event. The blank
         // period before the first such event is excluded entirely.
-        val firstCheckIn = originalEntries.getKnown()
-            .lastOrNull { it.value == Entry.YES_MANUAL }
-            ?.date ?: run {
-                currentUnmarkedCacheDate = today
-                currentUnmarkedCache = null
-                return
-            }
+        val knownOriginalEntries = originalEntries.getKnown()
+        val firstCheckIn = if (includeUnmarkedFromBeginning) {
+            // A reversed history has a meaningful start even when every original
+            // day becomes uncompleted. Include that leading unmarked interval.
+            knownOriginalEntries.lastOrNull()?.date
+        } else {
+            knownOriginalEntries.lastOrNull { it.value == Entry.YES_MANUAL }?.date
+        } ?: run {
+            currentUnmarkedCacheDate = today
+            currentUnmarkedCache = null
+            return
+        }
 
         // Every date without a real manual check-in counts, including UNKNOWN,
         // explicit NO, SKIP, and any non-manual internal entry state.
